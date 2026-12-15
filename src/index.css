@@ -1,0 +1,127 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,400&display=swap');
+@import url('https://unpkg.com/leaflet@1.9.4/dist/leaflet.css');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --safe-area-inset-top:    env(safe-area-inset-top,    0px);
+  --safe-area-inset-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-area-inset-left:   env(safe-area-inset-left,   0px);
+  --safe-area-inset-right:  env(safe-area-inset-right,  0px);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  -webkit-text-size-adjust: 100%;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  background: #fbfcfb;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  overscroll-behavior: none;
+  -webkit-overflow-scrolling: touch;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+#root {
+  width: 100%;
+  height: 100%;
+}
+
+/* Hide scrollbars globally */
+::-webkit-scrollbar {
+  display: none;
+}
+
+* {
+  scrollbar-width: none;
+}
+
+/* Safe area utilities */
+.safe-top    { padding-top:    max(1rem, var(--safe-area-inset-top)); }
+.safe-bottom { padding-bottom: max(1rem, var(--safe-area-inset-bottom)); }
+.safe-left   { padding-left:   max(1rem, var(--safe-area-inset-left)); }
+.safe-right  { padding-right:  max(1rem, var(--safe-area-inset-right)); }
+
+
+/* Hero crossfade */
+.hero-bg {
+  transition: opacity 0.9s ease-in-out;
+}
+
+/* Pulse dot animation */
+@keyframes pulse-dot {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50%       { transform: scale(1.4); opacity: 0.6; }
+}
+
+/* Nav pill active glow */
+@keyframes navPulse {
+  0%, 100% { opacity: 0.5; transform: scale(1); }
+  50%       { opacity: 0.9; transform: scale(1.15); }
+}
+
+/* Ripple on tap */
+@keyframes ripple {
+  0%   { transform: scale(0); opacity: 0.35; }
+  100% { transform: scale(4); opacity: 0; }
+}
+
+.ripple {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(15, 92, 77, 0.2);
+  animation: ripple 0.5s linear forwards;
+  pointer-events: none;
+  width: 60px;
+  height: 60px;
+  margin-left: -30px;
+  margin-top: -30px;
+}
+
+/* V3 Tourism deck animations */
+@keyframes v3-fade-up {
+  from { opacity: 0; transform: translateY(24px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes v3-fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes v3-scale-in {
+  from { opacity: 0; transform: scale(0.92); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+@keyframes v3-float {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-8px); }
+}
+
+@keyframes v3-scan-line {
+  0%   { top: 0; }
+  100% { top: 100%; }
+}
+
+.v3-anim-fade-up   { animation: v3-fade-up 0.6s ease-out both; }
+.v3-anim-fade-in   { animation: v3-fade-in 0.8s ease-out both; }
+.v3-anim-scale-in  { animation: v3-scale-in 0.5s ease-out both; }
+.v3-anim-float     { animation: v3-float 4s ease-in-out infinite; }
