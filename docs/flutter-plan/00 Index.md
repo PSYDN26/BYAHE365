@@ -19,29 +19,32 @@ Start here. Open only the notes that you need.
 - [[Backend changes]] — what we must add or change in Supabase.
 - [[Folder structure]] — the repo layout.
 - [[Packages]] — the Flutter libraries we use.
+- [[Hex tracking and routes]] — H3 grid, route confirm, fee.
 
 ## Mobile app
 - [[Customer app]]
 - [[Rider app]]
-- [[Organizer scanner]]
+- [[Organizer scanner]] — next sprint
 
 ## Web app
 - [[Admin portal]]
 - [[Merchant portal]]
-- [[Organizer portal]]
+- [[Organizer portal]] — next sprint
 
 ## Build phases
+- [[Phase A - Prototype UI]] — clickable screens first
 - [[Phase 0 - Setup]]
 - [[Phase 1 - Core and login]]
 - [[Phase 2 - Notifications]]
 - [[Phase 3 - Food]]
-- [[Phase 4 - Tickets and scanner]]
+- [[Phase 4 - Tickets and scanner]] — next sprint
 - [[Phase 5 - Admin]]
 - [[Phase 6 - Test and launch]]
 
 ## Reference
 - [[Open questions]]
 - [[Source map]] — which old React file matches which new Flutter screen.
+- [[Store rules 2026]] — Google Play and App Store checks.
 - [[Writing rules]] — how to write notes in this vault.
 
 ## How Claude uses this vault

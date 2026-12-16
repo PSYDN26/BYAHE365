@@ -15,7 +15,8 @@ Make an empty repo that builds both apps.
 5. Add the packages in [[Packages]]. Check the newest versions.
 6. Make a Firebase project. Add Android, iOS and web apps.
 7. Add the theme (colors, fonts, logo) to `byahe_ui`.
-8. Set up CI: analyze, test and build on each push.
+8. Set up CI: analyze, test and build on each push. Build both the Android APK and the iOS IPA (iOS needs a macOS runner and an Apple developer account).
+9. Set up the web app domain on Cloudflare (for example `partners.byahe365.com`).
 
 ## Done when
 - Both apps run and show a blank home screen.

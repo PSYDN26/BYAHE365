@@ -1,13 +1,21 @@
 ---
 tags: [questions]
+updated: 2026-12-16
 ---
 # Open questions
 
+## Open
 | # | Question | Default if no answer |
 |---|---|---|
-| Q1 | Some test accounts have many roles today. What do we do with them? | Keep the main role. Make new accounts for the other roles. |
-| Q2 | Tickets are "cash only". Does the customer pay at the door, or reserve and pay the organizer? | Reserve in the app. Pay cash at the door. Scanner marks it paid. |
-| Q3 | Should the web app run on its own domain (for example `partners.byahe365.com`)? | Yes. |
-| Q4 | Do you want an Apple developer account now? iOS needs one to publish. | Android first, iOS in Phase 6. |
-| Q5 | Who builds it: you, a team, or Claude with you? How many developers? | Plan for 1–2 developers. |
-| Q6 | The MoSCoW form had no saved answers. Do the defaults in [[03 MVP scope (MoSCoW)]] look right? | Use the defaults. |
+| Q3 | Is `byahe365.com` on Sherwin's current Cloudflare account? | If not, Sherwin gives access to the other Cloudflare account later. |
+| Q7 | One mobile app or two (Customer + Partner)? | Two apps. See [[01 Decisions]] D15. |
+
+## Answered (2026-12-16)
+| # | Question | Answer |
+|---|---|---|
+| Q1 | Accounts with many roles? | One account for each role. Make sure of it in the backend. See [[Accounts and roles]]. |
+| Q2 | How do customers pay for tickets? | Tickets are not in this sprint (D11). |
+| Q3 | Own web domain? | Yes (D12). |
+| Q4 | Apple developer account? | Test Android first. Build the iOS IPA at the same time (D13). |
+| Q5 | Who builds it? | Sherwin and Claude (D14). |
+| Q6 | MoSCoW defaults OK? | Yes. |

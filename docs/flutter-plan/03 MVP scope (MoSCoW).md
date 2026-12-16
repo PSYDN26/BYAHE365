@@ -4,7 +4,9 @@ tags: [scope]
 # MVP scope (MoSCoW)
 
 M = Must. S = Should. C = Could. W = Won't (not in MVP).
-Values are Claude's defaults, changed by Sherwin's message on 2026-12-15 (marked ★).
+Values are Claude's defaults, approved by Sherwin on 2026-12-16. Changes from Sherwin are marked ★.
+
+> **This sprint has no tickets** ([[01 Decisions]] D11). All ticket rows are moved to the next sprint.
 Form: https://claude.ai/artifact/9ULrbkP66HanM17mWuFdGK
 
 ## Customer — mobile
@@ -15,8 +17,8 @@ Form: https://claude.ai/artifact/9ULrbkP66HanM17mWuFdGK
 | Saved addresses with map pin (PSGC) | M |
 | Food: browse, cart, checkout | M |
 | Food: live tracking with map | M |
-| Tickets: browse and buy | M |
-| My tickets with QR code | M |
+| Tickets: browse and buy ★ | Next sprint |
+| My tickets with QR code ★ | Next sprint |
 | Push notifications ★ | M |
 | In-app notification inbox ★ | M |
 | Activity / order history | S |
@@ -37,7 +39,7 @@ Form: https://claude.ai/artifact/9ULrbkP66HanM17mWuFdGK
 | Delivery history | S |
 | Earnings page (cash collected) | S |
 
-## Event organizer
+## Event organizer — next sprint ★
 | Feature | App | MoSCoW |
 |---|---|---|
 | Events and ticket types | Web | M |

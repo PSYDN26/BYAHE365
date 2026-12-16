@@ -13,7 +13,7 @@ Users log in to the right app and see the right home screen.
 3. Login and register screens (mobile and web).
 4. Role check and redirect. See [[Accounts and roles]].
 5. Profile, KYC upload and saved addresses (mobile).
-6. Partner application screen (mobile) for rider and organizer. Merchant applies on the web.
+6. Partner application screen in the Partner app for riders. Merchant applies on the web. (Organizer: next sprint.)
 
 ## Done when
 - Each MVP role can log in to its app and land on its home screen.

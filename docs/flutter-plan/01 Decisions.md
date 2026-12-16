@@ -1,6 +1,6 @@
 ---
 tags: [decisions]
-updated: 2026-12-15
+updated: 2026-12-16
 ---
 # Decisions
 
@@ -17,8 +17,17 @@ These rules are fixed. Do not change them without Sherwin's approval.
 | D7 | **Alerts and notifications are very important.** They are a Must for every role. See [[Alerts and notifications]]. | 2026-12-15 | Sherwin |
 | D8 | Event organizers get a **Scanner** in the mobile app. | 2026-12-15 | Sherwin |
 | D9 | Keep the current Supabase backends (Core, Food, Tickets). Flutter calls the same edge functions. | 2026-12-15 | Claude suggestion |
-| D10 | MVP covers only the user types that exist today. Rides, rentals, tours, activities and errands come later. | 2026-12-15 | Claude default, not yet confirmed |
+| D10 | MVP covers only the user types that exist today. Rides, rentals, tours, activities and errands come later. | 2026-12-16 | Sherwin (defaults OK) |
+| D11 | **Tickets are NOT in this sprint.** No ticket buying, no organizer portal, no scanner yet. The plan keeps them for a later sprint. | 2026-12-16 | Sherwin |
+| D12 | The web app gets its own domain (for example `partners.byahe365.com`). | 2026-12-16 | Sherwin |
+| D13 | Test on Android first. Build the iOS app at the same time (IPA in parallel). | 2026-12-16 | Sherwin |
+| D14 | Team: Sherwin and Claude only. | 2026-12-16 | Sherwin |
+| D15 | Two mobile apps from one code base: **Byahe365** (customer, Android + iOS) and **Byahe365 Partner** (rider now; Android first, iOS-ready). | 2026-12-16 | Claude pick (Sherwin asked Claude to choose) |
+| D16 | Build the **prototype UI first** with sample data. See [[Phase A - Prototype UI]]. | 2026-12-16 | Sherwin |
+| D17 | **Hex tracking + route confirmation.** Rider confirms a road route before pickup. GPS trail is saved as H3 cells (res 9). Fee uses the confirmed road km, not a straight line. See [[Hex tracking and routes]]. | 2026-12-16 | Sherwin (details: Claude pick) |
+| D18 | Own login only (phone/email + password). No Google/Facebook login, so Apple does not require Sign in with Apple. | 2026-12-16 | Claude pick |
+| D19 | Background GPS only during an active delivery, with a visible notification. Partner app only. | 2026-12-16 | Claude pick |
 
 ## Not yet confirmed
-- The MoSCoW form had no answers saved when this plan was made. The plan uses Claude's default answers. See [[03 MVP scope (MoSCoW)]].
-- See [[Open questions]].
+- D15, D17 details, D18, D19 are Claude picks. Sherwin can change them.
+- Is `byahe365.com` on Sherwin's Cloudflare account? See [[Open questions]] Q3.
