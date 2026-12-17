@@ -21,6 +21,8 @@ class Restaurant {
   final LatLng location;
   final List<MenuItem> menu;
   bool open;
+  String get category => const {'r1': 'Casual', 'r2': 'Bbq', 'r3': 'Fastfood', 'r4': 'Cafe'}[id] ?? 'Other';
+  String get slug => name.toLowerCase().replaceAll(' ', '-');
   Restaurant(this.id, this.name, this.cuisine, this.rating, this.eta, this.tint, this.icon, this.location, this.menu, {this.open = true});
 }
 
@@ -37,9 +39,9 @@ class SavedAddress {
 
 final restaurants = <Restaurant>[
   Restaurant('r1', 'Kusina ni Aling Nena', 'Filipino · Silog', 4.8, '20–30 min', const Color(0xFFFFE2C2), Icons.rice_bowl, _node(1, 1), [
-    MenuItem('Tapsilog', 'Beef tapa, garlic rice, egg', 125, 'Silog'),
-    MenuItem('Longsilog', 'Sweet longganisa, rice, egg', 110, 'Silog'),
-    MenuItem('Bangsilog', 'Fried bangus, rice, egg', 135, 'Silog'),
+    MenuItem('Tapsilog', 'Beef tapa, garlic rice, egg', 125, 'Silog Meals'),
+    MenuItem('Longsilog', 'Sweet longganisa, rice, egg', 110, 'Silog Meals'),
+    MenuItem('Bangsilog', 'Fried bangus, rice, egg', 135, 'Silog Meals'),
     MenuItem('Sinigang na Baboy', 'Pork in sour tamarind soup', 220, 'Ulam'),
     MenuItem('Pancit Canton', 'Good for 2', 160, 'Ulam'),
     MenuItem('Halo-halo', 'Shaved ice, leche flan, ube', 95, 'Dessert'),
@@ -75,6 +77,7 @@ class Cart extends ChangeNotifier {
   String notes = '';
 
   int get count => lines.fold(0, (a, l) => a + l.qty);
+  int qtyOf(MenuItem m) => lines.where((l) => l.item == m).fold(0, (a, l) => a + l.qty);
   double get subtotal => lines.fold(0, (a, l) => a + l.qty * l.item.price);
 
   void add(Restaurant r, MenuItem m) {
@@ -109,14 +112,15 @@ class Cart extends ChangeNotifier {
 final cart = Cart();
 
 /// Order status names are the same as the current backend.
-enum OrderStatus { pending, accepted, preparing, ready, pickedUp, delivered, cancelled }
+enum OrderStatus { pending, accepted, preparing, ready, assigned, pickedUp, delivered, cancelled }
 
 extension OrderStatusX on OrderStatus {
   String get label => const {
     OrderStatus.pending: 'Waiting for restaurant',
-    OrderStatus.accepted: 'Accepted',
+    OrderStatus.accepted: 'Confirmed',
     OrderStatus.preparing: 'Preparing',
     OrderStatus.ready: 'Ready for pickup',
+    OrderStatus.assigned: 'Rider assigned',
     OrderStatus.pickedUp: 'On the way',
     OrderStatus.delivered: 'Delivered',
     OrderStatus.cancelled: 'Cancelled',
@@ -164,18 +168,43 @@ final pastOrders = <Order>[
   makeOrder('BYH-23871', 'You', restaurants[2], homeAddress, [CartLine(restaurants[2].menu[0], 2)], 60 * 72, OrderStatus.delivered, rider: 'Jun P.'),
 ];
 
+/// Notification kinds match the React filter tabs (no Bookings: no tickets this sprint).
+enum NoticeType { order, kyc, system }
+
 class Notice {
   final String title, body, when;
-  final IconData icon;
+  final NoticeType type;
+  final bool today;
   bool read;
-  Notice(this.title, this.body, this.when, this.icon, {this.read = false});
+  Notice(this.title, this.body, this.when, this.type, {this.read = false, this.today = true});
 }
 
-final customerInbox = <Notice>[
-  Notice('Order delivered', 'BYH-23990 from Kusina ni Aling Nena was delivered. Salamat!', 'Yesterday', Icons.check_circle),
-  Notice('KYC approved', 'Your ID was approved. You can now order without limits.', '2 days ago', Icons.verified_user, read: true),
-  Notice('Welcome to Byahe365', 'Order food from Calapan restaurants. Pay cash on delivery.', '3 days ago', Icons.waving_hand, read: true),
-];
+class Inbox extends ChangeNotifier {
+  final items = <Notice>[
+    Notice('Your order is on the way', 'Ramon C. picked up your order from Kusina ni Aling Nena.', '5m ago', NoticeType.order),
+    Notice('Order accepted', 'Kusina ni Aling Nena accepted your order.', '20m ago', NoticeType.order),
+    Notice('KYC approved', 'Your ID was approved.', 'Yesterday', NoticeType.kyc, read: true, today: false),
+  ];
+  int get unread => items.where((n) => !n.read).length;
+  void add(Notice n) {
+    items.insert(0, n);
+    notifyListeners();
+  }
+
+  void readAll() {
+    for (final n in items) {
+      n.read = true;
+    }
+    notifyListeners();
+  }
+
+  void read(Notice n) {
+    n.read = true;
+    notifyListeners();
+  }
+}
+
+final inbox = Inbox();
 
 class Rider {
   final String name, plate, city;

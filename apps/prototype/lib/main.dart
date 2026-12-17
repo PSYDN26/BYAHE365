@@ -1,11 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'core/theme.dart';
+import 'admin/admin.dart';
 import 'customer/customer_app.dart';
-import 'customer/tracking.dart';
+import 'merchant/merchant.dart';
 import 'rider/rider_app.dart';
-import 'web/admin.dart';
-import 'web/merchant.dart';
 import 'widgets/common.dart';
 
 void main() => runApp(const PrototypeApp());
@@ -20,7 +19,8 @@ class PrototypeApp extends StatefulWidget {
 }
 
 class _PrototypeAppState extends State<PrototypeApp> {
-  Proto? open;
+  // Optional deep link: ?app=customer|rider|merchant|admin
+  Proto? open = Proto.values.where((p) => p.name == Uri.base.queryParameters['app']).firstOrNull;
 
   @override
   Widget build(BuildContext context) {
@@ -87,7 +87,7 @@ class Launcher extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 const Text(
-                  'Clickable screens with sample data. No backend yet. Cash only, no tickets this sprint.',
+                  'Same screens as the current React app, rebuilt in Flutter with the new green palette. Sample data, no backend. Cash only, no tickets this sprint.',
                   style: TextStyle(color: Colors.white70, fontSize: 16),
                 ),
                 const SizedBox(height: 28),
@@ -150,8 +150,8 @@ class Launcher extends StatelessWidget {
                 ),
                 const SizedBox(height: 24),
                 const Text(
-                  'Try this: Customer → Food → Kusina ni Aling Nena → add Tapsilog → Checkout → Place order → watch tracking. '
-                  'Then Partner → Log in → Go online → Grab → pick a route → Confirm → Picked up → Simulate a wrong turn.',
+                  'Try this: Customer → Sign In → Food → Kusina ni Aling Nena → + Tapsilog → View Cart → Place Order → Track Order. '
+                  'Then Partner → Sign In → Continue → turn Online → Accept Order → pick a route → Confirm Route → Picked Up → simulate a wrong turn.',
                   style: TextStyle(color: Colors.white, fontSize: 14, height: 1.5),
                 ),
                 const SizedBox(height: 12),
@@ -179,12 +179,17 @@ class _Stage extends StatelessWidget {
     final app = MaterialApp(
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
-      navigatorKey: proto == Proto.customer ? customerNavKey : null,
+      navigatorKey: switch (proto) {
+        Proto.customer => customerNavKey,
+        Proto.rider => riderNavKey,
+        Proto.merchant => merchantNavKey,
+        Proto.admin => null,
+      },
       home: switch (proto) {
         Proto.customer => const CustomerApp(),
         Proto.rider => const RiderApp(),
-        Proto.merchant => MerchantPortal(onLogout: onBack),
-        Proto.admin => AdminPortal(onLogout: onBack),
+        Proto.merchant => const MerchantDashboard(),
+        Proto.admin => AdminDashboard(onExit: onBack),
       },
     );
     final size = MediaQuery.of(context).size;
@@ -216,31 +221,26 @@ class _Stage extends StatelessWidget {
           else
             Positioned.fill(child: app),
           Positioned(
-            left: frame ? 20 : 0,
-            right: frame ? null : 0,
-            top: frame ? 20 : 0,
-            child: SafeArea(
-              child: Align(
-                alignment: frame ? Alignment.topLeft : Alignment.topCenter,
-                child: Material(
-                  color: BColors.ink.withValues(alpha: 0.75),
-                  borderRadius: const BorderRadius.vertical(bottom: Radius.circular(10)),
-                  child: InkWell(
-                    onTap: onBack,
-                    child: const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.apps, color: Colors.white, size: 14),
-                          SizedBox(width: 4),
-                          Text(
-                            'All prototypes',
-                            style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700),
-                          ),
-                        ],
-                      ),
-                    ),
+            left: frame ? 20 : 4,
+            top: frame ? 20 : null,
+            bottom: frame ? null : 140,
+            child: Material(
+              color: BColors.s900.withValues(alpha: frame ? 0.75 : 0.45),
+              borderRadius: BorderRadius.circular(99),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(99),
+                onTap: onBack,
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: frame ? 12 : 7, vertical: frame ? 6 : 7),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.apps, color: Colors.white, size: 14),
+                      if (frame) ...[
+                        const SizedBox(width: 6),
+                        const Text('All prototypes', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
+                      ],
+                    ],
                   ),
                 ),
               ),

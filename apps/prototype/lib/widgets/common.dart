@@ -148,7 +148,9 @@ void showPushBanner(BuildContext context, String title, String body) => showPush
 OverlayEntry? _banner;
 
 void showPushBannerOn(OverlayState overlay, String title, String body) {
-  if (_banner?.mounted ?? false) _banner!.remove();
+  final old = _banner;
+  _banner = null;
+  if (old != null) old.remove();
   late OverlayEntry e;
   e = OverlayEntry(
     builder: (_) => Positioned(
@@ -194,7 +196,12 @@ void showPushBannerOn(OverlayState overlay, String title, String body) {
   );
   overlay.insert(e);
   _banner = e;
-  Future.delayed(const Duration(seconds: 3), () => e.mounted ? e.remove() : null);
+  Future.delayed(const Duration(seconds: 3), () {
+    if (_banner == e) {
+      _banner = null;
+      e.remove();
+    }
+  });
 }
 
 Future<bool> confirmDialog(BuildContext context, String title, String body, {String ok = 'Yes', bool danger = false}) async {
