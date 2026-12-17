@@ -132,4 +132,8 @@ class FareConfig {
     final extra = math.max(0, routeKm - baseKm);
     return (baseFee + extra * perKm).ceilToDouble();
   }
+
+  /// Express parcel: same road-distance fee plus a size surcharge (small, medium, large).
+  static const parcelSizeFee = [0.0, 20.0, 50.0];
+  static double parcelFee(double routeKm, int sizeIndex) => deliveryFee(routeKm) + parcelSizeFee[sizeIndex];
 }

@@ -61,7 +61,7 @@ class SplashPage extends StatelessWidget {
                       runSpacing: 8,
                       alignment: WrapAlignment.center,
                       children: [
-                        for (final c in const [(FA.carSide, 'Rides'), (FA.utensils, 'Food'), (FA.basketShopping, 'Mart'), (FA.receipt, 'Bills')])
+                        for (final c in const [(FA.utensils, 'Food'), (FA.boxOpen, 'Express'), (FA.gift, 'Pasalubong')])
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                             decoration: BoxDecoration(

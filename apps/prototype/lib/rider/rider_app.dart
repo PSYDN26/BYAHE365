@@ -417,7 +417,7 @@ class _OfferSheetState extends State<_OfferSheet> {
                           ],
                         ),
                         const SizedBox(height: 2),
-                        Text('Order Assigned to You', style: ts(18, w: w9)),
+                        Text(o.isParcel ? 'Express Parcel for You' : 'Order Assigned to You', style: ts(18, w: w9)),
                       ],
                     ),
                   ),
@@ -445,7 +445,7 @@ class _OfferSheetState extends State<_OfferSheet> {
                 decoration: BoxDecoration(color: BColors.s50, borderRadius: BorderRadius.circular(14)),
                 child: Column(
                   children: [
-                    _stop(FA.store, BColors.green, 'Pickup', o.restaurant.name, 'J.P. Rizal St., Calapan'),
+                    _stop(o.isParcel ? FA.boxOpen : FA.store, BColors.green, 'Pickup', o.restaurant.name, o.pickupLine),
                     const Padding(padding: EdgeInsets.only(left: 40, top: 10, bottom: 10), child: Divider(height: 1, color: Color(0xFFE8EDF2))),
                     _stop(FA.locationDot, BColors.orangeText, 'Drop-off', o.dropoff.line, null),
                   ],
@@ -454,11 +454,13 @@ class _OfferSheetState extends State<_OfferSheet> {
               const SizedBox(height: 14),
               Row(
                 children: [
-                  _metric(FA.pesoSign, BColors.green, peso(FareConfig.deliveryFee(km)), 'Earnings'),
+                  _metric(FA.pesoSign, BColors.green, peso(o.fee), 'Earnings'),
                   const SizedBox(width: 8),
                   _metric(FA.route, BColors.blue, '${km.toStringAsFixed(1)} km', 'Road route'),
                   const SizedBox(width: 8),
-                  _metric(FA.bagShopping, BColors.orangeText, '${o.lines.fold(0, (a, l) => a + l.qty)} items', 'Items'),
+                  o.isParcel
+                      ? _metric(FA.boxOpen, BColors.orangeText, o.parcel!.size.label, o.parcel!.recipientPays ? 'Collect at drop' : 'Paid at pickup')
+                      : _metric(FA.bagShopping, BColors.orangeText, '${o.lines.fold(0, (a, l) => a + l.qty)} items', o.kind.label),
                 ],
               ),
               const SizedBox(height: 16),
@@ -607,14 +609,14 @@ class RiderPoolPage extends StatelessWidget {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const IconTile(FA.store, size: 34, iconSize: 13, color: BColors.s600, bg: BColors.s100),
+                      IconTile(o.isParcel ? FA.boxOpen : (o.kind == ShopKind.pasalubong ? FA.gift : FA.store), size: 34, iconSize: 13, color: BColors.s600, bg: BColors.s100),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(o.restaurant.name, style: ts(14, w: w8)),
-                            Text('Calapan City', style: ts(11, color: BColors.s500)),
+                            Text('${o.kind.label} · ${o.pickupLine.replaceAll(', Calapan City', '')}', style: ts(11, color: BColors.s500), maxLines: 1, overflow: TextOverflow.ellipsis),
                             const SizedBox(height: 4),
                             Row(
                               children: [
@@ -632,7 +634,9 @@ class RiderPoolPage extends StatelessWidget {
                   Row(
                     children: [
                       _chip(FA.route, BColors.blue, '${km.toStringAsFixed(1)} km'),
-                      _chip(FA.bagShopping, BColors.s600, '$items item${items == 1 ? '' : 's'}'),
+                      o.isParcel
+                          ? _chip(FA.boxOpen, BColors.s600, '${o.parcel!.size.label} parcel')
+                          : _chip(FA.bagShopping, BColors.s600, '$items item${items == 1 ? '' : 's'}'),
                       _chip(FA.solidClock, BColors.orangeText, '${o.ageMin}m ago'),
                     ],
                   ),
@@ -644,7 +648,7 @@ class RiderPoolPage extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text('Your earning', style: ts(11, color: BColors.s400)),
-                            Text('${peso(FareConfig.deliveryFee(km))}.00', style: ts(20, w: w9, color: BColors.orangeText)),
+                            Text('${peso(o.fee)}.00', style: ts(20, w: w9, color: BColors.orangeText)),
                           ],
                         ),
                       ),

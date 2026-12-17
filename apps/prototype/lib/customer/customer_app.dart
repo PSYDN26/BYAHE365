@@ -16,12 +16,11 @@ class CustomerApp extends StatelessWidget {
   Widget build(BuildContext context) => const SplashPage();
 }
 
-/// Customer bottom nav, same order as React CUSTOMER_NAV.
+/// Customer bottom nav. Feed and QR Scan are left out until they are built
+/// (App Store and Play reject apps with unfinished or "coming soon" screens).
 final customerNav = <NavDef>[
   NavDef(FA.clockRotateLeft, 'Activity', () => const ActivityPage()),
-  NavDef(FA.solidNewspaper, 'Feed', () => const FeedPage()),
   NavDef(FA.solidHouse, 'Home', () => const HomePage(), center: true),
-  NavDef(FA.qrcode, 'QR Scan', () => const QrPage()),
   NavDef(FA.solidUser, 'Profile', () => const ProfilePage()),
 ];
 

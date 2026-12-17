@@ -44,7 +44,7 @@ class Launcher extends StatelessWidget {
         Proto.customer,
         'Byahe365',
         'Customer app · Android + iOS',
-        'Order food, see the road route and fee, track the rider on the hex map, inbox, KYC, delete account.',
+        'Food, Express parcels and Pasalubong. Road route and fee, hex-map tracking, inbox, KYC, delete account.',
         Icons.phone_iphone,
       ),
       (
@@ -65,7 +65,7 @@ class Launcher extends StatelessWidget {
         Proto.admin,
         'Admin portal',
         'Web · partners.byahe365.com',
-        'Live hex map, late-order alert, KYC, applications, riders and assign, permissions.',
+        'Homepage editor (photos, deals, featured food), live hex map, KYC, applications, riders, permissions.',
         Icons.admin_panel_settings,
       ),
     ];
@@ -87,7 +87,7 @@ class Launcher extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 const Text(
-                  'Same screens as the current React app, rebuilt in Flutter with the new green palette. Sample data, no backend. Cash only, no tickets this sprint.',
+                  'Launch scope: Food, Express (parcels) and Pasalubong only, nothing "coming soon". Sample data, no backend. Cash only.',
                   style: TextStyle(color: Colors.white70, fontSize: 16),
                 ),
                 const SizedBox(height: 28),
@@ -151,7 +151,9 @@ class Launcher extends StatelessWidget {
                 const SizedBox(height: 24),
                 const Text(
                   'Try this: Customer → Sign In → Food → Kusina ni Aling Nena → + Tapsilog → View Cart → Place Order → Track Order. '
-                  'Then Partner → Sign In → Continue → turn Online → Accept Order → pick a route → Confirm Route → Picked Up → simulate a wrong turn.',
+                  'Express: Home → Express → add a recipient → Book. Pasalubong: Home → Pasalubong → a shop → add items. '
+                  'Admin → Homepage: change photos, deals or featured food, then open the customer app to see it. '
+                  'Partner → Sign In → Continue → turn Online → Accept Order → pick a route → Confirm Route → Picked Up → simulate a wrong turn.',
                   style: TextStyle(color: Colors.white, fontSize: 14, height: 1.5),
                 ),
                 const SizedBox(height: 12),

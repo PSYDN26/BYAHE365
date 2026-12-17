@@ -10,7 +10,14 @@ import 'tracking.dart';
 
 List<Order> myOrders() => [?activeOrder.order, ...pastOrders];
 
-/// React ActivityPage (food only this sprint; the Tickets filter is hidden).
+/// Icon for each service, used in lists.
+FaIconData kindIcon(ShopKind k) => switch (k) {
+  ShopKind.food => FA.bowlFood,
+  ShopKind.express => FA.boxOpen,
+  ShopKind.pasalubong => FA.gift,
+};
+
+/// React ActivityPage, filtered by the three live services.
 class ActivityPage extends StatefulWidget {
   const ActivityPage({super.key});
   @override
@@ -19,11 +26,14 @@ class ActivityPage extends StatefulWidget {
 
 class _ActivityPageState extends State<ActivityPage> {
   int status = 0;
+  int service = 0;
+  static const _kinds = [null, ShopKind.food, ShopKind.express, ShopKind.pasalubong];
   @override
   Widget build(BuildContext context) {
     final all = myOrders();
     final list = all.where((o) {
       final active = o.status != OrderStatus.delivered && o.status != OrderStatus.cancelled;
+      if (_kinds[service] != null && o.kind != _kinds[service]) return false;
       return switch (status) {
         1 => active,
         2 => o.status == OrderStatus.delivered,
@@ -46,10 +56,10 @@ class _ActivityPageState extends State<ActivityPage> {
                 const SizedBox(height: 2),
                 Text('${all.length} transactions', style: ts(12, color: BColors.s500)),
                 ChipRow(
-                  const ['All', 'Food'],
-                  1,
-                  (_) {},
-                  icons: const [FA.list, FA.bowlFood],
+                  const ['All', 'Food', 'Express', 'Pasalubong'],
+                  service,
+                  (i) => setState(() => service = i),
+                  icons: const [FA.list, FA.bowlFood, FA.boxOpen, FA.gift],
                   padding: const EdgeInsets.only(top: 14, bottom: 8),
                 ),
                 ChipRow(const ['All', 'Active', 'Done', 'Cancelled'], status, (i) => setState(() => status = i), padding: const EdgeInsets.only(bottom: 14)),
@@ -72,18 +82,18 @@ class _ActivityPageState extends State<ActivityPage> {
                             shadow: const [],
                             child: Row(
                               children: [
-                                IconTile(FA.bowlFood, size: 44, iconSize: 18, radius: 12),
+                                IconTile(kindIcon(o.kind), size: 44, iconSize: 18, radius: 12, color: o.kind == ShopKind.pasalubong ? BColors.orangeText : BColors.green),
                                 const SizedBox(width: 13),
                                 Expanded(
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      Text(o.restaurant.name, style: ts(13, w: w8)),
+                                      Text(o.title, style: ts(13, w: w8)),
                                       Text(o.itemsText, style: ts(11, color: BColors.s500), overflow: TextOverflow.ellipsis),
                                       const SizedBox(height: 4),
                                       Row(
                                         children: [
-                                          Chip2(o.status.label.toUpperCase(), bg: statusColor(o.status).withValues(alpha: 0.1), fg: statusColor(o.status), size: 9, radius: 5),
+                                          Chip2(o.statusText.toUpperCase(), bg: statusColor(o.status).withValues(alpha: 0.1), fg: statusColor(o.status), size: 9, radius: 5),
                                           const SizedBox(width: 6),
                                           Text(_ago(o.placed), style: ts(10, color: BColors.s400)),
                                         ],
@@ -129,7 +139,7 @@ class MyOrdersPage extends StatelessWidget {
     final active = activeOrder.order;
     return cShell(
       context,
-      active: 2,
+      active: 1,
       child: Column(
         children: [
           PageHead('My Orders', onBack: () => Navigator.of(context).pushAndRemoveUntil(instant(const _Home()), (r) => false)),
@@ -159,13 +169,13 @@ class MyOrdersPage extends StatelessWidget {
         children: [
           Row(
             children: [
-              Expanded(child: Text(o.restaurant.name, style: ts(14, w: w8))),
-              Chip2(o.status.label, bg: c.withValues(alpha: 0.08), fg: c),
+              Expanded(child: Text(o.title, style: ts(14, w: w8))),
+              Chip2(o.statusText, bg: c.withValues(alpha: 0.08), fg: c),
             ],
           ),
-          Text('#${o.code}', style: ts(11, color: BColors.s400)),
+          Text('#${o.code} · ${o.kind.label}', style: ts(11, color: BColors.s400)),
           const SizedBox(height: 10),
-          Text(o.lines.map((l) => '${l.item.name} ×${l.qty}').join(', '), style: ts(12, color: BColors.s500)),
+          Text(o.itemsText, style: ts(12, color: BColors.s500)),
           const SizedBox(height: 10),
           Row(
             children: [
@@ -182,7 +192,7 @@ class MyOrdersPage extends StatelessWidget {
 class _Home extends StatelessWidget {
   const _Home();
   @override
-  Widget build(BuildContext context) => customerNav[2].page();
+  Widget build(BuildContext context) => customerNav[1].page();
 }
 
 const _nType = {
@@ -330,7 +340,7 @@ class ProfilePage extends StatelessWidget {
   Widget build(BuildContext context) {
     return cShell(
       context,
-      active: 4,
+      active: 2,
       child: ListView(
         padding: EdgeInsets.zero,
         children: [
@@ -431,8 +441,6 @@ class ProfilePage extends StatelessWidget {
                           ),
                           trailing: Text('Manage', style: ts(12, w: w8, color: BColors.green)),
                         ),
-                        _row(context, FA.ticketSimple, 'My Coupons', 'View your vouchers and promo codes'),
-                        const SizedBox(height: 16),
                         Box(
                           color: const Color(0xFFF0FDF4),
                           border: const Color(0xFFBBF7D0),
@@ -461,7 +469,7 @@ class ProfilePage extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 16),
-                        _row(context, FA.solidCircleQuestion, 'Help & Support', 'Report a problem with an order'),
+                        _row(context, FA.solidCircleQuestion, 'Help & Support', 'Report a problem with an order', () => _help(context)),
                         const SizedBox(height: 16),
                         _outlineBtn(
                           FA.rightFromBracket,
@@ -543,9 +551,63 @@ class ProfilePage extends StatelessWidget {
     ),
   );
 
-  Widget _row(BuildContext context, FaIconData icon, String title, String sub) => Box(
+  /// Support contacts. App Store and Play need a working way to reach support.
+  void _help(BuildContext context) => showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: Colors.white,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+    builder: (c) => Padding(
+      padding: const EdgeInsets.fromLTRB(20, 22, 20, 28),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Help & Support', style: ts(18, w: w9)),
+          const SizedBox(height: 4),
+          Text('We reply within 15 minutes, 7 AM to 10 PM.', style: ts(12, color: BColors.s500)),
+          const SizedBox(height: 16),
+          for (final (icon, title, sub) in const [
+            (FA.receipt, 'Problem with an order', 'Pick the order in Activity, then tap Report'),
+            (FA.phone, 'Call support', '0917 365 0365'),
+            (FA.solidEnvelope, 'Email support', 'support@byahe365.com'),
+            (FA.solidCircleQuestion, 'FAQ', 'Payments, delivery areas, parcels'),
+          ])
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Box(
+                onTap: () {
+                  Navigator.pop(c);
+                  snack(context, title == 'Problem with an order' ? 'Opens Activity' : 'Opens $sub');
+                },
+                radius: 14,
+                padding: const EdgeInsets.all(14),
+                shadow: const [],
+                child: Row(
+                  children: [
+                    IconTile(icon, size: 36, iconSize: 14),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(title, style: ts(13, w: w8)),
+                          Text(sub, style: ts(11, color: BColors.s500)),
+                        ],
+                      ),
+                    ),
+                    fa(FA.chevronRight, size: 11, color: BColors.s300),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
+
+  Widget _row(BuildContext context, FaIconData icon, String title, String sub, VoidCallback onTap) => Box(
     radius: 18,
-    onTap: () => snack(context, '$title (later)'),
+    onTap: onTap,
     padding: const EdgeInsets.all(20),
     child: Row(
       children: [
@@ -581,43 +643,6 @@ class ProfilePage extends StatelessWidget {
           fa(icon, size: 14, color: c),
           const SizedBox(width: 8),
           Text(text, style: ts(14, w: w8, color: c)),
-        ],
-      ),
-    ),
-  );
-}
-
-/// Feed and QR exist in the React nav but are not MVP. Keep the tab, show a simple screen.
-class FeedPage extends StatelessWidget {
-  const FeedPage({super.key});
-  @override
-  Widget build(BuildContext context) => cShell(context, active: 1, child: const _Soon(FA.solidNewspaper, 'Feed', 'Local news and promos from Calapan partners. After the MVP.'));
-}
-
-class QrPage extends StatelessWidget {
-  const QrPage({super.key});
-  @override
-  Widget build(BuildContext context) => cShell(context, active: 3, child: const _Soon(FA.qrcode, 'QR Scan', 'Scan a merchant QR to open its menu. After the MVP.'));
-}
-
-class _Soon extends StatelessWidget {
-  final FaIconData icon;
-  final String title, body;
-  const _Soon(this.icon, this.title, this.body);
-  @override
-  Widget build(BuildContext context) => Center(
-    child: Padding(
-      padding: const EdgeInsets.all(32),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          IconTile(icon, size: 72, iconSize: 28, radius: 20),
-          const SizedBox(height: 16),
-          Text(title, style: ts(18, w: w9)),
-          const SizedBox(height: 6),
-          Text(body, textAlign: TextAlign.center, style: ts(13, color: BColors.s500, h: 1.5)),
-          const SizedBox(height: 12),
-          Chip2('COMING SOON', bg: BColors.cream, fg: BColors.orangeText, size: 10),
         ],
       ),
     ),

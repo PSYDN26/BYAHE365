@@ -18,13 +18,30 @@ class ActiveOrder extends ChangeNotifier {
   Timer? _timer;
   int _tick = 0;
 
-  static const _plan = [
+  static const _foodPlan = [
     (OrderStatus.accepted, 10, 'Order accepted', '{r} accepted your order.'),
     (OrderStatus.preparing, 18, 'Preparing your order', '{r} started cooking.'),
     (OrderStatus.ready, 30, 'Ready for pickup', 'Your food is packed and waiting for a rider.'),
     (OrderStatus.assigned, 36, 'Rider assigned', 'Ramon C. confirmed the road route and is going to the restaurant.'),
     (OrderStatus.pickedUp, 46, 'Your order is on the way', 'Ramon C. picked up your order from {r}.'),
   ];
+  static const _giftPlan = [
+    (OrderStatus.accepted, 10, 'Order accepted', '{r} accepted your order.'),
+    (OrderStatus.preparing, 18, 'Packing your pasalubong', '{r} is packing your order.'),
+    (OrderStatus.ready, 30, 'Ready for pickup', 'Your pasalubong is packed and waiting for a rider.'),
+    (OrderStatus.assigned, 36, 'Rider assigned', 'Ramon C. confirmed the road route and is going to the shop.'),
+    (OrderStatus.pickedUp, 46, 'Your order is on the way', 'Ramon C. picked up your order from {r}.'),
+  ];
+  static const _parcelPlan = [
+    (OrderStatus.assigned, 12, 'Rider assigned', 'Ramon C. confirmed the road route and is going to the pickup point.'),
+    (OrderStatus.pickedUp, 24, 'Parcel picked up', 'Ramon C. picked up your parcel. It is on the way.'),
+  ];
+
+  List<(OrderStatus, int, String, String)> get _plan => switch (order?.kind) {
+    ShopKind.express => _parcelPlan,
+    ShopKind.pasalubong => _giftPlan,
+    _ => _foodPlan,
+  };
 
   void start(Order o) {
     order = o;
@@ -53,10 +70,18 @@ class ActiveOrder extends ChangeNotifier {
       }
     }
     if (o.status == OrderStatus.pickedUp) {
-      riderT = ((_tick - 46) / 90).clamp(0, 1);
+      riderT = ((_tick - _plan.last.$2) / 90).clamp(0, 1);
       if (riderT >= 1) {
         o.status = OrderStatus.delivered;
-        _push('Order delivered', 'Please pay ${peso(o.total)} cash to the rider. Salamat!');
+        final p = o.parcel;
+        if (p == null) {
+          _push('Order delivered', 'Please pay ${peso(o.total)} cash to the rider. Salamat!');
+        } else {
+          _push(
+            'Parcel delivered',
+            p.recipientPays ? '${p.recipient} received it and paid ${peso(o.total)} cash.' : '${p.recipient} received your parcel. Salamat!',
+          );
+        }
         pastOrders.insert(0, o);
         order = null;
         _timer?.cancel();
@@ -74,15 +99,23 @@ class ActiveOrder extends ChangeNotifier {
 
 final activeOrder = ActiveOrder();
 
-const _steps = [
-  (OrderStatus.pending, 'Order Placed', FA.receipt),
-  (OrderStatus.accepted, 'Accepted by Restaurant', FA.solidCircleCheck),
-  (OrderStatus.preparing, 'Preparing Your Order', FA.fireBurner),
-  (OrderStatus.ready, 'Ready for Pickup', FA.box),
-  (OrderStatus.assigned, 'Rider Assigned', FA.userCheck),
-  (OrderStatus.pickedUp, 'On the Way', FA.motorcycle),
-  (OrderStatus.delivered, 'Delivered', FA.houseCircleCheck),
-];
+List<(OrderStatus, String, FaIconData)> stepsFor(ShopKind k) => switch (k) {
+  ShopKind.express => const [
+    (OrderStatus.pending, 'Booking Placed', FA.receipt),
+    (OrderStatus.assigned, 'Rider Assigned', FA.userCheck),
+    (OrderStatus.pickedUp, 'Picked Up, On the Way', FA.motorcycle),
+    (OrderStatus.delivered, 'Delivered to Recipient', FA.houseCircleCheck),
+  ],
+  _ => [
+    (OrderStatus.pending, 'Order Placed', FA.receipt),
+    (OrderStatus.accepted, k == ShopKind.food ? 'Accepted by Restaurant' : 'Accepted by Shop', FA.solidCircleCheck),
+    (OrderStatus.preparing, k == ShopKind.food ? 'Preparing Your Order' : 'Packing Your Order', k == ShopKind.food ? FA.fireBurner : FA.gift),
+    (OrderStatus.ready, 'Ready for Pickup', FA.box),
+    (OrderStatus.assigned, 'Rider Assigned', FA.userCheck),
+    (OrderStatus.pickedUp, 'On the Way', FA.motorcycle),
+    (OrderStatus.delivered, 'Delivered', FA.houseCircleCheck),
+  ],
+};
 
 Color statusColor(OrderStatus s) => switch (s) {
   OrderStatus.pending => BColors.orangeText,
@@ -104,7 +137,7 @@ class TrackingPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return cShell(
       context,
-      active: 2,
+      active: 1,
       hideNav: true,
       child: ListenableBuilder(
         listenable: activeOrder,
@@ -113,28 +146,39 @@ class TrackingPage extends StatelessWidget {
           final live = activeOrder.order == o;
           final done = o.status == OrderStatus.delivered;
           final t = done ? 1.0 : (live && o.status == OrderStatus.pickedUp ? activeOrder.riderT : 0.0);
-          final idx = _steps.indexWhere((s) => s.$1 == o.status);
+          final steps = stepsFor(o.kind);
+          final idx = steps.indexWhere((s) => s.$1 == o.status);
           final c = statusColor(o.status);
           return Column(
             children: [
               PageHead(
-                o.restaurant.name,
+                o.title,
                 sub: '#${o.code}',
                 onBack: () => Navigator.of(context).pushAndRemoveUntil(instant(const MyOrdersPage()), (r) => false),
-                trailing: Chip2(o.status.label, bg: c.withValues(alpha: 0.08), fg: c, size: 12),
+                trailing: Chip2(o.statusText, bg: c.withValues(alpha: 0.08), fg: c, size: 12),
               ),
               Expanded(
                 child: ListView(
                   padding: const EdgeInsets.all(16),
                   children: [
-                    if (idx <= 3)
+                    if (!o.isParcel && idx <= 3)
                       _banner(
                         const Color(0xFFFFF7ED),
                         const Color(0xFFFED7AA),
                         FA.solidClock,
                         BColors.orange,
-                        'Estimated Preparation Time',
-                        '15 minutes',
+                        o.kind == ShopKind.food ? 'Estimated Preparation Time' : 'Estimated Packing Time',
+                        o.kind == ShopKind.food ? '15 minutes' : '20 minutes',
+                        const Color(0xFF9A3412),
+                      ),
+                    if (o.isParcel && o.status == OrderStatus.pending)
+                      _banner(
+                        const Color(0xFFFFF7ED),
+                        const Color(0xFFFED7AA),
+                        FA.magnifyingGlassLocation,
+                        BColors.orange,
+                        'Finding a rider',
+                        'Usually under 5 minutes',
                         const Color(0xFF9A3412),
                       ),
                     if (o.rider != null)
@@ -154,14 +198,14 @@ class TrackingPage extends StatelessWidget {
                         children: [
                           Text('Order Status', style: ts(14, w: w8)),
                           const SizedBox(height: 16),
-                          for (var i = 0; i < _steps.length; i++) _step(i, idx, last: i == _steps.length - 1),
+                          for (var i = 0; i < steps.length; i++) _step(steps, i, idx, last: i == steps.length - 1),
                         ],
                       ),
                     ),
                     const SizedBox(height: 12),
                     _mapCard(o, t, done),
                     const SizedBox(height: 12),
-                    Box(
+                    if (o.isParcel) _parcelCard(o) else Box(
                       border: null,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -264,8 +308,35 @@ class TrackingPage extends StatelessWidget {
     ),
   );
 
-  Widget _step(int i, int idx, {bool last = false}) {
-    final done = i < idx || (i == idx && i == _steps.length - 1);
+  Widget _parcelCard(Order o) {
+    final p = o.parcel!;
+    return Box(
+      border: null,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Parcel', style: ts(14, w: w8)),
+          const SizedBox(height: 10),
+          KV('Size', '${p.size.label} · ${p.size.hint.split(' · ').last}'),
+          KV('Item', p.item),
+          KV('Recipient', '${p.recipient} · ${p.phone}'),
+          if (p.note.isNotEmpty) KV('Note', p.note),
+          KV('Pickup', p.pickup.label),
+          KV('Delivery fee (${o.route.km.toStringAsFixed(1)} km, ${p.size.label.toLowerCase()})', peso(o.fee)),
+          const Divider(height: 16, color: BColors.s100),
+          Row(
+            children: [
+              Expanded(child: Text(p.recipientPays ? 'Total · Cash from recipient' : 'Total · Cash at pickup', style: ts(14, w: w9))),
+              Text(peso(o.total), style: ts(14, w: w9, color: BColors.green)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _step(List<(OrderStatus, String, FaIconData)> steps, int i, int idx, {bool last = false}) {
+    final done = i < idx || (i == idx && i == steps.length - 1);
     final active = i == idx && !done;
     return IntrinsicHeight(
       child: Row(
@@ -282,7 +353,7 @@ class TrackingPage extends StatelessWidget {
                   color: done ? BColors.green : (active ? BColors.green.withValues(alpha: 0.13) : BColors.s100),
                   border: active ? Border.all(color: BColors.orange, width: 2) : null,
                 ),
-                child: fa(_steps[i].$3, size: 12, color: done ? Colors.white : (active ? BColors.green : BColors.s400)),
+                child: fa(steps[i].$3, size: 12, color: done ? Colors.white : (active ? BColors.green : BColors.s400)),
               ),
               if (!last)
                 Expanded(
@@ -298,7 +369,7 @@ class TrackingPage extends StatelessWidget {
           const SizedBox(width: 12),
           Padding(
             padding: const EdgeInsets.only(top: 7),
-            child: Text(_steps[i].$2, style: ts(13, w: done || active ? w7 : w5, color: done || active ? BColors.s900 : BColors.s400)),
+            child: Text(steps[i].$2, style: ts(13, w: done || active ? w7 : w5, color: done || active ? BColors.s900 : BColors.s400)),
           ),
         ],
       ),
@@ -334,8 +405,8 @@ class TrackingPage extends StatelessWidget {
                 HexLayerData(visited, BColors.orange.withValues(alpha: 0.22), BColors.orange.withValues(alpha: 0.6)),
               ],
               pins: [
-                MapPin(o.restaurant.location, Icons.storefront, BColors.orangeDeep),
-                MapPin(o.dropoff.pin, Icons.home, BColors.green),
+                MapPin(o.restaurant.location, o.isParcel ? Icons.inventory_2 : Icons.storefront, BColors.orangeDeep),
+                MapPin(o.dropoff.pin, o.isParcel ? Icons.location_on : Icons.home, BColors.green),
                 if (showRider) MapPin(riderAt, Icons.two_wheeler, BColors.s900),
               ],
             ),

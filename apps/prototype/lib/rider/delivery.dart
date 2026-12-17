@@ -271,7 +271,7 @@ class RiderDeliveryPage extends StatelessWidget {
             children: [
               if (s.phase == Phase.confirm) ..._confirm(s),
               if (s.phase != Phase.confirm) ...[
-                _stopCard(FA.store, BColors.green, 'Pickup', o.restaurant.name, 'J.P. Rizal St., Calapan', done: moving),
+                _stopCard(o.isParcel ? FA.boxOpen : FA.store, BColors.green, 'Pickup', o.restaurant.name, o.pickupLine, done: moving),
                 const SizedBox(height: 12),
                 _stopCard(FA.locationDot, BColors.orangeText, 'Dropoff', o.customer == 'You' ? 'Juan D.' : o.customer, o.dropoff.line, phone: '0917 111 2222'),
                 const SizedBox(height: 12),
@@ -342,7 +342,7 @@ class RiderDeliveryPage extends StatelessWidget {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    Text(peso(FareConfig.deliveryFee(s.options[i].km)), style: ts(15, w: w9, color: BColors.orangeText)),
+                    Text(peso(s.order.riderFee(s.options[i].km)), style: ts(15, w: w9, color: BColors.orangeText)),
                     Text('your earning', style: ts(10, color: BColors.s400)),
                   ],
                 ),
@@ -403,7 +403,7 @@ class RiderDeliveryPage extends StatelessWidget {
             const SizedBox(width: 5),
             Text('~${s.route.minutes}m', style: ts(13, w: w8, color: BColors.orangeText)),
             const Spacer(),
-            Text('${peso(FareConfig.deliveryFee(s.route.km))}.00', style: ts(15, w: w9, color: BColors.orangeText)),
+            Text('${peso(s.order.riderFee(s.route.km))}.00', style: ts(15, w: w9, color: BColors.orangeText)),
           ],
         ),
         if (s.phase != Phase.toPickup) ...[
@@ -412,7 +412,7 @@ class RiderDeliveryPage extends StatelessWidget {
             children: [
               _mini('Hexes passed', '${visited.length}/${s.planned.length}'),
               _mini('Route match', '$match%', warn: match < 90),
-              _mini('Cash to collect', peso(s.order.total)),
+              _mini('Cash to collect', s.order.cashAtDrop == 0 ? 'Paid' : peso(s.order.cashAtDrop)),
             ],
           ),
         ],
@@ -435,7 +435,7 @@ class RiderDeliveryPage extends StatelessWidget {
       case Phase.confirm:
         return [GreenButton('Confirm Route', icon: FA.solidCircleCheck, height: 56, onTap: () => s.go(Phase.toPickup))];
       case Phase.toPickup:
-        return [GreenButton('Picked Up — On My Way', icon: FA.bagShopping, height: 56, onTap: () => s.go(Phase.onTheWay))];
+        return [GreenButton(o.isParcel && !o.parcel!.recipientPays ? 'Cash Received · Picked Up' : 'Picked Up — On My Way', icon: FA.bagShopping, height: 56, onTap: () => s.go(Phase.onTheWay))];
       case Phase.onTheWay:
         return [
           OutlinedButton.icon(
@@ -453,7 +453,7 @@ class RiderDeliveryPage extends StatelessWidget {
       case Phase.arrived:
         return [
           GreenButton(
-            'Cash Collected · ${peso(o.total)}',
+            o.cashAtDrop == 0 ? 'Delivered · Paid at Pickup' : 'Cash Collected · ${peso(o.cashAtDrop)}',
             icon: FA.moneyBillWave,
             height: 56,
             gradient: orangeGrad,
@@ -469,7 +469,7 @@ class RiderDeliveryPage extends StatelessWidget {
                     double.parse(s.route.km.toStringAsFixed(1)),
                     double.parse((pathMeters(s.actual) / 1000).toStringAsFixed(1)),
                     match,
-                    FareConfig.deliveryFee(s.route.km),
+                    o.riderFee(s.route.km),
                     'Just now',
                   ),
                 );

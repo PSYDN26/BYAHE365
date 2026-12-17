@@ -5,6 +5,9 @@ import '../data/mock.dart';
 import '../geo/geo.dart';
 import '../widgets/map_view.dart';
 import '../widgets/ui.dart';
+import '../data/home_content.dart';
+
+part 'homepage.dart';
 
 const _sidebar = BColors.s900;
 
@@ -23,24 +26,21 @@ final _groups = <(String, List<_Item>)>[
       _Item(FA.gauge, 'Dashboard', () => const AdminDashboard()),
       _Item(FA.fileCircleCheck, 'Applications', () => const AdminApplicationsPage()),
       _Item(FA.users, 'Users', () => const AdminUsersPage()),
-      _Item(FA.solidBuilding, 'Organizations', () => const _Later('Organizations', 'Partner companies and branches.')),
       _Item(FA.scroll, 'Audit Log', () => const AdminAuditPage()),
       _Item(FA.shieldHalved, 'Permissions', () => const AdminPermissionsPage()),
     ],
   ),
   (
-    'Food Ops',
+    'Delivery Ops',
     [
       _Item(FA.solidCircleDot, 'Live Orders', () => const AdminLiveOrdersPage(), ops: true),
       _Item(FA.personBiking, 'Riders', () => const AdminRidersPage(), ops: true),
-      _Item(FA.route, 'Assignments', () => const _Later('Assignments', 'Manual rider assignment queue. Same as the React page.'), ops: true),
     ],
   ),
   (
-    'Super Admin',
+    'Customer App',
     [
-      _Item(FA.diagramProject, 'Architecture', () => const _Later('Architecture', 'Module map. Kept in the React admin for now.')),
-      _Item(FA.display, 'Presentation', () => const _Later('Presentation', 'Investor and tourism decks. Kept in the React admin for now.')),
+      _Item(FA.tableColumns, 'Homepage', () => const AdminHomepagePage()),
     ],
   ),
 ];
@@ -695,7 +695,7 @@ class _AdminLiveOrdersPageState extends State<AdminLiveOrdersPage> {
           ChipRow(const ['All Active', 'Stuck', 'Off Route', 'Breached'], f, (i) => setState(() => f = i), padding: EdgeInsets.zero),
           const SizedBox(height: 14),
           _Table(
-            const ['Health', 'Order ID', 'Restaurant', 'Status', 'Route', 'Rider', 'Created'],
+            const ['Health', 'Order ID', 'Merchant / Pickup', 'Status', 'Route', 'Rider', 'Created'],
             const [1, 2, 3, 2, 2, 2, 1],
             [
               for (final o in list)
@@ -709,7 +709,7 @@ class _AdminLiveOrdersPageState extends State<AdminLiveOrdersPage> {
                     ),
                   ),
                   Text('#${o.code}', style: ts(12, w: w7, color: BColors.s600)),
-                  Text(o.restaurant.name, style: ts(13, w: w8)),
+                  _two(o.restaurant.name, o.kind.label),
                   _statusChip(o.status),
                   Text('${o.route.km.toStringAsFixed(1)} km', style: ts(12, color: BColors.s600)),
                   Text(o.rider ?? '—', style: ts(12, color: BColors.s600)),
@@ -872,30 +872,6 @@ class AdminAuditPage extends StatelessWidget {
       ],
       title: 'Audit Log',
       sub: 'Every admin action is saved',
-    ),
-  );
-}
-
-class _Later extends StatelessWidget {
-  final String title, body;
-  const _Later(this.title, this.body);
-  @override
-  Widget build(BuildContext context) => AdminShell(
-    active: title,
-    title: title,
-    child: Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const IconTile(FA.screwdriverWrench, size: 64, iconSize: 24, radius: 18),
-          const SizedBox(height: 14),
-          Text(title, style: ts(18, w: w9)),
-          const SizedBox(height: 6),
-          Text(body, style: ts(13, color: BColors.s500)),
-          const SizedBox(height: 10),
-          const Chip2('NOT IN THIS PROTOTYPE', bg: BColors.cream, fg: BColors.orangeText, size: 10),
-        ],
-      ),
     ),
   );
 }

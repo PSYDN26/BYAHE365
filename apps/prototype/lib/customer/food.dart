@@ -5,30 +5,40 @@ import '../data/mock.dart';
 import '../geo/roads.dart';
 import '../widgets/ui.dart';
 import 'customer_app.dart';
+import 'home.dart';
 import 'tracking.dart';
 
-const _cats = ['All', 'Fastfood', 'Cafe', 'Casual', 'BBQ', 'Seafood', 'Pizza', 'Other'];
+const _foodCats = ['All', 'Fastfood', 'Cafe', 'Casual', 'BBQ', 'Seafood', 'Other'];
+const _giftCats = ['All', 'Delicacies', 'Handicrafts', 'Sweets'];
 
-/// React FoodPage: green sticky header, category chips, 2-column restaurant grid.
-class FoodPage extends StatefulWidget {
-  const FoodPage({super.key});
+/// Food page (the old name), kept so existing links still work.
+typedef FoodPage = ShopListPage;
+
+/// React FoodPage: green sticky header, category chips, 2-column grid.
+/// The same page lists Pasalubong (souvenir) shops.
+class ShopListPage extends StatefulWidget {
+  final ShopKind kind;
+  const ShopListPage({super.key, this.kind = ShopKind.food});
   @override
-  State<FoodPage> createState() => _FoodPageState();
+  State<ShopListPage> createState() => _ShopListPageState();
 }
 
-class _FoodPageState extends State<FoodPage> {
+class _ShopListPageState extends State<ShopListPage> {
   int cat = 0;
   String q = '';
 
   @override
   Widget build(BuildContext context) {
-    final list = restaurants.where((r) {
-      final okCat = cat == 0 || r.category.toLowerCase() == _cats[cat].toLowerCase();
-      return okCat && r.name.toLowerCase().contains(q.toLowerCase());
+    final food = widget.kind == ShopKind.food;
+    final cats = food ? _foodCats : _giftCats;
+    final list = shopsOf(widget.kind).where((r) {
+      final okCat = cat == 0 || r.category.toLowerCase() == cats[cat].toLowerCase();
+      final text = '${r.name} ${r.cuisine} ${r.menu.map((m) => m.name).join(' ')}'.toLowerCase();
+      return okCat && text.contains(q.toLowerCase());
     }).toList();
     return cShell(
       context,
-      active: 2,
+      active: 1,
       child: ListenableBuilder(
         listenable: cart,
         builder: (context, _) => Column(
@@ -44,8 +54,11 @@ class _FoodPageState extends State<FoodPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('Food Delivery', style: ts(20, w: w9, color: Colors.white)),
-                            Text('Order from local restaurants', style: ts(12, color: const Color(0xB3FFFFFF))),
+                            Text(food ? 'Food Delivery' : 'Pasalubong', style: ts(20, w: w9, color: Colors.white)),
+                            Text(
+                              food ? 'Order from local restaurants' : 'Mindoro delicacies and crafts, delivered same day',
+                              style: ts(12, color: const Color(0xB3FFFFFF)),
+                            ),
                           ],
                         ),
                       ),
@@ -72,7 +85,7 @@ class _FoodPageState extends State<FoodPage> {
                     style: ts(14, color: Colors.white),
                     cursorColor: Colors.white,
                     decoration: InputDecoration(
-                      hintText: 'Search restaurants...',
+                      hintText: food ? 'Search restaurants or dishes...' : 'Search calamansi, kakanin, crafts...',
                       hintStyle: ts(14, color: const Color(0x99FFFFFF)),
                       prefixIcon: Padding(padding: const EdgeInsets.all(12), child: fa(FA.magnifyingGlass, size: 14, color: const Color(0x99FFFFFF))),
                       prefixIconConstraints: const BoxConstraints(minWidth: 36),
@@ -92,7 +105,7 @@ class _FoodPageState extends State<FoodPage> {
               child: ListView(
                 padding: EdgeInsets.zero,
                 children: [
-                  ChipRow(_cats, cat, (i) => setState(() => cat = i), padding: const EdgeInsets.fromLTRB(16, 12, 16, 12)),
+                  ChipRow(cats, cat, (i) => setState(() => cat = i), padding: const EdgeInsets.fromLTRB(16, 12, 16, 12)),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: list.isEmpty
@@ -100,9 +113,9 @@ class _FoodPageState extends State<FoodPage> {
                             padding: const EdgeInsets.symmetric(vertical: 60),
                             child: Column(
                               children: [
-                                IconTile(FA.utensils, size: 72, iconSize: 28, radius: 20, color: BColors.green.withValues(alpha: 0.5)),
+                                IconTile(food ? FA.utensils : FA.gift, size: 72, iconSize: 28, radius: 20, color: BColors.green.withValues(alpha: 0.5)),
                                 const SizedBox(height: 16),
-                                Text('No restaurants found', style: ts(16, w: w8)),
+                                Text(food ? 'No restaurants found' : 'No shops found', style: ts(16, w: w8)),
                                 Text('Try a different search or category', style: ts(13, color: BColors.s500)),
                               ],
                             ),
@@ -129,6 +142,21 @@ class _FoodPageState extends State<FoodPage> {
   }
 }
 
+/// Shop photo, or its color and icon when it has no photo yet.
+class ShopCover extends StatelessWidget {
+  final Restaurant r;
+  final double iconSize;
+  const ShopCover(this.r, {super.key, this.iconSize = 32});
+  @override
+  Widget build(BuildContext context) => r.photo != null
+      ? Image.asset(r.photo!, fit: BoxFit.cover)
+      : Container(
+          color: r.tint,
+          alignment: Alignment.center,
+          child: Icon(r.icon, size: iconSize, color: (r.kind == ShopKind.pasalubong ? BColors.orangeText : BColors.green).withValues(alpha: 0.6)),
+        );
+}
+
 class _RestaurantCard extends StatelessWidget {
   final Restaurant r;
   const _RestaurantCard(this.r);
@@ -143,12 +171,12 @@ class _RestaurantCard extends StatelessWidget {
       children: [
         ClipRRect(
           borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-          child: Container(
+          child: SizedBox(
             height: 110,
-            color: BColors.green.withValues(alpha: 0.13),
             child: Stack(
+              fit: StackFit.expand,
               children: [
-                Center(child: fa(FA.utensils, size: 32, color: BColors.green.withValues(alpha: 0.38))),
+                ShopCover(r, iconSize: 32),
                 Positioned(
                   top: 8,
                   right: 8,
@@ -165,13 +193,15 @@ class _RestaurantCard extends StatelessWidget {
             children: [
               Text(r.name, style: ts(13, w: w8), maxLines: 1, overflow: TextOverflow.ellipsis),
               const SizedBox(height: 3),
-              Text(r.category, style: ts(11, color: BColors.s500)),
+              Text(r.cuisine, style: ts(11, color: BColors.s500), maxLines: 1, overflow: TextOverflow.ellipsis),
               const SizedBox(height: 4),
               Row(
                 children: [
-                  fa(FA.locationDot, size: 10, color: BColors.s400),
+                  fa(FA.solidStar, size: 10, color: BColors.amber),
                   const SizedBox(width: 4),
-                  Text('Calapan City', style: ts(11, color: BColors.s400)),
+                  Text('${r.rating} (${r.reviews})', style: ts(11, w: w7, color: BColors.s600)),
+                  const SizedBox(width: 6),
+                  Expanded(child: Text(r.eta, style: ts(11, color: BColors.s400), maxLines: 1, overflow: TextOverflow.ellipsis)),
                 ],
               ),
             ],
@@ -245,7 +275,7 @@ class _RestaurantPageState extends State<RestaurantPage> {
     final items = r.menu.where((m) => m.category == cats[tab]).toList();
     return cShell(
       context,
-      active: 2,
+      active: 1,
       hideNav: true,
       child: ListenableBuilder(
         listenable: cart,
@@ -254,12 +284,12 @@ class _RestaurantPageState extends State<RestaurantPage> {
             ListView(
               padding: EdgeInsets.zero,
               children: [
-                Container(
+                SizedBox(
                   height: 200,
-                  color: BColors.green.withValues(alpha: 0.13),
                   child: Stack(
+                    fit: StackFit.expand,
                     children: [
-                      Center(child: fa(FA.utensils, size: 48, color: BColors.green.withValues(alpha: 0.38))),
+                      ShopCover(r, iconSize: 48),
                       const Positioned(top: 16, left: 16, child: BackBtn(dark: true)),
                       if (cart.count > 0)
                         Positioned(
@@ -293,21 +323,29 @@ class _RestaurantPageState extends State<RestaurantPage> {
                       const SizedBox(height: 6),
                       Row(
                         children: [
-                          Text(r.category, style: ts(12, color: BColors.s500)),
+                          Text(r.cuisine, style: ts(12, color: BColors.s500)),
                           Text('  •  ', style: ts(10, color: BColors.s300)),
-                          Text('Calapan City', style: ts(12, color: BColors.s500)),
+                          Flexible(child: Text(r.street, style: ts(12, color: BColors.s500), overflow: TextOverflow.ellipsis)),
                           const SizedBox(width: 8),
                           Chip2(r.open ? 'OPEN' : 'CLOSED', bg: r.open ? BColors.okBg : BColors.s100, fg: r.open ? BColors.okText : BColors.s500, radius: 6),
                         ],
                       ),
                       const SizedBox(height: 12),
-                      Text('Home-style Filipino meals in Calapan.', style: ts(13, color: BColors.s600)),
+                      Text(r.blurb, style: ts(13, color: BColors.s600)),
                       const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          fa(FA.solidStar, size: 12, color: BColors.amber),
+                          const SizedBox(width: 6),
+                          Text('${r.rating} · ${r.reviews} reviews · ${(r.recommend * 100).round()}% recommend', style: ts(12, color: BColors.s500)),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
                       Row(
                         children: [
                           fa(FA.motorcycle, size: 12, color: BColors.green),
                           const SizedBox(width: 6),
-                          Text('${peso(FareConfig.baseFee)} delivery', style: ts(12, color: BColors.s500)),
+                          Text('From ${peso(FareConfig.baseFee)} delivery · ${r.eta}', style: ts(12, color: BColors.s500)),
                         ],
                       ),
                     ],
@@ -457,7 +495,7 @@ class _CartPageState extends State<CartPage> {
   Widget build(BuildContext context) {
     return cShell(
       context,
-      active: 2,
+      active: 1,
       hideNav: true,
       child: ListenableBuilder(
         listenable: cart,
@@ -580,7 +618,8 @@ class _CartPageState extends State<CartPage> {
                       'Place Order · ${peso(total)}',
                       color: BColors.green,
                       onTap: () {
-                        final o = makeOrder('BYH-${24100 + pastOrders.length}', 'You', r, cart.address, List.of(cart.lines), 0, OrderStatus.pending);
+                        final prefix = r.kind == ShopKind.pasalubong ? 'BYP' : 'BYH';
+                        final o = makeOrder('$prefix-${24100 + pastOrders.length}', 'You', r, cart.address, List.of(cart.lines), 0, OrderStatus.pending);
                         cart.clear();
                         activeOrder.start(o);
                         Navigator.of(context).pushReplacement(instant(OrderConfirmPage(o)));
@@ -674,10 +713,12 @@ class OrderConfirmPage extends StatelessWidget {
                 child: fa(FA.solidCircleCheck, size: 48, color: BColors.green),
               ),
               const SizedBox(height: 20),
-              Text('Order Placed!', style: ts(22, w: w9)),
+              Text(o.isParcel ? 'Booking Placed!' : 'Order Placed!', style: ts(22, w: w9)),
               const SizedBox(height: 8),
               Text(
-                'Your order from ${o.restaurant.name} is being confirmed by the restaurant.',
+                o.isParcel
+                    ? 'We are finding a rider near ${o.parcel!.pickup.label}. You will get a notice when one is on the way.'
+                    : 'Your order from ${o.restaurant.name} is being confirmed by the ${o.kind.seller}.',
                 textAlign: TextAlign.center,
                 style: ts(14, color: BColors.s500, h: 1.6),
               ),
@@ -707,13 +748,13 @@ class OrderConfirmPage extends StatelessWidget {
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton(
-                  onPressed: () => Navigator.of(context).pushReplacement(instant(const FoodPage())),
+                  onPressed: () => Navigator.of(context).pushReplacement(instant(servicePage(o.kind))),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: BColors.s500,
                     minimumSize: const Size.fromHeight(50),
                     side: const BorderSide(color: BColors.s200, width: 1.5),
                   ),
-                  child: const Text('Back to Food'),
+                  child: Text('Back to ${o.kind.label}'),
                 ),
               ),
             ],
