@@ -41,5 +41,17 @@ Answer the open questions first.
 - The left side never changes when the right side changes.
 - New orders do not open a pop-up in POS mode.
 
-## Open questions
-See the questions sent to Sherwin on 2026-12-18. Put the answers in [[01 Decisions]].
+## Answered (2026-12-18)
+- Categories: [[01 Decisions]] D20.
+- Large order and deposit: D21, D22, D23.
+
+## Open questions (waiting for Sherwin)
+1. Refund: if the merchant cancels after the deposit, who refunds?
+2. Must admin approve a new or changed deposit QR? Show the account name under the QR?
+3. Chat hand-off: does the rider see the earlier merchant–customer messages?
+4. After hand-off, can the merchant still read the chat (no writing)?
+5. Is a rider–merchant chat needed?
+6. POS and FOH: who does what? Can POS send chat text?
+7. Is an owner / manager role needed above POS and FOH (menu, QR, deposit settings, staff)?
+8. POS mode: "acknowledged" means opened or accepted? Does the sound ring until then?
+9. POS mode: tablet and desktop only?

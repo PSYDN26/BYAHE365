@@ -27,6 +27,10 @@ These rules are fixed. Do not change them without Sherwin's approval.
 | D17 | **Hex tracking + route confirmation.** Rider confirms a road route before pickup. GPS trail is saved as H3 cells (res 9). Fee uses the confirmed road km, not a straight line. See [[Hex tracking and routes]]. | 2026-12-16 | Sherwin (details: Claude pick) |
 | D18 | Own login only (phone/email + password). No Google/Facebook login, so Apple does not require Sign in with Apple. | 2026-12-16 | Claude pick |
 | D19 | Background GPS only during an active delivery, with a visible notification. Partner app only. | 2026-12-16 | Claude pick |
+| D20 | **Store categories.** Admin manages the category list (add, edit, remove). A store picks 1 to 3 categories. | 2026-12-18 | Sherwin |
+| D21 | **Large order deposit.** The large-order rule uses only the order total (₱). The deposit is a % or a fixed ₱, set by the merchant. The customer pays it to the merchant's own QR account, outside Byahe365 (D6 stays true for the app). The deposit is deducted from the cash due at delivery. | 2026-12-18 | Sherwin |
+| D22 | **Proof of deposit.** The customer taps "Add proof of deposit" in the order chat and uploads it. FOH or POS verifies it in the order detail. | 2026-12-18 | Sherwin |
+| D23 | **Deposit timer.** The chat reminds the customer every 5 minutes until proof is uploaded. At 30 minutes the order cancels automatically. FOH or POS can cancel earlier if no proof is uploaded (for example, last call before closing). | 2026-12-18 | Sherwin |
 
 ## Not yet confirmed
 - D15, D17 details, D18, D19 are Claude picks. Sherwin can change them.
