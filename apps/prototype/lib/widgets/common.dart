@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 
 import '../core/theme.dart';
 import '../data/mock.dart';
@@ -13,7 +12,7 @@ class Logo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final mark = SvgPicture.asset(white ? 'assets/brand/byahe365-logo-white.svg' : 'assets/brand/byahe365-logo-green.svg', width: size, height: size);
+    final mark = brandMark(size, white: white);
     if (!wordmark) return mark;
     return Row(
       mainAxisSize: MainAxisSize.min,

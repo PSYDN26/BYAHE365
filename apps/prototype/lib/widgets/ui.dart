@@ -16,8 +16,13 @@ TextStyle ts(double size, {FontWeight w = FontWeight.w500, Color color = BColors
 
 const w5 = FontWeight.w500, w6 = FontWeight.w600, w7 = FontWeight.w700, w8 = FontWeight.w800, w9 = FontWeight.w800;
 
-/// The patterned BYAHE365 word mark (teal BYA, orange HE365), 1200x208 PNG.
+/// The patterned BYAHE365 word mark (teal BYAHE, orange 365), 1200x208 PNG.
 const wordmarkAsset = 'assets/brand/byahe365-wordmark.png';
+
+/// B-pin logo: orange-to-teal gradient PNG on light grounds, white SVG on dark ones.
+Widget brandMark(double size, {bool white = false}) => white
+    ? SvgPicture.asset('assets/brand/byahe365-logo-white.svg', width: size, height: size)
+    : Image.asset('assets/brand/byahe365-logo-gradient.png', width: size, height: size, fit: BoxFit.contain, filterQuality: FilterQuality.medium, semanticLabel: 'Byahe365 logo');
 
 /// Word mark sized by its height; width follows the 5.77:1 artwork.
 class WordmarkImage extends StatelessWidget {
@@ -38,7 +43,7 @@ class Wordmark extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      SvgPicture.asset('assets/brand/byahe365-logo-${whiteLogo || color == Colors.white ? 'white' : 'green'}.svg', width: logo, height: logo),
+      brandMark(logo, white: whiteLogo || color == Colors.white),
       SizedBox(width: logo * 0.25),
       WordmarkImage(text * 0.9),
     ],
@@ -50,7 +55,7 @@ class LogoMark extends StatelessWidget {
   final bool white;
   const LogoMark(this.size, {super.key, this.white = false});
   @override
-  Widget build(BuildContext context) => SvgPicture.asset('assets/brand/byahe365-logo-${white ? 'white' : 'green'}.svg', width: size, height: size);
+  Widget build(BuildContext context) => brandMark(size, white: white);
 }
 
 /// White rounded card with the light border + soft shadow used across React pages.
