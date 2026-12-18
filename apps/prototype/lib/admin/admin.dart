@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/theme.dart';
+import '../data/chat.dart';
 import '../data/mock.dart';
 import '../geo/geo.dart';
 import '../widgets/map_view.dart';
@@ -8,6 +9,7 @@ import '../widgets/ui.dart';
 import '../data/home_content.dart';
 
 part 'homepage.dart';
+part 'reports.dart';
 
 const _sidebar = BColors.s900;
 
@@ -35,6 +37,7 @@ final _groups = <(String, List<_Item>)>[
     [
       _Item(FA.solidCircleDot, 'Live Orders', () => const AdminLiveOrdersPage(), ops: true),
       _Item(FA.personBiking, 'Riders', () => const AdminRidersPage(), ops: true),
+      _Item(FA.solidFlag, 'Reports', () => const AdminReportsPage(), ops: true),
     ],
   ),
   (

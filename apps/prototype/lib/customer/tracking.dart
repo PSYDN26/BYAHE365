@@ -3,8 +3,10 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/theme.dart';
+import '../data/chat.dart';
 import '../data/mock.dart';
 import '../geo/geo.dart';
+import '../widgets/chat_ui.dart';
 import '../widgets/common.dart';
 import '../widgets/map_view.dart';
 import '../widgets/ui.dart';
@@ -181,16 +183,7 @@ class TrackingPage extends StatelessWidget {
                         'Usually under 5 minutes',
                         const Color(0xFF9A3412),
                       ),
-                    if (o.rider != null)
-                      _banner(
-                        const Color(0xFFF0FDF4),
-                        const Color(0xFFBBF7D0),
-                        FA.motorcycle,
-                        BColors.green,
-                        'Your Rider',
-                        '${o.rider} · 0917 000 0000',
-                        BColors.green,
-                      ),
+                    if (o.rider != null) _riderCard(o),
                     Box(
                       border: null,
                       child: Column(
@@ -288,6 +281,37 @@ class TrackingPage extends StatelessWidget {
       ),
     );
   }
+
+  /// Rider card with chat and in-app call. No phone number is shown: both go through the app,
+  /// and only while the order is ongoing (see ChatHub.isOpen).
+  Widget _riderCard(Order o) => Container(
+    margin: const EdgeInsets.only(bottom: 12),
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(color: const Color(0xFFF0FDF4), borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFBBF7D0))),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Initials(o.rider!.substring(0, 1), size: 36),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Your Rider', style: ts(12, w: w8, color: BColors.green)),
+                  Text(o.rider!, style: ts(14, w: w8)),
+                ],
+              ),
+            ),
+            fa(FA.motorcycle, size: 16, color: BColors.green),
+          ],
+        ),
+        const SizedBox(height: 12),
+        ChatCallBar(o, ChatSide.customer),
+      ],
+    ),
+  );
 
   Widget _banner(Color bg, Color line, FaIconData icon, Color ic, String title, String sub, Color tc) => Container(
     margin: const EdgeInsets.only(bottom: 12),

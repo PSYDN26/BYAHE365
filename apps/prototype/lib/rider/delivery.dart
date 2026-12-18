@@ -5,9 +5,11 @@ import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/theme.dart';
+import '../data/chat.dart';
 import '../data/mock.dart';
 import '../geo/geo.dart';
 import '../geo/roads.dart';
+import '../widgets/chat_ui.dart';
 import '../widgets/map_view.dart';
 import '../widgets/shell.dart';
 import '../widgets/ui.dart';
@@ -52,6 +54,12 @@ class DeliverySession extends ChangeNotifier {
 
   void go(Phase p) {
     phase = p;
+    // Order status drives the chat/call time gate on both apps.
+    if (p == Phase.toPickup) {
+      order.rider ??= 'Ramon C.';
+      order.status = OrderStatus.assigned;
+    }
+    if (p == Phase.onTheWay) order.status = OrderStatus.pickedUp;
     if (p == Phase.onTheWay) _drive();
     notifyListeners();
   }
@@ -276,7 +284,7 @@ class RiderDeliveryPage extends StatelessWidget {
               if (s.phase != Phase.confirm) ...[
                 _stopCard(o.isParcel ? FA.boxOpen : FA.store, BColors.green, 'Pickup', o.restaurant.name, o.pickupLine, done: moving),
                 const SizedBox(height: 12),
-                _stopCard(FA.locationDot, BColors.orangeText, 'Dropoff', o.customer == 'You' ? 'Juan D.' : o.customer, o.dropoff.line, phone: '0917 111 2222'),
+                _stopCard(FA.locationDot, BColors.orangeText, 'Dropoff', o.customer == 'You' ? 'Juan D.' : o.customer, o.dropoff.line, contact: o),
                 const SizedBox(height: 12),
                 _orderCard(s, visited, match),
                 const SizedBox(height: 14),
@@ -358,7 +366,7 @@ class RiderDeliveryPage extends StatelessWidget {
     ];
   }
 
-  Widget _stopCard(FaIconData icon, Color c, String label, String title, String sub, {String? phone, bool done = false}) => Box(
+  Widget _stopCard(FaIconData icon, Color c, String label, String title, String sub, {Order? contact, bool done = false}) => Box(
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -375,15 +383,9 @@ class RiderDeliveryPage extends StatelessWidget {
         Text(title, style: ts(15, w: w8)),
         const SizedBox(height: 3),
         Text(sub, style: ts(13, color: BColors.s500)),
-        if (phone != null) ...[
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              fa(FA.phone, size: 12, color: BColors.green),
-              const SizedBox(width: 6),
-              Text(phone, style: ts(13, w: w8, color: BColors.green)),
-            ],
-          ),
+        if (contact != null) ...[
+          const SizedBox(height: 12),
+          ChatCallBar(contact, ChatSide.rider, withRecipient: true),
         ],
       ],
     ),

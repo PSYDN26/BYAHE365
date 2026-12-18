@@ -21,5 +21,6 @@ Built with Flutter 3.50.3 (Dart 3.14), Material via `material_ui`.
 ## Key files
 - `lib/geo/geo.dart` — hex grid (same cell size as H3 res 9), corridor, off-route check. Replace with the `h3` package when wiring the backend.
 - `lib/geo/roads.dart` — sample road network + router (stand-in for OSRM) and `FareConfig` (the one place for the fee formula). `routes()` returns the cheapest route (shortest road km) first, and every fee uses it.
+- `lib/data/chat.dart` + `lib/widgets/chat_ui.dart` — customer/rider chat and in-app voice call per order (numbers hidden). Open only while a rider is on the order (assigned / picked up); closes on delivery or cancel. After that the chat is read-only and either side can Report; reports carry a copy of the conversation and show in Admin → Reports. The call is simulated: production needs a masked-number or VoIP service (e.g. Twilio Proxy, Agora) and a chat backend.
 - `lib/core/theme.dart` — brand color tokens.
 - `lib/data/home_content.dart` — what the customer home shows, edited in Admin → Homepage, and `suggest()`: ranks food places per customer from previous orders, recommendations, road distance and reviews (weights set by admin).
