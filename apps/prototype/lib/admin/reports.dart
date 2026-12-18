@@ -13,8 +13,8 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
 
   @override
   Widget build(BuildContext context) => AdminShell(
-    active: 'Reports',
-    title: 'Reports',
+    active: 'Reports & tickets',
+    title: 'Reports & tickets',
     child: ListenableBuilder(
       listenable: chatHub,
       builder: (context, _) {
@@ -22,27 +22,29 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
         final open = all.where((r) => r.status == ReportStatus.open).toList();
         final list = switch (f) {
           1 => open,
-          2 => all.where((r) => r.status != ReportStatus.open).toList(),
+          2 => all.where((r) => r.isTicket).toList(),
+          3 => all.where((r) => r.status != ReportStatus.open).toList(),
           _ => all,
         };
         return _page(
           [
             _wrapRow([
-                _miniStat(FA.solidFlag, const Color(0xFFDC2626), '${open.length}', 'Open reports'),
+                _miniStat(FA.solidFlag, const Color(0xFFDC2626), '${open.where((r) => !r.isTicket).length}', 'Open reports'),
+                _miniStat(FA.ticket, BColors.orangeText, '${open.where((r) => r.isTicket).length}', 'Open refund tickets'),
                 _miniStat(FA.userShield, BColors.blue, '${all.where((r) => r.by == ChatSide.customer).length}', 'From customers'),
                 _miniStat(FA.motorcycle, BColors.orange, '${all.where((r) => r.by == ChatSide.rider).length}', 'From riders'),
                 _miniStat(FA.solidCircleCheck, const Color(0xFF16A34A), '${all.length - open.length}', 'Closed'),
             ]),
             const SizedBox(height: 18),
-            ChipRow(const ['All', 'Open', 'Closed'], f, (i) => setState(() => f = i), padding: EdgeInsets.zero),
+            ChipRow(const ['All', 'Open', 'Refund tickets', 'Closed'], f, (i) => setState(() => f = i), padding: EdgeInsets.zero),
             const SizedBox(height: 14),
             if (list.isEmpty)
               Box(child: Text('No reports here.', style: ts(13, color: BColors.s500)))
             else
               for (final r in list) _row(context, r),
           ],
-          title: 'Chat reports',
-          sub: 'Suspicious activity and complaints sent from the order chat. The conversation is attached as it was when reported.',
+          title: 'Chat reports and CSR tickets',
+          sub: 'Reports: suspicious activity and complaints from the order chat. Tickets: a shop cancelled after the customer paid a deposit; CSR resolves the refund. The conversation is attached as it was when sent.',
         );
       },
     ),
@@ -57,19 +59,33 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
       onTap: () => _open(context, r),
       child: Row(
         children: [
-          IconTile(FA.solidFlag, color: r.status == ReportStatus.open ? const Color(0xFFDC2626) : BColors.s400, size: 36, iconSize: 14, radius: 10),
-          const SizedBox(width: 12),
-          Expanded(flex: 3, child: _two(r.reason.label, '${r.id} · order #${r.orderCode}')),
-          Expanded(
-            flex: 3,
-            child: _two('${r.byName} → ${r.aboutName}', r.by == ChatSide.customer ? 'Customer reported rider' : 'Rider reported customer'),
+          IconTile(
+            r.isTicket ? FA.ticket : FA.solidFlag,
+            color: r.status != ReportStatus.open ? BColors.s400 : (r.isTicket ? BColors.orangeText : const Color(0xFFDC2626)),
+            size: 36,
+            iconSize: 14,
+            radius: 10,
           ),
+          const SizedBox(width: 12),
+          Expanded(flex: 3, child: _two(r.isTicket ? 'Refund ${peso(r.amount ?? 0)}' : r.reason.label, '${r.id} · order #${r.orderCode}')),
+          Expanded(flex: 3, child: _two('${r.byName} → ${r.aboutName}', _who(r))),
           Expanded(flex: 2, child: _two(_ago(r.at), '${r.transcript.where((m) => m.side != ChatSide.system).length} messages')),
           _statusChip(r.status),
         ],
       ),
     ),
   );
+
+  String _who(ChatReport r) {
+    if (r.isTicket) return 'Deposit refund ticket';
+    String n(ChatSide s) => switch (s) {
+      ChatSide.customer => 'Customer',
+      ChatSide.rider => 'Rider',
+      ChatSide.merchant => 'Merchant',
+      ChatSide.system => 'System',
+    };
+    return '${n(r.by)} report';
+  }
 
   String _ago(DateTime t) {
     final m = DateTime.now().difference(t).inMinutes;
@@ -81,7 +97,7 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
 
   Widget _statusChip(ReportStatus s) => switch (s) {
     ReportStatus.open => const Chip2('OPEN', bg: Color(0xFFFEE2E2), fg: Color(0xFF991B1B), size: 10, radius: 6),
-    ReportStatus.reviewed => const Chip2('ACTION TAKEN', bg: Color(0xFFDCFCE7), fg: Color(0xFF166534), size: 10, radius: 6),
+    ReportStatus.reviewed => const Chip2('DONE', bg: Color(0xFFDCFCE7), fg: Color(0xFF166534), size: 10, radius: 6),
     ReportStatus.dismissed => const Chip2('DISMISSED', bg: BColors.s100, fg: BColors.s600, size: 10, radius: 6),
   };
 
@@ -99,12 +115,21 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
             children: [
               Row(
                 children: [
-                  Expanded(child: Text(r.reason.label, style: ts(18, w: w8))),
+                  if (r.isTicket) ...[
+                    const Chip2('TICKET', bg: Color(0xFFFFF7ED), fg: BColors.orangeText, size: 10, radius: 6),
+                    const SizedBox(width: 8),
+                  ],
+                  Expanded(child: Text(r.isTicket ? 'Deposit refund · ${peso(r.amount ?? 0)}' : r.reason.label, style: ts(18, w: w8))),
                   _statusChip(r.status),
                 ],
               ),
               const SizedBox(height: 4),
-              Text('${r.id} · order #${r.orderCode} · ${r.byName} reported ${r.aboutName}', style: ts(12, color: BColors.s500)),
+              Text(
+                r.isTicket
+                    ? '${r.id} · order #${r.orderCode} · ${r.aboutName} cancelled after ${r.byName} paid a confirmed deposit. Contact the shop, then refund the customer.'
+                    : '${r.id} · order #${r.orderCode} · ${r.byName} reported ${r.aboutName}',
+                style: ts(12, color: BColors.s500, h: 1.4),
+              ),
               if (r.details.isNotEmpty) ...[
                 const SizedBox(height: 12),
                 Container(
@@ -134,6 +159,7 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
                                   switch (m.side) {
                                     ChatSide.customer => 'Customer',
                                     ChatSide.rider => 'Rider',
+                                    ChatSide.merchant => 'Merchant',
                                     ChatSide.system => 'System',
                                   },
                                   style: ts(11, w: w8, color: m.side == r.by ? BColors.blue : (m.side == ChatSide.system ? BColors.s400 : BColors.orangeText)),
@@ -159,12 +185,12 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
                   TextButton(onPressed: () => Navigator.of(c).pop(), child: Text('Close', style: ts(13, w: w7, color: BColors.s600))),
                   if (r.status == ReportStatus.open) ...[
                     const SizedBox(width: 8),
-                    _btn('Dismiss', () {
+                    _btn(r.isTicket ? 'Close' : 'Dismiss', () {
                       chatHub.setStatus(r, ReportStatus.dismissed);
                       Navigator.of(c).pop();
                     }, dark: false),
                     const SizedBox(width: 8),
-                    _btn('Action taken', () {
+                    _btn(r.isTicket ? 'Refund resolved' : 'Action taken', () {
                       chatHub.setStatus(r, ReportStatus.reviewed);
                       Navigator.of(c).pop();
                     }),

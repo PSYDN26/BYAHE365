@@ -3,33 +3,47 @@ import 'package:byahe365_prototype/data/chat.dart';
 import 'package:byahe365_prototype/data/mock.dart';
 
 void main() {
-  test('chat and calls only while the order is ongoing; report keeps the conversation', () {
+  test('food chat: shop until pickup, then rider; each side sees only its part', () {
     final hub = ChatHub();
-    final o = makeOrder('T-1', 'You', restaurants[0], homeAddress, [CartLine(restaurants[0].menu[0], 1)], 0, OrderStatus.preparing);
+    final o = makeOrder('T-1', 'You', restaurants[0], homeAddress, [CartLine(restaurants[0].menu[0], 1)], 0, OrderStatus.pending);
 
-    expect(hub.isOpen(o), isFalse, reason: 'no rider yet');
-    hub.send(o, ChatSide.customer, 'too early');
-    expect(hub.thread(o).msgs.where((m) => m.side == ChatSide.customer), isEmpty);
+    // Before pickup: customer <-> merchant. The rider cannot chat yet.
+    expect(hub.counterpart(o, ChatSide.customer), ChatSide.merchant);
+    expect(hub.gate(o, ChatSide.customer), ChatGate.open);
+    expect(hub.gate(o, ChatSide.merchant), ChatGate.open);
+    expect(hub.gate(o, ChatSide.rider), ChatGate.notYet);
+    hub.send(o, ChatSide.customer, 'Extra rice po');
+    hub.send(o, ChatSide.rider, 'too early');
+    expect(hub.thread(o).msgs.any((m) => m.text == 'too early'), isFalse);
 
+    // Hand-off at pickup.
     o.rider = 'Ramon C.';
-    o.status = OrderStatus.assigned;
-    expect(hub.isOpen(o), isTrue);
-    hub.send(o, ChatSide.customer, 'Nasa gate po ako');
     o.status = OrderStatus.pickedUp;
-    expect(hub.isOpen(o), isTrue);
+    expect(hub.counterpart(o, ChatSide.customer), ChatSide.rider);
+    expect(hub.gate(o, ChatSide.merchant), ChatGate.readOnly);
+    expect(hub.gate(o, ChatSide.rider), ChatGate.open);
+    hub.send(o, ChatSide.merchant, 'after hand-off');
+    expect(hub.thread(o).msgs.any((m) => m.text == 'after hand-off'), isFalse);
+    hub.send(o, ChatSide.customer, 'Nasa gate po ako');
     hub.logCall(o, ChatSide.rider, 42);
 
-    o.status = OrderStatus.delivered;
-    expect(hub.isOpen(o), isFalse);
-    final t = hub.thread(o);
-    expect(t.closedAt, isNotNull);
-    hub.send(o, ChatSide.customer, 'after delivery');
-    expect(t.msgs.any((m) => m.text == 'after delivery'), isFalse);
+    // The rider does not see the shop part; the merchant does not see the rider part; the customer sees all.
+    bool has(ChatSide me, String t) => hub.visible(o, me).any((m) => m.text == t);
+    expect(has(ChatSide.rider, 'Extra rice po'), isFalse);
+    expect(has(ChatSide.rider, 'Nasa gate po ako'), isTrue);
+    expect(has(ChatSide.merchant, 'Extra rice po'), isTrue);
+    expect(has(ChatSide.merchant, 'Nasa gate po ako'), isFalse);
+    expect(has(ChatSide.customer, 'Extra rice po') && has(ChatSide.customer, 'Nasa gate po ako'), isTrue);
 
-    final r = hub.report(o, ChatSide.customer, ReportReason.suspicious, 'test');
-    expect(r.aboutName, 'Ramon C.');
-    expect(r.transcript.any((m) => m.text == 'Nasa gate po ako'), isTrue);
+    // Delivered: closed for everyone, reports still work with the reporter's view.
+    o.status = OrderStatus.delivered;
+    for (final s in [ChatSide.customer, ChatSide.rider, ChatSide.merchant]) {
+      expect(hub.gate(o, s), ChatGate.closed);
+    }
+    expect(hub.thread(o).closedAt, isNotNull);
+    final r = hub.report(o, ChatSide.rider, ReportReason.suspicious, 'test');
     expect(r.transcript.any((m) => m.callSecs == 42), isTrue);
+    expect(r.transcript.any((m) => m.text == 'Extra rice po'), isFalse);
     expect(hub.reports.first, r);
   });
 }

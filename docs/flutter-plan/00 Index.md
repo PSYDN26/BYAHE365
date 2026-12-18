@@ -33,7 +33,7 @@ Start here. Open only the notes that you need.
 
 ## Build phases
 - [[Phase A - Prototype UI]] — clickable screens first
-- [[Phase A2 - Merchant upgrade (queued)]] — wait for "implement"
+- [[Phase A2 - Merchant upgrade]] — done in the prototype (2026-12-18)
 - [[Phase 0 - Setup]]
 - [[Phase 1 - Core and login]]
 - [[Phase 2 - Notifications]]

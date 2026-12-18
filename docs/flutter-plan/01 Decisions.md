@@ -31,6 +31,11 @@ These rules are fixed. Do not change them without Sherwin's approval.
 | D21 | **Large order deposit.** The large-order rule uses only the order total (₱). The deposit is a % or a fixed ₱, set by the merchant. The customer pays it to the merchant's own QR account, outside Byahe365 (D6 stays true for the app). The deposit is deducted from the cash due at delivery. | 2026-12-18 | Sherwin |
 | D22 | **Proof of deposit.** The customer taps "Add proof of deposit" in the order chat and uploads it. FOH or POS verifies it in the order detail. | 2026-12-18 | Sherwin |
 | D23 | **Deposit timer.** The chat reminds the customer every 5 minutes until proof is uploaded. At 30 minutes the order cancels automatically. FOH or POS can cancel earlier if no proof is uploaded (for example, last call before closing). | 2026-12-18 | Sherwin |
+| D24 | **Cancel after deposit.** The merchant can cancel after the deposit is confirmed. The customer then files a ticket. Byahe365 CSR (admin) resolves the refund. | 2026-12-18 | Sherwin |
+| D25 | **One merchant account, modes per device.** After login, each device picks a mode: POS (tablet or computer) or FOH (phone). One device per mode. | 2026-12-18 | Sherwin |
+| D26 | **FOH is phone only.** FOH sends chat messages, makes and receives calls, and confirms deposits. Only FOH calls. | 2026-12-18 | Sherwin |
+| D27 | **Chat visibility after hand-off.** Merchant: own part, read only. Rider: only the part after hand-off. Customer: the whole history. | 2026-12-18 | Sherwin |
+| D28 | **Phone-only merchants.** No new-order pop-up. A blinking strip on top shows new orders; orders blink in the list until opened. | 2026-12-18 | Sherwin (mechanism: Claude pick) |
 
 ## Not yet confirmed
 - D15, D17 details, D18, D19 are Claude picks. Sherwin can change them.

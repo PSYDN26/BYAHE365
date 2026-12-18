@@ -1,14 +1,13 @@
 ---
 tags: [phase]
 phase: A2
-status: queued
+status: done (prototype)
 updated: 2026-12-18
 ---
-# Phase A2 — Merchant upgrade (queued)
+# Phase A2 — Merchant upgrade
 
 Sherwin asked for these items on 2026-12-18.
-Build them together, only when Sherwin says "implement".
-Answer the open questions first.
+Sherwin said "implement" on 2026-12-18. The prototype has all items (branch prototype-teal).
 
 ## Items
 | # | Item | Summary |
@@ -45,13 +44,25 @@ Answer the open questions first.
 - Categories: [[01 Decisions]] D20.
 - Large order and deposit: D21, D22, D23.
 
-## Open questions (waiting for Sherwin)
-1. Refund: if the merchant cancels after the deposit, who refunds?
-2. Must admin approve a new or changed deposit QR? Show the account name under the QR?
-3. Chat hand-off: does the rider see the earlier merchant–customer messages?
-4. After hand-off, can the merchant still read the chat (no writing)?
-5. Is a rider–merchant chat needed?
-6. POS and FOH: who does what? Can POS send chat text?
-7. Is an owner / manager role needed above POS and FOH (menu, QR, deposit settings, staff)?
-8. POS mode: "acknowledged" means opened or accepted? Does the sound ring until then?
-9. POS mode: tablet and desktop only?
+- Cancel after deposit, one account with modes, chat visibility, FOH phone, POS tablet/computer, phone-only merchants: D24 to D28.
+
+## Claude picks (Sherwin can change)
+| Question | Pick |
+|---|---|
+| Admin approves a new deposit QR? | No. |
+| Account name under the QR? | Yes, shown. |
+| Rider–merchant chat? | Not built. |
+| "Acknowledged" means? | The order was opened. Then it stops blinking. |
+| Can POS send chat text or call? | No. POS reads the chat. POS can confirm deposits and cancel. |
+| Deposit basis | Items total. The delivery fee goes to the rider. |
+| Owner / manager role above POS and FOH | Not built. The one account does all settings. |
+
+## What the prototype shows
+- Merchant: after login, pick **POS mode**, **FOH mode** or **Phone only**. "Switch mode" is in Profile, the POS top bar and the FOH header.
+- POS: split screen. Left = order monitor (New, Preparing, Ready · rider, Done). Unopened orders blink orange. Right = dashboard, order detail, menu, store, profile.
+- FOH (phone frame): Needs you (proofs to check, "call me first"), Waiting for deposit (with cancel), Chats, Handed off (read only).
+- Phone only: no pop-up. A blinking strip on top: "N new orders · tap to view".
+- Store page: categories (max 3), large-order deposit (amount, % or ₱, example), account type and name, Upload QR.
+- Customer: category chips from the admin list; deposit notice at checkout; deposit card on tracking (See QR, Add proof, time left); "File a ticket" after a cancel with a paid deposit.
+- Admin: Customer App → Store categories (add, rename, delete). Delivery Ops → Reports & tickets (refund tickets, "Refund resolved").
+- Demo time: 1 minute = 6 seconds. Reminder every 5 demo minutes; auto-cancel at 30.

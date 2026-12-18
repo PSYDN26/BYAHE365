@@ -7,9 +7,11 @@ import '../geo/geo.dart';
 import '../widgets/map_view.dart';
 import '../widgets/ui.dart';
 import '../data/home_content.dart';
+import '../data/store.dart';
 
 part 'homepage.dart';
 part 'reports.dart';
+part 'categories.dart';
 
 const _sidebar = BColors.s900;
 
@@ -37,13 +39,14 @@ final _groups = <(String, List<_Item>)>[
     [
       _Item(FA.solidCircleDot, 'Live Orders', () => const AdminLiveOrdersPage(), ops: true),
       _Item(FA.personBiking, 'Riders', () => const AdminRidersPage(), ops: true),
-      _Item(FA.solidFlag, 'Reports', () => const AdminReportsPage(), ops: true),
+      _Item(FA.solidFlag, 'Reports & tickets', () => const AdminReportsPage(), ops: true),
     ],
   ),
   (
     'Customer App',
     [
       _Item(FA.tableColumns, 'Homepage', () => const AdminHomepagePage()),
+      _Item(FA.tags, 'Store categories', () => const AdminCategoriesPage()),
     ],
   ),
 ];

@@ -6,7 +6,7 @@ Clickable UI prototype with sample data. No backend yet.
 |---|---|
 | Byahe365 (customer) | Login, home, Food, Express (parcel booking), Pasalubong (souvenir shops), cart, road-route fee, tracking on hex map, inbox, KYC, addresses, help, delete account. No "coming soon" screens (App Store / Play rule) |
 | Byahe365 Partner (rider) | Location notice, online switch, loud new-order alert, pool, route confirm, hex tracking with off-route warning, cash collect, history |
-| Merchant portal (web) | New-order alert with sound, order board, menu, restaurant, dashboard |
+| Merchant portal (web) | Pick a mode per device: POS split screen (order monitor + work area), FOH phone (chat, calls, deposit checks) or Phone only (quiet new-order strip). Store categories, large-order deposit + QR, menu, dashboard |
 | Admin portal (web) | Dashboard, **Homepage editor** (hero photos, deals, featured food: manual or automatic suggestions), live hex map, late-order alert, KYC, applications, riders, permissions |
 
 ## Run
