@@ -964,6 +964,27 @@ class MerchantProfilePage extends StatelessWidget {
             ],
           ),
         ),
+        const SizedBox(height: 12),
+        GestureDetector(
+          onTap: () => merchantLogout(context),
+          child: Container(
+            height: 50,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: const Color(0xFFFEF2F2),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0xFFFECACA), width: 1.5),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                fa(FA.rightFromBracket, size: 14, color: const Color(0xFFDC2626)),
+                const SizedBox(width: 8),
+                Text('Log out', style: ts(14, w: w8, color: const Color(0xFFDC2626))),
+              ],
+            ),
+          ),
+        ),
         navGap,
       ],
     ),

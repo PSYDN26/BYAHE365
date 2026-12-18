@@ -22,6 +22,88 @@ void _useMode(BuildContext context, MerchantMode m) {
   merchantNavKey.currentState?.pushAndRemoveUntil(instant(home), (r) => false);
 }
 
+/// Log out of the merchant account on this device. Any staff can do it.
+Future<void> merchantLogout(BuildContext context) async {
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: Text('Log out?', style: ts(17, w: w8)),
+      content: Text('This device leaves ${merchantMode.value.label}. Other devices stay signed in.', style: ts(13, color: BColors.s600)),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c, false), child: Text('Cancel', style: ts(13, w: w7, color: BColors.s600))),
+        FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: const Color(0xFFDC2626)),
+          onPressed: () => Navigator.pop(c, true),
+          child: Text('Log out', style: ts(13, w: w8, color: Colors.white)),
+        ),
+      ],
+    ),
+  );
+  if (ok != true) return;
+  merchantFramed.value = false;
+  merchantNavKey.currentState?.pushAndRemoveUntil(instant(const MerchantSignedOutPage()), (r) => false);
+}
+
+/// Switch mode / Log out menu for headers (FOH and phone).
+class AccountMenu extends StatelessWidget {
+  final Color color;
+  const AccountMenu({super.key, this.color = BColors.s600});
+  @override
+  Widget build(BuildContext context) => PopupMenuButton<int>(
+    tooltip: 'Account',
+    icon: fa(FA.ellipsisVertical, size: 16, color: color),
+    onSelected: (v) => v == 0 ? switchMerchantMode(context) : merchantLogout(context),
+    itemBuilder: (_) => [
+      PopupMenuItem(
+        value: 0,
+        child: Row(children: [fa(FA.rightLeft, size: 13, color: BColors.s600), const SizedBox(width: 10), Text('Switch mode', style: ts(13, w: w7))]),
+      ),
+      PopupMenuItem(
+        value: 1,
+        child: Row(
+          children: [
+            fa(FA.rightFromBracket, size: 13, color: const Color(0xFFDC2626)),
+            const SizedBox(width: 10),
+            Text('Log out', style: ts(13, w: w7, color: const Color(0xFFDC2626))),
+          ],
+        ),
+      ),
+    ],
+  );
+}
+
+class MerchantSignedOutPage extends StatelessWidget {
+  const MerchantSignedOutPage({super.key});
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: BColors.s50,
+    body: Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 360),
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Wordmark(logo: 40, text: 20),
+              const SizedBox(height: 24),
+              Text('You are logged out', style: ts(20, w: w9)),
+              const SizedBox(height: 6),
+              Text('Byahe365 Merchant · ${_rest.name}', textAlign: TextAlign.center, style: ts(13, color: BColors.s500)),
+              const SizedBox(height: 22),
+              GreenButton(
+                'Sign in again',
+                color: BColors.green,
+                onTap: () => Navigator.of(context).pushAndRemoveUntil(instant(const MerchantModePage()), (r) => false),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 void switchMerchantMode(BuildContext context) {
   merchantFramed.value = false;
   merchantNavKey.currentState?.pushAndRemoveUntil(instant(const MerchantModePage()), (r) => false);
@@ -40,7 +122,7 @@ class MerchantModePage extends StatelessWidget {
         FA.cashRegister,
         'POS mode',
         'Tablet or computer at the counter',
-        'Split screen. The order list stays on the left; new orders blink there until accepted. Work on the right: orders, menu, store. No pop-ups.',
+        'Split screen. Small menu on the left, work area in the middle, live orders always on the right. New orders blink until accepted. No pop-ups.',
       ),
       (
         MerchantMode.foh,
@@ -109,6 +191,15 @@ class MerchantModePage extends StatelessWidget {
                 ),
                 const SizedBox(height: 18),
                 Text('A mode runs on one device at a time. Opening it on a new device signs the old one out of that mode.', style: ts(12, color: BColors.s400)),
+                const SizedBox(height: 10),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: () => merchantLogout(context),
+                    icon: fa(FA.rightFromBracket, size: 13, color: const Color(0xFFDC2626)),
+                    label: Text('Log out', style: ts(13, w: w8, color: const Color(0xFFDC2626))),
+                  ),
+                ),
               ],
             ),
           ),
@@ -192,27 +283,109 @@ class PosShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: BColors.s50,
+    // Collapsed sidebar | work area (explore) | live orders (always on).
     body: Row(
       children: [
-        const SizedBox(width: 340, child: PosMonitor()),
-        Container(width: 1, color: BColors.s200),
+        const PosRail(),
         Expanded(
           child: Navigator(
             key: posPaneKey,
             onGenerateRoute: (_) => instant(const MerchantDashboard()),
           ),
         ),
+        Container(width: 1, color: BColors.s200),
+        const SizedBox(width: 340, child: PosMonitor()),
       ],
+    ),
+  );
+}
+
+/// Which page the POS work area shows (for the rail highlight).
+final posTab = ValueNotifier<int>(0);
+
+void posGo(int i) {
+  posSelected.value = null;
+  posTab.value = i;
+  posPaneKey.currentState?.pushAndRemoveUntil(instant(merchantNav[i].page()), (r) => false);
+}
+
+/// POS: collapsed sidebar with icons only. Switch mode and Log out stay at the bottom.
+class PosRail extends StatelessWidget {
+  const PosRail({super.key});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 72,
+    color: BColors.s900,
+    child: SafeArea(
+      child: ValueListenableBuilder<int>(
+        valueListenable: posTab,
+        builder: (context, tab, _) => Column(
+          children: [
+            const SizedBox(height: 14),
+            Container(
+              width: 40,
+              height: 40,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: BColors.green, borderRadius: BorderRadius.circular(12)),
+              child: Text('B', style: ts(18, w: w9, color: Colors.white)),
+            ),
+            const SizedBox(height: 6),
+            Text('POS', style: ts(10, w: w8, color: const Color(0x99FFFFFF), ls: 0.6)),
+            const SizedBox(height: 18),
+            for (final i in const [0, 1, 2, 3, 4])
+              _item(merchantNav[i].icon, merchantNav[i].label, tab == i, () => posGo(i)),
+            const Spacer(),
+            _item(FA.rightLeft, 'Switch mode', false, () => switchMerchantMode(context)),
+            _item(FA.rightFromBracket, 'Log out', false, () => merchantLogout(context)),
+            const SizedBox(height: 14),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  Widget _item(FaIconData icon, String label, bool on, VoidCallback onTap) => Tooltip(
+    message: label,
+    preferBelow: false,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Material(
+        color: on ? BColors.green : Colors.transparent,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: onTap,
+          child: SizedBox(
+            width: 52,
+            height: 52,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                fa(icon, size: 16, color: on ? Colors.white : const Color(0xB3FFFFFF)),
+                const SizedBox(height: 4),
+                Text(
+                  const {'Switch mode': 'Switch', 'Dashboard': 'Home'}[label] ?? label,
+                  maxLines: 1,
+                  overflow: TextOverflow.clip,
+                  style: ts(9, w: w7, color: on ? Colors.white : const Color(0x99FFFFFF)),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     ),
   );
 }
 
 void posOpen(Order o) {
   posSelected.value = o;
+  posTab.value = 1;
   posPaneKey.currentState?.pushAndRemoveUntil(instant(MerchantOrderDetailPage(o)), (r) => r.isFirst);
 }
 
-/// Left side of POS: every order of the day. It never changes when the right side changes.
+/// Right side of POS: every order of the day (live orders). It never changes when the work area changes.
 class PosMonitor extends StatelessWidget {
   const PosMonitor({super.key});
 
@@ -342,7 +515,7 @@ Widget _depositChip(Order o) => switch (o.depositState) {
   DepositState.none => const SizedBox(),
 };
 
-/// Right side of POS: a top bar instead of the sidebar.
+/// POS work area: the page itself. Navigation is in the collapsed sidebar.
 class PosPane extends StatelessWidget {
   final int active;
   final Widget child;
@@ -350,48 +523,8 @@ class PosPane extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tabs = [0, 2, 3, 4];
-    return Scaffold(
-      backgroundColor: BColors.s50,
-      body: Column(
-        children: [
-          Container(
-            height: 58,
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            decoration: const BoxDecoration(color: Colors.white, border: Border(bottom: BorderSide(color: BColors.s200))),
-            child: Row(
-              children: [
-                const Chip2('POS MODE', bg: BColors.mint, fg: BColors.greenDark, size: 10, radius: 6),
-                const SizedBox(width: 14),
-                for (final i in tabs)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 4),
-                    child: TextButton.icon(
-                      style: TextButton.styleFrom(
-                        backgroundColor: active == i ? BColors.green : Colors.transparent,
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                      ),
-                      onPressed: () {
-                        posSelected.value = null;
-                        Navigator.of(context).pushAndRemoveUntil(instant(merchantNav[i].page()), (r) => false);
-                      },
-                      icon: fa(merchantNav[i].icon, size: 13, color: active == i ? Colors.white : BColors.s500),
-                      label: Text(merchantNav[i].label, style: ts(13, w: w7, color: active == i ? Colors.white : BColors.s700)),
-                    ),
-                  ),
-                const Spacer(),
-                TextButton(
-                  onPressed: () => switchMerchantMode(context),
-                  child: Text('Switch mode', style: ts(12, w: w8, color: BColors.s500)),
-                ),
-              ],
-            ),
-          ),
-          Expanded(child: child),
-        ],
-      ),
-    );
+    if (posTab.value != active) WidgetsBinding.instance.addPostFrameCallback((_) => posTab.value = active);
+    return Scaffold(backgroundColor: BColors.s50, body: child);
   }
 }
 
@@ -452,7 +585,7 @@ class _FohHomeState extends State<FohHome> {
                         ],
                       ),
                     ),
-                    TextButton(onPressed: () => switchMerchantMode(context), child: Text('Switch', style: ts(12, w: w8, color: const Color(0xCCFFFFFF)))),
+                    AccountMenu(color: const Color(0xCCFFFFFF)),
                   ],
                 ),
               ),

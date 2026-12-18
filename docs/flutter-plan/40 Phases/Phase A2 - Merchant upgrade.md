@@ -58,8 +58,9 @@ Sherwin said "implement" on 2026-12-18. The prototype has all items (branch prot
 | Owner / manager role above POS and FOH | Not built. The one account does all settings. |
 
 ## What the prototype shows
-- Merchant: after login, pick **POS mode**, **FOH mode** or **Phone only**. "Switch mode" is in Profile, the POS top bar and the FOH header.
-- POS: split screen. Left = order monitor (New, Preparing, Ready · rider, Done). New orders blink orange until someone taps Accept (opening does not stop it). Right = dashboard, order detail, menu, store, profile.
+- Merchant: after login, pick **POS mode**, **FOH mode** or **Phone only**. "Switch mode" and "Log out" are in every mode (see below).
+- POS: collapsed sidebar (icons) on the far left, work area (dashboard, order detail, menu, store, profile) in the middle, live orders on the right (New, Preparing, Ready · rider, Done). The live orders side never changes. New orders blink orange until someone taps Accept (opening does not stop it).
+- Log out and Switch mode: POS sidebar bottom, FOH header menu (⋮), Profile page (all modes) and the mode picker.
 - FOH (phone frame): Needs you (proofs to check, "call me first"), Waiting for deposit (with cancel), Chats, Handed off (read only).
 - Phone only: no pop-up. A blinking strip on top: "N new orders · tap to view".
 - Store page: categories (max 3), large-order deposit (amount, % or ₱, example), account type and name, Upload QR.

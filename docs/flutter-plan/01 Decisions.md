@@ -37,6 +37,7 @@ These rules are fixed. Do not change them without Sherwin's approval.
 | D27 | **Chat visibility after hand-off.** Merchant: own part, read only. Rider: only the part after hand-off. Customer: the whole history. | 2026-12-18 | Sherwin |
 | D28 | **Phone-only merchants.** No new-order pop-up. A blinking strip on top shows new orders; orders blink in the list until accepted. | 2026-12-18 | Sherwin (mechanism: Claude pick) |
 | D29 | **New order is acknowledged only by Accept.** Opening the order does not stop the blink. It stops when someone taps Accept (or the order is declined or cancelled). | 2026-12-18 | Sherwin |
+| D30 | **POS layout.** Collapsed sidebar on the left, work area (explore) in the middle, live orders on the right. Log out and Switch mode are available to every merchant user in every mode. | 2026-12-19 | Sherwin |
 
 ## Not yet confirmed
 - D15, D17 details, D18, D19 are Claude picks. Sherwin can change them.
