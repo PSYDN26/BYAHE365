@@ -16,7 +16,19 @@ TextStyle ts(double size, {FontWeight w = FontWeight.w500, Color color = BColors
 
 const w5 = FontWeight.w500, w6 = FontWeight.w600, w7 = FontWeight.w700, w8 = FontWeight.w800, w9 = FontWeight.w800;
 
-/// Logo mark (recolored SVG) + "Byahe365" wordmark with orange 365.
+/// The patterned BYAHE365 word mark (teal BYA, orange HE365), 1200x208 PNG.
+const wordmarkAsset = 'assets/brand/byahe365-wordmark.png';
+
+/// Word mark sized by its height; width follows the 5.77:1 artwork.
+class WordmarkImage extends StatelessWidget {
+  final double height;
+  const WordmarkImage(this.height, {super.key});
+  @override
+  Widget build(BuildContext context) =>
+      Image.asset(wordmarkAsset, height: height, width: height * 1200 / 208, filterQuality: FilterQuality.medium, semanticLabel: 'Byahe365');
+}
+
+/// Logo mark (SVG) + the patterned word mark.
 class Wordmark extends StatelessWidget {
   final double logo, text;
   final Color color;
@@ -28,13 +40,7 @@ class Wordmark extends StatelessWidget {
     children: [
       SvgPicture.asset('assets/brand/byahe365-logo-${whiteLogo || color == Colors.white ? 'white' : 'green'}.svg', width: logo, height: logo),
       SizedBox(width: logo * 0.25),
-      Text.rich(
-        TextSpan(
-          text: 'Byahe',
-          children: const [TextSpan(text: '365', style: TextStyle(color: BColors.orange))],
-        ),
-        style: ts(text, w: w9, color: color, ls: -0.2),
-      ),
+      WordmarkImage(text * 0.9),
     ],
   );
 }

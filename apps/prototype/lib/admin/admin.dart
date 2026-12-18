@@ -123,13 +123,8 @@ class AdminShell extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text.rich(
-                    const TextSpan(
-                      text: 'Byahe',
-                      children: [TextSpan(text: '365', style: TextStyle(color: BColors.orange))],
-                    ),
-                    style: ts(16, w: w9, color: Colors.white),
-                  ),
+                  const WordmarkImage(15),
+                  const SizedBox(height: 4),
                   Text('ADMIN PANEL', style: ts(9, w: w8, color: const Color(0x66FFFFFF), ls: 1.2)),
                 ],
               ),

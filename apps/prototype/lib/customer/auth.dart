@@ -19,7 +19,7 @@ class SplashPage extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment(-0.3, -1),
             end: Alignment(0.3, 1),
-            colors: [BColors.green, BColors.greenDark, BColors.sidebarEnd],
+            colors: [BColors.greenDark, BColors.sidebarEnd, Color(0xFF00241F)],
             stops: [0, 0.55, 1],
           ),
         ),
@@ -45,15 +45,9 @@ class SplashPage extends StatelessWidget {
                       ),
                       child: const LogoMark(66, white: true),
                     ),
-                    const SizedBox(height: 14),
-                    Text.rich(
-                      const TextSpan(
-                        text: 'Byahe',
-                        children: [TextSpan(text: '365', style: TextStyle(color: BColors.orange))],
-                      ),
-                      style: ts(42, w: w9, color: Colors.white, ls: -1),
-                    ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 20),
+                    const WordmarkImage(44),
+                    const SizedBox(height: 10),
                     Text(title, style: ts(14, color: const Color(0xA6FFFFFF))),
                     const SizedBox(height: 24),
                     Wrap(
