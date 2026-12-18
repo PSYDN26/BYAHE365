@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/theme.dart';
+import '../data/chat.dart';
 import '../data/mock.dart';
+import '../widgets/chat_ui.dart';
 import '../widgets/shell.dart';
 import '../widgets/ui.dart';
 
@@ -35,7 +37,15 @@ class MerchantFeed extends ChangeNotifier {
   void _newOrder() {
     if (sent >= 3) return;
     sent++;
-    final o = makeOrder('BYH-${24090 + sent}', ['Carla M.', 'Joel P.', 'Ana R.'][sent - 1], _rest, addresses[1], [CartLine(_rest.menu[sent % 3], 1 + sent % 2)], 0, OrderStatus.pending);
+    final o = makeOrder(
+      'BYH-${24090 + sent}',
+      ['Carla M.', 'Joel P.', 'Ana R.'][sent - 1],
+      _rest,
+      addresses[1],
+      [CartLine(_rest.menu[sent % 3], 1 + sent % 2), CartLine(_rest.menu[3 + sent % 3], 1)],
+      0,
+      OrderStatus.pending,
+    )..ifUnavailable = sent.isEven ? IfUnavailable.call : IfUnavailable.remove;
     liveOrders.insert(0, o);
     notifyListeners();
     final ctx = merchantNavKey.currentContext;
@@ -357,6 +367,106 @@ class MerchantOrderDetailPage extends StatefulWidget {
 }
 
 class _MerchantOrderDetailPageState extends State<MerchantOrderDetailPage> {
+  bool _called = false;
+
+  /// One order line. While the order is new, the shop taps it to mark it not available.
+  Widget _line(CartLine l, bool pending) {
+    final row = Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: Row(
+        children: [
+          if (pending) ...[
+            Container(
+              width: 20,
+              height: 20,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: l.unavailable ? const Color(0xFFDC2626) : Colors.white,
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: l.unavailable ? const Color(0xFFDC2626) : BColors.s300, width: 1.5),
+              ),
+              child: l.unavailable ? fa(FA.xmark, size: 11, color: Colors.white) : null,
+            ),
+            const SizedBox(width: 10),
+          ],
+          Expanded(
+            child: Text(
+              '${l.item.name} × ${l.qty}',
+              style: ts(13, color: l.unavailable ? BColors.s400 : BColors.s700).copyWith(decoration: l.unavailable ? TextDecoration.lineThrough : null),
+            ),
+          ),
+          if (l.unavailable) ...[
+            const Chip2('NOT AVAILABLE', bg: Color(0xFFFEE2E2), fg: Color(0xFF991B1B), size: 9, radius: 6),
+            const SizedBox(width: 8),
+          ],
+          Text(l.unavailable ? peso(0) : peso(l.qty * l.item.price), style: ts(13, w: w8, color: l.unavailable ? BColors.s400 : BColors.green)),
+        ],
+      ),
+    );
+    if (!pending) return row;
+    return GestureDetector(
+      onTap: () => setState(() => l.unavailable = !l.unavailable),
+      child: MouseRegion(cursor: SystemMouseCursors.click, child: row),
+    );
+  }
+
+  /// The customer's tick from checkout, and the Call button when they asked for a call.
+  Widget _choiceCard(BuildContext context, Order o, bool pending) {
+    final call = o.ifUnavailable == IfUnavailable.call;
+    final needCall = pending && call && o.removed.isNotEmpty;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: needCall ? const Color(0xFFFFF7ED) : BColors.mint,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: needCall ? const Color(0xFFFED7AA) : const Color(0xFFB2EBE2)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              fa(call ? FA.phone : FA.listCheck, size: 13, color: needCall ? BColors.orangeText : BColors.green),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text.rich(
+                  TextSpan(text: 'If an item is not available: ', children: [TextSpan(text: o.ifUnavailable.label, style: ts(13, w: w8))]),
+                  style: ts(13, color: BColors.s700),
+                ),
+              ),
+            ],
+          ),
+          if (needCall) ...[
+            const SizedBox(height: 8),
+            Text(
+              _called
+                  ? 'Called. Accept without the item if the customer agreed, or decline if they want to cancel.'
+                  : 'The customer asked to be called before you change the order.',
+              style: ts(12, color: const Color(0xFF9A3412), h: 1.4),
+            ),
+            const SizedBox(height: 10),
+            GreenButton(
+              _called ? 'Call again' : 'Call ${o.customer}',
+              icon: FA.phone,
+              color: BColors.orangeDeep,
+              height: 44,
+              onTap: () async {
+                await Navigator.of(context).push(
+                  instant(CallPage(o, ChatSide.rider, o.customer, 'Customer · from ${o.restaurant.name}', gate: () => o.status == OrderStatus.pending)),
+                );
+                if (mounted) setState(() => _called = true);
+              },
+            ),
+          ] else if (pending && o.removed.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text('The customer is told the item was removed and the new total.', style: ts(12, color: BColors.s600)),
+          ],
+        ],
+      ),
+    );
+  }
+
   void _set(OrderStatus s) {
     setState(() => widget.o.status = s);
     merchantFeed.changed();
@@ -374,6 +484,8 @@ class _MerchantOrderDetailPageState extends State<MerchantOrderDetailPage> {
   Widget build(BuildContext context) {
     final o = widget.o;
     final m = mStatus(o.status);
+    final pending = o.status == OrderStatus.pending;
+    final allOut = o.lines.every((l) => l.unavailable);
     return mShell(
       context,
       active: 1,
@@ -393,18 +505,14 @@ class _MerchantOrderDetailPageState extends State<MerchantOrderDetailPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Order Items', style: ts(14, w: w8)),
+                      Row(
+                        children: [
+                          Expanded(child: Text('Order Items', style: ts(14, w: w8))),
+                          if (pending) Text('Tap an item that is out', style: ts(11, color: BColors.s400)),
+                        ],
+                      ),
                       const SizedBox(height: 10),
-                      for (final l in o.lines)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 4),
-                          child: Row(
-                            children: [
-                              Expanded(child: Text('${l.item.name} × ${l.qty}', style: ts(13, color: BColors.s700))),
-                              Text(peso(l.qty * l.item.price), style: ts(13, w: w8, color: BColors.green)),
-                            ],
-                          ),
-                        ),
+                      for (final l in o.lines) _line(l, pending),
                       const Divider(height: 20, color: BColors.s100),
                       Row(
                         children: [
@@ -416,6 +524,7 @@ class _MerchantOrderDetailPageState extends State<MerchantOrderDetailPage> {
                   ),
                 ),
                 const SizedBox(height: 12),
+                if (!o.isParcel) _choiceCard(context, o, pending),
                 Box(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -485,7 +594,17 @@ class _MerchantOrderDetailPageState extends State<MerchantOrderDetailPage> {
                 ),
                 const SizedBox(height: 14),
                 if (o.status == OrderStatus.pending) ...[
-                  GreenButton('Accept Order', icon: FA.solidCircleCheck, color: BColors.green, height: 52, onTap: () => _set(OrderStatus.accepted)),
+                  GreenButton(
+                    allOut
+                        ? 'All items unavailable'
+                        : o.removed.isEmpty
+                        ? 'Accept Order'
+                        : 'Accept without ${o.removed.length} item${o.removed.length == 1 ? '' : 's'} · ${peso(o.subtotal)}',
+                    icon: FA.solidCircleCheck,
+                    color: allOut ? BColors.s300 : BColors.green,
+                    height: 52,
+                    onTap: allOut ? null : () => _set(OrderStatus.accepted),
+                  ),
                   const SizedBox(height: 10),
                   GestureDetector(
                     onTap: () => _set(OrderStatus.cancelled),

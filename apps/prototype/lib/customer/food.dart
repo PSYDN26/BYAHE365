@@ -586,6 +586,11 @@ class _CartPageState extends State<CartPage> {
                     ),
                     _card('Special Instructions', null, const Field(hint: 'Any special requests for your order...', lines: 3)),
                     _card(
+                      'If an item is not available',
+                      FA.circleQuestion,
+                      Column(children: [for (final v in IfUnavailable.values) _unavailOption(v)]),
+                    ),
+                    _card(
                       'Order Summary',
                       null,
                       Column(
@@ -619,7 +624,8 @@ class _CartPageState extends State<CartPage> {
                       color: BColors.green,
                       onTap: () {
                         final prefix = r.kind == ShopKind.pasalubong ? 'BYP' : 'BYH';
-                        final o = makeOrder('$prefix-${24100 + pastOrders.length}', 'You', r, cart.address, List.of(cart.lines), 0, OrderStatus.pending);
+                        final o = makeOrder('$prefix-${24100 + pastOrders.length}', 'You', r, cart.address, [for (final l in cart.lines) CartLine(l.item, l.qty)], 0, OrderStatus.pending)
+                          ..ifUnavailable = cart.ifUnavailable;
                         cart.clear();
                         activeOrder.start(o);
                         Navigator.of(context).pushReplacement(instant(OrderConfirmPage(o)));
@@ -655,6 +661,53 @@ class _CartPageState extends State<CartPage> {
       ),
     ),
   );
+
+  /// Tick box: what the shop should do if it is out of an item.
+  Widget _unavailOption(IfUnavailable v) {
+    final on = cart.ifUnavailable == v;
+    return GestureDetector(
+      onTap: () => cart.setIfUnavailable(v),
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: Container(
+          margin: const EdgeInsets.only(bottom: 8),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: on ? BColors.mint : Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: on ? BColors.green : BColors.s200, width: 1.5),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 20,
+                height: 20,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: on ? BColors.green : Colors.white,
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(color: on ? BColors.green : BColors.s300, width: 1.5),
+                ),
+                child: on ? fa(FA.check, size: 11, color: Colors.white) : null,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(v.label, style: ts(13, w: w8)),
+                    const SizedBox(height: 2),
+                    Text(v.sub, style: ts(11, color: BColors.s500, h: 1.4)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget _addrBox(SavedAddress a, bool sel, {VoidCallback? change, VoidCallback? onTap}) => GestureDetector(
     onTap: onTap,

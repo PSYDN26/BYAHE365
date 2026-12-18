@@ -183,6 +183,16 @@ class TrackingPage extends StatelessWidget {
                         'Usually under 5 minutes',
                         const Color(0xFF9A3412),
                       ),
+                    if (o.removed.isNotEmpty)
+                      _banner(
+                        const Color(0xFFFEF2F2),
+                        const Color(0xFFFECACA),
+                        FA.circleExclamation,
+                        const Color(0xFFDC2626),
+                        '${o.removed.length == 1 ? 'An item was' : '${o.removed.length} items were'} not available',
+                        '${o.removed.map((l) => l.item.name).join(', ')} removed. New total ${peso(o.total)}.',
+                        const Color(0xFF991B1B),
+                      ),
                     if (o.rider != null) _riderCard(o),
                     Box(
                       border: null,
@@ -210,8 +220,13 @@ class TrackingPage extends StatelessWidget {
                               padding: const EdgeInsets.symmetric(vertical: 4),
                               child: Row(
                                 children: [
-                                  Expanded(child: Text('${l.item.name} × ${l.qty}', style: ts(13, color: BColors.s700))),
-                                  Text(peso(l.qty * l.item.price), style: ts(13, w: w8, color: BColors.green)),
+                                  Expanded(
+                                    child: Text(
+                                      '${l.item.name} × ${l.qty}${l.unavailable ? ' · not available' : ''}',
+                                      style: ts(13, color: l.unavailable ? BColors.s400 : BColors.s700).copyWith(decoration: l.unavailable ? TextDecoration.lineThrough : null),
+                                    ),
+                                  ),
+                                  Text(l.unavailable ? peso(0) : peso(l.qty * l.item.price), style: ts(13, w: w8, color: l.unavailable ? BColors.s400 : BColors.green)),
                                 ],
                               ),
                             ),

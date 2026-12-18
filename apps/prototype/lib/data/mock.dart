@@ -281,7 +281,20 @@ List<Restaurant> shopsOf(ShopKind k) => restaurants.where((r) => r.kind == k).to
 class CartLine {
   final MenuItem item;
   int qty;
+
+  /// Set by the merchant when the item is out. Not charged.
+  bool unavailable = false;
   CartLine(this.item, this.qty);
+}
+
+/// What the customer wants if the merchant is out of an item (ticked at checkout).
+enum IfUnavailable { remove, call }
+
+extension IfUnavailableX on IfUnavailable {
+  String get label => this == IfUnavailable.remove ? 'Remove the item and continue' : 'Call me first';
+  String get sub => this == IfUnavailable.remove
+      ? 'The shop removes it and you pay only for the rest.'
+      : 'The shop calls you through the app (number hidden) before changing your order.';
 }
 
 class Cart extends ChangeNotifier {
@@ -289,6 +302,12 @@ class Cart extends ChangeNotifier {
   final lines = <CartLine>[];
   SavedAddress address = homeAddress;
   String notes = '';
+  IfUnavailable ifUnavailable = IfUnavailable.remove;
+
+  void setIfUnavailable(IfUnavailable v) {
+    ifUnavailable = v;
+    notifyListeners();
+  }
 
   int get count => lines.fold(0, (a, l) => a + l.qty);
   int qtyOf(MenuItem m) => lines.where((l) => l.item == m).fold(0, (a, l) => a + l.qty);
@@ -374,10 +393,13 @@ class Order {
   final ParcelDetails? parcel;
   OrderStatus status;
   String? rider;
+  IfUnavailable ifUnavailable = IfUnavailable.remove;
   Order(this.code, this.customer, this.restaurant, this.dropoff, this.lines, this.route, this.fee, this.placed, this.status, {this.rider, this.parcel});
   ShopKind get kind => restaurant.kind;
   bool get isParcel => parcel != null;
-  double get subtotal => lines.fold(0, (a, l) => a + l.qty * l.item.price);
+  /// Only items the shop has; unavailable ones are not charged.
+  double get subtotal => lines.where((l) => !l.unavailable).fold(0, (a, l) => a + l.qty * l.item.price);
+  List<CartLine> get removed => lines.where((l) => l.unavailable).toList();
   double get total => subtotal + fee;
   int get ageMin => DateTime.now().difference(placed).inMinutes;
   bool get late => ageMin > 45 && status != OrderStatus.delivered;

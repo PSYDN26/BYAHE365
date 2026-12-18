@@ -135,7 +135,10 @@ class CallPage extends StatefulWidget {
   final Order order;
   final ChatSide me;
   final String name, role;
-  const CallPage(this.order, this.me, this.name, this.role, {super.key});
+
+  /// Override the time gate and skip the rider chat log, e.g. a shop calling the customer about a missing item.
+  final bool Function()? gate;
+  const CallPage(this.order, this.me, this.name, this.role, {super.key, this.gate});
   @override
   State<CallPage> createState() => _CallPageState();
 }
@@ -154,7 +157,7 @@ class _CallPageState extends State<CallPage> {
         if (!connected && _t!.tick >= 2) connected = true;
         if (connected) secs++;
         // The gate also ends a call: if the order finishes, hang up.
-        if (!chatHub.isOpen(widget.order)) {
+        if (!(widget.gate?.call() ?? chatHub.isOpen(widget.order))) {
           _end();
           return;
         }
@@ -166,7 +169,7 @@ class _CallPageState extends State<CallPage> {
     if (_t == null) return;
     _t?.cancel();
     _t = null;
-    chatHub.logCall(widget.order, widget.me, connected ? secs : 0, to: widget.name);
+    if (widget.gate == null) chatHub.logCall(widget.order, widget.me, connected ? secs : 0, to: widget.name);
     Navigator.of(context).pop(next);
   }
 
@@ -214,7 +217,7 @@ class _CallPageState extends State<CallPage> {
                 children: [
                   _round(mute ? FA.microphoneSlash : FA.microphone, mute ? 'Unmute' : 'Mute', mute, () => setState(() => mute = !mute)),
                   _round(FA.volumeHigh, 'Speaker', speaker, () => setState(() => speaker = !speaker)),
-                  _round(FA.solidComments, 'Chat', false, () => _end('chat')),
+                  if (widget.gate == null) _round(FA.solidComments, 'Chat', false, () => _end('chat')),
                 ],
               ),
               const SizedBox(height: 28),
