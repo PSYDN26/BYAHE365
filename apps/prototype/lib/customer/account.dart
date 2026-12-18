@@ -197,7 +197,7 @@ class _Home extends StatelessWidget {
 
 const _nType = {
   NoticeType.order: (FA.bagShopping, BColors.blue, Color(0xFFEFF6FF)),
-  NoticeType.kyc: (FA.shieldHalved, BColors.green, Color(0x1F03564B)),
+  NoticeType.kyc: (FA.shieldHalved, BColors.green, Color(0x1F00806F)),
   NoticeType.system: (FA.circleInfo, BColors.s500, BColors.s100),
 };
 
@@ -349,7 +349,7 @@ class ProfilePage extends StatelessWidget {
               Container(
                 height: 258,
                 decoration: const BoxDecoration(
-                  gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [BColors.green, Color(0xFF036A5C)]),
+                  gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [BColors.green, BColors.greenDark]),
                 ),
               ),
               Column(

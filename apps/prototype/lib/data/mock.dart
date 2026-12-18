@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../core/theme.dart';
 import '../geo/geo.dart';
 import '../geo/roads.dart';
 
@@ -132,7 +133,7 @@ final restaurants = <Restaurant>[
     'Pares · Mami',
     4.7,
     '15–25 min',
-    const Color(0xFFFFF1DF),
+    BColors.cream,
     Icons.ramen_dining,
     _node(4, 2),
     [
@@ -150,7 +151,7 @@ final restaurants = <Restaurant>[
     'Coffee · Pastry',
     4.5,
     '20–30 min',
-    const Color(0xFFE8F6F2),
+    BColors.mint,
     Icons.local_cafe,
     _node(3, 6),
     [
@@ -210,7 +211,7 @@ final restaurants = <Restaurant>[
     'Delicacies · Snacks',
     4.8,
     'Same day',
-    const Color(0xFFFFF1DF),
+    BColors.cream,
     Icons.card_giftcard,
     _node(4, 4),
     [
@@ -412,7 +413,7 @@ Order makeParcelOrder(String code, String customer, ParcelDetails p, SavedAddres
     'Express',
     0,
     '',
-    const Color(0xFFE8F6F2),
+    BColors.mint,
     Icons.inventory_2,
     p.pickup.pin,
     const [],

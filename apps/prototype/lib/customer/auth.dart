@@ -19,7 +19,7 @@ class SplashPage extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment(-0.3, -1),
             end: Alignment(0.3, 1),
-            colors: [BColors.green, Color(0xFF033D35), Color(0xFF02241F)],
+            colors: [BColors.green, BColors.greenDark, BColors.sidebarEnd],
             stops: [0, 0.55, 1],
           ),
         ),

@@ -834,7 +834,7 @@ class RiderProfilePage extends StatelessWidget {
       children: [
         Box(
           radius: 20,
-          gradient: const LinearGradient(colors: [BColors.green, Color(0xFF036A5C)]),
+          gradient: const LinearGradient(colors: [BColors.green, BColors.greenDark]),
           border: null,
           padding: const EdgeInsets.all(20),
           child: Row(
