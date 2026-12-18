@@ -31,6 +31,9 @@ class SplashPage extends StatefulWidget {
   State<SplashPage> createState() => _SplashPageState();
 }
 
+/// White at 80%: strong enough for the logo on busy photos, light enough to see the photo.
+const _veil = Color(0xCCFFFFFF);
+
 class _SplashPageState extends State<SplashPage> {
   int _spot = 0;
   final _pages = PageController();
@@ -143,26 +146,24 @@ class _SplashPageState extends State<SplashPage> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
+                // Fade from the photo into the translucent white layer.
                 const IgnorePointer(
                   child: SizedBox(
-                    height: 96,
+                    height: 72,
                     width: double.infinity,
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [Color(0x00FFFFFF), Color(0x99FFFFFF), Colors.white],
-                          stops: [0, 0.5, 1],
-                        ),
+                        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x00FFFFFF), _veil]),
                       ),
                     ),
                   ),
                 ),
+                // Translucent white layer: the photo still shows through behind
+                // the logo, but washed out enough that the logo reads on any photo.
                 Container(
                   width: double.infinity,
-                  color: Colors.white,
-                  padding: EdgeInsets.fromLTRB(24, 0, 24, 24 + bottomInset),
+                  color: _veil,
+                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -174,7 +175,28 @@ class _SplashPageState extends State<SplashPage> {
                         widget.title,
                         style: ts(14, w: w6, color: BColors.greenDark),
                       ),
-                      const SizedBox(height: 18),
+                    ],
+                  ),
+                ),
+                const IgnorePointer(
+                  child: SizedBox(
+                    height: 28,
+                    width: double.infinity,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [_veil, Colors.white]),
+                      ),
+                    ),
+                  ),
+                ),
+                // Solid white for the chips and buttons.
+                Container(
+                  width: double.infinity,
+                  color: Colors.white,
+                  padding: EdgeInsets.fromLTRB(24, 0, 24, 24 + bottomInset),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
                       Wrap(
                         spacing: 8,
                         runSpacing: 8,
