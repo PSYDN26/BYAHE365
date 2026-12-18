@@ -20,6 +20,6 @@ Built with Flutter 3.50.3 (Dart 3.14), Material via `material_ui`.
 
 ## Key files
 - `lib/geo/geo.dart` — hex grid (same cell size as H3 res 9), corridor, off-route check. Replace with the `h3` package when wiring the backend.
-- `lib/geo/roads.dart` — sample road network + router (stand-in for OSRM) and `FareConfig` (the one place for the fee formula).
+- `lib/geo/roads.dart` — sample road network + router (stand-in for OSRM) and `FareConfig` (the one place for the fee formula). `routes()` returns the cheapest route (shortest road km) first, and every fee uses it.
 - `lib/core/theme.dart` — brand color tokens.
 - `lib/data/home_content.dart` — what the customer home shows, edited in Admin → Homepage, and `suggest()`: ranks food places per customer from previous orders, recommendations, road distance and reviews (weights set by admin).

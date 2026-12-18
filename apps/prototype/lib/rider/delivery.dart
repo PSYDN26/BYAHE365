@@ -36,6 +36,9 @@ class DeliverySession extends ChangeNotifier {
 
   RouteOption get route => options[sel];
 
+  /// Pay is always set by the cheapest route, whichever road the rider takes.
+  double get fee => order.riderFee(options.first.km);
+
   void _setPlan() {
     planned = hexGrid.cellsAlong(route.points);
     corridor = hexGrid.corridor(planned, 1);
@@ -304,7 +307,8 @@ class RiderDeliveryPage extends StatelessWidget {
             Expanded(
               child: Text(
                 'Straight line is ${(straightMeters(o.restaurant.location, o.dropoff.pin) / 1000).toStringAsFixed(2)} km. '
-                'The fee uses the road route you confirm, so pick the one you will drive.',
+                'The fee always uses the cheapest road route, so the customer never pays more. '
+                'You may take another road; your pay stays the same.',
                 style: ts(12, color: const Color(0xFF9A3412), h: 1.5),
               ),
             ),
@@ -342,8 +346,8 @@ class RiderDeliveryPage extends StatelessWidget {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    Text(peso(s.order.riderFee(s.options[i].km)), style: ts(15, w: w9, color: BColors.orangeText)),
-                    Text('your earning', style: ts(10, color: BColors.s400)),
+                    Text(i == 0 ? peso(s.fee) : '+${(s.options[i].km - s.options.first.km).toStringAsFixed(1)} km', style: ts(15, w: w9, color: i == 0 ? BColors.orangeText : BColors.s500)),
+                    Text(i == 0 ? 'your earning' : 'same pay', style: ts(10, color: BColors.s400)),
                   ],
                 ),
               ],
@@ -403,7 +407,7 @@ class RiderDeliveryPage extends StatelessWidget {
             const SizedBox(width: 5),
             Text('~${s.route.minutes}m', style: ts(13, w: w8, color: BColors.orangeText)),
             const Spacer(),
-            Text('${peso(s.order.riderFee(s.route.km))}.00', style: ts(15, w: w9, color: BColors.orangeText)),
+            Text('${peso(s.fee)}.00', style: ts(15, w: w9, color: BColors.orangeText)),
           ],
         ),
         if (s.phase != Phase.toPickup) ...[
@@ -469,7 +473,7 @@ class RiderDeliveryPage extends StatelessWidget {
                     double.parse(s.route.km.toStringAsFixed(1)),
                     double.parse((pathMeters(s.actual) / 1000).toStringAsFixed(1)),
                     match,
-                    o.riderFee(s.route.km),
+                    s.fee,
                     'Just now',
                   ),
                 );
