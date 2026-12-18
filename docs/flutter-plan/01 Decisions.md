@@ -35,7 +35,8 @@ These rules are fixed. Do not change them without Sherwin's approval.
 | D25 | **One merchant account, modes per device.** After login, each device picks a mode: POS (tablet or computer) or FOH (phone). One device per mode. | 2026-12-18 | Sherwin |
 | D26 | **FOH is phone only.** FOH sends chat messages, makes and receives calls, and confirms deposits. Only FOH calls. | 2026-12-18 | Sherwin |
 | D27 | **Chat visibility after hand-off.** Merchant: own part, read only. Rider: only the part after hand-off. Customer: the whole history. | 2026-12-18 | Sherwin |
-| D28 | **Phone-only merchants.** No new-order pop-up. A blinking strip on top shows new orders; orders blink in the list until opened. | 2026-12-18 | Sherwin (mechanism: Claude pick) |
+| D28 | **Phone-only merchants.** No new-order pop-up. A blinking strip on top shows new orders; orders blink in the list until accepted. | 2026-12-18 | Sherwin (mechanism: Claude pick) |
+| D29 | **New order is acknowledged only by Accept.** Opening the order does not stop the blink. It stops when someone taps Accept (or the order is declined or cancelled). | 2026-12-18 | Sherwin |
 
 ## Not yet confirmed
 - D15, D17 details, D18, D19 are Claude picks. Sherwin can change them.

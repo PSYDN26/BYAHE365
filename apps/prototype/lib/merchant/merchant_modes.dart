@@ -40,7 +40,7 @@ class MerchantModePage extends StatelessWidget {
         FA.cashRegister,
         'POS mode',
         'Tablet or computer at the counter',
-        'Split screen. The order list stays on the left and new orders blink there. Work on the right: orders, menu, store. No pop-ups.',
+        'Split screen. The order list stays on the left; new orders blink there until accepted. Work on the right: orders, menu, store. No pop-ups.',
       ),
       (
         MerchantMode.foh,
@@ -54,7 +54,7 @@ class MerchantModePage extends StatelessWidget {
         FA.mobileScreenButton,
         'Phone only',
         'For stores with one phone',
-        'Everything on one phone. New orders do not pop up: a blinking strip on top tells you, and you open them when ready.',
+        'Everything on one phone. New orders do not pop up: a blinking strip on top tells you. They blink until you accept them.',
       ),
     ];
     return Scaffold(
@@ -118,7 +118,7 @@ class MerchantModePage extends StatelessWidget {
   }
 }
 
-/// Soft blinking background for orders no one has opened yet.
+/// Soft blinking background for new orders no one has accepted yet.
 class Blink extends StatefulWidget {
   final bool on;
   final Widget Function(Color bg, Color line) builder;

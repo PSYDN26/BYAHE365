@@ -53,8 +53,7 @@ class MerchantFeed extends ChangeNotifier {
       0,
       OrderStatus.pending,
     )
-      ..ifUnavailable = sent.isEven ? IfUnavailable.call : IfUnavailable.remove
-      ..merchantSeen = false;
+      ..ifUnavailable = sent.isEven ? IfUnavailable.call : IfUnavailable.remove;
     applyLargeOrderRule(o);
     liveOrders.insert(0, o);
     chatHub.thread(o);
@@ -68,7 +67,7 @@ class MerchantFeed extends ChangeNotifier {
   }
 }
 
-/// Shown while the merchant has not opened these new orders yet.
+/// New orders that no one has accepted yet.
 List<Order> get unseenOrders => _mine.where((o) => o.status == OrderStatus.pending && !o.merchantSeen).toList();
 
 final merchantFeed = MerchantFeed()..start();
@@ -353,11 +352,7 @@ class _MerchantOrderDetailPageState extends State<MerchantOrderDetailPage> {
   @override
   void initState() {
     super.initState();
-    // Opening the order acknowledges it: it stops blinking.
-    if (!widget.o.merchantSeen) {
-      widget.o.merchantSeen = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) => merchantFeed.changed());
-    }
+    // Opening the order does not acknowledge it: it blinks until someone taps Accept.
     _clock = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted && widget.o.waitingDeposit) setState(() {});
     });
@@ -948,7 +943,7 @@ class MerchantProfilePage extends StatelessWidget {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      merchantMode.value == MerchantMode.pos ? 'Sound for new orders (repeats until opened)' : 'Short chime once for each new order (no pop-up)',
+                      merchantMode.value == MerchantMode.pos ? 'Sound for new orders (repeats until accepted)' : 'Short chime once for each new order (no pop-up)',
                       style: ts(13, w: w6),
                     ),
                   ),

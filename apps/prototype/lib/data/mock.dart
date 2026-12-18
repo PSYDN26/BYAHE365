@@ -406,7 +406,9 @@ class Order {
   DateTime? depositAskedAt;
 
   /// POS: someone opened this order. New orders blink until then.
-  bool merchantSeen = true;
+  /// A new order counts as acknowledged only when the shop accepts it (Sherwin, 2026-12-18).
+  /// Until then it blinks in the merchant order list.
+  bool get merchantSeen => status != OrderStatus.pending;
 
   /// Paid deposits are taken off the cash due at delivery.
   double get depositPaid => depositState == DepositState.confirmed ? deposit : 0;
@@ -483,10 +485,8 @@ final _o5 = SavedAddress('Home', 'Brgy. Guinobatan, Calapan City', _node(6, 0));
 final liveOrders = <Order>[
   // Large cash order: the customer already sent proof of the 30% deposit (see ChatHub.seed).
   makeOrder('BYH-24083', 'Grace T.', restaurants[0], _o4, [CartLine(restaurants[0].menu[0], 12), CartLine(restaurants[0].menu[1], 4)], 4, OrderStatus.pending)
-    ..deposit = 582
-    ..merchantSeen = false,
-  makeOrder('BYH-24081', 'Maria S.', restaurants[0], _o2, [CartLine(restaurants[0].menu[0], 2), CartLine(restaurants[0].menu[5], 1)], 2, OrderStatus.pending)
-    ..merchantSeen = false,
+    ..deposit = 582,
+  makeOrder('BYH-24081', 'Maria S.', restaurants[0], _o2, [CartLine(restaurants[0].menu[0], 2), CartLine(restaurants[0].menu[5], 1)], 2, OrderStatus.pending),
   makeOrder('BYH-24080', 'Jose R.', restaurants[2], _o3, [CartLine(restaurants[2].menu[0], 1)], 9, OrderStatus.preparing),
   makeOrder('BYH-24079', 'Ana L.', restaurants[1], _o4, [CartLine(restaurants[1].menu[1], 2)], 18, OrderStatus.ready),
   makeOrder('BYH-24078', 'Paolo D.', restaurants[0], _o5, [CartLine(restaurants[0].menu[3], 1)], 51, OrderStatus.pickedUp, rider: 'Ramon C.'),

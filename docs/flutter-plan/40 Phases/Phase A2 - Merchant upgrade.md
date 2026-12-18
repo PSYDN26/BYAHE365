@@ -44,6 +44,7 @@ Sherwin said "implement" on 2026-12-18. The prototype has all items (branch prot
 - Categories: [[01 Decisions]] D20.
 - Large order and deposit: D21, D22, D23.
 
+- A new order blinks until Accept, not when opened: D29.
 - Cancel after deposit, one account with modes, chat visibility, FOH phone, POS tablet/computer, phone-only merchants: D24 to D28.
 
 ## Claude picks (Sherwin can change)
@@ -52,14 +53,13 @@ Sherwin said "implement" on 2026-12-18. The prototype has all items (branch prot
 | Admin approves a new deposit QR? | No. |
 | Account name under the QR? | Yes, shown. |
 | Rider–merchant chat? | Not built. |
-| "Acknowledged" means? | The order was opened. Then it stops blinking. |
 | Can POS send chat text or call? | No. POS reads the chat. POS can confirm deposits and cancel. |
 | Deposit basis | Items total. The delivery fee goes to the rider. |
 | Owner / manager role above POS and FOH | Not built. The one account does all settings. |
 
 ## What the prototype shows
 - Merchant: after login, pick **POS mode**, **FOH mode** or **Phone only**. "Switch mode" is in Profile, the POS top bar and the FOH header.
-- POS: split screen. Left = order monitor (New, Preparing, Ready · rider, Done). Unopened orders blink orange. Right = dashboard, order detail, menu, store, profile.
+- POS: split screen. Left = order monitor (New, Preparing, Ready · rider, Done). New orders blink orange until someone taps Accept (opening does not stop it). Right = dashboard, order detail, menu, store, profile.
 - FOH (phone frame): Needs you (proofs to check, "call me first"), Waiting for deposit (with cancel), Chats, Handed off (read only).
 - Phone only: no pop-up. A blinking strip on top: "N new orders · tap to view".
 - Store page: categories (max 3), large-order deposit (amount, % or ₱, example), account type and name, Upload QR.
