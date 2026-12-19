@@ -1,17 +1,21 @@
+import 'dart:async';
+
+import 'package:byahe_core/byahe_core.dart';
 import 'package:byahe_ui/byahe_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Partners web shell: white side menu (dark text, mint active item).
-class HomeScreen extends StatefulWidget {
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
   static const path = '/home';
 
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends ConsumerState<HomeScreen> {
   int _index = 0;
 
   static const List<(IconData, String, String)> _items = [
@@ -39,7 +43,18 @@ class _HomeScreenState extends State<HomeScreen> {
     final (icon, title, message) = _items[_index];
     final body = EmptyView(icon: icon, title: title, message: message);
     return Scaffold(
-      appBar: AppBar(title: const BrandLockup(size: 30)),
+      appBar: AppBar(
+        title: const BrandLockup(size: 30),
+        actions: [
+          if (ref.watch(backendStatusProvider) == BackendStatus.ready)
+            IconButton(
+              tooltip: 'Log out',
+              icon: const Icon(Icons.logout_rounded),
+              onPressed: () =>
+                  unawaited(ref.read(authRepositoryProvider).signOut()),
+            ),
+        ],
+      ),
       body: wide
           ? Row(
               children: [

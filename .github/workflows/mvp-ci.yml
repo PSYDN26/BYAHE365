@@ -57,7 +57,7 @@ jobs:
       - name: Test
         run: |
           set -e
-          for dir in packages/byahe_core packages/byahe_ui apps/customer apps/partner apps/web; do
+          for dir in packages/byahe_core packages/byahe_ui packages/feature_auth apps/customer apps/partner apps/web; do
             echo "::group::$dir"
             (cd "$dir" && flutter test)
             echo "::endgroup::"
@@ -102,3 +102,10 @@ jobs:
         run: supabase db start
       - name: Run pgTAP tests
         run: supabase test db
+
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check Edge Functions
+        working-directory: supabase/functions
+        run: deno check sms-send/index.ts account-delete/index.ts

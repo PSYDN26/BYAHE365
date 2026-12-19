@@ -1,0 +1,524 @@
+import 'dart:async';
+
+import 'package:byahe_core/byahe_core.dart';
+import 'package:byahe_ui/byahe_ui.dart';
+import 'package:feature_auth/src/auth_config.dart';
+import 'package:feature_auth/src/auth_redirect.dart';
+import 'package:feature_auth/src/widgets.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+// ---------------------------------------------------------------- Sign in
+
+class SignInScreen extends ConsumerStatefulWidget {
+  const SignInScreen({super.key});
+
+  @override
+  ConsumerState<SignInScreen> createState() => _SignInScreenState();
+}
+
+class _SignInScreenState extends ConsumerState<SignInScreen> {
+  final _form = GlobalKey<FormState>();
+  final _phone = TextEditingController();
+  final _password = TextEditingController();
+
+  @override
+  void dispose() {
+    _phone.dispose();
+    _password.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (!_form.currentState!.validate()) return;
+    final phone = PhoneNumber.tryParse(_phone.text)!;
+    await runWithMessage(
+      context,
+      () => ref
+          .read(authRepositoryProvider)
+          .signIn(phone: phone, password: _password.text),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final config = ref.watch(authConfigProvider);
+    return AuthScaffold(
+      title: 'Log in',
+      subtitle: config.tagline,
+      showBack: false,
+      children: [
+        Form(
+          key: _form,
+          child: Column(
+            children: [
+              PhoneField(controller: _phone),
+              const SizedBox(height: BSpace.md),
+              PasswordField(controller: _password, onSubmitted: _submit),
+            ],
+          ),
+        ),
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton(
+            onPressed: () => context.push(AuthPaths.forgot),
+            child: const Text('Forgot password?'),
+          ),
+        ),
+        const SizedBox(height: BSpace.sm),
+        ActionButton(label: 'Log in', onPressed: _submit),
+        if (config.allowSignUp) ...[
+          const SizedBox(height: BSpace.md),
+          ActionButton(
+            label: config.signUpTitle,
+            variant: ActionButtonVariant.outline,
+            onPressed: () async => context.push(AuthPaths.signUp),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+// ---------------------------------------------------------------- Sign up
+
+class SignUpScreen extends ConsumerStatefulWidget {
+  const SignUpScreen({super.key});
+
+  @override
+  ConsumerState<SignUpScreen> createState() => _SignUpScreenState();
+}
+
+class _SignUpScreenState extends ConsumerState<SignUpScreen> {
+  final _form = GlobalKey<FormState>();
+  final _name = TextEditingController();
+  final _phone = TextEditingController();
+  final _password = TextEditingController();
+  bool _agreed = false;
+  late final TapGestureRecognizer _termsTap;
+  late final TapGestureRecognizer _privacyTap;
+
+  @override
+  void initState() {
+    super.initState();
+    _termsTap = TapGestureRecognizer()
+      ..onTap = () => unawaited(launchUrl(LegalLinks.terms));
+    _privacyTap = TapGestureRecognizer()
+      ..onTap = () => unawaited(launchUrl(LegalLinks.privacy));
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _phone.dispose();
+    _password.dispose();
+    _termsTap.dispose();
+    _privacyTap.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (!_form.currentState!.validate()) return;
+    if (!_agreed) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please agree to the Terms and Privacy Policy.'),
+        ),
+      );
+      return;
+    }
+    final phone = PhoneNumber.tryParse(_phone.text)!;
+    final config = ref.read(authConfigProvider);
+    final ok = await runWithMessage(
+      context,
+      () => ref
+          .read(authRepositoryProvider)
+          .signUp(
+            phone: phone,
+            password: _password.text,
+            displayName: _name.text,
+            signUpAs: config.signUpAs,
+          ),
+    );
+    if (ok && mounted) {
+      unawaited(
+        context.push(
+          Uri(
+            path: AuthPaths.otp,
+            queryParameters: {'phone': phone.e164, 'purpose': 'signUp'},
+          ).toString(),
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final config = ref.watch(authConfigProvider);
+    final small = Theme.of(context).textTheme.bodySmall;
+    final link = small?.copyWith(
+      color: BColors.green,
+      fontWeight: FontWeight.w700,
+      decoration: TextDecoration.underline,
+    );
+    return AuthScaffold(
+      title: config.signUpTitle,
+      subtitle: config.signUpAs == null
+          ? 'We will send an SMS code to check your number.'
+          : 'After the SMS code, upload your documents. We review new partners before the first job.',
+      children: [
+        Form(
+          key: _form,
+          child: Column(
+            children: [
+              TextFormField(
+                controller: _name,
+                textCapitalization: TextCapitalization.words,
+                autofillHints: const [AutofillHints.name],
+                textInputAction: TextInputAction.next,
+                maxLength: 80,
+                decoration: const InputDecoration(
+                  labelText: 'Full name',
+                  prefixIcon: Icon(Icons.person_rounded),
+                  counterText: '',
+                ),
+                validator: (v) =>
+                    (v ?? '').trim().isEmpty ? 'Enter your name.' : null,
+              ),
+              const SizedBox(height: BSpace.md),
+              PhoneField(controller: _phone),
+              const SizedBox(height: BSpace.md),
+              PasswordField(controller: _password, isNew: true),
+            ],
+          ),
+        ),
+        const SizedBox(height: BSpace.md),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Checkbox(
+              value: _agreed,
+              onChanged: (v) => setState(() => _agreed = v ?? false),
+            ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Text.rich(
+                  TextSpan(
+                    style: small,
+                    children: [
+                      const TextSpan(
+                        text: 'I am 18 or older and I agree to the ',
+                      ),
+                      TextSpan(
+                        text: 'Terms',
+                        style: link,
+                        recognizer: _termsTap,
+                      ),
+                      const TextSpan(text: ' and the '),
+                      TextSpan(
+                        text: 'Privacy Policy',
+                        style: link,
+                        recognizer: _privacyTap,
+                      ),
+                      const TextSpan(
+                        text: '. Byahe365 uses my data to run my orders, as the Data Privacy Act of 2012 allows.',
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: BSpace.lg),
+        ActionButton(
+          label: 'Send SMS code',
+          variant: ActionButtonVariant.accent,
+          onPressed: _submit,
+        ),
+      ],
+    );
+  }
+}
+
+// ---------------------------------------------------------------- OTP
+
+class OtpScreen extends ConsumerStatefulWidget {
+  const OtpScreen({required this.phone, required this.purpose, super.key});
+
+  final PhoneNumber phone;
+  final OtpPurpose purpose;
+
+  @override
+  ConsumerState<OtpScreen> createState() => _OtpScreenState();
+}
+
+class _OtpScreenState extends ConsumerState<OtpScreen> {
+  static const _resendAfter = 60;
+  final _code = TextEditingController();
+  Timer? _timer;
+  int _wait = _resendAfter;
+
+  @override
+  void initState() {
+    super.initState();
+    _startTimer();
+  }
+
+  void _startTimer() {
+    _timer?.cancel();
+    setState(() => _wait = _resendAfter);
+    _timer = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (_wait <= 1) t.cancel();
+      if (mounted) setState(() => _wait--);
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _code.dispose();
+    super.dispose();
+  }
+
+  Future<void> _verify() async {
+    final code = _code.text.trim();
+    if (!RegExp(r'^\d{6}$').hasMatch(code)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Enter the 6-digit code.')),
+      );
+      return;
+    }
+    final ok = await runWithMessage(
+      context,
+      () => ref
+          .read(authRepositoryProvider)
+          .verifyOtp(phone: widget.phone, code: code, purpose: widget.purpose),
+    );
+    if (ok && mounted && widget.purpose == OtpPurpose.passwordReset) {
+      context.go(AuthPaths.newPassword);
+    }
+    // Sign-up: the session appears and the router moves on by itself.
+  }
+
+  Future<void> _resend() async {
+    final ok = await runWithMessage(
+      context,
+      () => ref
+          .read(authRepositoryProvider)
+          .resendOtp(phone: widget.phone, purpose: widget.purpose),
+    );
+    if (ok && mounted) _startTimer();
+  }
+
+  @override
+  Widget build(BuildContext context) => AuthScaffold(
+    title: 'Enter the SMS code',
+    subtitle: 'We sent a 6-digit code to ${widget.phone.display}.',
+    children: [
+      TextField(
+        controller: _code,
+        keyboardType: TextInputType.number,
+        autofillHints: const [AutofillHints.oneTimeCode],
+        inputFormatters: [
+          FilteringTextInputFormatter.digitsOnly,
+          LengthLimitingTextInputFormatter(6),
+        ],
+        textAlign: TextAlign.center,
+        style: const TextStyle(
+          fontSize: 28,
+          letterSpacing: 12,
+          fontWeight: FontWeight.w700,
+        ),
+        decoration: const InputDecoration(hintText: '••••••', counterText: ''),
+        onSubmitted: (_) => unawaited(_verify()),
+      ),
+      const SizedBox(height: BSpace.xl),
+      ActionButton(label: 'Confirm', onPressed: _verify),
+      const SizedBox(height: BSpace.md),
+      Center(
+        child: TextButton(
+          onPressed: _wait > 0 ? null : () => unawaited(_resend()),
+          child: Text(
+            _wait > 0 ? 'Send a new code in $_wait s' : 'Send a new code',
+          ),
+        ),
+      ),
+      const SizedBox(height: BSpace.sm),
+      Text(
+        'Never share this code, even with Byahe365 staff.',
+        style: Theme.of(context).textTheme.bodySmall,
+        textAlign: TextAlign.center,
+      ),
+    ],
+  );
+}
+
+// ---------------------------------------------------------------- Forgot
+
+class ForgotPasswordScreen extends ConsumerStatefulWidget {
+  const ForgotPasswordScreen({super.key});
+
+  @override
+  ConsumerState<ForgotPasswordScreen> createState() =>
+      _ForgotPasswordScreenState();
+}
+
+class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
+  final _form = GlobalKey<FormState>();
+  final _phone = TextEditingController();
+
+  @override
+  void dispose() {
+    _phone.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (!_form.currentState!.validate()) return;
+    final phone = PhoneNumber.tryParse(_phone.text)!;
+    final ok = await runWithMessage(
+      context,
+      () => ref.read(authRepositoryProvider).requestPasswordReset(phone),
+    );
+    if (ok && mounted) {
+      unawaited(
+        context.push(
+          Uri(
+            path: AuthPaths.otp,
+            queryParameters: {'phone': phone.e164, 'purpose': 'passwordReset'},
+          ).toString(),
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => AuthScaffold(
+    title: 'Forgot password',
+    subtitle: 'Enter your number. We will send an SMS code.',
+    children: [
+      Form(
+        key: _form,
+        child: PhoneField(controller: _phone),
+      ),
+      const SizedBox(height: BSpace.xl),
+      ActionButton(label: 'Send SMS code', onPressed: _submit),
+    ],
+  );
+}
+
+// ---------------------------------------------------------------- New password
+
+class NewPasswordScreen extends ConsumerStatefulWidget {
+  const NewPasswordScreen({super.key});
+
+  @override
+  ConsumerState<NewPasswordScreen> createState() => _NewPasswordScreenState();
+}
+
+class _NewPasswordScreenState extends ConsumerState<NewPasswordScreen> {
+  final _form = GlobalKey<FormState>();
+  final _password = TextEditingController();
+
+  @override
+  void dispose() {
+    _password.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (!_form.currentState!.validate()) return;
+    final ok = await runWithMessage(
+      context,
+      () => ref.read(authRepositoryProvider).setNewPassword(_password.text),
+    );
+    if (ok && mounted) context.go(AuthPaths.home);
+  }
+
+  @override
+  Widget build(BuildContext context) => AuthScaffold(
+    title: 'Set a new password',
+    showBack: false,
+    children: [
+      Form(
+        key: _form,
+        child: PasswordField(
+          controller: _password,
+          label: 'New password',
+          isNew: true,
+        ),
+      ),
+      const SizedBox(height: BSpace.xl),
+      ActionButton(label: 'Save password', onPressed: _submit),
+    ],
+  );
+}
+
+// ---------------------------------------------------------------- Wrong app / pending
+
+class WrongAppScreen extends ConsumerWidget {
+  const WrongAppScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final role = ref.watch(authSessionProvider).value?.role;
+    final target = role == null ? null : ByaheApp.forRole(role);
+    return AuthScaffold(
+      title: 'Use the other app',
+      subtitle: target == null
+          ? 'This account cannot use this app.'
+          : 'This account is for the ${target.displayName}. Please log in there.',
+      showBack: false,
+      children: [
+        ActionButton(
+          label: 'Log out',
+          variant: ActionButtonVariant.outline,
+          onPressed: () => ref.read(authRepositoryProvider).signOut(),
+        ),
+      ],
+    );
+  }
+}
+
+class PendingScreen extends ConsumerWidget {
+  const PendingScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final session = ref.watch(authSessionProvider).value;
+    final (title, message) = switch (session?.status) {
+      AccountStatus.suspended => (
+        'Account on hold',
+        'Please contact Byahe365 support.',
+      ),
+      AccountStatus.pendingReview => (
+        'We are checking your application',
+        'We will send you a message when your account is approved.',
+      ),
+      _ => ('Almost ready', 'Please log out and log in again.'),
+    };
+    return AuthScaffold(
+      title: title,
+      subtitle: message,
+      showBack: false,
+      children: [
+        if (session?.publicId != null)
+          Center(
+            child: Chip(label: Text('Your ID: ${session!.publicId}')),
+          ),
+        const SizedBox(height: BSpace.lg),
+        ActionButton(
+          label: 'Log out',
+          variant: ActionButtonVariant.outline,
+          onPressed: () => ref.read(authRepositoryProvider).signOut(),
+        ),
+      ],
+    );
+  }
+}

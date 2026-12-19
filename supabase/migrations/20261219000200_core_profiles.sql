@@ -1,13 +1,15 @@
 -- M1 step 2: one profile and ONE role per account (D4, no persona switching).
 
+-- Roles from "Accounts and roles". Merchant POS / FOH / One-phone are device
+-- MODES of one merchant account (D30), not roles.
 create type core.app_role as enum (
   'customer',
-  'rider',
-  'merchant_owner',
-  'merchant_pos',
-  'merchant_foh',
-  'admin',
-  'csr'
+  'delivery_rider',
+  'merchant',
+  'csr',
+  'admin_manager',
+  'admin_executive',
+  'super_admin'
 );
 
 create type core.account_status as enum ('active', 'pending_review', 'suspended', 'deleted');
@@ -72,20 +74,37 @@ create policy profiles_select_own on core.profiles
 grant select on core.profiles to authenticated;
 grant all on core.profiles to service_role;
 
--- New auth user -> profile. The role is ALWAYS 'customer' here: app metadata
--- from sign-up is not trusted. Partners get their role from an admin action.
+-- New auth user -> profile.
+-- The app may ask for a PARTNER sign-up with user metadata
+-- {"signup_as": "delivery_rider" | "merchant"}. That only creates a
+-- 'pending_review' account, which can do nothing until an admin approves it.
+-- Any other value (for example 'super_admin') falls back to 'customer'.
+-- Staff roles are never set here.
 create or replace function core.handle_new_user()
 returns trigger
 language plpgsql
 security definer
 set search_path = ''
 as $$
+declare
+  wanted text := new.raw_user_meta_data ->> 'signup_as';
+  chosen core.app_role := 'customer';
+  first_status core.account_status := 'active';
+  name text := nullif(btrim(new.raw_user_meta_data ->> 'display_name'), '');
 begin
-  insert into core.profiles (id, phone)
+  if wanted in ('delivery_rider', 'merchant') then
+    chosen := wanted::core.app_role;
+    first_status := 'pending_review';
+  end if;
+
+  insert into core.profiles (id, phone, role, status, display_name)
   values (
     new.id,
     case when new.phone is null or new.phone = '' then null
-         else '+' || ltrim(new.phone, '+') end
+         else '+' || ltrim(new.phone, '+') end,
+    chosen,
+    first_status,
+    left(name, 80)
   );
   return new;
 end;

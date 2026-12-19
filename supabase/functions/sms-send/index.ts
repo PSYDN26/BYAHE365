@@ -3,8 +3,11 @@
 //
 // Supabase Auth makes and checks the 6-digit code. This function only delivers it.
 // Secrets (never in Git): SEMAPHORE_API_KEY, SEMAPHORE_SENDER_NAME, SEND_SMS_HOOK_SECRET.
+// Limits (1 per 60 s, 5 per hour, 10 per day per number) are checked in the
+// database by core.otp_try_reserve() BEFORE any Semaphore credit is spent.
 
 import { Webhook } from "npm:standardwebhooks@1.0.0";
+import { db } from "../_shared/db.ts";
 
 const SEMAPHORE_OTP_URL = "https://api.semaphore.co/api/v4/otp";
 const OTP_TTL_MINUTES = 5;
@@ -64,7 +67,22 @@ Deno.serve(async (req) => {
   const number = toSemaphoreNumber(payload.user.phone ?? "");
   if (!number) return errorResponse(400, "Only Philippine mobile numbers can get an SMS code. Use email instead.");
 
-  // 3. Send through Semaphore's OTP route (2 credits per SMS). The code is passed in, never logged.
+  // 3. Cost and abuse guard. Refuse before spending credits.
+  const e164 = `+${number}`;
+  let sendId: number;
+  try {
+    const [row] = await db()`select send_id, reason from core.otp_try_reserve(${e164})`;
+    if (!row?.send_id) {
+      const wait = row?.reason === "wait_60_seconds";
+      return errorResponse(429, wait ? "Please wait 60 seconds before asking for a new code." : "Too many codes for this number. Please try again later.");
+    }
+    sendId = Number(row.send_id);
+  } catch (e) {
+    console.error(`otp limit check failed: ${(e as Error).message}`);
+    return errorResponse(500, "SMS could not be sent. Please try again.");
+  }
+
+  // 4. Send through Semaphore's OTP route (2 credits per SMS). The code is passed in, never logged.
   try {
     const form = new URLSearchParams({
       apikey: requireEnv("SEMAPHORE_API_KEY"),
@@ -88,9 +106,11 @@ Deno.serve(async (req) => {
     const first = Array.isArray(sent) ? sent[0] : undefined;
     if (!first || first.status === "Failed" || first.status === "Refunded") {
       console.error(`semaphore status ${first?.status ?? "none"} for user ${payload.user.id}`);
+      await db()`update core.otp_sends set ok = false where id = ${sendId}`;
       return errorResponse(502, "SMS could not be sent. Please try again.");
     }
 
+    await db()`update core.otp_sends set ok = true, provider_message_id = ${String(first.message_id)} where id = ${sendId}`;
     console.log(`otp sms queued: message_id=${first.message_id} user=${payload.user.id}`);
     return new Response(null, { status: 200 });
   } catch (e) {

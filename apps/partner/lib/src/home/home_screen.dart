@@ -1,3 +1,4 @@
+import 'package:byahe_partner/src/home/profile_panel.dart';
 import 'package:byahe_ui/byahe_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -37,7 +38,9 @@ class _HomeScreenState extends State<HomeScreen> {
     final (icon, title, message) = _empty[_index];
     return Scaffold(
       appBar: AppBar(title: const BrandLockup(size: 30)),
-      body: EmptyView(icon: icon, title: title, message: message),
+      body: _index == 2
+          ? const ProfilePanel()
+          : EmptyView(icon: icon, title: title, message: message),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: (i) => setState(() => _index = i),

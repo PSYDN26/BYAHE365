@@ -13,6 +13,8 @@ dependencies:
     path: ../../packages/byahe_core
   byahe_ui:
     path: ../../packages/byahe_ui
+  feature_auth:
+    path: ../../packages/feature_auth
   flutter:
     sdk: flutter
   flutter_riverpod: ^3.5.0

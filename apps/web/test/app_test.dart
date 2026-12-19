@@ -1,5 +1,6 @@
 import 'package:byahe_core/byahe_core.dart';
 import 'package:byahe_web/src/app/app.dart';
+import 'package:feature_auth/feature_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -16,6 +17,9 @@ void main() {
             ),
           ),
           backendStatusProvider.overrideWithValue(BackendStatus.notConfigured),
+          authConfigProvider.overrideWithValue(
+            const AuthConfig(app: ByaheApp.web, tagline: 't'),
+          ),
         ],
         child: const PartnersWebApp(),
       ),

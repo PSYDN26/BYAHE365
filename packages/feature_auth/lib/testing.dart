@@ -1,0 +1,91 @@
+/// Test helpers. Import only from tests.
+library;
+
+import 'dart:async';
+
+import 'package:byahe_core/byahe_core.dart';
+
+/// In-memory [AuthRepository] for widget tests and offline demos.
+class FakeAuthRepository implements AuthRepository {
+  FakeAuthRepository({
+    AuthSession? initial,
+    this.roleOnSignIn = AppRole.customer,
+  }) : _current = initial;
+
+  final AppRole roleOnSignIn;
+  final _changes = StreamController<AuthSession?>.broadcast();
+  AuthSession? _current;
+  final List<String> calls = [];
+
+  /// Set to make the next call fail with this failure.
+  AppFailure? failNext;
+
+  void emit(AuthSession? session) {
+    _current = session;
+    _changes.add(session);
+  }
+
+  Future<void> _step(String name, [void Function()? after]) async {
+    calls.add(name);
+    final f = failNext;
+    if (f != null) {
+      failNext = null;
+      throw f;
+    }
+    after?.call();
+  }
+
+  AuthSession _session(AppRole role) => AuthSession(
+    userId: 'user-1',
+    role: role,
+    status: AccountStatus.active,
+    publicId: 'BYAHE-TEST23',
+  );
+
+  @override
+  AuthSession? get current => _current;
+
+  @override
+  Stream<AuthSession?> sessions() async* {
+    yield _current;
+    yield* _changes.stream;
+  }
+
+  @override
+  Future<void> signUp({
+    required PhoneNumber phone,
+    required String password,
+    required String displayName,
+    AppRole? signUpAs,
+  }) => _step('signUp:${phone.e164}:${signUpAs?.wire ?? 'customer'}');
+
+  @override
+  Future<void> verifyOtp({
+    required PhoneNumber phone,
+    required String code,
+    required OtpPurpose purpose,
+  }) => _step('verifyOtp:$code', () => emit(_session(roleOnSignIn)));
+
+  @override
+  Future<void> resendOtp({
+    required PhoneNumber phone,
+    required OtpPurpose purpose,
+  }) => _step('resendOtp');
+
+  @override
+  Future<void> signIn({required PhoneNumber phone, required String password}) =>
+      _step('signIn:${phone.e164}', () => emit(_session(roleOnSignIn)));
+
+  @override
+  Future<void> requestPasswordReset(PhoneNumber phone) =>
+      _step('requestPasswordReset');
+
+  @override
+  Future<void> setNewPassword(String password) => _step('setNewPassword');
+
+  @override
+  Future<void> signOut() => _step('signOut', () => emit(null));
+
+  @override
+  Future<void> deleteAccount() => _step('deleteAccount', () => emit(null));
+}

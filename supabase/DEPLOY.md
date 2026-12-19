@@ -1,0 +1,49 @@
+# Deploy the backend to a Supabase project
+
+Use this for **staging** first (`byahe365-staging`, ref `jpvzoqzzxdulxlvomofe`),
+then for production when it exists. Never paste keys into chat or Git.
+
+## 1. Database
+```
+supabase login
+supabase link --project-ref jpvzoqzzxdulxlvomofe
+supabase db push            # applies supabase/migrations in order
+```
+`db push` asks for the database password. If nobody has it, reset it in
+Dashboard → Project Settings → Database → Reset password.
+
+## 2. Edge Functions
+```
+supabase functions deploy sms-send --no-verify-jwt     # called by Auth, signed with the hook secret
+supabase functions deploy account-delete               # called by signed-in users
+```
+
+## 3. Secrets (Dashboard → Edge Functions → Secrets, or CLI)
+| Name | Where it comes from |
+|---|---|
+| `SEMAPHORE_API_KEY` | Semaphore dashboard → Account → API |
+| `SEMAPHORE_SENDER_NAME` | `BYAHE365` |
+| `SEND_SMS_HOOK_SECRET` | Made in step 4 (Auth → Hooks → Send SMS) |
+
+`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and `SUPABASE_DB_URL` are given to
+functions automatically.
+
+## 4. Auth settings (Dashboard → Authentication)
+1. **Sign In / Providers → Phone**: enable. Turn on "Confirm phone".
+   OTP expiry 300 s, OTP length 6.
+2. **Hooks → Send SMS**: type HTTPS, URL
+   `https://<ref>.supabase.co/functions/v1/sms-send`. Generate the secret and
+   save it as `SEND_SMS_HOOK_SECRET` (step 3).
+3. **Hooks → Customize Access Token**: type Postgres, schema `core`,
+   function `custom_access_token_hook`.
+4. **Rate limits**: SMS sent per hour = 100 for the pilot (our own per-number
+   limits are in `core.otp_try_reserve`).
+5. **MFA**: enable TOTP (admins and CSR must enrol; Phase 5).
+
+## 5. Apps
+Copy the **publishable** key (Project Settings → API Keys) into
+`env/staging.json` → `SUPABASE_PUBLISHABLE_KEY`. It is public by design.
+
+## Check
+- Sign up in the customer app with a real PH number → SMS arrives from BYAHE365.
+- In SQL editor: `select role, status from core.profiles order by created_at desc limit 1;`

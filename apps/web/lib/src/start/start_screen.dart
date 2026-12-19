@@ -1,5 +1,6 @@
 import 'package:byahe_core/byahe_core.dart';
 import 'package:byahe_ui/byahe_ui.dart';
+import 'package:feature_auth/feature_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -49,7 +50,11 @@ class StartScreen extends ConsumerWidget {
                   ActionButton(
                     label: 'Continue',
                     variant: ActionButtonVariant.accent,
-                    onPressed: () async => context.go('/home'),
+                    onPressed: () async => context.go(
+                      status == BackendStatus.ready
+                          ? AuthPaths.signIn
+                          : AuthPaths.home,
+                    ),
                   ),
                 ],
               ),

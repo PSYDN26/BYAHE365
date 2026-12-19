@@ -26,7 +26,7 @@ set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}';
 select is((select count(*)::int from core.profiles), 1, 'user sees only own profile');
 select throws_ok('select * from core.idempotency_keys', '42501', null, 'apps cannot read idempotency keys');
-select throws_ok($$update core.profiles set role = 'admin'$$, '42501', null, 'user cannot change own role');
+select throws_ok($$update core.profiles set role = 'super_admin'$$, '42501', null, 'user cannot change own role');
 reset role;
 
 -- Idempotency flow

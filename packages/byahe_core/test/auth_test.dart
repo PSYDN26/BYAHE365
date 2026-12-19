@@ -1,0 +1,90 @@
+import 'dart:convert';
+
+import 'package:byahe_core/byahe_core.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+String _jwt(Map<String, Object?> claims) {
+  String part(Object o) =>
+      base64Url.encode(utf8.encode(jsonEncode(o))).replaceAll('=', '');
+  return '${part({'alg': 'HS256'})}.${part(claims)}.sig';
+}
+
+void main() {
+  group('PhoneNumber', () {
+    test('accepts PH mobile formats', () {
+      for (final input in [
+        '09171234567',
+        '9171234567',
+        '639171234567',
+        '+63 917 123 4567',
+      ]) {
+        expect(
+          PhoneNumber.tryParse(input)?.e164,
+          '+639171234567',
+          reason: input,
+        );
+      }
+    });
+
+    test('rejects other numbers', () {
+      for (final input in ['', '0917123456', '08171234567', '+14155550123']) {
+        expect(PhoneNumber.tryParse(input), isNull, reason: input);
+      }
+    });
+
+    test('display format', () {
+      expect(PhoneNumber.tryParse('09171234567')!.display, '0917 123 4567');
+    });
+  });
+
+  group('sessionFromJwt', () {
+    test('reads role, status and public id', () {
+      final s = sessionFromJwt(
+        _jwt({
+          'sub': 'u1',
+          'app_role': 'delivery_rider',
+          'app_status': 'pending_review',
+          'public_id': 'BYAHE-ABC234',
+        }),
+      )!;
+      expect(s.role, AppRole.deliveryRider);
+      expect(s.status, AccountStatus.pendingReview);
+      expect(s.publicId, 'BYAHE-ABC234');
+      expect(ByaheApp.forRole(s.role!), ByaheApp.partner);
+    });
+
+    test('missing role is null, junk token is null', () {
+      expect(sessionFromJwt(_jwt({'sub': 'u1'}))!.role, isNull);
+      expect(sessionFromJwt('nope'), isNull);
+      expect(sessionFromJwt(null), isNull);
+    });
+  });
+
+  test('every role belongs to exactly one app', () {
+    for (final role in AppRole.values) {
+      expect(
+        ByaheApp.values.where((a) => a.roles.contains(role)),
+        hasLength(1),
+        reason: role.name,
+      );
+    }
+  });
+
+  test('password rule', () {
+    expect(validatePassword('short1'), isNotNull);
+    expect(validatePassword('longenough'), isNotNull);
+    expect(validatePassword('longenough1'), isNull);
+  });
+
+  test('auth errors map to safe messages', () {
+    expect(
+      (mapAuthError('400', 'invalid_credentials', 'x') as RejectedFailure).code,
+      'invalid_credentials',
+    );
+    expect(mapAuthError('429', null, 'x'), isA<RejectedFailure>());
+    expect(
+      mapAuthError('500', null, 'secret detail'),
+      isA<UnexpectedFailure>(),
+    );
+  });
+}
