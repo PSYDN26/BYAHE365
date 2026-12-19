@@ -1,5 +1,5 @@
 name: byahe_maps
-description: Byahe365 maps. Map view, H3 cells, route line, tracking (filled in Phase 2).
+description: Byahe365 maps. Map view, pin picker, route line (H3 tracking comes with rider tracking).
 publish_to: none
 version: 0.1.0
 
@@ -9,8 +9,13 @@ environment:
   sdk: ^3.14.3
 
 dependencies:
+  byahe_ui:
+    path: ../byahe_ui
   flutter:
     sdk: flutter
+  flutter_map: ^8.4.0
+  latlong2: ^0.10.1
+  material_ui: ^1.14.0
   meta: ^1.19.0
 
 dev_dependencies:

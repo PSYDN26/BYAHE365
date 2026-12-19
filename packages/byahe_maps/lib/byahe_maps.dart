@@ -1,6 +1,9 @@
-/// Byahe365 maps: map view, H3 cells, route line and tracking.
-///
-/// Phase 2 fills this package (PMTiles on R2, OSRM routes, H3 res 9).
+/// Byahe365 maps: map view, pin picker, route line.
 library;
 
+export 'package:latlong2/latlong.dart' show LatLng;
+
+export 'src/byahe_map.dart';
 export 'src/geo.dart';
+export 'src/pin_picker.dart';
+export 'src/polyline.dart';

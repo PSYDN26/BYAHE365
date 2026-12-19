@@ -1,0 +1,37 @@
+import 'package:byahe_core/byahe_core.dart';
+import 'package:feature_profile/src/data/supabase_repositories.dart';
+import 'package:feature_profile/src/domain/models.dart';
+import 'package:feature_profile/src/domain/repositories.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+final profileRepositoryProvider = Provider<ProfileRepository>(
+  (ref) => SupabaseProfileRepository(ref.watch(supabaseClientProvider)),
+);
+final placeRepositoryProvider = Provider<PlaceRepository>(
+  (ref) => SupabasePlaceRepository(ref.watch(supabaseClientProvider)),
+);
+final addressRepositoryProvider = Provider<AddressRepository>(
+  (ref) => SupabaseAddressRepository(ref.watch(supabaseClientProvider)),
+);
+final kycRepositoryProvider = Provider<KycRepository>(
+  (ref) => SupabaseKycRepository(ref.watch(supabaseClientProvider)),
+);
+
+/// Re-read after edits with `ref.invalidate(...)`.
+final myProfileProvider = FutureProvider<Profile>(
+  (ref) => ref.watch(profileRepositoryProvider).myProfile(),
+);
+final myAddressesProvider = FutureProvider<List<SavedAddress>>(
+  (ref) => ref.watch(addressRepositoryProvider).list(),
+);
+final serviceCitiesProvider = FutureProvider<List<Place>>(
+  (ref) => ref.watch(placeRepositoryProvider).serviceCities(),
+);
+// Riverpod 3 does not export a public name for this type.
+// ignore: specify_nonobvious_property_types
+final barangaysProvider = FutureProvider.family<List<Place>, String>(
+  (ref, cityCode) => ref.watch(placeRepositoryProvider).barangays(cityCode),
+);
+final myKycProvider = FutureProvider<List<KycDocument>>(
+  (ref) => ref.watch(kycRepositoryProvider).mine(),
+);

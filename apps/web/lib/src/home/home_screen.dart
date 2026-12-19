@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:byahe_core/byahe_core.dart';
 import 'package:byahe_ui/byahe_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Partners web shell: white side menu (dark text, mint active item).
@@ -46,13 +47,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       appBar: AppBar(
         title: const BrandLockup(size: 30),
         actions: [
-          if (ref.watch(backendStatusProvider) == BackendStatus.ready)
+          if (ref.watch(backendStatusProvider) == BackendStatus.ready) ...[
+            IconButton(
+              tooltip: 'My account',
+              icon: const Icon(Icons.account_circle_rounded),
+              onPressed: () => unawaited(context.push('/account')),
+            ),
             IconButton(
               tooltip: 'Log out',
               icon: const Icon(Icons.logout_rounded),
               onPressed: () =>
                   unawaited(ref.read(authRepositoryProvider).signOut()),
             ),
+          ],
         ],
       ),
       body: wide

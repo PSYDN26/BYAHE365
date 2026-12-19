@@ -13,6 +13,9 @@ abstract final class AuthPaths {
   static const pending = '/pending';
   static const home = '/home';
 
+  /// Partner documents page; pending partners may open it.
+  static const documents = '/profile/documents';
+
   /// Pages a signed-out user may open.
   static const Set<String> public = {start, signIn, signUp, otp, forgot};
 }
@@ -40,7 +43,12 @@ String? authRedirect({
     return path == AuthPaths.wrongApp ? null : AuthPaths.wrongApp;
   }
   if (role == null || !session.isActive) {
-    return path == AuthPaths.pending ? null : AuthPaths.pending;
+    final canSendDocuments =
+        session.status == AccountStatus.pendingReview &&
+        path == AuthPaths.documents;
+    return path == AuthPaths.pending || canSendDocuments
+        ? null
+        : AuthPaths.pending;
   }
   // Signed in and allowed. Password reset ends on the new-password page.
   if (path == AuthPaths.newPassword) return null;

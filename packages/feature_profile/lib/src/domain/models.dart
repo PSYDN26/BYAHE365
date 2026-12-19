@@ -1,0 +1,163 @@
+import 'package:byahe_core/byahe_core.dart';
+import 'package:meta/meta.dart';
+
+/// The signed-in user's own profile.
+@immutable
+class Profile {
+  const Profile({
+    required this.publicId,
+    required this.role,
+    required this.status,
+    this.displayName,
+    this.phone,
+  });
+
+  final String publicId;
+  final AppRole role;
+  final AccountStatus status;
+  final String? displayName;
+  final PhoneNumber? phone;
+}
+
+/// A PSGC place (city, municipality or barangay).
+@immutable
+class Place {
+  const Place({
+    required this.code,
+    required this.name,
+    required this.inService,
+  });
+
+  final String code;
+  final String name;
+  final bool inService;
+
+  @override
+  bool operator ==(Object other) => other is Place && other.code == code;
+
+  @override
+  int get hashCode => code.hashCode;
+}
+
+enum AddressLabel {
+  home('Home'),
+  work('Work'),
+  other('Other');
+
+  const AddressLabel(this.text);
+  final String text;
+}
+
+/// A saved address. The map pin comes with the map step.
+@immutable
+class SavedAddress {
+  const SavedAddress({
+    required this.id,
+    required this.label,
+    required this.barangayCode,
+    required this.barangayName,
+    required this.cityName,
+    required this.street,
+    required this.isDefault,
+    this.landmark,
+    this.lat,
+    this.lng,
+  });
+
+  final String id;
+  final AddressLabel label;
+  final String barangayCode;
+  final String barangayName;
+  final String cityName;
+  final String street;
+  final String? landmark;
+  final bool isDefault;
+  final double? lat;
+  final double? lng;
+
+  bool get hasPin => lat != null && lng != null;
+
+  String get oneLine => '$street, $barangayName, $cityName';
+}
+
+/// Draft used by the add/edit form.
+@immutable
+class AddressDraft {
+  const AddressDraft({
+    required this.label,
+    required this.barangayCode,
+    required this.street,
+    required this.isDefault,
+    this.landmark,
+    this.lat,
+    this.lng,
+  });
+
+  final AddressLabel label;
+  final String barangayCode;
+  final String street;
+  final String? landmark;
+  final bool isDefault;
+  final double? lat;
+  final double? lng;
+}
+
+/// Partner document types. Same names as `core.kyc_doc_type`.
+enum KycDocType {
+  governmentId('government_id', 'Valid government ID'),
+  selfie('selfie', 'Selfie holding the ID'),
+  driversLicense('drivers_license', "Driver's license"),
+  vehicleOrCr('vehicle_or_cr', 'Vehicle OR/CR'),
+  nbiClearance('nbi_clearance', 'NBI clearance'),
+  businessPermit('business_permit', "Mayor's / business permit"),
+  dtiOrSec('dti_or_sec', 'DTI or SEC registration'),
+  bir2303('bir_2303', 'BIR Form 2303'),
+  storefrontPhoto('storefront_photo', 'Photo of the store front');
+
+  const KycDocType(this.wire, this.text);
+  final String wire;
+  final String text;
+
+  static KycDocType? fromWire(Object? v) {
+    for (final t in values) {
+      if (t.wire == v) return t;
+    }
+    return null;
+  }
+
+  /// Documents each partner role must send.
+  static List<KycDocType> requiredFor(AppRole role) => switch (role) {
+    AppRole.deliveryRider => const [
+      governmentId,
+      selfie,
+      driversLicense,
+      vehicleOrCr,
+      nbiClearance,
+    ],
+    AppRole.merchant => const [
+      governmentId,
+      businessPermit,
+      dtiOrSec,
+      bir2303,
+      storefrontPhoto,
+    ],
+    _ => const [],
+  };
+}
+
+enum KycStatus { submitted, approved, rejected }
+
+@immutable
+class KycDocument {
+  const KycDocument({
+    required this.type,
+    required this.status,
+    required this.createdAt,
+    this.reviewNote,
+  });
+
+  final KycDocType type;
+  final KycStatus status;
+  final DateTime createdAt;
+  final String? reviewNote;
+}

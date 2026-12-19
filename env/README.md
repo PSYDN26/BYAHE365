@@ -14,3 +14,6 @@ flutter run -d chrome --dart-define-from-file=../../env/staging.json
   Project Settings → API Keys → Publishable key. Paste it into `staging.json`.
 - `prod.json` is filled when the production project (Pro plan) is created.
 - With an empty key the apps still open in "Offline preview" mode.
+- `MAP_TILE_URL`: map tiles. Dev and staging use the public OpenStreetMap
+  tiles for light testing only. Production needs our own tiles (Cloudflare R2)
+  or a tile service key before launch (OpenStreetMap tile policy).

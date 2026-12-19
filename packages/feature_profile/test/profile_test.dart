@@ -1,0 +1,151 @@
+import 'dart:async';
+
+import 'dart:typed_data';
+
+import 'package:byahe_core/byahe_core.dart';
+import 'package:byahe_ui/byahe_ui.dart';
+import 'package:feature_profile/feature_profile.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+class _Places implements PlaceRepository {
+  @override
+  Future<List<Place>> serviceCities() async => const [
+    Place(code: '1705205000', name: 'City of Calapan', inService: true),
+  ];
+
+  @override
+  Future<List<Place>> barangays(String cityCode) async => const [
+    Place(code: '1705205001', name: 'Balingayan', inService: true),
+    Place(code: '1705205002', name: 'Balite', inService: true),
+  ];
+}
+
+class _Addresses implements AddressRepository {
+  final saved = <AddressDraft>[];
+
+  @override
+  Future<void> add(AddressDraft draft) async => saved.add(draft);
+
+  @override
+  Future<void> delete(String id) async {}
+
+  @override
+  Future<List<SavedAddress>> list() async => const [];
+
+  @override
+  Future<void> update(String id, AddressDraft draft) async {}
+}
+
+class _Kyc implements KycRepository {
+  @override
+  Future<List<KycDocument>> mine() async => [
+    KycDocument(
+      type: KycDocType.driversLicense,
+      status: KycStatus.approved,
+      createdAt: DateTime(2026),
+    ),
+    KycDocument(
+      type: KycDocType.selfie,
+      status: KycStatus.rejected,
+      reviewNote: 'Face not clear',
+      createdAt: DateTime(2026),
+    ),
+  ];
+
+  @override
+  Future<void> submit(
+    KycDocType type,
+    Uint8List bytes, {
+    required String mimeType,
+  }) async {}
+}
+
+void main() {
+  test('city code from barangay code', () {
+    expect(cityCodeOf('1705205001'), '1705205000');
+  });
+
+  test('required documents per role', () {
+    expect(
+      KycDocType.requiredFor(AppRole.deliveryRider),
+      contains(KycDocType.driversLicense),
+    );
+    expect(
+      KycDocType.requiredFor(AppRole.merchant),
+      contains(KycDocType.bir2303),
+    );
+    expect(KycDocType.requiredFor(AppRole.customer), isEmpty);
+  });
+
+  testWidgets('add address form needs a map pin before saving', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    addTearDown(tester.view.reset);
+    final addresses = _Addresses();
+    final router = GoRouter(
+      initialLocation: '/start',
+      routes: [
+        GoRoute(path: '/start', builder: (_, _) => const Text('START')),
+        ...profileRoutes(),
+      ],
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          placeRepositoryProvider.overrideWithValue(_Places()),
+          addressRepositoryProvider.overrideWithValue(addresses),
+        ],
+        child: MaterialApp.router(
+          theme: buildByaheTheme(),
+          routerConfig: router,
+        ),
+      ),
+    );
+    unawaited(router.push(ProfilePaths.newAddress));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('City / town'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('City of Calapan').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Barangay'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Balite').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).at(0), 'Rizal St. 12');
+    await tester.tap(find.text('Save address'));
+    await tester.pumpAndSettle();
+
+    // Everything filled except the pin: nothing is saved yet.
+    expect(addresses.saved, isEmpty);
+    expect(find.text('Please pin the spot on the map.'), findsOneWidget);
+    expect(find.text('Pin on map'), findsOneWidget);
+  });
+
+  testWidgets('documents page shows each status', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          kycRepositoryProvider.overrideWithValue(_Kyc()),
+          authSessionProvider.overrideWithValue(
+            const AsyncData(
+              AuthSession(
+                userId: 'u',
+                role: AppRole.deliveryRider,
+                status: AccountStatus.pendingReview,
+              ),
+            ),
+          ),
+        ],
+        child: MaterialApp(theme: buildByaheTheme(), home: const KycScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Approved'), findsOneWidget);
+    expect(find.text('Face not clear'), findsOneWidget);
+    expect(find.text('Not sent yet'), findsNWidgets(3));
+    expect(find.text('Replace'), findsOneWidget);
+  });
+}

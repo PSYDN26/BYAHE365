@@ -53,4 +53,15 @@ void main() {
       AuthPaths.pending,
     );
   });
+
+  test('pending partner may open the documents page only', () {
+    String? go(String at) => authRedirect(
+      location: at,
+      session: _s(AppRole.deliveryRider, AccountStatus.pendingReview),
+      config: const AuthConfig(app: ByaheApp.partner, tagline: 't'),
+      backendReady: true,
+    );
+    expect(go(AuthPaths.documents), isNull);
+    expect(go('/profile/addresses'), AuthPaths.pending);
+  });
 }

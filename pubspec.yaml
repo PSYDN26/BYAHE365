@@ -13,6 +13,7 @@ workspace:
   - packages/byahe_ui
   - packages/byahe_maps
   - packages/feature_auth
+  - packages/feature_profile
 
 dev_dependencies:
   very_good_analysis: ^10.0.0

@@ -1,0 +1,11 @@
+/// Byahe365 profile, saved addresses and partner documents.
+library;
+
+export 'src/data/profile_providers.dart';
+export 'src/domain/models.dart';
+export 'src/domain/repositories.dart';
+export 'src/media/webp_photo.dart';
+export 'src/presentation/address_screens.dart';
+export 'src/presentation/kyc_screen.dart';
+export 'src/presentation/profile_routes.dart';
+export 'src/presentation/profile_screen.dart';

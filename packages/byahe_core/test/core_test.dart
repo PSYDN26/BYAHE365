@@ -45,4 +45,19 @@ void main() {
     );
     expect(env.hasBackend, isFalse);
   });
+
+  test('FeeQuote reads the server answer', () {
+    final q = FeeQuote.fromJson(const {
+      'quote_id': 'q1',
+      'fee_centavos': 6300,
+      'distance_m': 3100,
+      'duration_s': 480,
+      'expires_at': '2026-12-19T12:10:00Z',
+      'polyline6': 'abc',
+    });
+    expect(q.fee.format(), '₱63');
+    expect(q.km, 3.1);
+    expect(q.isExpired(DateTime.utc(2026, 12, 19, 12, 10)), isTrue);
+    expect(q.isExpired(DateTime.utc(2026, 12, 19, 12, 9)), isFalse);
+  });
 }

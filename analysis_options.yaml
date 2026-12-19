@@ -14,3 +14,5 @@ linter:
   rules:
     public_member_api_docs: false
     lines_longer_than_80_chars: false
+    # Repository interfaces may have one method; they exist for test fakes.
+    one_member_abstracts: false

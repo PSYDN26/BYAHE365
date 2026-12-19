@@ -513,6 +513,14 @@ class PendingScreen extends ConsumerWidget {
             child: Chip(label: Text('Your ID: ${session!.publicId}')),
           ),
         const SizedBox(height: BSpace.lg),
+        if (session?.status == AccountStatus.pendingReview) ...[
+          ActionButton(
+            label: 'Send my documents',
+            icon: Icons.upload_file_rounded,
+            onPressed: () async => context.push(AuthPaths.documents),
+          ),
+          const SizedBox(height: BSpace.md),
+        ],
         ActionButton(
           label: 'Log out',
           variant: ActionButtonVariant.outline,

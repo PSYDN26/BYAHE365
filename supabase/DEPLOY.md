@@ -12,10 +12,15 @@ supabase db push            # applies supabase/migrations in order
 `db push` asks for the database password. If nobody has it, reset it in
 Dashboard → Project Settings → Database → Reset password.
 
+## 1b. Data API
+Dashboard → Project Settings → Data API → Exposed schemas: add `core`
+(keep `public`). Tables stay closed unless a grant + RLS policy opens them.
+
 ## 2. Edge Functions
 ```
 supabase functions deploy sms-send --no-verify-jwt     # called by Auth, signed with the hook secret
 supabase functions deploy account-delete               # called by signed-in users
+supabase functions deploy quote-create                 # server delivery fee
 ```
 
 ## 3. Secrets (Dashboard → Edge Functions → Secrets, or CLI)
@@ -24,6 +29,8 @@ supabase functions deploy account-delete               # called by signed-in use
 | `SEMAPHORE_API_KEY` | Semaphore dashboard → Account → API |
 | `SEMAPHORE_SENDER_NAME` | `BYAHE365` |
 | `SEND_SMS_HOOK_SECRET` | Made in step 4 (Auth → Hooks → Send SMS) |
+| `ROUTING_URL` | `https://routing.byahe365.com` (infra/routing) |
+| `ROUTING_TOKEN` | Long random text; the same value is set on the routing Worker |
 
 `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and `SUPABASE_DB_URL` are given to
 functions automatically.

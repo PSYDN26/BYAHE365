@@ -8,5 +8,6 @@ export 'src/auth/phone_number.dart';
 export 'src/backend/backend.dart';
 export 'src/config/app_env.dart';
 export 'src/errors/app_failure.dart';
+export 'src/fees/fee_quote.dart';
 export 'src/idempotency/idempotency_key.dart';
 export 'src/money/money.dart';
