@@ -4,7 +4,7 @@ updated: 2026-12-19
 ---
 # Backend plan
 
-Keeps D9: the Supabase projects Core, Food and Tickets stay. This note adds what the prototype features need.
+Proposed D31: one new Supabase project with schemas `core`, `food`, `tickets` (see [[Database choice]]). Until Sherwin approves, D9 (3 projects) stays. This note adds what the prototype features need.
 Short list of earlier changes: [[Backend changes]] (B1–B9).
 
 ## Rules for all back-end code
@@ -84,9 +84,8 @@ Every job is safe to run twice. It selects rows with `FOR UPDATE SKIP LOCKED`.
 Uploads: max 5 MB, only JPEG/PNG/WebP, the server re-encodes the image and removes EXIF (GPS) data.
 
 ## Calls
-- In-app voice through a WebRTC provider. Numbers stay hidden.
-- The server makes a short-lived call token only when `chat gate = open` for that side. Only FOH and phone-only merchants get a token (D26).
-- Claude pick: LiveKit Cloud (or Agora). See [[Open questions]] Q-B1.
+- Free WebRTC voice: signaling over Supabase Realtime, Cloudflare STUN/TURN. See [[Calls with WebRTC]] (D34).
+- The server gives short-lived TURN credentials only when `chat gate = open` for that side. Only FOH and phone-only merchants get them (D26).
 
 ## Environments
 | Env | Supabase | Use |
@@ -105,5 +104,5 @@ Uploads: max 5 MB, only JPEG/PNG/WebP, the server re-encodes the image and remov
 | BE5 | Deposit tables, `deposit_tick`, proof upload | [[Phase 3 - Food]] |
 | BE6 | Categories, deposit settings, merchant devices | [[Phase 3 - Food]] |
 | BE7 | Support tickets + admin screens | [[Phase 5 - Admin]] |
-| BE8 | Call token function | [[Phase 3 - Food]] |
+| BE8 | TURN credential function (`call-token`) | [[Phase 3 - Food]] |
 | BE9 | Staging and prod projects, PITR, backups test | [[Phase 0 - Setup]] |

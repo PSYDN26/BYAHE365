@@ -30,6 +30,12 @@ Start here. Open only the notes that you need.
 - [[Scale to 10000 users]] — load model, SLOs, load tests
 - [[Code standards]] — senior-level rules and CI gates
 - [[Dev QA Deployment UIUX]] — process from code to store
+- [[Database choice]] — one new Supabase project (proposal D31)
+- [[Calls with WebRTC]] — free voice calls
+- [[SMS OTP with Semaphore]] — phone codes
+- [[Testing and release gates]] — Gemini testing, iOS/Android gates, pilot
+- [[Budget]] — optimized monthly cost
+- Legal pack: `docs/legal/README.md` (drafts for lawyer review)
 
 ## Mobile app
 - [[Customer app]]
