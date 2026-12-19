@@ -1,6 +1,6 @@
 ---
 tags: [questions]
-updated: 2026-12-16
+updated: 2026-12-19
 ---
 # Open questions
 
@@ -9,6 +9,13 @@ updated: 2026-12-16
 |---|---|---|
 | Q3 | Is `byahe365.com` on Sherwin's current Cloudflare account? | If not, Sherwin gives access to the other Cloudflare account later. |
 | Q7 | One mobile app or two (Customer + Partner)? | Two apps. See [[01 Decisions]] D15. |
+| Q-M1 | Self-host OSRM on a VPS (about ₱1,500–3,000/month), or pay a routing API? | Self-host OSRM. See [[Maps and routing]]. |
+| Q-M2 | Map tiles for the pilot: MapTiler or Stadia (free tier, then paid)? | MapTiler, then own PMTiles before public launch. |
+| Q-B1 | In-app calls provider: LiveKit, Agora or Twilio? | LiveKit Cloud. See [[Backend plan]]. |
+| Q-S1 | Who is the Data Protection Officer for RA 10173? | Sherwin, until the company grows. See [[Security]]. |
+| Q-S2 | External pen test before public launch: budget OK? | Yes, one test before public launch. |
+| Q-P1 | Monthly budget limit for servers at 10,000 users? | Claude writes a cost sheet first ([[Scale to 10000 users]] P5). |
+| Q-D1 | Host the web app on Cloudflare Pages? | Yes (domain is on Cloudflare, see Q3). |
 
 ## Answered (2026-12-16)
 | # | Question | Answer |

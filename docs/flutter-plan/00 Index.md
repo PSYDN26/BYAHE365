@@ -1,6 +1,6 @@
 ---
 tags: [index]
-updated: 2026-12-15
+updated: 2026-12-19
 ---
 # Byahe365 Flutter plan — Index
 
@@ -20,6 +20,16 @@ Start here. Open only the notes that you need.
 - [[Folder structure]] — the repo layout.
 - [[Packages]] — the Flutter libraries we use.
 - [[Hex tracking and routes]] — H3 grid, route confirm, fee.
+
+## Engineering (production plan)
+- [[Engineering plan]] — start here: order of work
+- [[Maps and routing]] — tiles, OSRM, cheapest route, GPS
+- [[Backend plan]] — state machine, tables, timers, Realtime
+- [[No double actions]] — taps, scans and retries give one result
+- [[Security]] — risks, controls, tests, privacy law
+- [[Scale to 10000 users]] — load model, SLOs, load tests
+- [[Code standards]] — senior-level rules and CI gates
+- [[Dev QA Deployment UIUX]] — process from code to store
 
 ## Mobile app
 - [[Customer app]]
