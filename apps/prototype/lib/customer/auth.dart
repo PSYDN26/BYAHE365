@@ -1,4 +1,4 @@
-import 'dart:ui' as ui;
+import 'dart:ui' show PointerDeviceKind;
 
 import 'package:material_ui/material_ui.dart';
 
@@ -6,137 +6,254 @@ import '../core/theme.dart';
 import '../widgets/ui.dart';
 import 'home.dart';
 
-/// React SplashPage: dark green gradient, glass logo, service chips, glass CTA card.
-class SplashPage extends StatelessWidget {
+/// A culture or tourist spot shown on the welcome screen. In the real app the
+/// list comes from the server, picked by the user's location (SAMPLE data here).
+class LocalSpot {
+  final String name, place, photo;
+  const LocalSpot(this.name, this.place, this.photo);
+}
+
+const sampleSpots = [
+  LocalSpot('White Beach', 'Puerto Galera, Oriental Mindoro', 'assets/photos/hero_beach.jpg'),
+  LocalSpot('Mt. Halcon', 'Baco, Oriental Mindoro', 'assets/photos/hero_mountain.jpg'),
+  LocalSpot('Calapan food trip', 'Calapan City, Oriental Mindoro', 'assets/photos/hero_food.jpg'),
+];
+
+/// Welcome screen, white variant, 60-30-10: white ground, teal for the brand
+/// and chips, orange only on the main button. A culture or tourist spot near
+/// the user fills the screen; the form sits on solid white that fades up into it.
+class SplashPage extends StatefulWidget {
   final VoidCallback? onLogin;
   final String title, email;
-  const SplashPage({super.key, this.onLogin, this.title = 'Your daily journey partner', this.email = 'juan@example.com'});
+  final List<LocalSpot> spots;
+  const SplashPage({super.key, this.onLogin, this.title = 'Your daily journey partner', this.email = 'juan@example.com', this.spots = sampleSpots});
+  @override
+  State<SplashPage> createState() => _SplashPageState();
+}
+
+/// White at 80%: strong enough for the logo on busy photos, light enough to see the photo.
+const _veil = Color(0xCCFFFFFF);
+
+class _SplashPageState extends State<SplashPage> {
+  int _spot = 0;
+  final _pages = PageController();
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
+    final spots = widget.spots;
+    final spot = spots[_spot];
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
     return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment(-0.3, -1),
-            end: Alignment(0.3, 1),
-            colors: [BColors.green, Color(0xFF033D35), Color(0xFF02241F)],
-            stops: [0, 0.55, 1],
+      backgroundColor: Colors.white,
+      body: Stack(
+        children: [
+          // Background: the local spot photo, swipeable, covering the whole screen.
+          Positioned.fill(
+            child: ScrollConfiguration(
+              // Mouse drag too, so the web demo can swipe like a phone.
+              behavior: ScrollConfiguration.of(context).copyWith(dragDevices: {PointerDeviceKind.touch, PointerDeviceKind.mouse, PointerDeviceKind.trackpad}),
+              child: PageView.builder(
+                controller: _pages,
+                itemCount: spots.length,
+                onPageChanged: (i) => setState(() => _spot = i),
+                itemBuilder: (_, i) => Image.asset(spots[i].photo, fit: BoxFit.cover, alignment: const Alignment(0, -0.4)),
+              ),
+            ),
           ),
-        ),
-        child: Stack(
-          children: [
-            Positioned(top: -80, right: -60, child: _circle(300, const Color(0x0AFFFFFF))),
-            Positioned(top: 60, right: -110, child: _circle(180, const Color(0x08FFFFFF))),
-            Positioned(bottom: 180, left: -60, child: _circle(220, BColors.orange.withValues(alpha: 0.08))),
-            SafeArea(
+          // Light shade at the top so the white caption reads on bright photos.
+          const Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            height: 220,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x73000000), Color(0x00000000)]),
+                ),
+              ),
+            ),
+          ),
+          // Caption of the current spot
+          Positioned(
+            left: 24,
+            right: 24,
+            top: 0,
+            child: SafeArea(
+              bottom: false,
               child: Padding(
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.only(top: 16),
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Spacer(flex: 2),
                     Container(
-                      width: 96,
-                      height: 96,
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: const Color(0x1AFFFFFF),
-                        borderRadius: BorderRadius.circular(24),
-                        border: Border.all(color: const Color(0x26FFFFFF)),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(999)),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          fa(FA.locationDot, size: 12, color: BColors.green),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              spot.place,
+                              overflow: TextOverflow.ellipsis,
+                              style: ts(12, w: w7, color: BColors.greenDark),
+                            ),
+                          ),
+                        ],
                       ),
-                      child: const LogoMark(66, white: true),
                     ),
                     const SizedBox(height: 14),
-                    Text.rich(
-                      const TextSpan(
-                        text: 'Byahe',
-                        children: [TextSpan(text: '365', style: TextStyle(color: BColors.orange))],
-                      ),
-                      style: ts(42, w: w9, color: Colors.white, ls: -1),
+                    Text(
+                      spot.name,
+                      style: ts(26, w: w8, color: Colors.white, h: 1.1),
                     ),
-                    const SizedBox(height: 4),
-                    Text(title, style: ts(14, color: const Color(0xA6FFFFFF))),
-                    const SizedBox(height: 24),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      alignment: WrapAlignment.center,
+                    const SizedBox(height: 10),
+                    Row(
                       children: [
-                        for (final c in const [(FA.utensils, 'Food'), (FA.boxOpen, 'Express'), (FA.gift, 'Pasalubong')])
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                            decoration: BoxDecoration(
-                              color: const Color(0x1AFFFFFF),
-                              borderRadius: BorderRadius.circular(999),
-                              border: Border.all(color: const Color(0x26FFFFFF)),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                fa(c.$1, size: 12, color: BColors.orange),
-                                const SizedBox(width: 6),
-                                Text(c.$2, style: ts(12, w: w7, color: const Color(0xD9FFFFFF))),
-                              ],
+                        for (var i = 0; i < spots.length; i++)
+                          GestureDetector(
+                            onTap: () => _pages.animateToPage(i, duration: const Duration(milliseconds: 300), curve: Curves.easeOut),
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 200),
+                              margin: const EdgeInsets.only(right: 5),
+                              width: i == _spot ? 18 : 6,
+                              height: 6,
+                              decoration: BoxDecoration(color: i == _spot ? BColors.orange : const Color(0xB3FFFFFF), borderRadius: BorderRadius.circular(3)),
                             ),
                           ),
                       ],
-                    ),
-                    const Spacer(flex: 3),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(24),
-                      child: BackdropFilter(
-                        filter: ui.ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-                        child: Container(
-                          padding: const EdgeInsets.all(24),
-                          decoration: BoxDecoration(
-                            color: const Color(0x12FFFFFF),
-                            borderRadius: BorderRadius.circular(24),
-                            border: Border.all(color: const Color(0x1FFFFFFF)),
-                          ),
-                          child: Column(
-                            children: [
-                              Text('Get started today', style: ts(20, w: w8, color: Colors.white)),
-                              const SizedBox(height: 8),
-                              Text('Join thousands of riders across the Philippines', textAlign: TextAlign.center, style: ts(13, color: const Color(0x99FFFFFF))),
-                              const SizedBox(height: 22),
-                              GreenButton(
-                                'Create Account',
-                                height: 56,
-                                gradient: orangeGrad,
-                                onTap: () => Navigator.of(context).push(instant(RegisterPage(onDone: onLogin))),
-                              ),
-                              const SizedBox(height: 12),
-                              GestureDetector(
-                                onTap: () => Navigator.of(context).push(instant(LoginPage(onDone: onLogin, email: email))),
-                                child: Container(
-                                  height: 56,
-                                  alignment: Alignment.center,
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(14),
-                                    border: Border.all(color: const Color(0x40FFFFFF), width: 1.5),
-                                  ),
-                                  child: Text('Sign In', style: ts(16, w: w8, color: Colors.white)),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
                     ),
                   ],
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+          // Form block, anchored to the bottom. The fade starts just above the
+          // logo, so the logo and word mark always sit on solid white, whatever
+          // the photo and whatever the screen height.
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Fade from the photo into the translucent white layer.
+                const IgnorePointer(
+                  child: SizedBox(
+                    height: 72,
+                    width: double.infinity,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x00FFFFFF), _veil]),
+                      ),
+                    ),
+                  ),
+                ),
+                // Translucent white layer: the photo still shows through behind
+                // the logo, but washed out enough that the logo reads on any photo.
+                Container(
+                  width: double.infinity,
+                  color: _veil,
+                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const LogoMark(64),
+                      const SizedBox(height: 12),
+                      const WordmarkImage(36),
+                      const SizedBox(height: 8),
+                      Text(
+                        widget.title,
+                        style: ts(14, w: w6, color: BColors.greenDark),
+                      ),
+                    ],
+                  ),
+                ),
+                const IgnorePointer(
+                  child: SizedBox(
+                    height: 28,
+                    width: double.infinity,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [_veil, Colors.white]),
+                      ),
+                    ),
+                  ),
+                ),
+                // Solid white for the chips and buttons.
+                Container(
+                  width: double.infinity,
+                  color: Colors.white,
+                  padding: EdgeInsets.fromLTRB(24, 0, 24, 24 + bottomInset),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        alignment: WrapAlignment.center,
+                        children: [
+                          for (final c in const [(FA.utensils, 'Food'), (FA.boxOpen, 'Express'), (FA.gift, 'Pasalubong')])
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                              decoration: BoxDecoration(color: BColors.mint, borderRadius: BorderRadius.circular(999)),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  fa(c.$1, size: 12, color: BColors.green),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    c.$2,
+                                    style: ts(12, w: w7, color: BColors.greenDark),
+                                  ),
+                                ],
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 24),
+                      GreenButton(
+                        'Create Account',
+                        height: 56,
+                        gradient: orangeGrad,
+                        onTap: () => Navigator.of(context).push(instant(RegisterPage(onDone: widget.onLogin))),
+                      ),
+                      const SizedBox(height: 12),
+                      GestureDetector(
+                        onTap: () => Navigator.of(context).push(instant(LoginPage(onDone: widget.onLogin, email: widget.email))),
+                        child: Container(
+                          height: 56,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: BColors.green, width: 1.5),
+                          ),
+                          child: Text(
+                            'Sign In',
+                            style: ts(16, w: w8, color: BColors.green),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
-
-  Widget _circle(double s, Color c) => Container(
-    width: s,
-    height: s,
-    decoration: BoxDecoration(color: c, shape: BoxShape.circle),
-  );
 }
 
 class _AuthCard extends StatelessWidget {
@@ -171,9 +288,17 @@ Widget _head(String title, String sub) => Column(
   children: [
     const Center(child: Wordmark(logo: 40, text: 24)),
     const SizedBox(height: 28),
-    Text(title, textAlign: TextAlign.center, style: ts(22, w: w8)),
+    Text(
+      title,
+      textAlign: TextAlign.center,
+      style: ts(22, w: w8),
+    ),
     const SizedBox(height: 8),
-    Text(sub, textAlign: TextAlign.center, style: ts(14, color: BColors.s500)),
+    Text(
+      sub,
+      textAlign: TextAlign.center,
+      style: ts(14, color: BColors.s500),
+    ),
     const SizedBox(height: 28),
   ],
 );
@@ -186,7 +311,12 @@ Widget _switch(String q, String link, VoidCallback onTap) => Padding(
       child: Text.rich(
         TextSpan(
           text: '$q ',
-          children: [TextSpan(text: link, style: ts(13, w: w8, color: BColors.green))],
+          children: [
+            TextSpan(
+              text: link,
+              style: ts(13, w: w8, color: BColors.green),
+            ),
+          ],
         ),
         style: ts(13, color: BColors.s500),
       ),

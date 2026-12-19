@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../core/theme.dart';
 import '../geo/geo.dart';
 import '../geo/roads.dart';
 
@@ -42,7 +43,10 @@ class Restaurant {
   final double recommend;
   final String? categoryName;
   bool open;
-  String get category => categoryName ?? const {'r1': 'Casual', 'r2': 'Bbq', 'r3': 'Fastfood', 'r4': 'Cafe'}[id] ?? 'Other';
+  String get category => categoryName ?? const {'r1': 'Casual', 'r2': 'BBQ', 'r3': 'Fastfood', 'r4': 'Cafe'}[id] ?? 'Other';
+
+  /// Store categories (1 to 3), picked by the merchant from the admin list.
+  late List<String> categories = id == 'r1' ? ['Filipino', 'Casual'] : [category];
   String get slug => name.toLowerCase().replaceAll(' ', '-');
   Restaurant(
     this.id,
@@ -132,7 +136,7 @@ final restaurants = <Restaurant>[
     'Pares · Mami',
     4.7,
     '15–25 min',
-    const Color(0xFFFFF1DF),
+    BColors.cream,
     Icons.ramen_dining,
     _node(4, 2),
     [
@@ -150,7 +154,7 @@ final restaurants = <Restaurant>[
     'Coffee · Pastry',
     4.5,
     '20–30 min',
-    const Color(0xFFE8F6F2),
+    BColors.mint,
     Icons.local_cafe,
     _node(3, 6),
     [
@@ -210,7 +214,7 @@ final restaurants = <Restaurant>[
     'Delicacies · Snacks',
     4.8,
     'Same day',
-    const Color(0xFFFFF1DF),
+    BColors.cream,
     Icons.card_giftcard,
     _node(4, 4),
     [
@@ -280,7 +284,22 @@ List<Restaurant> shopsOf(ShopKind k) => restaurants.where((r) => r.kind == k).to
 class CartLine {
   final MenuItem item;
   int qty;
+
+  /// Set by the merchant when the item is out. Not charged.
+  bool unavailable = false;
   CartLine(this.item, this.qty);
+}
+
+enum DepositState { none, waiting, proofSent, confirmed, expired }
+
+/// What the customer wants if the merchant is out of an item (ticked at checkout).
+enum IfUnavailable { remove, call }
+
+extension IfUnavailableX on IfUnavailable {
+  String get label => this == IfUnavailable.remove ? 'Remove the item and continue' : 'Call me first';
+  String get sub => this == IfUnavailable.remove
+      ? 'The shop removes it and you pay only for the rest.'
+      : 'The shop calls you through the app (number hidden) before changing your order.';
 }
 
 class Cart extends ChangeNotifier {
@@ -288,6 +307,12 @@ class Cart extends ChangeNotifier {
   final lines = <CartLine>[];
   SavedAddress address = homeAddress;
   String notes = '';
+  IfUnavailable ifUnavailable = IfUnavailable.remove;
+
+  void setIfUnavailable(IfUnavailable v) {
+    ifUnavailable = v;
+    notifyListeners();
+  }
 
   int get count => lines.fold(0, (a, l) => a + l.qty);
   int qtyOf(MenuItem m) => lines.where((l) => l.item == m).fold(0, (a, l) => a + l.qty);
@@ -373,10 +398,27 @@ class Order {
   final ParcelDetails? parcel;
   OrderStatus status;
   String? rider;
+  IfUnavailable ifUnavailable = IfUnavailable.remove;
+
+  /// Large-order deposit the customer must send to the merchant's QR before the shop prepares. 0 = none.
+  double deposit = 0;
+  DepositState depositState = DepositState.none;
+  DateTime? depositAskedAt;
+
+  /// POS: someone opened this order. New orders blink until then.
+  /// A new order counts as acknowledged only when the shop accepts it (Sherwin, 2026-12-18).
+  /// Until then it blinks in the merchant order list.
+  bool get merchantSeen => status != OrderStatus.pending;
+
+  /// Paid deposits are taken off the cash due at delivery.
+  double get depositPaid => depositState == DepositState.confirmed ? deposit : 0;
+  bool get waitingDeposit => depositState == DepositState.waiting || depositState == DepositState.proofSent;
   Order(this.code, this.customer, this.restaurant, this.dropoff, this.lines, this.route, this.fee, this.placed, this.status, {this.rider, this.parcel});
   ShopKind get kind => restaurant.kind;
   bool get isParcel => parcel != null;
-  double get subtotal => lines.fold(0, (a, l) => a + l.qty * l.item.price);
+  /// Only items the shop has; unavailable ones are not charged.
+  double get subtotal => lines.where((l) => !l.unavailable).fold(0, (a, l) => a + l.qty * l.item.price);
+  List<CartLine> get removed => lines.where((l) => l.unavailable).toList();
   double get total => subtotal + fee;
   int get ageMin => DateTime.now().difference(placed).inMinutes;
   bool get late => ageMin > 45 && status != OrderStatus.delivered;
@@ -385,7 +427,7 @@ class Order {
   String get title => isParcel ? 'Express to ${parcel!.recipient}' : restaurant.name;
 
   /// Cash the rider collects at drop-off. Zero when the sender paid at pickup.
-  double get cashAtDrop => isParcel && !parcel!.recipientPays ? 0 : total;
+  double get cashAtDrop => isParcel && !parcel!.recipientPays ? 0 : total - depositPaid;
 
   /// Rider earning for a road route of [km].
   double riderFee(double km) => isParcel ? FareConfig.parcelFee(km, parcel!.size.index) : FareConfig.deliveryFee(km);
@@ -412,7 +454,7 @@ Order makeParcelOrder(String code, String customer, ParcelDetails p, SavedAddres
     'Express',
     0,
     '',
-    const Color(0xFFE8F6F2),
+    BColors.mint,
     Icons.inventory_2,
     p.pickup.pin,
     const [],
@@ -441,6 +483,9 @@ final _o4 = SavedAddress('Work', 'Brgy. Ilaya, Calapan City', _node(8, 3));
 final _o5 = SavedAddress('Home', 'Brgy. Guinobatan, Calapan City', _node(6, 0));
 
 final liveOrders = <Order>[
+  // Large cash order: the customer already sent proof of the 30% deposit (see ChatHub.seed).
+  makeOrder('BYH-24083', 'Grace T.', restaurants[0], _o4, [CartLine(restaurants[0].menu[0], 12), CartLine(restaurants[0].menu[1], 4)], 4, OrderStatus.pending)
+    ..deposit = 582,
   makeOrder('BYH-24081', 'Maria S.', restaurants[0], _o2, [CartLine(restaurants[0].menu[0], 2), CartLine(restaurants[0].menu[5], 1)], 2, OrderStatus.pending),
   makeOrder('BYH-24080', 'Jose R.', restaurants[2], _o3, [CartLine(restaurants[2].menu[0], 1)], 9, OrderStatus.preparing),
   makeOrder('BYH-24079', 'Ana L.', restaurants[1], _o4, [CartLine(restaurants[1].menu[1], 2)], 18, OrderStatus.ready),

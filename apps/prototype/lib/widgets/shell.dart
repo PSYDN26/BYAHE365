@@ -65,9 +65,9 @@ class AppShell extends StatelessWidget {
       children: [
         Container(
           width: 256,
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(begin: Alignment(-0.1, -1), end: Alignment(0.1, 1), colors: [BColors.green, BColors.sidebarEnd]),
-          ),
+          // Dark ink sidebar (same family as Admin): the teal/orange word mark and
+          // the menu text stay readable, which they weren't on the teal gradient.
+          decoration: const BoxDecoration(color: BColors.s900),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -111,7 +111,7 @@ class AppShell extends StatelessWidget {
                   children: [
                     Padding(
                       padding: const EdgeInsets.fromLTRB(8, 0, 8, 10),
-                      child: Text((badge?.label ?? 'Menu').toUpperCase(), style: ts(10, w: w7, color: const Color(0x4DFFFFFF), ls: 1.2)),
+                      child: Text((badge?.label ?? 'Menu').toUpperCase(), style: ts(10, w: w7, color: const Color(0x80FFFFFF), ls: 1.2)),
                     ),
                     for (var i = 0; i < nav.length; i++) _sideItem(context, i),
                   ],
@@ -147,7 +147,7 @@ class AppShell extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
       child: Material(
-        color: on ? const Color(0x2EFFFFFF) : Colors.transparent,
+        color: on ? BColors.green : Colors.transparent,
         borderRadius: BorderRadius.circular(12),
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
@@ -161,11 +161,11 @@ class AppShell extends StatelessWidget {
                   height: 34,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(color: on ? const Color(0x38FFFFFF) : Colors.transparent, borderRadius: BorderRadius.circular(9)),
-                  child: fa(nav[i].icon, size: 15, color: on ? Colors.white : const Color(0x99FFFFFF)),
+                  child: fa(nav[i].icon, size: 15, color: on ? Colors.white : const Color(0xB3FFFFFF)),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Text(nav[i].label, style: ts(13, w: on ? w7 : w5, color: on ? Colors.white : const Color(0xA6FFFFFF))),
+                  child: Text(nav[i].label, style: ts(13, w: on ? w7 : w5, color: on ? Colors.white : const Color(0xD9FFFFFF))),
                 ),
                 if (on)
                   Container(

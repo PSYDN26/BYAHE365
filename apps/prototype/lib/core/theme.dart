@@ -1,15 +1,18 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Byahe365 color tokens (decided Dec 16, 2026 — screenshot palette).
+/// Byahe365 color tokens, TRIAL: follows the new logo (Dec 18, 2026).
+/// The logo teal #02C8AD is too light for white text (2.1:1), so buttons and text
+/// use a deeper teal of the same hue. Orange is the warm counterpart at the same strength.
 class BColors {
-  static const green = Color(0xFF03564B); // brand.green: logo, primary buttons, active nav
-  static const greenDark = Color(0xFF04473C); // wordmark, footer, dark surfaces
-  static const greenLight = Color(0xFF00786C); // links, icons
-  static const orange = Color(0xFFF57C00); // big CTA (Search / Book / Grab)
-  static const orangeDeep = Color(0xFFE65100);
-  static const orangeText = Color(0xFFC2410C); // small orange text such as prices
-  static const cream = Color(0xFFFFF1DF); // chips, promo cards
-  static const mint = Color(0xFFE8F6F2); // soft green tint
+  static const teal = Color(0xFF02C8AD); // logo color: logo mark, highlights, gradient end
+  static const green = Color(0xFF00806F); // primary: buttons, active nav, links (white text 4.8:1)
+  static const greenDark = Color(0xFF005C50); // wordmark, footer, dark surfaces
+  static const greenLight = Color(0xFF00A891); // icons, gradient end on buttons
+  static const orange = Color(0xFFFF7A1A); // big CTA (Search / Book / Grab), pairs with the logo teal
+  static const orangeDeep = Color(0xFFE85D04);
+  static const orangeText = Color(0xFFC2410C); // small orange text such as prices (5.2:1)
+  static const cream = Color(0xFFFFF0E3); // chips, promo cards (orange tint)
+  static const mint = Color(0xFFE0F8F4); // soft teal tint
   static const ink = Color(0xFF061A20); // body text
   static const muted = Color(0xFF5B6B69); // secondary text
   static const bg = Color(0xFFFBFCFB);
@@ -27,9 +30,9 @@ class BColors {
   static const s200 = Color(0xFFE2E8F0);
   static const s100 = Color(0xFFF1F5F9);
   static const s50 = Color(0xFFF8FAFC);
-  static const tile = Color(0xFFF4F6F5);
-  static const tileLine = Color(0xFFE7EBE9);
-  static const sidebarEnd = Color(0xFF022B25); // desktop sidebar gradient end
+  static const tile = Color(0xFFF2F8F7);
+  static const tileLine = Color(0xFFE0EEEB);
+  static const sidebarEnd = Color(0xFF003D35); // desktop sidebar gradient end
   static const red = Color(0xFFEF4444);
   static const blue = Color(0xFF2563EB);
   static const amber = Color(0xFFF59E0B);

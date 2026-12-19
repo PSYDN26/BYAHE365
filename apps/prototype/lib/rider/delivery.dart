@@ -5,9 +5,11 @@ import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/theme.dart';
+import '../data/chat.dart';
 import '../data/mock.dart';
 import '../geo/geo.dart';
 import '../geo/roads.dart';
+import '../widgets/chat_ui.dart';
 import '../widgets/map_view.dart';
 import '../widgets/shell.dart';
 import '../widgets/ui.dart';
@@ -36,6 +38,9 @@ class DeliverySession extends ChangeNotifier {
 
   RouteOption get route => options[sel];
 
+  /// Pay is always set by the cheapest route, whichever road the rider takes.
+  double get fee => order.riderFee(options.first.km);
+
   void _setPlan() {
     planned = hexGrid.cellsAlong(route.points);
     corridor = hexGrid.corridor(planned, 1);
@@ -49,6 +54,12 @@ class DeliverySession extends ChangeNotifier {
 
   void go(Phase p) {
     phase = p;
+    // Order status drives the chat/call time gate on both apps.
+    if (p == Phase.toPickup) {
+      order.rider ??= 'Ramon C.';
+      order.status = OrderStatus.assigned;
+    }
+    if (p == Phase.onTheWay) order.status = OrderStatus.pickedUp;
     if (p == Phase.onTheWay) _drive();
     notifyListeners();
   }
@@ -273,7 +284,7 @@ class RiderDeliveryPage extends StatelessWidget {
               if (s.phase != Phase.confirm) ...[
                 _stopCard(o.isParcel ? FA.boxOpen : FA.store, BColors.green, 'Pickup', o.restaurant.name, o.pickupLine, done: moving),
                 const SizedBox(height: 12),
-                _stopCard(FA.locationDot, BColors.orangeText, 'Dropoff', o.customer == 'You' ? 'Juan D.' : o.customer, o.dropoff.line, phone: '0917 111 2222'),
+                _stopCard(FA.locationDot, BColors.orangeText, 'Dropoff', o.customer == 'You' ? 'Juan D.' : o.customer, o.dropoff.line, contact: o),
                 const SizedBox(height: 12),
                 _orderCard(s, visited, match),
                 const SizedBox(height: 14),
@@ -304,7 +315,8 @@ class RiderDeliveryPage extends StatelessWidget {
             Expanded(
               child: Text(
                 'Straight line is ${(straightMeters(o.restaurant.location, o.dropoff.pin) / 1000).toStringAsFixed(2)} km. '
-                'The fee uses the road route you confirm, so pick the one you will drive.',
+                'The fee always uses the cheapest road route, so the customer never pays more. '
+                'You may take another road; your pay stays the same.',
                 style: ts(12, color: const Color(0xFF9A3412), h: 1.5),
               ),
             ),
@@ -342,8 +354,8 @@ class RiderDeliveryPage extends StatelessWidget {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    Text(peso(s.order.riderFee(s.options[i].km)), style: ts(15, w: w9, color: BColors.orangeText)),
-                    Text('your earning', style: ts(10, color: BColors.s400)),
+                    Text(i == 0 ? peso(s.fee) : '+${(s.options[i].km - s.options.first.km).toStringAsFixed(1)} km', style: ts(15, w: w9, color: i == 0 ? BColors.orangeText : BColors.s500)),
+                    Text(i == 0 ? 'your earning' : 'same pay', style: ts(10, color: BColors.s400)),
                   ],
                 ),
               ],
@@ -354,7 +366,7 @@ class RiderDeliveryPage extends StatelessWidget {
     ];
   }
 
-  Widget _stopCard(FaIconData icon, Color c, String label, String title, String sub, {String? phone, bool done = false}) => Box(
+  Widget _stopCard(FaIconData icon, Color c, String label, String title, String sub, {Order? contact, bool done = false}) => Box(
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -371,15 +383,9 @@ class RiderDeliveryPage extends StatelessWidget {
         Text(title, style: ts(15, w: w8)),
         const SizedBox(height: 3),
         Text(sub, style: ts(13, color: BColors.s500)),
-        if (phone != null) ...[
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              fa(FA.phone, size: 12, color: BColors.green),
-              const SizedBox(width: 6),
-              Text(phone, style: ts(13, w: w8, color: BColors.green)),
-            ],
-          ),
+        if (contact != null) ...[
+          const SizedBox(height: 12),
+          ChatCallBar(contact, ChatSide.rider, withRecipient: true),
         ],
       ],
     ),
@@ -403,7 +409,7 @@ class RiderDeliveryPage extends StatelessWidget {
             const SizedBox(width: 5),
             Text('~${s.route.minutes}m', style: ts(13, w: w8, color: BColors.orangeText)),
             const Spacer(),
-            Text('${peso(s.order.riderFee(s.route.km))}.00', style: ts(15, w: w9, color: BColors.orangeText)),
+            Text('${peso(s.fee)}.00', style: ts(15, w: w9, color: BColors.orangeText)),
           ],
         ),
         if (s.phase != Phase.toPickup) ...[
@@ -469,7 +475,7 @@ class RiderDeliveryPage extends StatelessWidget {
                     double.parse(s.route.km.toStringAsFixed(1)),
                     double.parse((pathMeters(s.actual) / 1000).toStringAsFixed(1)),
                     match,
-                    o.riderFee(s.route.km),
+                    s.fee,
                     'Just now',
                   ),
                 );

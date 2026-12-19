@@ -1,15 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/theme.dart';
+import '../data/chat.dart';
 import '../data/mock.dart';
+import '../data/store.dart';
 import '../geo/roads.dart';
 import '../widgets/ui.dart';
 import 'customer_app.dart';
 import 'home.dart';
 import 'tracking.dart';
 
-const _foodCats = ['All', 'Fastfood', 'Cafe', 'Casual', 'BBQ', 'Seafood', 'Other'];
-const _giftCats = ['All', 'Delicacies', 'Handicrafts', 'Sweets'];
 
 /// Food page (the old name), kept so existing links still work.
 typedef FoodPage = ShopListPage;
@@ -30,9 +30,11 @@ class _ShopListPageState extends State<ShopListPage> {
   @override
   Widget build(BuildContext context) {
     final food = widget.kind == ShopKind.food;
-    final cats = food ? _foodCats : _giftCats;
+    // Categories come from the admin list; a store can be in up to 3.
+    final cats = ['All', ...storeCategories.of(widget.kind)];
+    if (cat >= cats.length) cat = 0;
     final list = shopsOf(widget.kind).where((r) {
-      final okCat = cat == 0 || r.category.toLowerCase() == cats[cat].toLowerCase();
+      final okCat = cat == 0 || r.categories.contains(cats[cat]);
       final text = '${r.name} ${r.cuisine} ${r.menu.map((m) => m.name).join(' ')}'.toLowerCase();
       return okCat && text.contains(q.toLowerCase());
     }).toList();
@@ -586,6 +588,11 @@ class _CartPageState extends State<CartPage> {
                     ),
                     _card('Special Instructions', null, const Field(hint: 'Any special requests for your order...', lines: 3)),
                     _card(
+                      'If an item is not available',
+                      FA.circleQuestion,
+                      Column(children: [for (final v in IfUnavailable.values) _unavailOption(v)]),
+                    ),
+                    _card(
                       'Order Summary',
                       null,
                       Column(
@@ -610,6 +617,7 @@ class _CartPageState extends State<CartPage> {
                           KV('Payment', 'Cash on delivery'),
                           const Padding(padding: EdgeInsets.symmetric(vertical: 6), child: Divider(height: 1, color: BColors.s100)),
                           KV('Total', peso(total), bold: true),
+                          if (settingsOf(r).isLarge(cart.subtotal)) _depositNote(r, cart.subtotal),
                         ],
                       ),
                     ),
@@ -619,9 +627,13 @@ class _CartPageState extends State<CartPage> {
                       color: BColors.green,
                       onTap: () {
                         final prefix = r.kind == ShopKind.pasalubong ? 'BYP' : 'BYH';
-                        final o = makeOrder('$prefix-${24100 + pastOrders.length}', 'You', r, cart.address, List.of(cart.lines), 0, OrderStatus.pending);
+                        final o = makeOrder('$prefix-${24100 + pastOrders.length}', 'You', r, cart.address, [for (final l in cart.lines) CartLine(l.item, l.qty)], 0, OrderStatus.pending)
+                          ..ifUnavailable = cart.ifUnavailable;
+                        applyLargeOrderRule(o);
                         cart.clear();
                         activeOrder.start(o);
+                        // Large cash order: the shop's deposit request goes to the order chat at once.
+                        if (o.deposit > 0) chatHub.requestDeposit(o);
                         Navigator.of(context).pushReplacement(instant(OrderConfirmPage(o)));
                       },
                     ),
@@ -632,6 +644,34 @@ class _CartPageState extends State<CartPage> {
             ],
           );
         },
+      ),
+    );
+  }
+
+  Widget _depositNote(Restaurant r, double sub) {
+    final s = settingsOf(r);
+    final dep = s.depositFor(sub);
+    return Container(
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: const Color(0xFFFFF7ED), borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFFED7AA))),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              fa(FA.triangleExclamation, size: 12, color: BColors.orangeText),
+              const SizedBox(width: 6),
+              Expanded(child: Text('Large order: deposit needed', style: ts(13, w: w8, color: const Color(0xFF9A3412)))),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            '${r.name} asks a ${s.depositText} deposit (${peso(dep)}) on orders from ${peso(s.largeOrderAmount)}. '
+            'Pay it to the shop QR in the order chat within $depositCancelAfter minutes. It is taken off your cash at delivery.',
+            style: ts(12, color: const Color(0xFF9A3412), h: 1.4),
+          ),
+        ],
       ),
     );
   }
@@ -655,6 +695,53 @@ class _CartPageState extends State<CartPage> {
       ),
     ),
   );
+
+  /// Tick box: what the shop should do if it is out of an item.
+  Widget _unavailOption(IfUnavailable v) {
+    final on = cart.ifUnavailable == v;
+    return GestureDetector(
+      onTap: () => cart.setIfUnavailable(v),
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: Container(
+          margin: const EdgeInsets.only(bottom: 8),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: on ? BColors.mint : Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: on ? BColors.green : BColors.s200, width: 1.5),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 20,
+                height: 20,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: on ? BColors.green : Colors.white,
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(color: on ? BColors.green : BColors.s300, width: 1.5),
+                ),
+                child: on ? fa(FA.check, size: 11, color: Colors.white) : null,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(v.label, style: ts(13, w: w8)),
+                    const SizedBox(height: 2),
+                    Text(v.sub, style: ts(11, color: BColors.s500, h: 1.4)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget _addrBox(SavedAddress a, bool sel, {VoidCallback? change, VoidCallback? onTap}) => GestureDetector(
     onTap: onTap,

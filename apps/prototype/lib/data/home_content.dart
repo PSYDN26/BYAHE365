@@ -25,8 +25,8 @@ const photoLibrary = [
 
 /// Deal card colors the admin can choose from.
 const dealColors = <List<Color>>[
-  [Color(0xFF03564B), Color(0xFF13806B)],
-  [Color(0xFFB45309), Color(0xFFF59E0B)],
+  [Color(0xFF00806F), Color(0xFF02C8AD)],
+  [Color(0xFFE85D04), Color(0xFFFF9A3D)],
   [Color(0xFF1E3A5F), Color(0xFF3B82F6)],
   [Color(0xFF6D28D9), Color(0xFFA855F7)],
   [Color(0xFFBE123C), Color(0xFFF43F5E)],

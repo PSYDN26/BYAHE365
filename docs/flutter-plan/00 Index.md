@@ -1,6 +1,6 @@
 ---
 tags: [index]
-updated: 2026-12-15
+updated: 2026-12-19
 ---
 # Byahe365 Flutter plan — Index
 
@@ -21,6 +21,22 @@ Start here. Open only the notes that you need.
 - [[Packages]] — the Flutter libraries we use.
 - [[Hex tracking and routes]] — H3 grid, route confirm, fee.
 
+## Engineering (production plan)
+- [[Engineering plan]] — start here: order of work
+- [[Maps and routing]] — tiles, OSRM, cheapest route, GPS
+- [[Backend plan]] — state machine, tables, timers, Realtime
+- [[No double actions]] — taps, scans and retries give one result
+- [[Security]] — risks, controls, tests, privacy law
+- [[Scale to 10000 users]] — load model, SLOs, load tests
+- [[Code standards]] — senior-level rules and CI gates
+- [[Dev QA Deployment UIUX]] — process from code to store
+- [[Database choice]] — one new Supabase project (proposal D31)
+- [[Calls with WebRTC]] — free voice calls
+- [[SMS OTP with Semaphore]] — phone codes
+- [[Testing and release gates]] — Gemini testing, iOS/Android gates, pilot
+- [[Budget]] — optimized monthly cost
+- Legal pack: `docs/legal/README.md` (drafts for lawyer review)
+
 ## Mobile app
 - [[Customer app]]
 - [[Rider app]]
@@ -33,6 +49,7 @@ Start here. Open only the notes that you need.
 
 ## Build phases
 - [[Phase A - Prototype UI]] — clickable screens first
+- [[Phase A2 - Merchant upgrade]] — done in the prototype (2026-12-18)
 - [[Phase 0 - Setup]]
 - [[Phase 1 - Core and login]]
 - [[Phase 2 - Notifications]]

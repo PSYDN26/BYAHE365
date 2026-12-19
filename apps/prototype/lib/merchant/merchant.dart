@@ -3,9 +3,15 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/theme.dart';
+import '../data/chat.dart';
 import '../data/mock.dart';
+import '../data/store.dart';
+import '../widgets/chat_ui.dart';
 import '../widgets/shell.dart';
 import '../widgets/ui.dart';
+
+part 'merchant_modes.dart';
+part 'merchant_store.dart';
 
 final merchantNavKey = GlobalKey<NavigatorState>();
 final _rest = restaurants[0];
@@ -35,69 +41,44 @@ class MerchantFeed extends ChangeNotifier {
   void _newOrder() {
     if (sent >= 3) return;
     sent++;
-    final o = makeOrder('BYH-${24090 + sent}', ['Carla M.', 'Joel P.', 'Ana R.'][sent - 1], _rest, addresses[1], [CartLine(_rest.menu[sent % 3], 1 + sent % 2)], 0, OrderStatus.pending);
+    final large = sent == 3;
+    final o = makeOrder(
+      'BYH-${24090 + sent}',
+      ['Carla M.', 'Joel P.', 'Ana R.'][sent - 1],
+      _rest,
+      addresses[1],
+      large
+          ? [CartLine(_rest.menu[0], 10), CartLine(_rest.menu[2], 4)]
+          : [CartLine(_rest.menu[sent % 3], 1 + sent % 2), CartLine(_rest.menu[3 + sent % 3], 1)],
+      0,
+      OrderStatus.pending,
+    )
+      ..ifUnavailable = sent.isEven ? IfUnavailable.call : IfUnavailable.remove;
+    applyLargeOrderRule(o);
     liveOrders.insert(0, o);
+    chatHub.thread(o);
+    if (o.deposit > 0) {
+      chatHub.requestDeposit(o);
+      // Sample customer: sends proof after a short while.
+      Future.delayed(const Duration(seconds: 25), () => chatHub.uploadProof(o, '5521 908 334'));
+    }
+    // No pop-up: new orders blink in the order list (POS) or in the strip on top (phone).
     notifyListeners();
-    final ctx = merchantNavKey.currentContext;
-    if (ctx == null) return;
-    // Loud alert: stays on screen (and rings in the real app) until the merchant opens it.
-    showDialog(
-      context: ctx,
-      barrierDismissible: false,
-      builder: (c) => Dialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 380),
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 64,
-                  height: 64,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(color: BColors.orange.withValues(alpha: 0.12), shape: BoxShape.circle),
-                  child: fa(FA.bellConcierge, size: 28, color: BColors.orangeText),
-                ),
-                const SizedBox(height: 14),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    fa(FA.volumeHigh, size: 11, color: BColors.s500),
-                    const SizedBox(width: 6),
-                    Text('NEW ORDER', style: ts(11, w: w8, color: BColors.s500, ls: 0.8)),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Text('#${o.code}', style: ts(20, w: w9)),
-                const SizedBox(height: 6),
-                Text('${o.itemsText} · ${peso(o.subtotal)}', textAlign: TextAlign.center, style: ts(13, color: BColors.s600)),
-                const SizedBox(height: 20),
-                GreenButton(
-                  'Open Order',
-                  color: BColors.green,
-                  onTap: () {
-                    Navigator.pop(c);
-                    merchantNavKey.currentState?.push(instant(MerchantOrderDetailPage(o)));
-                  },
-                ),
-                const SizedBox(height: 8),
-                TextButton(onPressed: () => Navigator.pop(c), child: Text('Later', style: ts(13, w: w7, color: BColors.s500))),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
   }
 }
 
+/// New orders that no one has accepted yet.
+List<Order> get unseenOrders => _mine.where((o) => o.status == OrderStatus.pending && !o.merchantSeen).toList();
+
 final merchantFeed = MerchantFeed()..start();
 
-Widget mShell(BuildContext context, {required int active, required Widget child, bool hideNav = false}) => ListenableBuilder(
-  listenable: merchantFeed,
+Widget mShell(BuildContext context, {required int active, required Widget child, bool hideNav = false}) {
+  if (merchantMode.value == MerchantMode.pos) return PosPane(active: active, child: child);
+  return _phoneShell(context, active: active, hideNav: hideNav, child: child);
+}
+
+Widget _phoneShell(BuildContext context, {required int active, required Widget child, bool hideNav = false}) => ListenableBuilder(
+  listenable: Listenable.merge([merchantFeed, chatHub]),
   builder: (context, _) => AppShell(
     nav: merchantNav,
     active: active,
@@ -110,7 +91,13 @@ Widget mShell(BuildContext context, {required int active, required Widget child,
     onBell: () => Navigator.of(context).pushAndRemoveUntil(instant(const MerchantOrdersPage()), (r) => false),
     onAvatar: () => Navigator.of(context).pushAndRemoveUntil(instant(const MerchantProfilePage()), (r) => false),
     pageBg: BColors.s50,
-    child: child,
+    // Phone: no pop-up. A blinking strip on top says there are new orders; work on the page is not interrupted.
+    child: Column(
+      children: [
+        if (unseenOrders.isNotEmpty) NewOrderStrip(unseenOrders.length, onTap: () => _tab(context, const MerchantOrdersPage())),
+        Expanded(child: child),
+      ],
+    ),
   ),
 );
 
@@ -141,7 +128,7 @@ class MerchantDashboard extends StatelessWidget {
     context,
     active: 0,
     child: ListenableBuilder(
-      listenable: merchantFeed,
+      listenable: Listenable.merge([merchantFeed, chatHub]),
       builder: (context, _) {
         final active = _mine.where((o) => o.status != OrderStatus.delivered && o.status != OrderStatus.cancelled).toList();
         final revenue = _mine.fold<double>(0, (a, o) => a + o.subtotal) + 1311;
@@ -279,7 +266,7 @@ class _MerchantOrdersPageState extends State<MerchantOrdersPage> {
     context,
     active: 1,
     child: ListenableBuilder(
-      listenable: merchantFeed,
+      listenable: Listenable.merge([merchantFeed, chatHub]),
       builder: (context, _) {
         bool inTab(Order o, int t) => switch (t) {
           0 => o.status == OrderStatus.pending,
@@ -313,6 +300,8 @@ class _MerchantOrdersPageState extends State<MerchantOrdersPage> {
                           Padding(
                             padding: const EdgeInsets.only(bottom: 10),
                             child: Box(
+                              color: o.status == OrderStatus.pending && !o.merchantSeen ? const Color(0xFFFFEDD5) : Colors.white,
+                              border: o.status == OrderStatus.pending && !o.merchantSeen ? BColors.orange : BColors.s100,
                               onTap: () => _open(context, MerchantOrderDetailPage(o)),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -357,14 +346,240 @@ class MerchantOrderDetailPage extends StatefulWidget {
 }
 
 class _MerchantOrderDetailPageState extends State<MerchantOrderDetailPage> {
+  bool _called = false;
+  Timer? _clock;
+
+  @override
+  void initState() {
+    super.initState();
+    // Opening the order does not acknowledge it: it blinks until someone taps Accept.
+    _clock = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted && widget.o.waitingDeposit) setState(() {});
+    });
+    chatHub.addListener(_redraw);
+    merchantFeed.addListener(_redraw);
+  }
+
+  void _redraw() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _clock?.cancel();
+    chatHub.removeListener(_redraw);
+    merchantFeed.removeListener(_redraw);
+    super.dispose();
+  }
+
+  /// Large-order deposit: status, proof and the Confirm buttons (FOH or POS).
+  Widget _depositCard(Order o) {
+    final (bg, line, title, body) = switch (o.depositState) {
+      DepositState.waiting => (
+        const Color(0xFFFFF7ED),
+        const Color(0xFFFED7AA),
+        'Waiting for deposit ${peso(o.deposit)}',
+        'The chat reminds the customer every $depositReminderEvery minutes. Auto-cancels in ${mmss(chatHub.depositTimeLeft(o))} (demo time).',
+      ),
+      DepositState.proofSent => (const Color(0xFFFFF7ED), const Color(0xFFFED7AA), 'Proof of deposit uploaded', 'Check your ${settingsOf(o.restaurant).channel.label} account, then confirm.'),
+      DepositState.confirmed => (
+        const Color(0xFFF0FDF4),
+        const Color(0xFFBBF7D0),
+        'Deposit ${peso(o.deposit)} confirmed',
+        'Cash the rider collects at delivery: ${peso(o.cashAtDrop)}.',
+      ),
+      DepositState.expired => (const Color(0xFFF2F4F7), BColors.s200, 'Cancelled: no deposit', 'No proof was uploaded in time.'),
+      DepositState.none => (Colors.white, BColors.s200, '', ''),
+    };
+    final proof = chatHub.thread(o).msgs.lastWhere((m) => m.kind == MsgKind.proof, orElse: () => ChatMsg(ChatSide.system, '', DateTime(0)));
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(12), border: Border.all(color: line)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              fa(FA.pesoSign, size: 13, color: BColors.orangeText),
+              const SizedBox(width: 8),
+              Expanded(child: Text('LARGE ORDER · ${title.toUpperCase()}', style: ts(11, w: w8, color: BColors.s700, ls: 0.4))),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(body, style: ts(12, color: BColors.s600, h: 1.4)),
+          if (o.depositState == DepositState.proofSent) ...[
+            const SizedBox(height: 10),
+            const ReceiptThumb(),
+            if ((proof.ref ?? '').isNotEmpty) ...[const SizedBox(height: 6), Text('Ref. no. ${proof.ref}', style: ts(12, w: w7))],
+            const SizedBox(height: 10),
+            DepositVerifyButtons(o),
+          ],
+          if (o.depositState == DepositState.waiting) ...[
+            const SizedBox(height: 10),
+            OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: const Color(0xFFDC2626),
+                side: const BorderSide(color: Color(0xFFFECACA)),
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              ),
+              onPressed: () => _cancel(context, o, 'no deposit received'),
+              child: Text('Cancel order: no deposit (e.g. last call)', style: ts(12, w: w8, color: const Color(0xFFDC2626))),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Future<void> _cancel(BuildContext context, Order o, String reason) async {
+    final paid = o.depositState == DepositState.confirmed;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text('Cancel order #${o.code}?', style: ts(17, w: w8)),
+        content: Text(
+          paid
+              ? 'The customer paid a ${peso(o.deposit)} deposit. They will be asked to file a ticket, and Byahe365 customer support will contact you about the refund.'
+              : 'The customer is told in the order chat.',
+          style: ts(13, color: BColors.s600, h: 1.4),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text('Keep order', style: ts(13, w: w7, color: BColors.s600))),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: const Color(0xFFDC2626)),
+            onPressed: () => Navigator.pop(c, true),
+            child: Text('Cancel order', style: ts(13, w: w8, color: Colors.white)),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    chatHub.merchantCancel(o, reason);
+    merchantFeed.changed();
+    if (mounted) setState(() {});
+  }
+
+  /// One order line. While the order is new, the shop taps it to mark it not available.
+  Widget _line(CartLine l, bool pending) {
+    final row = Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: Row(
+        children: [
+          if (pending) ...[
+            Container(
+              width: 20,
+              height: 20,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: l.unavailable ? const Color(0xFFDC2626) : Colors.white,
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: l.unavailable ? const Color(0xFFDC2626) : BColors.s300, width: 1.5),
+              ),
+              child: l.unavailable ? fa(FA.xmark, size: 11, color: Colors.white) : null,
+            ),
+            const SizedBox(width: 10),
+          ],
+          Expanded(
+            child: Text(
+              '${l.item.name} × ${l.qty}',
+              style: ts(13, color: l.unavailable ? BColors.s400 : BColors.s700).copyWith(decoration: l.unavailable ? TextDecoration.lineThrough : null),
+            ),
+          ),
+          if (l.unavailable) ...[
+            const Chip2('NOT AVAILABLE', bg: Color(0xFFFEE2E2), fg: Color(0xFF991B1B), size: 9, radius: 6),
+            const SizedBox(width: 8),
+          ],
+          Text(l.unavailable ? peso(0) : peso(l.qty * l.item.price), style: ts(13, w: w8, color: l.unavailable ? BColors.s400 : BColors.green)),
+        ],
+      ),
+    );
+    if (!pending) return row;
+    return GestureDetector(
+      onTap: () => setState(() => l.unavailable = !l.unavailable),
+      child: MouseRegion(cursor: SystemMouseCursors.click, child: row),
+    );
+  }
+
+  /// The customer's tick from checkout, and the Call button when they asked for a call.
+  Widget _choiceCard(BuildContext context, Order o, bool pending) {
+    final call = o.ifUnavailable == IfUnavailable.call;
+    final needCall = pending && call && o.removed.isNotEmpty;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: needCall ? const Color(0xFFFFF7ED) : BColors.mint,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: needCall ? const Color(0xFFFED7AA) : const Color(0xFFB2EBE2)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              fa(call ? FA.phone : FA.listCheck, size: 13, color: needCall ? BColors.orangeText : BColors.green),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text.rich(
+                  TextSpan(text: 'If an item is not available: ', children: [TextSpan(text: o.ifUnavailable.label, style: ts(13, w: w8))]),
+                  style: ts(13, color: BColors.s700),
+                ),
+              ),
+            ],
+          ),
+          if (needCall && !merchantMode.value.talks) ...[
+            const SizedBox(height: 8),
+            Text('The FOH phone calls the customer. Accept or decline here after FOH confirms.', style: ts(12, color: const Color(0xFF9A3412), h: 1.4)),
+          ] else if (needCall) ...[
+            const SizedBox(height: 8),
+            Text(
+              _called
+                  ? 'Called. Accept without the item if the customer agreed, or decline if they want to cancel.'
+                  : 'The customer asked to be called before you change the order.',
+              style: ts(12, color: const Color(0xFF9A3412), h: 1.4),
+            ),
+            const SizedBox(height: 10),
+            GreenButton(
+              _called ? 'Call again' : 'Call ${o.customer}',
+              icon: FA.phone,
+              color: BColors.orangeDeep,
+              height: 44,
+              onTap: () async {
+                await Navigator.of(context).push(
+                  instant(CallPage(o, ChatSide.merchant, o.customer, 'Customer · from ${o.restaurant.name}', gate: () => o.status == OrderStatus.pending)),
+                );
+                if (mounted) setState(() => _called = true);
+              },
+            ),
+          ] else if (pending && o.removed.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text('The customer is told the item was removed and the new total.', style: ts(12, color: BColors.s600)),
+          ],
+        ],
+      ),
+    );
+  }
+
   void _set(OrderStatus s) {
-    setState(() => widget.o.status = s);
+    widget.o.status = s;
+    if (mounted) setState(() {});
     merchantFeed.changed();
     if (s == OrderStatus.ready) {
       Future.delayed(const Duration(seconds: 4), () {
         if (widget.o.status == OrderStatus.ready) {
           widget.o.rider = 'Carlo B.';
           _set(OrderStatus.assigned);
+          // Sample rider picks up 8 s later: the chat is handed off to the rider.
+          Future.delayed(const Duration(seconds: 8), () {
+            if (widget.o.status == OrderStatus.assigned) {
+              widget.o.status = OrderStatus.pickedUp;
+              chatHub.thread(widget.o);
+              merchantFeed.changed();
+              if (mounted) setState(() {});
+            }
+          });
         }
       });
     }
@@ -374,6 +589,8 @@ class _MerchantOrderDetailPageState extends State<MerchantOrderDetailPage> {
   Widget build(BuildContext context) {
     final o = widget.o;
     final m = mStatus(o.status);
+    final pending = o.status == OrderStatus.pending;
+    final allOut = o.lines.every((l) => l.unavailable);
     return mShell(
       context,
       active: 1,
@@ -393,18 +610,14 @@ class _MerchantOrderDetailPageState extends State<MerchantOrderDetailPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Order Items', style: ts(14, w: w8)),
+                      Row(
+                        children: [
+                          Expanded(child: Text('Order Items', style: ts(14, w: w8))),
+                          if (pending) Text('Tap an item that is out', style: ts(11, color: BColors.s400)),
+                        ],
+                      ),
                       const SizedBox(height: 10),
-                      for (final l in o.lines)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 4),
-                          child: Row(
-                            children: [
-                              Expanded(child: Text('${l.item.name} × ${l.qty}', style: ts(13, color: BColors.s700))),
-                              Text(peso(l.qty * l.item.price), style: ts(13, w: w8, color: BColors.green)),
-                            ],
-                          ),
-                        ),
+                      for (final l in o.lines) _line(l, pending),
                       const Divider(height: 20, color: BColors.s100),
                       Row(
                         children: [
@@ -416,6 +629,9 @@ class _MerchantOrderDetailPageState extends State<MerchantOrderDetailPage> {
                   ),
                 ),
                 const SizedBox(height: 12),
+                if (o.deposit > 0) _depositCard(o),
+                if (!o.isParcel) _choiceCard(context, o, pending),
+                Padding(padding: const EdgeInsets.only(bottom: 12), child: ChatCallBar(o, ChatSide.merchant)),
                 Box(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -485,10 +701,22 @@ class _MerchantOrderDetailPageState extends State<MerchantOrderDetailPage> {
                 ),
                 const SizedBox(height: 14),
                 if (o.status == OrderStatus.pending) ...[
-                  GreenButton('Accept Order', icon: FA.solidCircleCheck, color: BColors.green, height: 52, onTap: () => _set(OrderStatus.accepted)),
+                  GreenButton(
+                    allOut
+                        ? 'All items unavailable'
+                        : o.waitingDeposit
+                        ? 'Waiting for deposit'
+                        : o.removed.isEmpty
+                        ? 'Accept Order'
+                        : 'Accept without ${o.removed.length} item${o.removed.length == 1 ? '' : 's'} · ${peso(o.subtotal)}',
+                    icon: o.waitingDeposit ? FA.solidClock : FA.solidCircleCheck,
+                    color: allOut || o.waitingDeposit ? BColors.s300 : BColors.green,
+                    height: 52,
+                    onTap: allOut || o.waitingDeposit ? null : () => _set(OrderStatus.accepted),
+                  ),
                   const SizedBox(height: 10),
                   GestureDetector(
-                    onTap: () => _set(OrderStatus.cancelled),
+                    onTap: () => _cancel(context, o, 'declined by the shop'),
                     child: Container(
                       height: 50,
                       alignment: Alignment.center,
@@ -501,6 +729,11 @@ class _MerchantOrderDetailPageState extends State<MerchantOrderDetailPage> {
                   GreenButton('Start Preparing', icon: FA.fireBurner, color: BColors.green, height: 52, onTap: () => _set(OrderStatus.preparing)),
                 if (o.status == OrderStatus.preparing)
                   GreenButton('Mark as Ready', icon: FA.box, color: BColors.green, height: 52, onTap: () => _set(OrderStatus.ready)),
+                if (o.depositState == DepositState.confirmed && [OrderStatus.accepted, OrderStatus.preparing, OrderStatus.ready].contains(o.status))
+                  TextButton(
+                    onPressed: () => _cancel(context, o, 'cancelled by the shop'),
+                    child: Text('Cancel order (deposit paid: customer files a ticket)', style: ts(12, w: w7, color: const Color(0xFFDC2626))),
+                  ),
                 const SizedBox(height: 24),
               ],
             ),
@@ -620,7 +853,8 @@ class _MerchantRestaurantPageState extends State<MerchantRestaurantPage> {
     child: ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Text('Restaurant Profile', style: ts(18, w: w8)),
+        Text('Store', style: ts(18, w: w8)),
+        Text('Profile, categories, large-order deposit and payment QR.', style: ts(12, color: BColors.s500)),
         const SizedBox(height: 14),
         Box(
           padding: const EdgeInsets.all(18),
@@ -640,8 +874,6 @@ class _MerchantRestaurantPageState extends State<MerchantRestaurantPage> {
               const SizedBox(height: 14),
               const Field(label: 'Description', hint: 'Short description', initial: 'Home-style Filipino meals in Calapan.', lines: 3),
               const SizedBox(height: 14),
-              Field(label: 'Category', hint: 'Category', initial: _rest.category),
-              const SizedBox(height: 14),
               const Field(label: 'Opening hours', hint: '8:00 AM – 9:00 PM', initial: '8:00 AM – 9:00 PM, Mon–Sun'),
               const SizedBox(height: 14),
               const Field(label: 'Cover Photo URL', hint: 'https://...'),
@@ -652,11 +884,23 @@ class _MerchantRestaurantPageState extends State<MerchantRestaurantPage> {
             ],
           ),
         ),
+        const SizedBox(height: 14),
+        const StoreCategoriesBox(),
+        const SizedBox(height: 14),
+        const LargeOrderBox(),
         navGap,
       ],
     ),
   );
 }
+
+Widget _twoLine(String a, String b) => Column(
+  crossAxisAlignment: CrossAxisAlignment.start,
+  children: [
+    Text(a, style: ts(14, w: w8)),
+    Text(b, style: ts(11, color: BColors.s500)),
+  ],
+);
 
 class MerchantProfilePage extends StatelessWidget {
   const MerchantProfilePage({super.key});
@@ -669,7 +913,7 @@ class MerchantProfilePage extends StatelessWidget {
       children: [
         Box(
           radius: 20,
-          gradient: const LinearGradient(colors: [BColors.green, Color(0xFF036A5C)]),
+          gradient: const LinearGradient(colors: [BColors.green, BColors.greenDark]),
           border: null,
           padding: const EdgeInsets.all(20),
           child: Row(
@@ -697,11 +941,48 @@ class MerchantProfilePage extends StatelessWidget {
                 children: [
                   fa(FA.volumeHigh, size: 14, color: BColors.green),
                   const SizedBox(width: 10),
-                  Expanded(child: Text('Loud sound for new orders (repeats until opened)', style: ts(13, w: w6))),
+                  Expanded(
+                    child: Text(
+                      merchantMode.value == MerchantMode.pos ? 'Sound for new orders (repeats until accepted)' : 'Short chime once for each new order (no pop-up)',
+                      style: ts(13, w: w6),
+                    ),
+                  ),
                   Toggle(true, (_) {}),
                 ],
               ),
             ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        Box(
+          child: Row(
+            children: [
+              IconTile(FA.tabletScreenButton, color: BColors.green, size: 38, iconSize: 15, radius: 10),
+              const SizedBox(width: 12),
+              Expanded(child: _twoLine('This device: ${merchantMode.value.label}', 'One account. Each device picks a mode.')),
+              TextButton(onPressed: () => switchMerchantMode(context), child: Text('Switch', style: ts(13, w: w8, color: BColors.green))),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        GestureDetector(
+          onTap: () => merchantLogout(context),
+          child: Container(
+            height: 50,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: const Color(0xFFFEF2F2),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0xFFFECACA), width: 1.5),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                fa(FA.rightFromBracket, size: 14, color: const Color(0xFFDC2626)),
+                const SizedBox(width: 8),
+                Text('Log out', style: ts(14, w: w8, color: const Color(0xFFDC2626))),
+              ],
+            ),
           ),
         ),
         navGap,

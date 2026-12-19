@@ -1,13 +1,17 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/theme.dart';
+import '../data/chat.dart';
 import '../data/mock.dart';
 import '../geo/geo.dart';
 import '../widgets/map_view.dart';
 import '../widgets/ui.dart';
 import '../data/home_content.dart';
+import '../data/store.dart';
 
 part 'homepage.dart';
+part 'reports.dart';
+part 'categories.dart';
 
 const _sidebar = BColors.s900;
 
@@ -35,12 +39,14 @@ final _groups = <(String, List<_Item>)>[
     [
       _Item(FA.solidCircleDot, 'Live Orders', () => const AdminLiveOrdersPage(), ops: true),
       _Item(FA.personBiking, 'Riders', () => const AdminRidersPage(), ops: true),
+      _Item(FA.solidFlag, 'Reports & tickets', () => const AdminReportsPage(), ops: true),
     ],
   ),
   (
     'Customer App',
     [
       _Item(FA.tableColumns, 'Homepage', () => const AdminHomepagePage()),
+      _Item(FA.tags, 'Store categories', () => const AdminCategoriesPage()),
     ],
   ),
 ];
@@ -123,13 +129,8 @@ class AdminShell extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text.rich(
-                    const TextSpan(
-                      text: 'Byahe',
-                      children: [TextSpan(text: '365', style: TextStyle(color: BColors.orange))],
-                    ),
-                    style: ts(16, w: w9, color: Colors.white),
-                  ),
+                  const WordmarkImage(15),
+                  const SizedBox(height: 4),
                   Text('ADMIN PANEL', style: ts(9, w: w8, color: const Color(0x66FFFFFF), ls: 1.2)),
                 ],
               ),
