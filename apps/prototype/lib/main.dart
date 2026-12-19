@@ -28,11 +28,7 @@ class _PrototypeAppState extends State<PrototypeApp> {
       title: 'Byahe365 prototype',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
-      home: open == null ? Launcher(onOpen: (p) => setState(() => open = p)) : _Stage(proto: open!, onBack: () => setState(() {
-                merchantFramed.value = false;
-                open = null;
-              }),
-            ),
+      home: open == null ? Launcher(onOpen: (p) => setState(() => open = p)) : _Stage(proto: open!, onBack: () => setState(() => open = null)),
     );
   }
 }
@@ -48,14 +44,14 @@ class Launcher extends StatelessWidget {
         Proto.customer,
         'Byahe365',
         'Customer app · Android + iOS',
-        'Food, Express parcels and Pasalubong. Road route and fee, hex-map tracking, inbox, KYC, delete account.',
+        'Food, Express parcels and Pasalubong only. Road-route fee, hex map tracking, suggestions, inbox, delete account.',
         Icons.phone_iphone,
       ),
       (
         Proto.rider,
         'Byahe365 Partner',
         'Rider app · Android now, iOS-ready',
-        'Go online, loud new-order alert, confirm the road route, hex tracking with off-route warning, cash collect.',
+        'Go online, food and parcel offers, confirm the road route, hex tracking with off-route warning, cash collect.',
         Icons.two_wheeler,
       ),
       (
@@ -69,7 +65,7 @@ class Launcher extends StatelessWidget {
         Proto.admin,
         'Admin portal',
         'Web · partners.byahe365.com',
-        'Homepage editor (photos, deals, featured food), live hex map, KYC, applications, riders, permissions.',
+        'Homepage manager (photos, deals, featured food: manual or automatic), live hex map, KYC, riders.',
         Icons.admin_panel_settings,
       ),
     ];
@@ -91,7 +87,7 @@ class Launcher extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 const Text(
-                  'Launch scope: Food, Express (parcels) and Pasalubong only, nothing "coming soon". Sample data, no backend. Cash only.',
+                  'Same screens as the current React app, rebuilt in Flutter with the new green palette. Sample data, no backend. MVP services: Food, Express, Pasalubong. Cash only.',
                   style: TextStyle(color: Colors.white70, fontSize: 16),
                 ),
                 const SizedBox(height: 28),
@@ -154,10 +150,9 @@ class Launcher extends StatelessWidget {
                 ),
                 const SizedBox(height: 24),
                 const Text(
-                  'Try this: Customer → Sign In → Food → Kusina ni Aling Nena → + Tapsilog → View Cart → Place Order → Track Order. '
-                  'Express: Home → Express → add a recipient → Book. Pasalubong: Home → Pasalubong → a shop → add items. '
-                  'Admin → Homepage: change photos, deals or featured food, then open the customer app to see it. '
-                  'Partner → Sign In → Continue → turn Online → Accept Order → pick a route → Confirm Route → Picked Up → simulate a wrong turn.',
+                  'Try this: Customer → Sign In → Express → Book Express (see the road-route fee). Or Pasalubong → a shop → add → Place Order. '
+                  'Admin → Homepage → hide a photo or move a weight slider, then open Customer to see Home change. '
+                  'Then Partner → Sign In → Continue → turn Online → Accept Order → pick a route → Confirm Route → Picked Up → simulate a wrong turn.',
                   style: TextStyle(color: Colors.white, fontSize: 14, height: 1.5),
                 ),
                 const SizedBox(height: 12),
@@ -180,11 +175,17 @@ class _Stage extends StatelessWidget {
   const _Stage({required this.proto, required this.onBack});
 
   @override
-  Widget build(BuildContext context) {
-    final mobile = proto == Proto.customer || proto == Proto.rider;
+  Widget build(BuildContext context) => proto == Proto.merchant
+      // Merchant: FOH mode and one-phone mode show in a phone frame; POS mode uses the full screen.
+      ? ValueListenableBuilder(valueListenable: merchantMode, builder: (context, _, _) => _build(context))
+      : _build(context);
+
+  Widget _build(BuildContext context) {
+    final mobile = proto == Proto.customer || proto == Proto.rider || (proto == Proto.merchant && merchantPhone);
     final app = MaterialApp(
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
+      builder: proto == Proto.merchant ? (context, child) => MerchantFrame(child: child!) : null,
       navigatorKey: switch (proto) {
         Proto.customer => customerNavKey,
         Proto.rider => riderNavKey,
@@ -194,50 +195,42 @@ class _Stage extends StatelessWidget {
       home: switch (proto) {
         Proto.customer => const CustomerApp(),
         Proto.rider => const RiderApp(),
-        Proto.merchant => const MerchantModePage(),
+        Proto.merchant => const MerchantHome(),
         Proto.admin => AdminDashboard(onExit: onBack),
       },
     );
-    // FOH and phone-only merchants pick a phone mode: show that in a phone frame too.
-    // The tree shape stays the same when the frame turns on or off, so the app keeps its state.
-    return ValueListenableBuilder<bool>(
-      valueListenable: merchantFramed,
-      builder: (context, framed, _) => _frameFor(context, app, mobile || (proto == Proto.merchant && framed)),
-    );
-  }
-
-  Widget _frameFor(BuildContext context, Widget app, bool mobile) {
     final size = MediaQuery.of(context).size;
     final frame = mobile && size.width > 600 && size.height > 700;
     return Scaffold(
       backgroundColor: frame ? const Color(0xFFE9EFED) : Colors.white,
       body: Stack(
         children: [
-          Center(
-            child: Container(
-              width: frame ? 400 : size.width,
-              height: frame ? (size.height - 40).clamp(600, 860) : size.height,
-              padding: EdgeInsets.all(frame ? 10 : 0),
-              decoration: BoxDecoration(
-                color: frame ? BColors.ink : Colors.white,
-                borderRadius: BorderRadius.circular(frame ? 48 : 0),
-                boxShadow: frame ? const [BoxShadow(color: Color(0x33000000), blurRadius: 30, offset: Offset(0, 12))] : const [],
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(frame ? 38 : 0),
-                child: MediaQuery(
-                  data: frame
-                      ? MediaQuery.of(context).copyWith(size: const Size(380, 840), padding: const EdgeInsets.only(top: 24))
-                      : MediaQuery.of(context),
-                  child: app,
+          if (frame)
+            Center(
+              child: Container(
+                width: 400,
+                height: (size.height - 40).clamp(600, 860),
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: BColors.ink,
+                  borderRadius: BorderRadius.circular(48),
+                  boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 30, offset: Offset(0, 12))],
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(38),
+                  child: MediaQuery(
+                    data: MediaQuery.of(context).copyWith(size: const Size(380, 840), padding: const EdgeInsets.only(top: 24)),
+                    child: app,
+                  ),
                 ),
               ),
-            ),
-          ),
+            )
+          else
+            Positioned.fill(child: app),
           Positioned(
             left: frame ? 20 : 4,
             top: frame ? 20 : null,
-            bottom: frame ? null : 140,
+            bottom: frame ? null : (proto == Proto.merchant ? 290 : 140),
             child: Material(
               color: BColors.s900.withValues(alpha: frame ? 0.75 : 0.45),
               borderRadius: BorderRadius.circular(99),
@@ -252,7 +245,10 @@ class _Stage extends StatelessWidget {
                       const Icon(Icons.apps, color: Colors.white, size: 14),
                       if (frame) ...[
                         const SizedBox(width: 6),
-                        const Text('All prototypes', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
+                        const Text(
+                          'All prototypes',
+                          style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700),
+                        ),
                       ],
                     ],
                   ),

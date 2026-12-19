@@ -1,48 +1,51 @@
 ---
 tags: [architecture]
+updated: 2026-12-19
 ---
 # Folder structure
 
-One Git repo. Use Dart pub workspaces (or Melos).
+One Git repo (`PSYDN26/BYAHE365`). Dart pub workspace. This is the only layout; other notes link here.
 
 ```
 byahe365/
 ├── apps/
-│   ├── mobile/                 # Flutter app: customer, rider, organizer scanner
-│   │   └── lib/
-│   │       ├── main.dart
-│   │       ├── router.dart     # go_router, routes by role
-│   │       └── features/
-│   │           ├── auth/
-│   │           ├── home/
-│   │           ├── food/       # browse, cart, checkout, tracking
-│   │           ├── tickets/    # browse, buy, my tickets, QR
-│   │           ├── rider/      # online, pool, delivery, history
-│   │           ├── scanner/    # organizer scanner
-│   │           ├── notifications/
-│   │           └── profile/    # profile, KYC, addresses
-│   └── web/                    # Flutter Web: admin, merchant, organizer
-│       └── lib/
-│           ├── main.dart
-│           ├── router.dart
-│           └── features/
-│               ├── auth/
-│               ├── admin/
-│               ├── merchant/
-│               └── organizer/
+│   ├── customer/          # Byahe365 app (Android, iOS)
+│   ├── partner/           # Byahe365 Partner app (rider)
+│   ├── web/               # Partners web: merchant, admin, CSR
+│   └── prototype/         # clickable prototype (reference only, not shipped)
 ├── packages/
-│   ├── byahe_core/             # models, API clients, auth, storage
-│   │   └── lib/
-│   │       ├── api/            # core_api.dart, food_api.dart, tickets_api.dart
-│   │       ├── models/
-│   │       ├── auth/
-│   │       └── config/         # base URLs per environment
-│   └── byahe_ui/               # theme, colors, buttons, address picker, map widget
-├── supabase/                   # copied from the Bolt project
-└── docs/                       # this vault
+│   ├── byahe_core/        # models, API client, auth, errors, idempotency, config, remote config
+│   ├── byahe_ui/          # design system: tokens, theme, ActionButton, cards, forms, states
+│   ├── byahe_maps/        # map, H3, route line, tracking widgets
+│   ├── feature_orders/    # cart, checkout, order status, tracking
+│   ├── feature_chat/      # chat, hand-off phases, calls (WebRTC), report/block
+│   ├── feature_menu/      # stores, menus, categories, items
+│   └── feature_deposit/   # deposit request, proof, confirm
+├── supabase/
+│   ├── migrations/        # SQL, numbered, one change each
+│   ├── functions/         # Edge Functions (TypeScript)
+│   ├── tests/             # pgTAP (RLS, SQL functions)
+│   └── seed.sql           # test data (local and staging only)
+├── infra/
+│   └── routing/           # Docker: OSRM profiles, Caddy
+├── env/                   # dev.json, staging.json, prod.json (no secrets)
+├── .github/workflows/     # CI
+└── docs/
+    ├── flutter-plan/      # this vault
+    └── legal/             # copy of 60 Legal for the website
 ```
 
+## Inside each app or feature package
+```
+lib/src/<feature>/
+  presentation/   screens, widgets, controllers (Riverpod)
+  application/    use cases
+  domain/         entities, value objects, rules (pure Dart)
+  data/           repositories, DTOs, API calls
+```
+Layer rules: [[Code standards]] §2.
+
 ## Rules
-- A screen never calls `http` directly. It calls a client in `byahe_core/api`.
-- One folder for each feature. Each feature has `data/`, `state/` and `screens/`.
-- Put secrets in `--dart-define` or `.env` files that Git ignores.
+- A screen never calls HTTP directly. It calls a controller → use case → repository.
+- Secrets never go in `env/*.json` or Git. They live in GitHub and Supabase secrets.
+- The prototype stays in `apps/prototype` as the visual reference until the real screens match it.

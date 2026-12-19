@@ -4,6 +4,8 @@ role: event_organizer
 ---
 # Organizer scanner
 
+> **Later — not in this sprint** ([[01 Decisions]] D11). When tickets start, the scanner goes in the Partner app.
+
 Role: `event_organizer`. App: mobile. Decision: [[01 Decisions]] D8.
 
 The organizer manages events on the web ([[Organizer portal]]). The phone is only for the door.

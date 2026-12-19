@@ -28,3 +28,9 @@ dist-ssr
 node_modules/
 dist/
 *.bak
+
+# Secrets (Semaphore SMS hook)
+*.env
+!*.env.example
+supabase/functions/.env
+supabase/.temp/

@@ -1,6 +1,6 @@
 ---
 tags: [decisions]
-updated: 2026-12-19
+updated: 2026-12-16
 ---
 # Decisions
 
@@ -8,43 +8,53 @@ These rules are fixed. Do not change them without Sherwin's approval.
 
 | # | Decision | Date | Source |
 |---|---|---|---|
-| D1 | Build in Flutter. One mobile app (Android and iOS). One web app (Flutter Web). | 2026-12-15 | Sherwin |
+| D1 | Build in Flutter. Mobile apps for Android and iOS. One web app (Flutter Web). *(Mobile split into two apps by D15.)* | 2026-12-15 | Sherwin |
 | D2 | Mobile app is for customers, delivery riders and the organizer scanner. | 2026-12-15 | Sherwin |
 | D3 | Web app is for admins, merchants, event organizers. | 2026-12-15 | Sherwin |
 | D4 | **One role for each account.** No persona switch. A merchant who wants to order food uses a second, customer account. | 2026-12-15 | Sherwin |
 | D5 | Keep screens simple. Each role sees only its own menu. | 2026-12-15 | Sherwin |
 | D6 | **Cash only** for the MVP. No GCash, no card, no wallet. | 2026-12-15 | Sherwin |
 | D7 | **Alerts and notifications are very important.** They are a Must for every role. See [[Alerts and notifications]]. | 2026-12-15 | Sherwin |
-| D8 | Event organizers get a **Scanner** in the mobile app. | 2026-12-15 | Sherwin |
-| D9 | Keep the current Supabase backends (Core, Food, Tickets). Flutter calls the same edge functions. | 2026-12-15 | Claude suggestion |
+| D8 | Event organizers get a **Scanner** in the mobile app. *(Later, with tickets: D11.)* | 2026-12-15 | Sherwin |
+| D9 | Keep the current Supabase backends (Core, Food, Tickets). Flutter calls the same edge functions. *(Replaced by D33.)* | 2026-12-15 | Claude suggestion |
 | D10 | MVP covers only the user types that exist today. Rides, rentals, tours, activities and errands come later. | 2026-12-16 | Sherwin (defaults OK) |
 | D11 | **Tickets are NOT in this sprint.** No ticket buying, no organizer portal, no scanner yet. The plan keeps them for a later sprint. | 2026-12-16 | Sherwin |
 | D12 | The web app gets its own domain (for example `partners.byahe365.com`). | 2026-12-16 | Sherwin |
 | D13 | Test on Android first. Build the iOS app at the same time (IPA in parallel). | 2026-12-16 | Sherwin |
 | D14 | Team: Sherwin and Claude only. | 2026-12-16 | Sherwin |
-| D15 | Two mobile apps from one code base: **Byahe365** (customer, Android + iOS) and **Byahe365 Partner** (rider now; Android first, iOS-ready). Why (best for scaling and maintainability): (1) background GPS and rider permissions stay only in the Partner app, so the customer app passes store review easily (D19); (2) each app is smaller and faster on low-end phones; (3) each app releases on its own, so a rider fix does not force a customer update; (4) a bug or leak in one app does not expose the other role's screens (D4); (5) one monorepo with shared packages (`byahe_core`, `byahe_ui`) keeps one copy of models, API clients and design, so maintenance cost stays low. | 2026-12-19 | Sherwin asked Claude to choose the best for scaling and maintainability |
+| D15 | Two mobile apps from one code base: **Byahe365** (customer, Android + iOS) and **Byahe365 Partner** (rider now; Android first, iOS-ready). | 2026-12-16 | Claude pick; Sherwin confirmed 2026-12-19 (best for scale and upkeep) |
 | D16 | Build the **prototype UI first** with sample data. See [[Phase A - Prototype UI]]. | 2026-12-16 | Sherwin |
 | D17 | **Hex tracking + route confirmation.** Rider confirms a road route before pickup. GPS trail is saved as H3 cells (res 9). Fee uses the confirmed road km, not a straight line. See [[Hex tracking and routes]]. | 2026-12-16 | Sherwin (details: Claude pick) |
 | D18 | Own login only (phone/email + password). No Google/Facebook login, so Apple does not require Sign in with Apple. | 2026-12-16 | Claude pick |
 | D19 | Background GPS only during an active delivery, with a visible notification. Partner app only. | 2026-12-16 | Claude pick |
-| D20 | **Store categories.** Admin manages the category list (add, edit, remove). A store picks 1 to 3 categories. | 2026-12-18 | Sherwin |
-| D21 | **Large order deposit.** The large-order rule uses only the order total (₱). The deposit is a % or a fixed ₱, set by the merchant. The customer pays it to the merchant's own QR account, outside Byahe365 (D6 stays true for the app). The deposit is deducted from the cash due at delivery. | 2026-12-18 | Sherwin |
-| D22 | **Proof of deposit.** The customer taps "Add proof of deposit" in the order chat and uploads it. FOH or POS verifies it in the order detail. | 2026-12-18 | Sherwin |
-| D23 | **Deposit timer.** The chat reminds the customer every 5 minutes until proof is uploaded. At 30 minutes the order cancels automatically. FOH or POS can cancel earlier if no proof is uploaded (for example, last call before closing). | 2026-12-18 | Sherwin |
-| D24 | **Cancel after deposit.** The merchant can cancel after the deposit is confirmed. The customer then files a ticket. Byahe365 CSR (admin) resolves the refund. | 2026-12-18 | Sherwin |
-| D25 | **One merchant account, modes per device.** After login, each device picks a mode: POS (tablet or computer) or FOH (phone). One device per mode. | 2026-12-18 | Sherwin |
-| D26 | **FOH is phone only.** FOH sends chat messages, makes and receives calls, and confirms deposits. Only FOH calls. | 2026-12-18 | Sherwin |
-| D27 | **Chat visibility after hand-off.** Merchant: own part, read only. Rider: only the part after hand-off. Customer: the whole history. | 2026-12-18 | Sherwin |
-| D28 | **Phone-only merchants.** No new-order pop-up. A blinking strip on top shows new orders; orders blink in the list until accepted. | 2026-12-18 | Sherwin (mechanism: Claude pick) |
-| D29 | **New order is acknowledged only by Accept.** Opening the order does not stop the blink. It stops when someone taps Accept (or the order is declined or cancelled). | 2026-12-18 | Sherwin |
-| D30 | **POS layout.** Collapsed sidebar on the left, work area (explore) in the middle, live orders on the right. Log out and Switch mode are available to every merchant user in every mode. | 2026-12-19 | Sherwin |
-| D31 | **PROPOSED — waits for Sherwin's OK.** One new Supabase project for production (schemas `core`, `food`, `tickets`) instead of 3 projects. Replaces D9 when approved. See [[Database choice]]. | 2026-12-19 | Claude proposal (Sherwin asked) |
-| D32 | **DPO is Sherwin** until the company names another. | 2026-12-19 | Sherwin |
-| D33 | **SMS OTP through Semaphore** (Sherwin's paid account), via the Supabase Send SMS Hook. See [[SMS OTP with Semaphore]]. | 2026-12-19 | Sherwin |
-| D34 | **Free WebRTC calls**: Supabase Realtime signaling + Cloudflare STUN/TURN (free allowance). No paid calls provider. See [[Calls with WebRTC]]. | 2026-12-19 | Sherwin asked for free; details Claude pick |
-| D35 | **Lowest-cost stack**: 1 Supabase Pro project, free tiers for dev/staging, tiles on R2, small OSRM server. Target ≈ $35–45/month for the pilot. See [[Budget]]. | 2026-12-19 | Sherwin asked to optimize |
-| D36 | **All users 18+.** Give GDPR-level privacy rights to all users. Legal drafts in `docs/legal/` need a Philippine lawyer's review before use. | 2026-12-19 | Claude pick (Sherwin asked for PH + international compliance) |
+| D20 | **MVP services = Food, Express (parcel), Pasalubong (souvenir shop) only.** Remove every unfinished or "coming soon" feature (Car, Mart, Tickets, Dine Out, Bills, Feed, QR, hotel promos). App stores reject them. Express fee uses the same road-route formula. | 2026-12-17 | Sherwin |
+| D21 | **Admin Homepage manager.** Admin changes hero photos, featured deals and featured food. Featured food is Manual (admin picks) or Automatic. See [[Homepage manager and suggestions]]. | 2026-12-17 | Sherwin (scoring: Claude pick) |
+| D22 | **Cheapest route for every fee.** Food, Pasalubong and Express fees (and rider pay) use the cheapest road route. The rider may drive another road; the fee stays the same. Replaces "fee uses the confirmed route" in D17. | 2026-12-18 | Sherwin |
+| D23 | **Customer-rider chat and voice call** for food and parcel. Numbers stay hidden (in-app call). **Time gate:** open only while the order is active (rider assigned, not delivered or cancelled); then read-only. Customer and rider can **report** a message or the whole chat, during or after the order. Admin sees reports in Chat Reports. | 2026-12-18 | Sherwin (details: Claude pick) |
+| D24 | **Item not available.** Customer ticks at checkout: Remove the item (default) or Call me. Merchant marks items not available on a new order; Accept shows the new total; all items out = decline only; Call me = merchant calls (masked) before accept. | 2026-12-18 | Sherwin |
+| D25 | **Uploads only, WebP.** Every picture (item photo, store banner, logo, admin hero) is uploaded, never a link. App resizes (item 800 px, banner/hero 1600 px, logo 512 px) and saves WebP (quality 0.8) before upload; server converts if a device cannot. Merchant manages menu categories, items and opening/closing time per day. | 2026-12-18 | Sherwin |
+| D26 | **Store categories:** admin manages the list; a store picks up to 3; customers filter by them. | 2026-12-18 | Sherwin |
+| D27 | **Large order deposit:** merchant sets the limit (order total ₱) and deposit (% or fixed ₱) and uploads an official deposit QR (admin checks it). Chat posts the request automatically; customer taps "Add proof of deposit"; reminder every 5 min; auto-cancel at 30 min; FOH or POS confirms or cancels. Deposit is deducted from cash on delivery. Money goes to the merchant, not Byahe365. | 2026-12-18 | Sherwin |
+| D28 | **Chat hand-off:** one thread per order. Store (FOH) ↔ customer until the rider picks up, then rider ↔ customer. Store reads its part only; rider sees only the rider part; customer sees all. | 2026-12-18 | Sherwin |
+| D29 | **Store cancels after deposit:** allowed. Customer files a ticket; Byahe365 CSR resolves it. | 2026-12-18 | Sherwin |
+| D30 | **Merchant modes, one account:** POS mode (tablet/computer: collapsed icon menu, explorer on the left, **live order list on the right** (Dec 19), no pop-ups, blinks until Accept; Change mode + Log out always available), FOH mode (phone: chat, calls, deposit confirm; only FOH calls), One-phone mode (top bar instead of pop-up). One device per mode. | 2026-12-18 | Sherwin |
+| D31 | **Data Protection Officer = Sherwin** (for now). NTC and NPC papers are in process (registrations were paused). Legal pack in `60 Legal/`. | 2026-12-19 | Sherwin |
+| D32 | **SMS OTP = Semaphore** (Sherwin's paid account). See [[SMS OTP (Semaphore)]]. | 2026-12-19 | Sherwin |
+| D33 | **One new Supabase project** for production with schemas `core` and `food` (later `tickets`). Replaces D9. Old projects hold **test data only**, so no data is copied. | 2026-12-19 | Sherwin |
+| D34 | **Supabase Auth** for login (phone + password); Semaphore sends OTPs through the Send SMS hook; admin TOTP. Replaces the custom JWT. | 2026-12-19 | Sherwin (with D33) |
+| D35 | **Cloudflare** hosts everything outside Supabase: web app (Pages), map tiles (R2), routing server (Containers), calls relay (TURN), security (WAF, Turnstile). | 2026-12-19 | Sherwin |
+
+## Proposed (Claude picks for implementation, waiting for Sherwin's OK)
+| # | Proposal | Note |
+|---|---|---|
+| P3 | Maps: Mindoro PMTiles on Cloudflare R2; OSRM `moto-cheapest` in a Cloudflare Container (D35); no place-search server in the pilot. | [[Maps and routing]] |
+| P4 | In-app calls with WebRTC + Cloudflare STUN/TURN (free tier). | [[Realtime and calls]] |
+| P5 | Lean budget: ≈ $30–35/month pilot, ≈ $50–65 at ~10k users, plus SMS. | [[Lean budget]] |
+| P6 | Engineering rules: [[No double actions]], [[Security plan]], [[Code standards]], [[QA and testing]], [[Deployment and release]]. | [[Engineering roadmap]] |
+
+## Numbering note
+The plan copy on Sherwin's PC (branch `prototype-teal`) used other numbers for the Dec 18–19 items. **This list is the master.** When the branches merge, the PC copy's decision list is replaced by this one.
 
 ## Not yet confirmed
-- D17 details, D18, D19 are Claude picks. Sherwin can change them.
+- D17 details, D18, D19, D21 scoring weights are Claude picks. Sherwin can change them.
 - Is `byahe365.com` on Sherwin's Cloudflare account? See [[Open questions]] Q3.

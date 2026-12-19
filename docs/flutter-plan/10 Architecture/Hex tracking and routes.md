@@ -1,27 +1,25 @@
 ---
 tags: [architecture, maps]
-updated: 2026-12-16
+updated: 2026-12-19
 ---
 # Hex tracking and routes
 
-Decision: [[01 Decisions]] D17.
+Decisions: [[01 Decisions]] D17 (hex tracking), **D22 (cheapest route for every fee)**. Servers and fee quotes: [[Maps and routing]].
 
 ## Why
-A straight line from A to B is too short. The fare and fee must use the road the rider really takes. Hexes make the GPS trail easy to check and to store.
+A straight line from A to B is too short. Fees use real road km. Hexes make the GPS trail easy to check and store.
 
 ## Rules
 | Item | Value |
 |---|---|
 | Grid | Uber H3, resolution 9 (edge about 174 m) |
-| Route source | OSRM (self-host for production). Show up to 2 options. |
-| Confirm | Rider picks a route and taps Confirm before pickup. |
-| Corridor | Route cells + 1 ring on each side. |
-| Off-route | Warning when the rider is 2 or more hexes away. Admin sees it. |
-| GPS | Every 5 s during delivery. Save each point and its H3 cell. |
-| Fee | `FareConfig`: base 49 for first 2 km + 12 per km (placeholder). Uses confirmed route km. |
+| Fee route | **Cheapest (shortest road km)** from OSRM `moto-cheapest`, computed by the server in a fee quote. The rider may drive another road; the fee stays the same (D22). |
+| Rider route confirm | Before pick-up the rider sees the cheapest route and taps Confirm. This sets the tracking corridor, not the fee. |
+| Corridor | Route cells + 1 ring on each side |
+| Off-route | Warning when the rider is 2+ hexes away. Admin sees it. |
+| GPS | Every 5 s during a delivery; every 30 s when online with no order; off when offline. Sent in batches of 6. |
+| Fee formula | `fare_config` table (base for first 2 km + per km; placeholder 49 + 12/km). Admin edits it without an app update. |
 | Route match | Percent of trail cells inside the corridor. Shown to rider and admin. |
 
-## Backend work (later)
-- Supabase: `h3-pg` extension, table `delivery_routes` (order, polyline, km, cells) and `delivery_trail` (order, ts, lat, lng, cell).
-- Edge function `route-confirm` saves the route and freezes the fee.
-- Fee formula stays in one table so Sherwin can change it without an app update.
+## Database
+Cells computed with `h3-js` in Edge Functions (Supabase has no `h3-pg`); tables `fee_quotes`, `route_cache`, `delivery_trail` (monthly partitions, 90 days). Details: [[Back-end plan]] §5.

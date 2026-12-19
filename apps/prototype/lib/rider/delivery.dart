@@ -5,11 +5,10 @@ import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/theme.dart';
-import '../data/chat.dart';
+import '../widgets/chat.dart';
 import '../data/mock.dart';
 import '../geo/geo.dart';
 import '../geo/roads.dart';
-import '../widgets/chat_ui.dart';
 import '../widgets/map_view.dart';
 import '../widgets/shell.dart';
 import '../widgets/ui.dart';
@@ -32,14 +31,12 @@ class DeliverySession extends ChangeNotifier {
   late Set<Hex> corridor;
 
   DeliverySession(this.order) {
+    order.rider ??= 'Ramon C.';
     options = RoadNet.I.routes(order.restaurant.location, order.dropoff.pin);
     _setPlan();
   }
 
   RouteOption get route => options[sel];
-
-  /// Pay is always set by the cheapest route, whichever road the rider takes.
-  double get fee => order.riderFee(options.first.km);
 
   void _setPlan() {
     planned = hexGrid.cellsAlong(route.points);
@@ -54,12 +51,6 @@ class DeliverySession extends ChangeNotifier {
 
   void go(Phase p) {
     phase = p;
-    // Order status drives the chat/call time gate on both apps.
-    if (p == Phase.toPickup) {
-      order.rider ??= 'Ramon C.';
-      order.status = OrderStatus.assigned;
-    }
-    if (p == Phase.onTheWay) order.status = OrderStatus.pickedUp;
     if (p == Phase.onTheWay) _drive();
     notifyListeners();
   }
@@ -190,9 +181,15 @@ class RiderDeliveryPage extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('ACTIVE DELIVERY · ${o.code}', style: ts(11, w: w7, color: const Color(0x99FFFFFF), ls: 0.6)),
+              Text(
+                'ACTIVE DELIVERY · ${o.code}',
+                style: ts(11, w: w7, color: const Color(0x99FFFFFF), ls: 0.6),
+              ),
               const SizedBox(height: 4),
-              Text(_titles[s.phase]!, style: ts(18, w: w9, color: Colors.white)),
+              Text(
+                _titles[s.phase]!,
+                style: ts(18, w: w9, color: Colors.white),
+              ),
               const SizedBox(height: 12),
               Row(
                 children: [
@@ -200,10 +197,7 @@ class RiderDeliveryPage extends StatelessWidget {
                     Container(
                       width: 10,
                       height: 10,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: i <= step ? BColors.orange : const Color(0x4DFFFFFF),
-                      ),
+                      decoration: BoxDecoration(shape: BoxShape.circle, color: i <= step ? BColors.orange : const Color(0x4DFFFFFF)),
                     ),
                     if (i < 3)
                       Container(
@@ -236,7 +230,7 @@ class RiderDeliveryPage extends StatelessWidget {
                   if (offCells.isNotEmpty) HexLayerData(offCells, BColors.danger.withValues(alpha: 0.30), BColors.danger),
                 ],
                 pins: [
-                  MapPin(o.restaurant.location, Icons.storefront, BColors.orangeDeep),
+                  MapPin(o.restaurant.location, o.isParcel ? Icons.inventory_2 : Icons.storefront, BColors.orangeDeep),
                   MapPin(o.dropoff.pin, Icons.home, BColors.green),
                   if (moving) MapPin(pos, Icons.two_wheeler, BColors.s900),
                 ],
@@ -269,7 +263,10 @@ class RiderDeliveryPage extends StatelessWidget {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                   decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8)),
-                  child: Text('Hex = ${FareConfig.hexSize}', style: ts(10, w: w7, color: BColors.s600)),
+                  child: Text(
+                    'Hex = ${FareConfig.hexSize}',
+                    style: ts(10, w: w7, color: BColors.s600),
+                  ),
                 ),
               ),
             ],
@@ -282,9 +279,9 @@ class RiderDeliveryPage extends StatelessWidget {
             children: [
               if (s.phase == Phase.confirm) ..._confirm(s),
               if (s.phase != Phase.confirm) ...[
-                _stopCard(o.isParcel ? FA.boxOpen : FA.store, BColors.green, 'Pickup', o.restaurant.name, o.pickupLine, done: moving),
+                _stopCard(o.isParcel ? FA.boxOpen : FA.store, BColors.green, o.isParcel ? 'Parcel pickup' : 'Pickup', o.pickupName, o.pickupLine, done: moving),
                 const SizedBox(height: 12),
-                _stopCard(FA.locationDot, BColors.orangeText, 'Dropoff', o.customer == 'You' ? 'Juan D.' : o.customer, o.dropoff.line, contact: o),
+                _stopCard(FA.locationDot, BColors.orangeText, 'Dropoff', o.customer == 'You' ? 'Juan D.' : o.customer, o.dropoff.line, chat: o),
                 const SizedBox(height: 12),
                 _orderCard(s, visited, match),
                 const SizedBox(height: 14),
@@ -315,8 +312,8 @@ class RiderDeliveryPage extends StatelessWidget {
             Expanded(
               child: Text(
                 'Straight line is ${(straightMeters(o.restaurant.location, o.dropoff.pin) / 1000).toStringAsFixed(2)} km. '
-                'The fee always uses the cheapest road route, so the customer never pays more. '
-                'You may take another road; your pay stays the same.',
+                'The fee always uses the CHEAPEST road route (${peso(o.fee - (o.parcel?.sizeFee ?? 0))}). '
+                'Confirm the road you will drive; the hex check follows it.',
                 style: ts(12, color: const Color(0xFF9A3412), h: 1.5),
               ),
             ),
@@ -354,8 +351,19 @@ class RiderDeliveryPage extends StatelessWidget {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    Text(i == 0 ? peso(s.fee) : '+${(s.options[i].km - s.options.first.km).toStringAsFixed(1)} km', style: ts(15, w: w9, color: i == 0 ? BColors.orangeText : BColors.s500)),
-                    Text(i == 0 ? 'your earning' : 'same pay', style: ts(10, color: BColors.s400)),
+                    if (i == 0) ...[
+                      Text(
+                        peso(FareConfig.deliveryFee(s.options[0].km)),
+                        style: ts(15, w: w9, color: BColors.orangeText),
+                      ),
+                      Text('fee basis', style: ts(10, color: BColors.s400)),
+                    ] else ...[
+                      Text(
+                        '+${(s.options[i].km - s.options[0].km).toStringAsFixed(2)} km',
+                        style: ts(13, w: w8, color: BColors.s500),
+                      ),
+                      Text('same fee', style: ts(10, color: BColors.s400)),
+                    ],
                   ],
                 ),
               ],
@@ -366,7 +374,7 @@ class RiderDeliveryPage extends StatelessWidget {
     ];
   }
 
-  Widget _stopCard(FaIconData icon, Color c, String label, String title, String sub, {Order? contact, bool done = false}) => Box(
+  Widget _stopCard(FaIconData icon, Color c, String label, String title, String sub, {Order? chat, bool done = false}) => Box(
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -374,7 +382,10 @@ class RiderDeliveryPage extends StatelessWidget {
           children: [
             IconTile(icon, color: c, size: 30, iconSize: 12, radius: 8),
             const SizedBox(width: 10),
-            Text(label.toUpperCase(), style: ts(12, w: w7, color: BColors.s500, ls: 0.6)),
+            Text(
+              label.toUpperCase(),
+              style: ts(12, w: w7, color: BColors.s500, ls: 0.6),
+            ),
             const Spacer(),
             if (done) const Chip2('DONE', bg: Color(0xFFF0FDF4), fg: Color(0xFF16A34A), size: 9),
           ],
@@ -383,10 +394,7 @@ class RiderDeliveryPage extends StatelessWidget {
         Text(title, style: ts(15, w: w8)),
         const SizedBox(height: 3),
         Text(sub, style: ts(13, color: BColors.s500)),
-        if (contact != null) ...[
-          const SizedBox(height: 12),
-          ChatCallBar(contact, ChatSide.rider, withRecipient: true),
-        ],
+        if (chat != null) ...[const SizedBox(height: 12), ChatCallButtons(chat, ChatSide.rider)],
       ],
     ),
   );
@@ -395,7 +403,10 @@ class RiderDeliveryPage extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('ORDER', style: ts(12, w: w7, color: BColors.s500, ls: 0.6)),
+        Text(
+          s.order.isParcel ? 'PARCEL' : 'ORDER',
+          style: ts(12, w: w7, color: BColors.s500, ls: 0.6),
+        ),
         const SizedBox(height: 10),
         Text(s.order.itemsText, style: ts(14, color: BColors.s700)),
         const SizedBox(height: 12),
@@ -403,13 +414,22 @@ class RiderDeliveryPage extends StatelessWidget {
           children: [
             fa(FA.route, size: 12, color: BColors.blue),
             const SizedBox(width: 5),
-            Text('${s.route.km.toStringAsFixed(1)} km', style: ts(13, w: w8, color: BColors.blue)),
+            Text(
+              '${s.route.km.toStringAsFixed(1)} km',
+              style: ts(13, w: w8, color: BColors.blue),
+            ),
             const SizedBox(width: 14),
             fa(FA.solidClock, size: 12, color: BColors.orangeText),
             const SizedBox(width: 5),
-            Text('~${s.route.minutes}m', style: ts(13, w: w8, color: BColors.orangeText)),
+            Text(
+              '~${s.route.minutes}m',
+              style: ts(13, w: w8, color: BColors.orangeText),
+            ),
             const Spacer(),
-            Text('${peso(s.fee)}.00', style: ts(15, w: w9, color: BColors.orangeText)),
+            Text(
+              '${peso(FareConfig.deliveryFee(s.options.first.km))}.00',
+              style: ts(15, w: w9, color: BColors.orangeText),
+            ),
           ],
         ),
         if (s.phase != Phase.toPickup) ...[
@@ -418,7 +438,7 @@ class RiderDeliveryPage extends StatelessWidget {
             children: [
               _mini('Hexes passed', '${visited.length}/${s.planned.length}'),
               _mini('Route match', '$match%', warn: match < 90),
-              _mini('Cash to collect', s.order.cashAtDrop == 0 ? 'Paid' : peso(s.order.cashAtDrop)),
+              _mini('Cash to collect', peso(s.order.total)),
             ],
           ),
         ],
@@ -429,7 +449,10 @@ class RiderDeliveryPage extends StatelessWidget {
   Widget _mini(String l, String v, {bool warn = false}) => Expanded(
     child: Column(
       children: [
-        Text(v, style: ts(15, w: w9, color: warn ? const Color(0xFFDC2626) : BColors.s900)),
+        Text(
+          v,
+          style: ts(15, w: w9, color: warn ? const Color(0xFFDC2626) : BColors.s900),
+        ),
         Text(l, style: ts(10, color: BColors.s400)),
       ],
     ),
@@ -441,14 +464,20 @@ class RiderDeliveryPage extends StatelessWidget {
       case Phase.confirm:
         return [GreenButton('Confirm Route', icon: FA.solidCircleCheck, height: 56, onTap: () => s.go(Phase.toPickup))];
       case Phase.toPickup:
-        return [GreenButton(o.isParcel && !o.parcel!.recipientPays ? 'Cash Received · Picked Up' : 'Picked Up — On My Way', icon: FA.bagShopping, height: 56, onTap: () => s.go(Phase.onTheWay))];
+        return [GreenButton('Picked Up — On My Way', icon: FA.bagShopping, height: 56, onTap: () => s.go(Phase.onTheWay))];
       case Phase.onTheWay:
         return [
           OutlinedButton.icon(
             onPressed: s.devTick >= 0 ? null : s.wrongTurn,
             icon: fa(FA.shuffle, size: 13, color: BColors.s600),
-            label: Text('Prototype: simulate a wrong turn', style: ts(13, w: w7, color: BColors.s600)),
-            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46), side: const BorderSide(color: BColors.s200, width: 1.5)),
+            label: Text(
+              'Prototype: simulate a wrong turn',
+              style: ts(13, w: w7, color: BColors.s600),
+            ),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(46),
+              side: const BorderSide(color: BColors.s200, width: 1.5),
+            ),
           ),
           const SizedBox(height: 8),
           Text(
@@ -459,7 +488,7 @@ class RiderDeliveryPage extends StatelessWidget {
       case Phase.arrived:
         return [
           GreenButton(
-            o.cashAtDrop == 0 ? 'Delivered · Paid at Pickup' : 'Cash Collected · ${peso(o.cashAtDrop)}',
+            'Cash Collected · ${peso(o.total)}',
             icon: FA.moneyBillWave,
             height: 56,
             gradient: orangeGrad,
@@ -470,12 +499,12 @@ class RiderDeliveryPage extends StatelessWidget {
                   0,
                   DeliveryRecord(
                     o.code,
-                    o.restaurant.name,
+                    o.title,
                     o.dropoff.line.replaceAll(', Oriental Mindoro', ''),
                     double.parse(s.route.km.toStringAsFixed(1)),
                     double.parse((pathMeters(s.actual) / 1000).toStringAsFixed(1)),
                     match,
-                    s.fee,
+                    FareConfig.deliveryFee(s.options.first.km),
                     'Just now',
                   ),
                 );

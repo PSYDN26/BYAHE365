@@ -1,69 +1,70 @@
 ---
-tags: [engineering, quality]
+tags: [engineering, quality, plan]
 updated: 2026-12-19
+status: proposed
 ---
 # Code standards (senior level)
 
-## The prototype is not the product
-The prototype (`apps/prototype`) shows **what** to build. It is not the code we ship.
-It uses global singletons, sample data, timers that fake the server and very large files. The real apps follow the rules below.
+The prototype proves the screens. It is **not** the production code. Production is a clean rebuild that reuses the prototype's look, under the rules below.
 
-| Keep from the prototype | Rewrite |
+## 1. Repo layout
+See [[Folder structure]] (the only layout).
+
+## 2. Layers inside each feature
+| Layer | Has | May use |
+|---|---|---|
+| presentation | screens, widgets, controllers (Riverpod) | application |
+| application | use cases ("place order", "confirm deposit") | domain |
+| domain | entities, value objects, rules (pure Dart, no Flutter) | nothing |
+| data | repositories, DTOs, API calls | domain |
+
+Rules:
+1. Widgets do not call the API. They call a controller.
+2. Domain code has no Flutter import. It has 90%+ test coverage.
+3. Errors are typed (`sealed class Failure`). No raw exceptions reach a widget.
+4. Models are immutable (`freezed`). Money is `int` centavos, never `double`.
+5. Time is UTC in data, local time only on screen.
+
+## 3. Dart and Flutter rules
+| Rule | Tool |
 |---|---|
-| Screens, flows, texts, colors, theme tokens | State (globals → Riverpod) |
-| Widget designs (cards, chips, Blink, ActionButton idea) | Data (mock → API clients) |
-| Business rules found in the prototype (gates, deposit, hand-off) | Files over 400 lines → split by feature |
-| Tests as specs | Fake timers → server jobs |
+| Lints | `very_good_analysis` + `strict-casts`, `strict-inference`, `strict-raw-types` |
+| Format | `dart format` (CI fails if not formatted) |
+| State | Riverpod with code generation |
+| Routes | `go_router` typed routes; redirect by role |
+| Text | No hard-coded words in widgets. Use ARB files (English now, Filipino later). |
+| Colors, sizes | Only from `byahe_ui` tokens. No hex codes in features. |
+| Size | File ≤ 400 lines. `build()` ≤ 80 lines; split into widgets. |
+| `dynamic` | Not allowed, except in JSON parsing code. |
+| Comments | Explain **why**, not what. Public API has doc comments. |
 
-## Architecture (each app)
-```
-features/<feature>/
-  data/       API client calls, DTOs (freezed), repository
-  domain/     pure Dart: entities, rules (no Flutter import)
-  state/      Riverpod notifiers (AsyncNotifier)
-  screens/    widgets only, no business logic
-```
-1. A widget never calls the API. It reads a provider.
-2. Business rules (fee, gates, deposit timer, allowed transitions) live in `domain/` and in the database function. The app copy is for display only. **The server decides.**
-3. Errors: one `AppFailure` sealed class (network, auth, validation, conflict, server). Screens show one error widget for each kind.
-4. Dependency rule: `screens → state → domain ← data`. No other direction.
+## 4. Back-end rules
+- TypeScript `strict`. Input checked with `zod`.
+- One SQL migration per change. Never edit an old migration.
+- Migrations are **expand → move → contract**, so old app versions keep working.
+- Every SQL function and RLS policy has a pgTAP test.
+- One API contract file (OpenAPI). App models are generated or checked against it.
 
-## Rules for every file
-| Rule | Limit |
+## 5. Every pull request
+| Check | Who |
 |---|---|
-| File length | ≤ 400 lines (widgets ≤ 250) |
-| Function length | ≤ 40 lines |
-| Widget build method | ≤ 80 lines; split into private widgets, not helper functions that return widgets |
-| Parameters | ≤ 5; else use a class |
-| Nesting | ≤ 4 levels of `if` / loops |
-| Magic numbers / strings | None. Use constants, theme tokens or l10n keys |
-| Comments | Explain **why**, not what. Public APIs have doc comments |
+| Small PR (aim < 400 changed lines), one purpose | Author |
+| CI green: format, analyze, tests, build, security scan | CI |
+| Code review (`/code-review`) + security review for auth, money, RLS | Claude |
+| Screenshot or short video for UI changes | Claude |
+| Approve and merge | **Sherwin** |
+| Commit style | Conventional Commits (`feat:`, `fix:`, `chore:`) |
 
-## Tools (CI blocks the merge if one fails)
-- Lints: `very_good_analysis`, zero warnings.
-- Format: `dart format --line-length 160`.
-- Tests: unit + widget + golden. Coverage ≥ 80 % for `domain/` and `state/`, ≥ 60 % overall.
-- Back-end: `deno lint`, `deno test`, pgTAP for SQL functions and RLS.
-- Secret scan, dependency audit ([[Security]]).
+## 6. Definition of Done
+1. The rule in [[01 Decisions]] is met.
+2. Tests added (unit + widget; integration for a new flow).
+3. Loading, empty, error and offline states exist.
+4. No double action ([[No double actions]]).
+5. Works at 200% text size and on a small phone.
+6. Logs and errors go to Sentry, with no private data.
+7. Vault note updated if behaviour changed.
 
-## Naming
-- One word for one thing ([[Writing rules]]): `order`, not booking/transaction. `rider`, not driver.
-- Files `snake_case.dart`, classes `PascalCase`, providers `somethingProvider`.
-- Status names are the same in app, API and database ([[Overview]]).
+## 7. Architecture notes (ADR)
+Each big technical choice gets one short note in `90 Reference/ADR/` with: context, choice, other options, result.
 
-## Pull request checklist
-1. One feature or fix per PR. Under 400 changed lines when possible.
-2. Title says what and why. Links the phase task (for example ND4).
-3. Tests added or changed. CI green.
-4. Screenshots for UI changes (phone + web).
-5. No new warning, no TODO without an issue link.
-6. Migrations: forward-only, tested on a copy of staging data.
-7. Review: Claude runs `/code-review` on every PR. Sherwin approves the merge.
-
-## Refactor plan for existing code
-| Code | Action |
-|---|---|
-| React PWA (`src/`) | Freeze. Bug fixes only until the Flutter pilot passes. |
-| Edge functions (`supabase/functions`) | Add `_shared` helpers: auth check, role check, schema validation, idempotency, error format. Move each function to them. |
-| SQL | Move status changes into `order_transition` ([[Backend plan]]). |
-| Prototype | Keep as the clickable spec. Do not import it into the real apps. |
+Related: [[Dev workflow]], [[QA and testing]], [[UI and UX standards]].

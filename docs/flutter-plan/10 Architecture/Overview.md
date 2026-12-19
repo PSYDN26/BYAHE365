@@ -1,27 +1,33 @@
 ---
 tags: [architecture]
+updated: 2026-12-19
 ---
 # Overview
 
 ## The parts
-- **Mobile app** — Flutter for Android and iOS. See [[Customer app]], [[Rider app]], [[Organizer scanner]].
-- **Web app** — Flutter Web. See [[Admin portal]], [[Merchant portal]], [[Organizer portal]].
-- **Shared package** — one Dart package used by both apps. It has the models, API clients, login and theme.
-- **Backends** — the current Supabase projects. We keep them. See [[Backend changes]].
+| Part | What | Notes |
+|---|---|---|
+| **Byahe365** app | Customer. Flutter, Android + iOS. | [[Customer app]] |
+| **Byahe365 Partner** app | Rider now (later: other partners). Android first, iOS-ready. | [[Rider app]] |
+| **Partners web** | Flutter Web: merchant (POS / FOH / One-phone), admin, CSR. `partners.byahe365.com` | [[Merchant portal]], [[Admin portal]] |
+| Shared packages | Models, API, login, design system, maps. | [[Folder structure]] |
+| Back-end | **One new Supabase project** (Postgres, Auth, Edge Functions, Realtime, Storage). Schemas `core`, `food` (later `tickets`). | [[Back-end plan]], [[Database options]] |
+| Maps | Tiles on Cloudflare R2, OSRM in a Cloudflare Container (D35). | [[Maps and routing]] |
+| Push, calls, SMS | FCM; WebRTC + Cloudflare TURN; Semaphore OTP. | [[Alerts and notifications]], [[Realtime and calls]], [[SMS OTP (Semaphore)]] |
 
 ```
-Mobile app ─┐                    ┌─ Core API (login, KYC, roles, addresses, notifications)
-            ├─ shared package ───┼─ Food API (restaurants, orders, riders)
-Web app ────┘                    └─ Tickets API (events, bookings)
+Byahe365 app ─┐                          ┌─ Supabase: Auth, Postgres (core, food), Functions, Realtime, Storage
+Partner app ──┼─ shared packages ─ HTTPS ┼─ OSRM (Cloudflare Container)
+Partners web ─┘     (Cloudflare in front)└─ FCM push · Cloudflare TURN · Semaphore SMS
 ```
 
 ## Rules
-- The apps do not talk to the database directly. They call edge functions only.
-- The Core API gives the JWT. Food and Tickets check the same JWT.
-- Each API has its own base URL in the app config. See [[Folder structure]].
-- Use the same order statuses as today. Do not rename them.
+1. All **writes** go through Edge Functions → one SQL function → one transaction ([[Back-end plan]] §3).
+2. **Reads** may go straight to tables, with RLS on every table.
+3. The server decides money and fees. The app never sends a fee or km that the server trusts.
+4. Every create/change has an idempotency key ([[No double actions]]).
+5. Order status names stay the same as the old app, plus `awaiting_deposit`.
+6. The old React PWA and old Supabase projects stay online until the pilot passes.
 
-## Why Flutter Web for the web app
-- One language and one shared package for both apps.
-- Admin and merchant screens are forms and tables. Flutter Web does this well.
-- Risk: Flutter Web is heavy on the first load. This is OK for staff tools.
+## Why Flutter Web for the partners web
+One language and shared packages. Merchant and admin screens are forms and tables. First load is heavier, which is fine for staff tools.

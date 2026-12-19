@@ -16,24 +16,7 @@ TextStyle ts(double size, {FontWeight w = FontWeight.w500, Color color = BColors
 
 const w5 = FontWeight.w500, w6 = FontWeight.w600, w7 = FontWeight.w700, w8 = FontWeight.w800, w9 = FontWeight.w800;
 
-/// The patterned BYAHE365 word mark (teal BYAHE, orange 365), 1200x208 PNG.
-const wordmarkAsset = 'assets/brand/byahe365-wordmark.png';
-
-/// B-pin logo: orange-to-teal gradient PNG on light grounds, white SVG on dark ones.
-Widget brandMark(double size, {bool white = false}) => white
-    ? SvgPicture.asset('assets/brand/byahe365-logo-white.svg', width: size, height: size)
-    : Image.asset('assets/brand/byahe365-logo-gradient.png', width: size, height: size, fit: BoxFit.contain, filterQuality: FilterQuality.medium, semanticLabel: 'Byahe365 logo');
-
-/// Word mark sized by its height; width follows the 5.77:1 artwork.
-class WordmarkImage extends StatelessWidget {
-  final double height;
-  const WordmarkImage(this.height, {super.key});
-  @override
-  Widget build(BuildContext context) =>
-      Image.asset(wordmarkAsset, height: height, width: height * 1200 / 208, filterQuality: FilterQuality.medium, semanticLabel: 'Byahe365');
-}
-
-/// Logo mark (SVG) + the patterned word mark.
+/// Logo mark (recolored SVG) + "Byahe365" wordmark with orange 365.
 class Wordmark extends StatelessWidget {
   final double logo, text;
   final Color color;
@@ -43,11 +26,37 @@ class Wordmark extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      brandMark(logo, white: whiteLogo || color == Colors.white),
+      if (tealPalette && !(whiteLogo || color == Colors.white))
+        Image.asset('assets/brand/byahe365-logo-gradient.png', height: logo, filterQuality: FilterQuality.medium)
+      else
+        SvgPicture.asset('assets/brand/byahe365-logo-${whiteLogo || color == Colors.white ? 'white' : 'green'}.svg', width: logo, height: logo),
       SizedBox(width: logo * 0.25),
-      WordmarkImage(text * 0.9),
+      if (tealPalette)
+        BrandWord(text * 1.05)
+      else
+        Text.rich(
+          TextSpan(
+            text: 'Byahe',
+            children: const [
+              TextSpan(
+                text: '365',
+                style: TextStyle(color: BColors.orange),
+              ),
+            ],
+          ),
+          style: ts(text, w: w9, color: color, ls: -0.2),
+        ),
     ],
   );
+}
+
+/// Sherwin's pattern word mark (teal BYA + orange HE365), Dec 18.
+/// Used in the teal palette build.
+class BrandWord extends StatelessWidget {
+  final double height;
+  const BrandWord(this.height, {super.key});
+  @override
+  Widget build(BuildContext context) => Image.asset('assets/brand/byahe365-wordmark.png', height: height, filterQuality: FilterQuality.medium);
 }
 
 class LogoMark extends StatelessWidget {
@@ -55,7 +64,9 @@ class LogoMark extends StatelessWidget {
   final bool white;
   const LogoMark(this.size, {super.key, this.white = false});
   @override
-  Widget build(BuildContext context) => brandMark(size, white: white);
+  Widget build(BuildContext context) => tealPalette && !white
+      ? Image.asset('assets/brand/byahe365-logo-gradient.png', height: size, filterQuality: FilterQuality.medium)
+      : SvgPicture.asset('assets/brand/byahe365-logo-${white ? 'white' : 'green'}.svg', width: size, height: size);
 }
 
 /// White rounded card with the light border + soft shadow used across React pages.
@@ -106,7 +117,10 @@ class Eyebrow extends StatelessWidget {
   final Color color;
   const Eyebrow(this.text, {super.key, this.color = BColors.s400});
   @override
-  Widget build(BuildContext context) => Text(text.toUpperCase(), style: ts(11, w: w8, color: color, ls: 1));
+  Widget build(BuildContext context) => Text(
+    text.toUpperCase(),
+    style: ts(11, w: w8, color: color, ls: 1),
+  );
 }
 
 /// Small rounded status chip ("Pending", "On the Way").
@@ -120,7 +134,10 @@ class Chip2 extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: EdgeInsets.symmetric(horizontal: size * 0.9, vertical: size * 0.35),
     decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(radius)),
-    child: Text(text, style: ts(size, w: w8, color: fg)),
+    child: Text(
+      text,
+      style: ts(size, w: w8, color: fg),
+    ),
   );
 }
 
@@ -170,7 +187,10 @@ class GreenButton extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (icon != null) ...[fa(icon!, size: 16, color: Colors.white), const SizedBox(width: 8)],
-              Text(text, style: ts(15, w: w8, color: Colors.white)),
+              Text(
+                text,
+                style: ts(15, w: w8, color: Colors.white),
+              ),
             ],
           ),
         ),
@@ -196,10 +216,7 @@ class BackBtn extends StatelessWidget {
         width: 36,
         height: 36,
         alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: dark ? const Color(0x8C000000) : BColors.s100,
-          borderRadius: BorderRadius.circular(10),
-        ),
+        decoration: BoxDecoration(color: dark ? const Color(0x8C000000) : BColors.s100, borderRadius: BorderRadius.circular(10)),
         child: fa(FA.arrowLeft, size: 15, color: dark ? Colors.white : BColors.s700),
       ),
     ),
@@ -281,7 +298,10 @@ class Initials extends StatelessWidget {
     height: size,
     alignment: Alignment.center,
     decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-    child: Text(text, style: ts(size * 0.34, w: w9, color: Colors.white)),
+    child: Text(
+      text,
+      style: ts(size * 0.34, w: w9, color: Colors.white),
+    ),
   );
 }
 
@@ -298,7 +318,13 @@ class Field extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      if (label != null) ...[Text(label!, style: ts(12, w: w7, color: BColors.s700)), const SizedBox(height: 6)],
+      if (label != null) ...[
+        Text(
+          label!,
+          style: ts(12, w: w7, color: BColors.s700),
+        ),
+        const SizedBox(height: 6),
+      ],
       TextFormField(
         controller: controller,
         initialValue: controller == null ? initial : null,
@@ -312,8 +338,14 @@ class Field extends StatelessWidget {
           fillColor: Colors.white,
           isDense: true,
           contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: BColors.s200, width: 1.5)),
-          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: BColors.green, width: 1.5)),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: BColors.s200, width: 1.5),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: BColors.green, width: 1.5),
+          ),
         ),
       ),
     ],
@@ -343,13 +375,19 @@ class UnderTabs extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text(tabs[i], style: ts(13, w: i == index ? w8 : w6, color: i == index ? BColors.green : BColors.s500)),
+              Text(
+                tabs[i],
+                style: ts(13, w: i == index ? w8 : w6, color: i == index ? BColors.green : BColors.s500),
+              ),
               if ((counts[i] ?? 0) > 0) ...[
                 const SizedBox(width: 6),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                   decoration: BoxDecoration(color: BColors.orange, borderRadius: BorderRadius.circular(99)),
-                  child: Text('${counts[i]}', style: ts(10, w: w9, color: Colors.white)),
+                  child: Text(
+                    '${counts[i]}',
+                    style: ts(10, w: w9, color: Colors.white),
+                  ),
                 ),
               ],
             ],
@@ -404,7 +442,10 @@ class ChipRow extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       if (icons?[i] != null) ...[fa(icons![i]!, size: 11, color: i == index ? Colors.white : BColors.s500), const SizedBox(width: 6)],
-                      Text(items[i], style: ts(13, w: w7, color: i == index ? Colors.white : BColors.s600)),
+                      Text(
+                        items[i],
+                        style: ts(13, w: w7, color: i == index ? Colors.white : BColors.s600),
+                      ),
                     ],
                   ),
                 ),
@@ -427,8 +468,16 @@ class KV extends StatelessWidget {
     padding: const EdgeInsets.symmetric(vertical: 4),
     child: Row(
       children: [
-        Expanded(child: Text(k, style: bold ? ts(15, w: w8) : ts(13, color: BColors.s500))),
-        Text(v, style: bold ? ts(16, w: w9, color: vColor ?? BColors.green) : ts(13, w: w6, color: vColor ?? BColors.s700)),
+        Expanded(
+          child: Text(
+            k,
+            style: bold ? ts(15, w: w8) : ts(13, color: BColors.s500),
+          ),
+        ),
+        Text(
+          v,
+          style: bold ? ts(16, w: w9, color: vColor ?? BColors.green) : ts(13, w: w6, color: vColor ?? BColors.s700),
+        ),
       ],
     ),
   );
@@ -441,14 +490,14 @@ void snack(BuildContext context, String msg) {
       SnackBar(
         behavior: SnackBarBehavior.floating,
         backgroundColor: BColors.s900,
-        content: Text(msg, style: ts(13, w: w6, color: Colors.white)),
+        content: Text(
+          msg,
+          style: ts(13, w: w6, color: Colors.white),
+        ),
       ),
     );
 }
 
 /// Page route without animation, so the shell looks fixed like the React SPA.
-Route<T> instant<T>(Widget page) => PageRouteBuilder<T>(
-  pageBuilder: (_, _, _) => page,
-  transitionDuration: Duration.zero,
-  reverseTransitionDuration: Duration.zero,
-);
+Route<T> instant<T>(Widget page) =>
+    PageRouteBuilder<T>(pageBuilder: (_, _, _) => page, transitionDuration: Duration.zero, reverseTransitionDuration: Duration.zero);

@@ -14,8 +14,7 @@ class RoadNet {
 
   static const cols = 9, rows = 8, spacing = 380.0;
   final nodes = <LatLng>[];
-  final edges = <int, Map<int, double>>{}; // node -> {node: road meters}
-  final _main = <String>{}; // edges on main roads (faster, same price per km)
+  final edges = <int, Map<int, double>>{}; // node -> {node: cost}
   final roads = <List<LatLng>>[]; // for drawing
   final mainRoads = <List<LatLng>>[];
 
@@ -44,9 +43,9 @@ class RoadNet {
 
   void _link(int a, int b, {bool main = false}) {
     final m = straightMeters(nodes[a], nodes[b]);
-    edges.putIfAbsent(a, () => {})[b] = m;
-    edges.putIfAbsent(b, () => {})[a] = m;
-    if (main) _main.add(_key(a, b));
+    final cost = main ? m * 0.7 : m; // main roads are faster
+    edges.putIfAbsent(a, () => {})[b] = cost;
+    edges.putIfAbsent(b, () => {})[a] = cost;
     (main ? mainRoads : roads).add([nodes[a], nodes[b]]);
   }
 
@@ -63,10 +62,7 @@ class RoadNet {
     return best;
   }
 
-  static String _key(int a, int b) => a < b ? '$a-$b' : '$b-$a';
-
-  /// Shortest path. [weight] turns an edge's meters into the cost to minimise.
-  List<int> _dijkstra(int s, int t, double Function(String key, double meters) weight) {
+  List<int> _dijkstra(int s, int t, Map<String, double> penalty) {
     final dist = {s: 0.0};
     final prev = <int, int>{};
     final done = <int>{};
@@ -82,7 +78,8 @@ class RoadNet {
       if (u == null || u == t) break;
       done.add(u!);
       edges[u]!.forEach((v, c) {
-        final nd = bu + weight(_key(u!, v), c);
+        final key = u! < v ? '$u-$v' : '$v-$u';
+        final nd = bu + c * (penalty[key] ?? 1);
         if (nd < (dist[v] ?? double.infinity)) {
           dist[v] = nd;
           prev[v] = u!;
@@ -98,24 +95,28 @@ class RoadNet {
     return path.reversed.toList();
   }
 
-  /// Road routes, CHEAPEST FIRST. The fee is per road km, so the cheapest
-  /// route is the shortest one by road distance. Every fee in the app is taken
-  /// from `routes(...).first`. A faster route on main roads is offered only as
-  /// an option for the rider; it never changes what anyone pays or earns.
+  /// Road route options, CHEAPEST FIRST (D22: every fee uses the cheapest
+  /// road route). Callers can use `.first` or [cheapest].
   List<RouteOption> routes(LatLng from, LatLng to) {
-    final s = nearest(from), t = nearest(to);
-    List<LatLng> pts(List<int> ids) => [from, ...ids.map((e) => nodes[e]), to];
-    final cheap = _dijkstra(s, t, (_, m) => m);
-    final out = [RouteOption('Cheapest', pts(cheap))];
-    final seen = {cheap.join(',')};
-    void add(String label, List<int> ids) {
-      if (seen.add(ids.join(','))) out.add(RouteOption(label, pts(ids)));
-    }
+    final out = _options(from, to)..sort((x, y) => x.km.compareTo(y.km));
+    return [for (var i = 0; i < out.length; i++) RouteOption(i == 0 ? 'Cheapest route' : 'Other road', out[i].points)];
+  }
 
-    // Main roads count as 30% quicker to ride.
-    add('Faster road', _dijkstra(s, t, (k, m) => _main.contains(k) ? m * 0.7 : m));
-    final used = {for (var k = 0; k < cheap.length - 1; k++) _key(cheap[k], cheap[k + 1])};
-    add('Other road', _dijkstra(s, t, (k, m) => used.contains(k) ? m * 4 : m));
+  /// The route every fee is based on.
+  RouteOption cheapest(LatLng from, LatLng to) => routes(from, to).first;
+
+  List<RouteOption> _options(LatLng from, LatLng to) {
+    final s = nearest(from), t = nearest(to);
+    final a = _dijkstra(s, t, {});
+    final pen = <String, double>{};
+    for (var k = 0; k < a.length - 1; k++) {
+      final u = a[k], v = a[k + 1];
+      pen[u < v ? '$u-$v' : '$v-$u'] = 4;
+    }
+    final b = _dijkstra(s, t, pen);
+    List<LatLng> pts(List<int> ids) => [from, ...ids.map((e) => nodes[e]), to];
+    final out = [RouteOption('Fastest', pts(a))];
+    if (b.join(',') != a.join(',')) out.add(RouteOption('Other road', pts(b)));
     return out;
   }
 }
@@ -140,8 +141,4 @@ class FareConfig {
     final extra = math.max(0, routeKm - baseKm);
     return (baseFee + extra * perKm).ceilToDouble();
   }
-
-  /// Express parcel: same road-distance fee plus a size surcharge (small, medium, large).
-  static const parcelSizeFee = [0.0, 20.0, 50.0];
-  static double parcelFee(double routeKm, int sizeIndex) => deliveryFee(routeKm) + parcelSizeFee[sizeIndex];
 }

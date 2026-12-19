@@ -3,11 +3,9 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/theme.dart';
-import '../data/chat.dart';
 import '../data/mock.dart';
-import '../data/store.dart';
 import '../geo/geo.dart';
-import '../widgets/chat_ui.dart';
+import '../widgets/chat.dart';
 import '../widgets/common.dart';
 import '../widgets/map_view.dart';
 import '../widgets/ui.dart';
@@ -28,26 +26,27 @@ class ActiveOrder extends ChangeNotifier {
     (OrderStatus.assigned, 36, 'Rider assigned', 'Ramon C. confirmed the road route and is going to the restaurant.'),
     (OrderStatus.pickedUp, 46, 'Your order is on the way', 'Ramon C. picked up your order from {r}.'),
   ];
-  static const _giftPlan = [
+  static const _shopPlan = [
     (OrderStatus.accepted, 10, 'Order accepted', '{r} accepted your order.'),
-    (OrderStatus.preparing, 18, 'Packing your pasalubong', '{r} is packing your order.'),
+    (OrderStatus.preparing, 18, 'Packing your order', '{r} is packing your pasalubong.'),
     (OrderStatus.ready, 30, 'Ready for pickup', 'Your pasalubong is packed and waiting for a rider.'),
     (OrderStatus.assigned, 36, 'Rider assigned', 'Ramon C. confirmed the road route and is going to the shop.'),
     (OrderStatus.pickedUp, 46, 'Your order is on the way', 'Ramon C. picked up your order from {r}.'),
   ];
   static const _parcelPlan = [
     (OrderStatus.assigned, 12, 'Rider assigned', 'Ramon C. confirmed the road route and is going to the pickup point.'),
-    (OrderStatus.pickedUp, 24, 'Parcel picked up', 'Ramon C. picked up your parcel. It is on the way.'),
+    (OrderStatus.pickedUp, 28, 'Parcel picked up', 'Ramon C. picked up your parcel at {r}. It is on the way.'),
   ];
-
   List<(OrderStatus, int, String, String)> get _plan => switch (order?.kind) {
-    ShopKind.express => _parcelPlan,
-    ShopKind.pasalubong => _giftPlan,
+    StoreKind.parcel => _parcelPlan,
+    StoreKind.pasalubong => _shopPlan,
     _ => _foodPlan,
   };
+  int get _pickTick => _plan.last.$2;
 
   void start(Order o) {
     order = o;
+    if (o.deposit > 0) chatHub.watch(o);
     riderT = 0;
     _tick = 0;
     _timer?.cancel();
@@ -61,53 +60,49 @@ class ActiveOrder extends ChangeNotifier {
     notifyListeners();
   }
 
-  int _proofWait = 0;
-
   void _step() {
     final o = order;
     if (o == null) return;
     if (o.status == OrderStatus.cancelled) {
-      // The shop cancelled, or no deposit came in 30 minutes.
+      // Cancelled by the store or by the 30-minute deposit rule.
       _timer?.cancel();
+      _push('Order cancelled', o.deposit > 0 && !o.depositOk ? 'No proof of deposit within 30 minutes.' : '${o.pickupName} cancelled your order.');
       pastOrders.insert(0, o);
       order = null;
       notifyListeners();
       return;
     }
-    // Large order: the order waits until the shop confirms the deposit.
-    if (o.waitingDeposit) {
-      if (o.depositState == DepositState.proofSent) {
-        // Sample shop: FOH checks the account and confirms about 8 s after the proof comes in.
-        if (++_proofWait >= 32) {
-          _proofWait = 0;
-          chatHub.confirmDeposit(o);
-          _push('Deposit confirmed', '${o.restaurant.name} confirmed your ${peso(o.deposit)} deposit. Cash at delivery: ${peso(o.cashAtDrop)}.');
-        }
-      }
-      notifyListeners();
-      return;
-    }
+    if (o.needsDeposit) return; // hold: the store starts only after the deposit is confirmed
     _tick++;
     for (final p in _plan) {
       if (_tick == p.$2) {
         o.status = p.$1;
         if (p.$1 == OrderStatus.assigned) o.rider = 'Ramon C.';
-        _push(p.$3, p.$4.replaceAll('{r}', o.restaurant.name));
+        // Demo: on a 2+ item order the store marks the last item "not available" when it accepts,
+        // and the customer's checkout choice is applied.
+        if (p.$1 == OrderStatus.accepted && !o.isParcel && o.lines.length >= 2) {
+          final l = o.lines.last..unavailable = true;
+          _push(
+            o.ifMissing == IfMissing.remove ? 'Order accepted · 1 item removed' : '${o.pickupName} called you',
+            o.ifMissing == IfMissing.remove
+                ? '${l.item.name} is not available, so it was removed. New total ${peso(o.total)}.'
+                : '${l.item.name} is not available. You agreed on the call to remove it. New total ${peso(o.total)}.',
+          );
+          continue;
+        }
+        _push(p.$3, p.$4.replaceAll('{r}', o.pickupName));
       }
     }
     if (o.status == OrderStatus.pickedUp) {
-      riderT = ((_tick - _plan.last.$2) / 90).clamp(0, 1);
+      riderT = ((_tick - _pickTick) / 90).clamp(0, 1);
       if (riderT >= 1) {
         o.status = OrderStatus.delivered;
-        final p = o.parcel;
-        if (p == null) {
-          _push('Order delivered', 'Please pay ${peso(o.cashAtDrop)} cash to the rider. Salamat!');
-        } else {
-          _push(
-            'Parcel delivered',
-            p.recipientPays ? '${p.recipient} received it and paid ${peso(o.total)} cash.' : '${p.recipient} received your parcel. Salamat!',
-          );
-        }
+        _push(
+          o.isParcel ? 'Parcel delivered' : 'Order delivered',
+          o.isParcel && o.parcel!.payer == 'Recipient'
+              ? '${o.parcel!.recipient} paid ${peso(o.total)} cash to the rider. Salamat!'
+              : 'Please pay ${peso(o.total)} cash to the rider. Salamat!',
+        );
         pastOrders.insert(0, o);
         order = null;
         _timer?.cancel();
@@ -125,23 +120,22 @@ class ActiveOrder extends ChangeNotifier {
 
 final activeOrder = ActiveOrder();
 
-List<(OrderStatus, String, FaIconData)> stepsFor(ShopKind k) => switch (k) {
-  ShopKind.express => const [
-    (OrderStatus.pending, 'Booking Placed', FA.receipt),
-    (OrderStatus.assigned, 'Rider Assigned', FA.userCheck),
-    (OrderStatus.pickedUp, 'Picked Up, On the Way', FA.motorcycle),
-    (OrderStatus.delivered, 'Delivered to Recipient', FA.houseCircleCheck),
-  ],
-  _ => [
-    (OrderStatus.pending, 'Order Placed', FA.receipt),
-    (OrderStatus.accepted, k == ShopKind.food ? 'Accepted by Restaurant' : 'Accepted by Shop', FA.solidCircleCheck),
-    (OrderStatus.preparing, k == ShopKind.food ? 'Preparing Your Order' : 'Packing Your Order', k == ShopKind.food ? FA.fireBurner : FA.gift),
-    (OrderStatus.ready, 'Ready for Pickup', FA.box),
-    (OrderStatus.assigned, 'Rider Assigned', FA.userCheck),
-    (OrderStatus.pickedUp, 'On the Way', FA.motorcycle),
-    (OrderStatus.delivered, 'Delivered', FA.houseCircleCheck),
-  ],
-};
+const _parcelSteps = [
+  (OrderStatus.pending, 'Booking Placed', FA.receipt),
+  (OrderStatus.assigned, 'Rider Assigned', FA.userCheck),
+  (OrderStatus.pickedUp, 'Picked Up · On the Way', FA.motorcycle),
+  (OrderStatus.delivered, 'Delivered', FA.houseCircleCheck),
+];
+
+const _steps = [
+  (OrderStatus.pending, 'Order Placed', FA.receipt),
+  (OrderStatus.accepted, 'Accepted by Restaurant', FA.solidCircleCheck),
+  (OrderStatus.preparing, 'Preparing Your Order', FA.fireBurner),
+  (OrderStatus.ready, 'Ready for Pickup', FA.box),
+  (OrderStatus.assigned, 'Rider Assigned', FA.userCheck),
+  (OrderStatus.pickedUp, 'On the Way', FA.motorcycle),
+  (OrderStatus.delivered, 'Delivered', FA.houseCircleCheck),
+];
 
 Color statusColor(OrderStatus s) => switch (s) {
   OrderStatus.pending => BColors.orangeText,
@@ -163,7 +157,7 @@ class TrackingPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return cShell(
       context,
-      active: 1,
+      active: 2,
       hideNav: true,
       child: ListenableBuilder(
         listenable: Listenable.merge([activeOrder, chatHub]),
@@ -172,7 +166,7 @@ class TrackingPage extends StatelessWidget {
           final live = activeOrder.order == o;
           final done = o.status == OrderStatus.delivered;
           final t = done ? 1.0 : (live && o.status == OrderStatus.pickedUp ? activeOrder.riderT : 0.0);
-          final steps = stepsFor(o.kind);
+          final steps = o.isParcel ? _parcelSteps : _steps;
           final idx = steps.indexWhere((s) => s.$1 == o.status);
           final c = statusColor(o.status);
           return Column(
@@ -181,46 +175,37 @@ class TrackingPage extends StatelessWidget {
                 o.title,
                 sub: '#${o.code}',
                 onBack: () => Navigator.of(context).pushAndRemoveUntil(instant(const MyOrdersPage()), (r) => false),
-                trailing: Chip2(o.statusText, bg: c.withValues(alpha: 0.08), fg: c, size: 12),
+                trailing: Chip2(o.status.label, bg: c.withValues(alpha: 0.08), fg: c, size: 12),
               ),
               Expanded(
                 child: ListView(
                   padding: const EdgeInsets.all(16),
                   children: [
-                    if (!o.isParcel && idx <= 3)
+                    if (o.deposit > 0) _depositBox(context, o),
+                    if (o.status == OrderStatus.cancelled && o.depositOk) _ticketBox(context, o),
+                    if (!o.isParcel && idx <= 3 && !o.needsDeposit)
                       _banner(
                         const Color(0xFFFFF7ED),
                         const Color(0xFFFED7AA),
                         FA.solidClock,
                         BColors.orange,
-                        o.kind == ShopKind.food ? 'Estimated Preparation Time' : 'Estimated Packing Time',
-                        o.kind == ShopKind.food ? '15 minutes' : '20 minutes',
+                        o.kind == StoreKind.pasalubong ? 'Estimated Packing Time' : 'Estimated Preparation Time',
+                        '15 minutes',
                         const Color(0xFF9A3412),
                       ),
-                    if (o.isParcel && o.status == OrderStatus.pending)
+                    if (o.rider != null) ...[
                       _banner(
-                        const Color(0xFFFFF7ED),
-                        const Color(0xFFFED7AA),
-                        FA.magnifyingGlassLocation,
-                        BColors.orange,
-                        'Finding a rider',
-                        'Usually under 5 minutes',
-                        const Color(0xFF9A3412),
+                        const Color(0xFFF0FDF4),
+                        const Color(0xFFBBF7D0),
+                        FA.motorcycle,
+                        BColors.green,
+                        'Your Rider',
+                        '${o.rider} · MC 4512',
+                        BColors.green,
                       ),
-                    if (o.removed.isNotEmpty)
-                      _banner(
-                        const Color(0xFFFEF2F2),
-                        const Color(0xFFFECACA),
-                        FA.circleExclamation,
-                        const Color(0xFFDC2626),
-                        '${o.removed.length == 1 ? 'An item was' : '${o.removed.length} items were'} not available',
-                        '${o.removed.map((l) => l.item.name).join(', ')} removed. New total ${peso(o.total)}.',
-                        const Color(0xFF991B1B),
-                      ),
-                    if (o.deposit > 0) _depositBanner(context, o),
-                    if (!o.isParcel && chatHub.counterpart(o, ChatSide.customer) == ChatSide.merchant && chatHub.gate(o, ChatSide.customer) == ChatGate.open)
-                      _shopCard(o),
-                    if (o.rider != null) _riderCard(o),
+                    ],
+                    if (o.rider != null || (!o.isParcel && o.active))
+                      Padding(padding: const EdgeInsets.only(bottom: 12), child: ChatCallButtons(o, ChatSide.customer)),
                     Box(
                       border: null,
                       child: Column(
@@ -235,13 +220,20 @@ class TrackingPage extends StatelessWidget {
                     const SizedBox(height: 12),
                     _mapCard(o, t, done),
                     const SizedBox(height: 12),
-                    if (o.isParcel) _parcelCard(o) else Box(
+                    Box(
                       border: null,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Order Items', style: ts(14, w: w8)),
+                          Text(o.isParcel ? 'Parcel Details' : 'Order Items', style: ts(14, w: w8)),
                           const SizedBox(height: 10),
+                          if (o.isParcel) ...[
+                            KV('Size', o.parcel!.size),
+                            KV('Item', o.parcel!.description),
+                            KV('Recipient', '${o.parcel!.recipient} · ${o.parcel!.phone}'),
+                            KV('Cash paid by', o.parcel!.payer),
+                            if (o.parcel!.sizeFee > 0) KV('Size add-on', peso(o.parcel!.sizeFee)),
+                          ],
                           for (final l in o.lines)
                             Padding(
                               padding: const EdgeInsets.symmetric(vertical: 4),
@@ -249,11 +241,28 @@ class TrackingPage extends StatelessWidget {
                                 children: [
                                   Expanded(
                                     child: Text(
-                                      '${l.item.name} × ${l.qty}${l.unavailable ? ' · not available' : ''}',
-                                      style: ts(13, color: l.unavailable ? BColors.s400 : BColors.s700).copyWith(decoration: l.unavailable ? TextDecoration.lineThrough : null),
+                                      '${l.item.name} × ${l.qty}',
+                                      style: ts(
+                                        13,
+                                        color: l.unavailable ? BColors.s400 : BColors.s700,
+                                      ).copyWith(decoration: l.unavailable ? TextDecoration.lineThrough : null),
                                     ),
                                   ),
-                                  Text(l.unavailable ? peso(0) : peso(l.qty * l.item.price), style: ts(13, w: w8, color: l.unavailable ? BColors.s400 : BColors.green)),
+                                  if (l.unavailable) ...[
+                                    Text(
+                                      'Not available',
+                                      style: ts(11, w: w7, color: const Color(0xFFDC2626)),
+                                    ),
+                                    const SizedBox(width: 8),
+                                  ],
+                                  Text(
+                                    peso(l.qty * l.item.price),
+                                    style: ts(
+                                      13,
+                                      w: w8,
+                                      color: l.unavailable ? BColors.s400 : BColors.green,
+                                    ).copyWith(decoration: l.unavailable ? TextDecoration.lineThrough : null),
+                                  ),
                                 ],
                               ),
                             ),
@@ -261,34 +270,29 @@ class TrackingPage extends StatelessWidget {
                             padding: const EdgeInsets.symmetric(vertical: 4),
                             child: Row(
                               children: [
-                                Expanded(child: Text('Delivery fee (${o.route.km.toStringAsFixed(1)} km)', style: ts(13, color: BColors.s700))),
-                                Text(peso(o.fee), style: ts(13, w: w8, color: BColors.green)),
+                                Expanded(
+                                  child: Text('Delivery fee (${o.route.km.toStringAsFixed(1)} km)', style: ts(13, color: BColors.s700)),
+                                ),
+                                Text(
+                                  peso(o.fee - (o.parcel?.sizeFee ?? 0)),
+                                  style: ts(13, w: w8, color: BColors.green),
+                                ),
                               ],
                             ),
                           ),
                           const Divider(height: 16, color: BColors.s100),
+                          if (o.depositOk) ...[KV('Order total', peso(o.total)), KV('Deposit paid to store', '−${peso(o.deposit)}')],
                           Row(
                             children: [
-                              Expanded(child: Text(o.depositPaid > 0 ? 'Total' : 'Total · Cash', style: ts(14, w: w9))),
-                              Text(peso(o.total), style: ts(14, w: w9, color: BColors.green)),
+                              Expanded(
+                                child: Text(o.depositOk ? 'Cash due on delivery' : 'Total · Cash', style: ts(14, w: w9)),
+                              ),
+                              Text(
+                                peso(o.cashDue),
+                                style: ts(14, w: w9, color: BColors.green),
+                              ),
                             ],
                           ),
-                          if (o.depositPaid > 0) ...[
-                            const SizedBox(height: 6),
-                            Row(
-                              children: [
-                                Expanded(child: Text('Deposit paid', style: ts(13, color: BColors.s700))),
-                                Text('− ${peso(o.depositPaid)}', style: ts(13, w: w8, color: BColors.s700)),
-                              ],
-                            ),
-                            const SizedBox(height: 6),
-                            Row(
-                              children: [
-                                Expanded(child: Text('Cash at delivery', style: ts(14, w: w9))),
-                                Text(peso(o.cashAtDrop), style: ts(14, w: w9, color: BColors.green)),
-                              ],
-                            ),
-                          ],
                         ],
                       ),
                     ),
@@ -298,11 +302,23 @@ class TrackingPage extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          if (o.isParcel) ...[
+                            Row(
+                              children: [
+                                fa(FA.boxOpen, size: 13, color: BColors.orangeText),
+                                const SizedBox(width: 8),
+                                Text('Pickup · ${o.parcel!.pickup.label}', style: ts(14, w: w8)),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Text(o.parcel!.pickup.line, style: ts(13, color: BColors.s500, h: 1.5)),
+                            const SizedBox(height: 14),
+                          ],
                           Row(
                             children: [
                               fa(FA.locationDot, size: 13, color: BColors.green),
                               const SizedBox(width: 8),
-                              Text('Delivery Address', style: ts(14, w: w8)),
+                              Text(o.isParcel ? 'Drop-off · ${o.dropoff.label}' : 'Delivery Address', style: ts(14, w: w8)),
                             ],
                           ),
                           const SizedBox(height: 8),
@@ -325,7 +341,10 @@ class TrackingPage extends StatelessWidget {
                             borderRadius: BorderRadius.circular(14),
                             border: Border.all(color: const Color(0xFFFECACA), width: 1.5),
                           ),
-                          child: Text('Cancel Order', style: ts(14, w: w7, color: const Color(0xFFDC2626))),
+                          child: Text(
+                            o.isParcel ? 'Cancel Booking' : 'Cancel Order',
+                            style: ts(14, w: w7, color: const Color(0xFFDC2626)),
+                          ),
                         ),
                       ),
                     ],
@@ -340,179 +359,102 @@ class TrackingPage extends StatelessWidget {
     );
   }
 
-  /// Large order deposit: what to do, time left, and a ticket after a cancel.
-  Widget _depositBanner(BuildContext context, Order o) {
-    final cancelledPaid = o.status == OrderStatus.cancelled && o.depositState == DepositState.confirmed;
-    final (bg, line, fg, icon, title, body) = switch (o.depositState) {
-      _ when cancelledPaid => (
-        const Color(0xFFFEF2F2),
-        const Color(0xFFFECACA),
-        const Color(0xFF991B1B),
-        FA.ticket,
-        'The shop cancelled after your deposit',
-        chatHub.ticketFor(o) == null
-            ? 'File a ticket. Byahe365 customer support will resolve your ${peso(o.deposit)} refund.'
-            : 'Ticket ${chatHub.ticketFor(o)!.id} is with customer support.',
-      ),
-      DepositState.waiting => (
-        const Color(0xFFFFF7ED),
-        const Color(0xFFFED7AA),
-        const Color(0xFF9A3412),
-        FA.triangleExclamation,
-        'Deposit needed: ${peso(o.deposit)}',
-        'Large cash order. Pay to the shop QR in the chat, then add proof. Cancels in ${mmss(chatHub.depositTimeLeft(o))} (demo time).',
-      ),
-      DepositState.proofSent => (
-        const Color(0xFFFFF7ED),
-        const Color(0xFFFED7AA),
-        const Color(0xFF9A3412),
-        FA.hourglassHalf,
-        'Proof sent',
-        'Waiting for ${o.restaurant.name} to confirm your ${peso(o.deposit)} deposit.',
-      ),
-      DepositState.confirmed => (
-        const Color(0xFFF0FDF4),
-        const Color(0xFFBBF7D0),
-        const Color(0xFF166534),
-        FA.solidCircleCheck,
-        'Deposit ${peso(o.deposit)} confirmed',
-        'Cash at delivery: ${peso(o.cashAtDrop)}.',
-      ),
-      DepositState.expired => (
-        const Color(0xFFF2F4F7),
-        BColors.s200,
-        BColors.s600,
-        FA.ban,
-        'Order cancelled',
-        'No proof of deposit within $depositCancelAfter minutes.',
-      ),
-      DepositState.none => (Colors.white, BColors.s200, BColors.s600, FA.circleInfo, '', ''),
-    };
+  String _mmss(Duration d) => '${d.inMinutes.toString().padLeft(2, '0')}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
+
+  Widget _depositBox(BuildContext context, Order o) {
+    final ok = o.depositOk;
+    final sent = o.depositProof != null;
+    final (bg, line, tc) = ok
+        ? (BColors.mint, const Color(0xFFA7F3D0), BColors.greenDark)
+        : (const Color(0xFFFFF7ED), const Color(0xFFFED7AA), const Color(0xFF9A3412));
+    final title = ok ? 'Deposit confirmed' : (sent ? 'Proof sent · waiting for the store' : 'Large order: deposit needed');
+    final body = ok
+        ? '${peso(o.deposit)} paid to ${o.restaurant.name}. Cash due on delivery: ${peso(o.cashDue)}.'
+        : (sent
+              ? 'The store checks your proof of ${peso(o.deposit)}. Then they start your order.'
+              : 'Send ${peso(o.deposit)} (${o.restaurant.depositRuleText}) to the store\'s official account, then add proof in the chat. '
+                    'Auto-cancel in ${_mmss(chatHub.left(o))}.');
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(12), border: Border.all(color: line)),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: line),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              fa(icon, size: 15, color: fg),
-              const SizedBox(width: 10),
+              fa(ok ? FA.solidCircleCheck : FA.moneyBillWave, size: 15, color: tc),
+              const SizedBox(width: 8),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title, style: ts(14, w: w8, color: fg)),
-                    const SizedBox(height: 2),
-                    Text(body, style: ts(12, color: fg, h: 1.4)),
-                  ],
+                child: Text(
+                  title,
+                  style: ts(14, w: w8, color: tc),
                 ),
               ),
             ],
           ),
-          if (o.depositState == DepositState.waiting) ...[
+          const SizedBox(height: 6),
+          Text(body, style: ts(12, color: tc, h: 1.45)),
+          if (!ok && o.active) ...[
             const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: () => Navigator.of(context).push(instant(ChatPage(o, ChatSide.customer))),
-                    child: Text('See QR in chat', style: ts(13, w: w8, color: BColors.green)),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: FilledButton(
-                    style: FilledButton.styleFrom(backgroundColor: BColors.orangeDeep),
-                    onPressed: () => showProofSheet(context, o),
-                    child: Text('Add proof', style: ts(13, w: w8, color: Colors.white)),
-                  ),
-                ),
-              ],
+            GreenButton(
+              sent ? 'Open chat' : 'Pay deposit in chat',
+              icon: FA.solidCommentDots,
+              height: 44,
+              color: BColors.orange,
+              onTap: () => openChat(context, o, ChatSide.customer),
             ),
-          ],
-          if (cancelledPaid && chatHub.ticketFor(o) == null) ...[
-            const SizedBox(height: 10),
-            GreenButton('File a ticket', icon: FA.ticket, color: const Color(0xFFB42318), height: 44, onTap: () => showTicketSheet(context, o)),
           ],
         ],
       ),
     );
   }
 
-  /// Before the rider picks up, the customer talks to the shop.
-  Widget _shopCard(Order o) => Container(
-    margin: const EdgeInsets.only(bottom: 12),
-    padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: BColors.s200)),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            Initials(o.restaurant.name.substring(0, 1), size: 36, color: BColors.orange),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(o.kind == ShopKind.food ? 'Restaurant' : 'Shop', style: ts(12, w: w8, color: BColors.orangeText)),
-                  Text(o.restaurant.name, style: ts(14, w: w8)),
-                ],
-              ),
-            ),
+  Widget _ticketBox(BuildContext context, Order o) {
+    final t = chatHub.tickets.where((t) => t.orderCode == o.code).firstOrNull;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFEF2F2),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFFECACA)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'The store cancelled after your deposit',
+            style: ts(14, w: w8, color: const Color(0xFF991B1B)),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            t == null
+                ? 'If ${o.restaurant.name} has not returned your ${peso(o.deposit)}, file a ticket. A Byahe365 support agent (CSR) follows it up with the store.'
+                : 'Ticket ${t.id} · ${t.status}. A Byahe365 support agent is on it.',
+            style: ts(12, color: const Color(0xFF991B1B), h: 1.45),
+          ),
+          if (t == null) ...[
+            const SizedBox(height: 10),
+            GreenButton('File a ticket', icon: FA.ticket, height: 44, color: const Color(0xFFDC2626), onTap: () => showTicketSheet(context, o)),
           ],
-        ),
-        const SizedBox(height: 4),
-        Text('The chat moves to your rider at pickup. You keep the whole history.', style: ts(11, color: BColors.s500)),
-        const SizedBox(height: 10),
-        ChatCallBar(o, ChatSide.customer),
-      ],
-    ),
-  );
-
-  /// Rider card with chat and in-app call. No phone number is shown: both go through the app,
-  /// and only while the order is ongoing (see ChatHub.isOpen).
-  Widget _riderCard(Order o) => Container(
-    margin: const EdgeInsets.only(bottom: 12),
-    padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(color: const Color(0xFFF0FDF4), borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFBBF7D0))),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            Initials(o.rider!.substring(0, 1), size: 36),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Your Rider', style: ts(12, w: w8, color: BColors.green)),
-                  Text(o.rider!, style: ts(14, w: w8)),
-                ],
-              ),
-            ),
-            fa(FA.motorcycle, size: 16, color: BColors.green),
-          ],
-        ),
-        if (o.isParcel || chatHub.counterpart(o, ChatSide.customer) == ChatSide.rider || chatHub.gate(o, ChatSide.customer) != ChatGate.open) ...[
-          const SizedBox(height: 12),
-          ChatCallBar(o, ChatSide.customer),
-        ] else ...[
-          const SizedBox(height: 8),
-          Text('You can chat and call your rider once they pick up your order.', style: ts(12, color: const Color(0xFF166534))),
         ],
-      ],
-    ),
-  );
+      ),
+    );
+  }
 
   Widget _banner(Color bg, Color line, FaIconData icon, Color ic, String title, String sub, Color tc) => Container(
     margin: const EdgeInsets.only(bottom: 12),
     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-    decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(12), border: Border.all(color: line)),
+    decoration: BoxDecoration(
+      color: bg,
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(color: line),
+    ),
     child: Row(
       children: [
         fa(icon, size: 16, color: ic),
@@ -520,40 +462,16 @@ class TrackingPage extends StatelessWidget {
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(title, style: ts(12, w: w8, color: tc)),
+            Text(
+              title,
+              style: ts(12, w: w8, color: tc),
+            ),
             Text(sub, style: ts(13, color: tc)),
           ],
         ),
       ],
     ),
   );
-
-  Widget _parcelCard(Order o) {
-    final p = o.parcel!;
-    return Box(
-      border: null,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Parcel', style: ts(14, w: w8)),
-          const SizedBox(height: 10),
-          KV('Size', '${p.size.label} · ${p.size.hint.split(' · ').last}'),
-          KV('Item', p.item),
-          KV('Recipient', '${p.recipient} · ${p.phone}'),
-          if (p.note.isNotEmpty) KV('Note', p.note),
-          KV('Pickup', p.pickup.label),
-          KV('Delivery fee (${o.route.km.toStringAsFixed(1)} km, ${p.size.label.toLowerCase()})', peso(o.fee)),
-          const Divider(height: 16, color: BColors.s100),
-          Row(
-            children: [
-              Expanded(child: Text(p.recipientPays ? 'Total · Cash from recipient' : 'Total · Cash at pickup', style: ts(14, w: w9))),
-              Text(peso(o.total), style: ts(14, w: w9, color: BColors.green)),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
 
   Widget _step(List<(OrderStatus, String, FaIconData)> steps, int i, int idx, {bool last = false}) {
     final done = i < idx || (i == idx && i == steps.length - 1);
@@ -589,7 +507,10 @@ class TrackingPage extends StatelessWidget {
           const SizedBox(width: 12),
           Padding(
             padding: const EdgeInsets.only(top: 7),
-            child: Text(steps[i].$2, style: ts(13, w: done || active ? w7 : w5, color: done || active ? BColors.s900 : BColors.s400)),
+            child: Text(
+              steps[i].$2,
+              style: ts(13, w: done || active ? w7 : w5, color: done || active ? BColors.s900 : BColors.s400),
+            ),
           ),
         ],
       ),
@@ -643,7 +564,11 @@ class TrackingPage extends StatelessWidget {
                     style: ts(11, color: BColors.s400),
                   ),
                 ),
-                if (!done && showRider) Text('ETA ${(o.route.minutes * (1 - t)).ceil()} min', style: ts(11, w: w8, color: BColors.green)),
+                if (!done && showRider)
+                  Text(
+                    'ETA ${(o.route.minutes * (1 - t)).ceil()} min',
+                    style: ts(11, w: w8, color: BColors.green),
+                  ),
               ],
             ),
           ),

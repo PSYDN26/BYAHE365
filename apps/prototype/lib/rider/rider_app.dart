@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/theme.dart';
+import '../widgets/chat.dart';
 import '../customer/auth.dart';
 import '../data/mock.dart';
 import '../geo/roads.dart';
@@ -99,7 +100,13 @@ class LocationNoticePage extends StatelessWidget {
               GreenButton('Continue', onTap: next),
               const SizedBox(height: 8),
               Center(
-                child: TextButton(onPressed: next, child: Text('Not now', style: ts(14, w: w7, color: BColors.s500))),
+                child: TextButton(
+                  onPressed: next,
+                  child: Text(
+                    'Not now',
+                    style: ts(14, w: w7, color: BColors.s500),
+                  ),
+                ),
               ),
             ],
           ),
@@ -161,7 +168,10 @@ class _RiderHomePageState extends State<RiderHomePage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('You have an active delivery!', style: ts(14, w: w9, color: Colors.white)),
+                          Text(
+                            'You have an active delivery!',
+                            style: ts(14, w: w9, color: Colors.white),
+                          ),
                           const SizedBox(height: 2),
                           Text('Tap to view your current order', style: ts(12, color: const Color(0xB3FFFFFF))),
                         ],
@@ -183,7 +193,9 @@ class _RiderHomePageState extends State<RiderHomePage> {
                   end: Alignment.bottomRight,
                   colors: rider.online ? const [Color(0xFF16A34A), Color(0xFF15803D)] : const [BColors.s700, Color(0xFF1E293B)],
                 ),
-                boxShadow: [BoxShadow(color: (rider.online ? const Color(0xFF16A34A) : BColors.s700).withValues(alpha: 0.3), blurRadius: 20, offset: const Offset(0, 6))],
+                boxShadow: [
+                  BoxShadow(color: (rider.online ? const Color(0xFF16A34A) : BColors.s700).withValues(alpha: 0.3), blurRadius: 20, offset: const Offset(0, 6)),
+                ],
               ),
               child: Row(
                 children: [
@@ -191,21 +203,21 @@ class _RiderHomePageState extends State<RiderHomePage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('RIDER STATUS', style: ts(11, w: w6, color: const Color(0x99FFFFFF), ls: 0.5)),
+                        Text(
+                          'RIDER STATUS',
+                          style: ts(11, w: w6, color: const Color(0x99FFFFFF), ls: 0.5),
+                        ),
                         const SizedBox(height: 4),
-                        Text(rider.online ? 'Online' : 'Offline', style: ts(22, w: w9, color: Colors.white)),
+                        Text(
+                          rider.online ? 'Online' : 'Offline',
+                          style: ts(22, w: w9, color: Colors.white),
+                        ),
                         const SizedBox(height: 2),
                         Text(rider.online ? 'Accepting new orders' : 'Go online to receive orders', style: ts(12, color: const Color(0x99FFFFFF))),
                       ],
                     ),
                   ),
-                  Toggle(
-                    rider.online,
-                    _setOnline,
-                    onColor: const Color(0x4DFFFFFF),
-                    w: 56,
-                    h: 30,
-                  ),
+                  Toggle(rider.online, _setOnline, onColor: const Color(0x4DFFFFFF), w: 56, h: 30),
                 ],
               ),
             ),
@@ -234,7 +246,10 @@ class _RiderHomePageState extends State<RiderHomePage> {
                       const Spacer(),
                       Row(
                         children: [
-                          Text('View', style: ts(14, w: w9, color: BColors.orangeText)),
+                          Text(
+                            'View',
+                            style: ts(14, w: w9, color: BColors.orangeText),
+                          ),
                           const SizedBox(width: 4),
                           fa(FA.chevronRight, size: 10, color: BColors.orangeText),
                         ],
@@ -253,7 +268,10 @@ class _RiderHomePageState extends State<RiderHomePage> {
                 children: [
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
-                    child: Text('QUICK ACTIONS', style: ts(12, w: w7, color: BColors.s500, ls: 0.5)),
+                    child: Text(
+                      'QUICK ACTIONS',
+                      style: ts(12, w: w7, color: BColors.s500, ls: 0.5),
+                    ),
                   ),
                   _qa(FA.list, BColors.orangeText, 'Available Offers', 'Browse and claim open orders', const RiderPoolPage()),
                   _qa(FA.truckFast, BColors.green, 'Active Delivery', 'View your current order', const RiderDeliveryPage()),
@@ -266,7 +284,10 @@ class _RiderHomePageState extends State<RiderHomePage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('RIDER INFO', style: ts(12, w: w7, color: BColors.s500, ls: 0.5)),
+                  Text(
+                    'RIDER INFO',
+                    style: ts(12, w: w7, color: BColors.s500, ls: 0.5),
+                  ),
                   const SizedBox(height: 10),
                   Row(
                     children: [
@@ -325,7 +346,9 @@ class _RiderHomePageState extends State<RiderHomePage> {
     onTap: () => Navigator.of(context).pushAndRemoveUntil(instant(page), (r) => false),
     child: Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-      decoration: const BoxDecoration(border: Border(top: BorderSide(color: BColors.s50))),
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: BColors.s50)),
+      ),
       child: Row(
         children: [
           IconTile(icon, color: c, size: 38, iconSize: 15, radius: 11),
@@ -413,11 +436,14 @@ class _OfferSheetState extends State<_OfferSheet> {
                           children: [
                             fa(FA.volumeHigh, size: 11, color: BColors.s500),
                             const SizedBox(width: 6),
-                            Text('NEW DELIVERY OFFER', style: ts(11, w: w7, color: BColors.s500, ls: 0.6)),
+                            Text(
+                              'NEW DELIVERY OFFER',
+                              style: ts(11, w: w7, color: BColors.s500, ls: 0.6),
+                            ),
                           ],
                         ),
                         const SizedBox(height: 2),
-                        Text(o.isParcel ? 'Express Parcel for You' : 'Order Assigned to You', style: ts(18, w: w9)),
+                        Text('Order Assigned to You', style: ts(18, w: w9)),
                       ],
                     ),
                   ),
@@ -432,7 +458,10 @@ class _OfferSheetState extends State<_OfferSheet> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text('$left', style: ts(18, w: w9, color: urgent ? BColors.red : BColors.orangeText, h: 1)),
+                        Text(
+                          '$left',
+                          style: ts(18, w: w9, color: urgent ? BColors.red : BColors.orangeText, h: 1),
+                        ),
                         Text('sec', style: ts(9, color: BColors.s400)),
                       ],
                     ),
@@ -445,8 +474,11 @@ class _OfferSheetState extends State<_OfferSheet> {
                 decoration: BoxDecoration(color: BColors.s50, borderRadius: BorderRadius.circular(14)),
                 child: Column(
                   children: [
-                    _stop(o.isParcel ? FA.boxOpen : FA.store, BColors.green, 'Pickup', o.restaurant.name, o.pickupLine),
-                    const Padding(padding: EdgeInsets.only(left: 40, top: 10, bottom: 10), child: Divider(height: 1, color: Color(0xFFE8EDF2))),
+                    _stop(o.isParcel ? FA.boxOpen : FA.store, BColors.green, o.isParcel ? 'Parcel pickup' : 'Pickup', o.pickupName, o.pickupLine),
+                    const Padding(
+                      padding: EdgeInsets.only(left: 40, top: 10, bottom: 10),
+                      child: Divider(height: 1, color: Color(0xFFE8EDF2)),
+                    ),
                     _stop(FA.locationDot, BColors.orangeText, 'Drop-off', o.dropoff.line, null),
                   ],
                 ),
@@ -454,13 +486,11 @@ class _OfferSheetState extends State<_OfferSheet> {
               const SizedBox(height: 14),
               Row(
                 children: [
-                  _metric(FA.pesoSign, BColors.green, peso(o.fee), 'Earnings'),
+                  _metric(FA.pesoSign, BColors.green, peso(FareConfig.deliveryFee(km)), 'Earnings'),
                   const SizedBox(width: 8),
                   _metric(FA.route, BColors.blue, '${km.toStringAsFixed(1)} km', 'Road route'),
                   const SizedBox(width: 8),
-                  o.isParcel
-                      ? _metric(FA.boxOpen, BColors.orangeText, o.parcel!.size.label, o.parcel!.recipientPays ? 'Collect at drop' : 'Paid at pickup')
-                      : _metric(FA.bagShopping, BColors.orangeText, '${o.lines.fold(0, (a, l) => a + l.qty)} items', o.kind.label),
+                  _metric(FA.bagShopping, BColors.orangeText, '${o.lines.fold(0, (a, l) => a + l.qty)} items', 'Items'),
                 ],
               ),
               const SizedBox(height: 16),
@@ -472,8 +502,15 @@ class _OfferSheetState extends State<_OfferSheet> {
                       child: Container(
                         height: 50,
                         alignment: Alignment.center,
-                        decoration: BoxDecoration(color: BColors.s50, borderRadius: BorderRadius.circular(14), border: Border.all(color: BColors.s200)),
-                        child: Text('Decline', style: ts(14, w: w7, color: BColors.s500)),
+                        decoration: BoxDecoration(
+                          color: BColors.s50,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: BColors.s200),
+                        ),
+                        child: Text(
+                          'Decline',
+                          style: ts(14, w: w7, color: BColors.s500),
+                        ),
                       ),
                     ),
                   ),
@@ -505,7 +542,10 @@ class _OfferSheetState extends State<_OfferSheet> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(label.toUpperCase(), style: ts(11, w: w7, color: BColors.s400, ls: 0.4)),
+            Text(
+              label.toUpperCase(),
+              style: ts(11, w: w7, color: BColors.s400, ls: 0.4),
+            ),
             Text(title, style: ts(13, w: w7)),
             if (sub != null) Text(sub, style: ts(11, color: BColors.s500)),
           ],
@@ -539,7 +579,9 @@ class RiderPoolPage extends StatelessWidget {
   const RiderPoolPage({super.key});
   @override
   Widget build(BuildContext context) {
-    final pool = liveOrders.where((o) => o.status == OrderStatus.ready || o.status == OrderStatus.preparing).toList();
+    final pool = liveOrders
+        .where((o) => o.status == OrderStatus.ready || o.status == OrderStatus.preparing || (o.isParcel && o.status == OrderStatus.pending))
+        .toList();
     return rShell(
       context,
       active: 1,
@@ -570,7 +612,10 @@ class RiderPoolPage extends StatelessWidget {
                         decoration: const BoxDecoration(color: Color(0xFF16A34A), shape: BoxShape.circle),
                       ),
                       const SizedBox(width: 6),
-                      Text(rider.online ? 'Auto-refreshes every 5 seconds' : 'You are offline. Go online on the Dashboard to grab orders.', style: ts(11, color: BColors.s400)),
+                      Text(
+                        rider.online ? 'Auto-refreshes every 5 seconds' : 'You are offline. Go online on the Dashboard to grab orders.',
+                        style: ts(11, color: BColors.s400),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 12),
@@ -609,14 +654,25 @@ class RiderPoolPage extends StatelessWidget {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      IconTile(o.isParcel ? FA.boxOpen : (o.kind == ShopKind.pasalubong ? FA.gift : FA.store), size: 34, iconSize: 13, color: BColors.s600, bg: BColors.s100),
+                      IconTile(
+                        o.isParcel ? FA.boxOpen : (o.kind == StoreKind.pasalubong ? FA.gift : FA.store),
+                        size: 34,
+                        iconSize: 13,
+                        color: o.isParcel ? BColors.orangeText : BColors.s600,
+                        bg: BColors.s100,
+                      ),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(o.restaurant.name, style: ts(14, w: w8)),
-                            Text('${o.kind.label} · ${o.pickupLine.replaceAll(', Calapan City', '')}', style: ts(11, color: BColors.s500), maxLines: 1, overflow: TextOverflow.ellipsis),
+                            Text(o.isParcel ? 'Express · ${o.pickupName}' : o.restaurant.name, style: ts(14, w: w8)),
+                            Text(
+                              o.isParcel
+                                  ? '${o.parcel!.size} parcel · ${o.parcel!.description}'
+                                  : (o.kind == StoreKind.pasalubong ? 'Pasalubong · Calapan City' : 'Calapan City'),
+                              style: ts(11, color: BColors.s500),
+                            ),
                             const SizedBox(height: 4),
                             Row(
                               children: [
@@ -634,9 +690,7 @@ class RiderPoolPage extends StatelessWidget {
                   Row(
                     children: [
                       _chip(FA.route, BColors.blue, '${km.toStringAsFixed(1)} km'),
-                      o.isParcel
-                          ? _chip(FA.boxOpen, BColors.s600, '${o.parcel!.size.label} parcel')
-                          : _chip(FA.bagShopping, BColors.s600, '$items item${items == 1 ? '' : 's'}'),
+                      o.isParcel ? _chip(FA.boxOpen, BColors.s600, o.parcel!.size) : _chip(FA.bagShopping, BColors.s600, '$items item${items == 1 ? '' : 's'}'),
                       _chip(FA.solidClock, BColors.orangeText, '${o.ageMin}m ago'),
                     ],
                   ),
@@ -648,7 +702,10 @@ class RiderPoolPage extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text('Your earning', style: ts(11, color: BColors.s400)),
-                            Text('${peso(o.fee)}.00', style: ts(20, w: w9, color: BColors.orangeText)),
+                            Text(
+                              '${peso(FareConfig.deliveryFee(km))}.00',
+                              style: ts(20, w: w9, color: BColors.orangeText),
+                            ),
                           ],
                         ),
                       ),
@@ -685,7 +742,10 @@ class RiderPoolPage extends StatelessWidget {
       children: [
         fa(icon, size: 10, color: c),
         const SizedBox(width: 5),
-        Text(t, style: ts(11, w: w7, color: BColors.s700)),
+        Text(
+          t,
+          style: ts(11, w: w7, color: BColors.s700),
+        ),
       ],
     ),
   );
@@ -706,7 +766,10 @@ Widget _greenHead(String title, String sub, {Widget? trailing, Widget? bottom}) 
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: ts(18, w: w9, color: Colors.white)),
+                Text(
+                  title,
+                  style: ts(18, w: w9, color: Colors.white),
+                ),
                 if (sub.isNotEmpty) ...[const SizedBox(height: 4), Text(sub, style: ts(12, color: const Color(0xB3FFFFFF)))],
               ],
             ),
@@ -720,6 +783,8 @@ Widget _greenHead(String title, String sub, {Widget? trailing, Widget? bottom}) 
 );
 
 /// React RiderHistoryPage.
+Order? _orderOf(String code) => [...liveOrders, ...pastOrders].where((o) => o.code == code).firstOrNull;
+
 class RiderHistoryPage extends StatelessWidget {
   const RiderHistoryPage({super.key});
   @override
@@ -786,9 +851,29 @@ class RiderHistoryPage extends StatelessWidget {
                             Column(
                               crossAxisAlignment: CrossAxisAlignment.end,
                               children: [
-                                Text('${peso(h.earning)}.00', style: ts(15, w: w9, color: BColors.orangeText)),
+                                Text(
+                                  '${peso(h.earning)}.00',
+                                  style: ts(15, w: w9, color: BColors.orangeText),
+                                ),
                                 const SizedBox(height: 8),
                                 const Chip2('DELIVERED', bg: Color(0xFFF0FDF4), fg: Color(0xFF16A34A), size: 10),
+                                if (_orderOf(h.code) != null) ...[
+                                  const SizedBox(height: 8),
+                                  GestureDetector(
+                                    onTap: () => openChat(context, _orderOf(h.code)!, ChatSide.rider),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        fa(FA.solidCommentDots, size: 11, color: BColors.green),
+                                        const SizedBox(width: 4),
+                                        Text(
+                                          'Chat · Report',
+                                          style: ts(11, w: w8, color: BColors.green),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
                               ],
                             ),
                           ],
@@ -814,7 +899,10 @@ class RiderHistoryPage extends StatelessWidget {
         children: [
           fa(icon, size: 14, color: const Color(0xCCFFFFFF)),
           const SizedBox(height: 8),
-          Text(v, style: ts(18, w: w9, color: Colors.white)),
+          Text(
+            v,
+            style: ts(18, w: w9, color: Colors.white),
+          ),
           Text(l, style: ts(11, color: const Color(0x99FFFFFF))),
         ],
       ),
@@ -834,7 +922,7 @@ class RiderProfilePage extends StatelessWidget {
       children: [
         Box(
           radius: 20,
-          gradient: const LinearGradient(colors: [BColors.green, BColors.greenDark]),
+          gradient: const LinearGradient(colors: [BColors.green, Color(0xFF036A5C)]),
           border: null,
           padding: const EdgeInsets.all(20),
           child: Row(
@@ -844,7 +932,10 @@ class RiderProfilePage extends StatelessWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Ramon Castillo', style: ts(18, w: w9, color: Colors.white)),
+                  Text(
+                    'Ramon Castillo',
+                    style: ts(18, w: w9, color: Colors.white),
+                  ),
                   Text('BYAHE-R4500 · Delivery Rider', style: ts(12, color: const Color(0xBFFFFFFF))),
                 ],
               ),
@@ -878,7 +969,10 @@ class RiderProfilePage extends StatelessWidget {
         Center(
           child: TextButton(
             onPressed: () => snack(context, 'Delete account: asks to confirm, then removes profile and documents'),
-            child: Text('Delete my account', style: ts(12, w: w7, color: BColors.s400)),
+            child: Text(
+              'Delete my account',
+              style: ts(12, w: w7, color: BColors.s400),
+            ),
           ),
         ),
         navGap,
@@ -891,8 +985,13 @@ class RiderProfilePage extends StatelessWidget {
     child: Row(
       children: [
         SizedBox(width: 28, child: fa(icon, size: 13, color: BColors.green)),
-        SizedBox(width: 120, child: Text(k, style: ts(12, color: BColors.s500))),
-        Expanded(child: Text(v, style: ts(13, w: w7))),
+        SizedBox(
+          width: 120,
+          child: Text(k, style: ts(12, color: BColors.s500)),
+        ),
+        Expanded(
+          child: Text(v, style: ts(13, w: w7)),
+        ),
       ],
     ),
   );

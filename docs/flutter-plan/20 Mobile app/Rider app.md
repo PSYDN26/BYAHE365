@@ -1,10 +1,11 @@
 ---
 tags: [mobile, rider]
 role: delivery_rider
+updated: 2026-12-19
 ---
-# Rider app
+# Rider app (Byahe365 Partner)
 
-Role: `delivery_rider`. App: mobile (same app as the customer, different home).
+Role: `delivery_rider`. Separate app from the customer app (D15). Android first, iOS-ready.
 
 ## Bottom menu
 Home · Pool · History · Profile
@@ -12,20 +13,21 @@ Home · Pool · History · Profile
 ## Screens
 | Screen | What it does | Old React file |
 |---|---|---|
-| Rider home | Online / offline switch. Active delivery card. Today's count and cash. | `pages/rider/RiderHomePage.tsx` |
-| Pool | Orders ready in the rider's city. "Grab" button. | `pages/rider/RiderPoolPage.tsx` |
-| Delivery | Map with pickup and drop-off. Buttons: Picked up → On the way → Delivered. Shows cash to collect. | `pages/rider/RiderDeliveryPage.tsx` |
-| History | Past deliveries and cash collected. | `pages/rider/RiderHistoryPage.tsx` |
-| Profile | Vehicle, KYC status, logout. | — |
-
-## Alerts
-- New order in pool: loud sound and push. See [[Alerts and notifications]].
-- Late order: push.
+| Apply + KYC | New account, ID, selfie, licence, OR/CR, consent | partner apply |
+| Location notice | Explains background GPS before the system prompt (D19) | new |
+| Home | Online/offline, active delivery card, today's count and cash on hand | `rider/RiderHomePage` |
+| Pool | Ready orders nearby; **Grab** (first wins, [[No double actions]]) | `rider/RiderPoolPage` |
+| Route confirm | Cheapest route shown; rider taps Confirm before pick-up | new (D17, D22) |
+| Delivery | Hex map, off-route warning, Picked up → Delivered, **cash due** (deposit deducted), chat/call with customer after pick-up | `rider/RiderDeliveryPage` |
+| Cash and remit | Cash on hand, limit, remit history | new |
+| History | Past deliveries and earnings | `rider/RiderHistoryPage` |
+| Profile | Vehicle, KYC status, Help, log out, delete account | — |
 
 ## GPS
-- Send location every 10 seconds while online. Send every 5 seconds during a delivery.
-- Use the old `rider-location-update` function.
-- Background GPS is Should. Check Google Play and App Store rules first.
+Every 5 s during a delivery, 30 s when online with no order, off when offline. Batches of 6. Mock GPS blocked. See [[Maps and routing]] §6.
 
-## Clean-up
-Use the pool only. Remove the old pending-offer calls (`rider-pending-offers`, `rider-respond`).
+## Alerts
+New order in pool: loud sound + push. Late order: push. Incoming call: full-screen. See [[Alerts and notifications]].
+
+## Clean-up from old app
+Pool is primary. Old pending-offer calls are removed ([[Backend changes]]).

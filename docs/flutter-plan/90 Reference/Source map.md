@@ -1,30 +1,25 @@
 ---
 tags: [reference]
+updated: 2026-12-19
 ---
 # Source map
 
 Old code: `C:\Users\PSYDN\Downloads\project-bolt-sb1-wrr6uecy (1)\project` (Bolt.new export, React).
+Visual reference for every screen: `apps/prototype` (teal build). New layout: [[Folder structure]].
 
 | Old React folder | New Flutter place |
 |---|---|
-| `src/pages/` (customer) | `apps/mobile/lib/features/{home,food,tickets,profile,notifications}` |
-| `src/pages/rider/` | `apps/mobile/lib/features/rider` |
-| `src/organizer/OrganizerScannerPage.tsx` | `apps/mobile/lib/features/scanner` |
-| `src/organizer/` (other) | `apps/web/lib/features/organizer` |
-| `src/merchant/` | `apps/web/lib/features/merchant` |
-| `src/admin/` | `apps/web/lib/features/admin` |
-| `src/lib/api.ts` | `packages/byahe_core/lib/api/core_api.dart` |
-| `src/lib/foodApi.ts`, `riderApi.ts` | `packages/byahe_core/lib/api/food_api.dart` |
-| `src/lib/ticketsApi.ts` | `packages/byahe_core/lib/api/tickets_api.dart` |
-| `src/lib/AuthContext.tsx`, `auth.ts` | `packages/byahe_core/lib/auth/` |
-| `src/components/AddressPicker.tsx`, `AddressSelector.tsx` | `packages/byahe_ui/lib/address/` |
-| `src/components/DeliveryMap.tsx` | `packages/byahe_ui/lib/map/` |
-| `src/components/SlaTimeline.tsx` | `packages/byahe_ui/lib/order/` |
-| `supabase/` | `supabase/` (copy) |
+| `src/pages/` (customer) | `apps/customer` + `packages/feature_orders`, `feature_menu`, `feature_chat` |
+| `src/pages/rider/` | `apps/partner` |
+| `src/merchant/` | `apps/web` (merchant area) |
+| `src/admin/` | `apps/web` (admin area) |
+| `src/organizer/` | Later (D11) |
+| `src/lib/api.ts`, `foodApi.ts`, `riderApi.ts` | `packages/byahe_core` (one API client for the new project) |
+| `src/lib/AuthContext.tsx`, `auth.ts` | `packages/byahe_core` auth (Supabase Auth) |
+| `src/components/AddressPicker.tsx`, `AddressSelector.tsx` | `packages/byahe_ui` address picker (PSGC) |
+| `src/components/DeliveryMap.tsx` | `packages/byahe_maps` |
+| `src/components/SlaTimeline.tsx` | `packages/feature_orders` |
+| `supabase/` | Reference only; new migrations in `supabase/` ([[Backend changes]]) |
 
 ## Old docs that are still useful
-- `ARCHITECTUREV3.md` — feature list per module.
-- `setup_subapp.md` — JWT and sub-app rules.
-- `rider_assignment_plan.md`, `plan_pool_as_primary.md` — rider flow.
-- `geofencing_setup.md`, `psgc_setup.md` — addresses.
-- `osrm_leaflet_plan.md` — map and routes.
+`ARCHITECTUREV3.md` (feature list), `rider_assignment_plan.md` and `plan_pool_as_primary.md` (rider flow), `geofencing_setup.md` and `psgc_setup.md` (addresses), `osrm_leaflet_plan.md` (routes).

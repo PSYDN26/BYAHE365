@@ -1,46 +1,46 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/theme.dart';
-import '../data/chat.dart';
 import '../data/mock.dart';
-import '../data/store.dart';
 import '../geo/roads.dart';
 import '../widgets/ui.dart';
 import 'customer_app.dart';
-import 'home.dart';
 import 'tracking.dart';
 
+/// Chips come from the admin category list, only those that a store uses.
+List<String> _catsFor(StoreKind k) => ['All', ...storeCategories.where((c) => restaurants.any((r) => r.kind == k && r.cats.contains(c)))];
 
-/// Food page (the old name), kept so existing links still work.
-typedef FoodPage = ShopListPage;
+FaIconData storeIcon(StoreKind k) => switch (k) {
+  StoreKind.food => FA.utensils,
+  StoreKind.pasalubong => FA.gift,
+  StoreKind.parcel => FA.boxOpen,
+};
 
-/// React FoodPage: green sticky header, category chips, 2-column grid.
-/// The same page lists Pasalubong (souvenir) shops.
-class ShopListPage extends StatefulWidget {
-  final ShopKind kind;
-  const ShopListPage({super.key, this.kind = ShopKind.food});
+/// React FoodPage: green sticky header, category chips, 2-column store grid.
+/// The same page lists Pasalubong (souvenir) shops with kind: pasalubong.
+class FoodPage extends StatefulWidget {
+  final StoreKind kind;
+  const FoodPage({super.key, this.kind = StoreKind.food});
   @override
-  State<ShopListPage> createState() => _ShopListPageState();
+  State<FoodPage> createState() => _FoodPageState();
 }
 
-class _ShopListPageState extends State<ShopListPage> {
+class _FoodPageState extends State<FoodPage> {
   int cat = 0;
   String q = '';
 
   @override
   Widget build(BuildContext context) {
-    final food = widget.kind == ShopKind.food;
-    // Categories come from the admin list; a store can be in up to 3.
-    final cats = ['All', ...storeCategories.of(widget.kind)];
+    final pasa = widget.kind == StoreKind.pasalubong;
+    final cats = _catsFor(pasa ? StoreKind.pasalubong : StoreKind.food);
     if (cat >= cats.length) cat = 0;
-    final list = shopsOf(widget.kind).where((r) {
-      final okCat = cat == 0 || r.categories.contains(cats[cat]);
-      final text = '${r.name} ${r.cuisine} ${r.menu.map((m) => m.name).join(' ')}'.toLowerCase();
-      return okCat && text.contains(q.toLowerCase());
+    final list = storesOf(widget.kind).where((r) {
+      final okCat = cat == 0 || r.cats.contains(cats[cat]);
+      return okCat && r.name.toLowerCase().contains(q.toLowerCase());
     }).toList();
     return cShell(
       context,
-      active: 1,
+      active: pasa ? 2 : 1,
       child: ListenableBuilder(
         listenable: cart,
         builder: (context, _) => Column(
@@ -56,11 +56,11 @@ class _ShopListPageState extends State<ShopListPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(food ? 'Food Delivery' : 'Pasalubong', style: ts(20, w: w9, color: Colors.white)),
                             Text(
-                              food ? 'Order from local restaurants' : 'Mindoro delicacies and crafts, delivered same day',
-                              style: ts(12, color: const Color(0xB3FFFFFF)),
+                              pasa ? 'Pasalubong' : 'Food Delivery',
+                              style: ts(20, w: w9, color: Colors.white),
                             ),
+                            Text(pasa ? 'Souvenirs and treats from Mindoro' : 'Order from local restaurants', style: ts(12, color: const Color(0xB3FFFFFF))),
                           ],
                         ),
                       ),
@@ -74,7 +74,10 @@ class _ShopListPageState extends State<ShopListPage> {
                               children: [
                                 fa(FA.bagShopping, size: 13, color: Colors.white),
                                 const SizedBox(width: 6),
-                                Text('${cart.count}', style: ts(13, w: w8, color: Colors.white)),
+                                Text(
+                                  '${cart.count}',
+                                  style: ts(13, w: w8, color: Colors.white),
+                                ),
                               ],
                             ),
                           ),
@@ -87,9 +90,12 @@ class _ShopListPageState extends State<ShopListPage> {
                     style: ts(14, color: Colors.white),
                     cursorColor: Colors.white,
                     decoration: InputDecoration(
-                      hintText: food ? 'Search restaurants or dishes...' : 'Search calamansi, kakanin, crafts...',
+                      hintText: pasa ? 'Search pasalubong shops...' : 'Search restaurants...',
                       hintStyle: ts(14, color: const Color(0x99FFFFFF)),
-                      prefixIcon: Padding(padding: const EdgeInsets.all(12), child: fa(FA.magnifyingGlass, size: 14, color: const Color(0x99FFFFFF))),
+                      prefixIcon: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: fa(FA.magnifyingGlass, size: 14, color: const Color(0x99FFFFFF)),
+                      ),
                       prefixIconConstraints: const BoxConstraints(minWidth: 36),
                       filled: true,
                       fillColor: const Color(0x26FFFFFF),
@@ -115,9 +121,9 @@ class _ShopListPageState extends State<ShopListPage> {
                             padding: const EdgeInsets.symmetric(vertical: 60),
                             child: Column(
                               children: [
-                                IconTile(food ? FA.utensils : FA.gift, size: 72, iconSize: 28, radius: 20, color: BColors.green.withValues(alpha: 0.5)),
+                                IconTile(storeIcon(widget.kind), size: 72, iconSize: 28, radius: 20, color: BColors.green.withValues(alpha: 0.5)),
                                 const SizedBox(height: 16),
-                                Text(food ? 'No restaurants found' : 'No shops found', style: ts(16, w: w8)),
+                                Text(pasa ? 'No shops found' : 'No restaurants found', style: ts(16, w: w8)),
                                 Text('Try a different search or category', style: ts(13, color: BColors.s500)),
                               ],
                             ),
@@ -144,21 +150,6 @@ class _ShopListPageState extends State<ShopListPage> {
   }
 }
 
-/// Shop photo, or its color and icon when it has no photo yet.
-class ShopCover extends StatelessWidget {
-  final Restaurant r;
-  final double iconSize;
-  const ShopCover(this.r, {super.key, this.iconSize = 32});
-  @override
-  Widget build(BuildContext context) => r.photo != null
-      ? Image.asset(r.photo!, fit: BoxFit.cover)
-      : Container(
-          color: r.tint,
-          alignment: Alignment.center,
-          child: Icon(r.icon, size: iconSize, color: (r.kind == ShopKind.pasalubong ? BColors.orangeText : BColors.green).withValues(alpha: 0.6)),
-        );
-}
-
 class _RestaurantCard extends StatelessWidget {
   final Restaurant r;
   const _RestaurantCard(this.r);
@@ -173,16 +164,27 @@ class _RestaurantCard extends StatelessWidget {
       children: [
         ClipRRect(
           borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-          child: SizedBox(
+          child: Container(
             height: 110,
+            color: r.kind == StoreKind.pasalubong ? r.tint : BColors.green.withValues(alpha: 0.13),
             child: Stack(
-              fit: StackFit.expand,
               children: [
-                ShopCover(r, iconSize: 32),
+                if (r.cover != null)
+                  Positioned.fill(child: Image.memory(r.cover!, fit: BoxFit.cover))
+                else if (r.photo != null)
+                  Positioned.fill(child: Image.asset(r.photo!, fit: BoxFit.cover))
+                else
+                  Center(child: fa(storeIcon(r.kind), size: 32, color: BColors.green.withValues(alpha: 0.38))),
                 Positioned(
                   top: 8,
                   right: 8,
-                  child: Chip2(r.open ? 'OPEN' : 'CLOSED', bg: r.open ? BColors.okBg : BColors.s100, fg: r.open ? BColors.okText : BColors.s500, size: 10, radius: 6),
+                  child: Chip2(
+                    r.open ? 'OPEN' : 'CLOSED',
+                    bg: r.open ? BColors.okBg : BColors.s100,
+                    fg: r.open ? BColors.okText : BColors.s500,
+                    size: 10,
+                    radius: 6,
+                  ),
                 ),
               ],
             ),
@@ -193,17 +195,20 @@ class _RestaurantCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(r.name, style: ts(13, w: w8), maxLines: 1, overflow: TextOverflow.ellipsis),
+              Text(
+                r.name,
+                style: ts(13, w: w8),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
               const SizedBox(height: 3),
-              Text(r.cuisine, style: ts(11, color: BColors.s500), maxLines: 1, overflow: TextOverflow.ellipsis),
+              Text(r.category, style: ts(11, color: BColors.s500)),
               const SizedBox(height: 4),
               Row(
                 children: [
-                  fa(FA.solidStar, size: 10, color: BColors.amber),
+                  fa(FA.locationDot, size: 10, color: BColors.s400),
                   const SizedBox(width: 4),
-                  Text('${r.rating} (${r.reviews})', style: ts(11, w: w7, color: BColors.s600)),
-                  const SizedBox(width: 6),
-                  Expanded(child: Text(r.eta, style: ts(11, color: BColors.s400), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                  Text('Calapan City', style: ts(11, color: BColors.s400)),
                 ],
               ),
             ],
@@ -254,7 +259,9 @@ class _RestaurantPageState extends State<RestaurantPage> {
                     ),
                   ),
                   const SizedBox(width: 12),
-                  Expanded(child: GreenButton('Clear & Add', height: 48, color: BColors.green, onTap: () => Navigator.pop(c, true))),
+                  Expanded(
+                    child: GreenButton('Clear & Add', height: 48, color: BColors.green, onTap: () => Navigator.pop(c, true)),
+                  ),
                 ],
               ),
             ],
@@ -277,7 +284,7 @@ class _RestaurantPageState extends State<RestaurantPage> {
     final items = r.menu.where((m) => m.category == cats[tab]).toList();
     return cShell(
       context,
-      active: 1,
+      active: 2,
       hideNav: true,
       child: ListenableBuilder(
         listenable: cart,
@@ -286,12 +293,17 @@ class _RestaurantPageState extends State<RestaurantPage> {
             ListView(
               padding: EdgeInsets.zero,
               children: [
-                SizedBox(
+                Container(
                   height: 200,
+                  color: r.kind == StoreKind.pasalubong ? r.tint : BColors.green.withValues(alpha: 0.13),
                   child: Stack(
-                    fit: StackFit.expand,
                     children: [
-                      ShopCover(r, iconSize: 48),
+                      if (r.cover != null)
+                        Positioned.fill(child: Image.memory(r.cover!, fit: BoxFit.cover))
+                      else if (r.photo != null)
+                        Positioned.fill(child: Image.asset(r.photo!, fit: BoxFit.cover))
+                      else
+                        Center(child: fa(storeIcon(r.kind), size: 48, color: BColors.green.withValues(alpha: 0.38))),
                       const Positioned(top: 16, left: 16, child: BackBtn(dark: true)),
                       if (cart.count > 0)
                         Positioned(
@@ -306,7 +318,10 @@ class _RestaurantPageState extends State<RestaurantPage> {
                                 children: [
                                   fa(FA.bagShopping, size: 13, color: Colors.white),
                                   const SizedBox(width: 6),
-                                  Text('${cart.count}', style: ts(13, w: w8, color: Colors.white)),
+                                  Text(
+                                    '${cart.count}',
+                                    style: ts(13, w: w8, color: Colors.white),
+                                  ),
                                 ],
                               ),
                             ),
@@ -325,39 +340,48 @@ class _RestaurantPageState extends State<RestaurantPage> {
                       const SizedBox(height: 6),
                       Row(
                         children: [
-                          Text(r.cuisine, style: ts(12, color: BColors.s500)),
+                          Text(r.category, style: ts(12, color: BColors.s500)),
                           Text('  •  ', style: ts(10, color: BColors.s300)),
-                          Flexible(child: Text(r.street, style: ts(12, color: BColors.s500), overflow: TextOverflow.ellipsis)),
+                          Text('Calapan City', style: ts(12, color: BColors.s500)),
                           const SizedBox(width: 8),
                           Chip2(r.open ? 'OPEN' : 'CLOSED', bg: r.open ? BColors.okBg : BColors.s100, fg: r.open ? BColors.okText : BColors.s500, radius: 6),
                         ],
                       ),
                       const SizedBox(height: 12),
-                      Text(r.blurb, style: ts(13, color: BColors.s600)),
-                      const SizedBox(height: 10),
+                      Text(
+                        r.kind == StoreKind.pasalubong
+                            ? '${r.cuisine}. Packed for travel, delivered in Calapan.'
+                            : '${r.cuisine}. Home-style meals in Calapan.',
+                        style: ts(13, color: BColors.s600),
+                      ),
+                      const SizedBox(height: 8),
                       Row(
                         children: [
-                          fa(FA.solidStar, size: 12, color: BColors.amber),
-                          const SizedBox(width: 6),
-                          Text('${r.rating} · ${r.reviews} reviews · ${(r.recommend * 100).round()}% recommend', style: ts(12, color: BColors.s500)),
+                          fa(FA.solidStar, size: 11, color: BColors.amber),
+                          const SizedBox(width: 4),
+                          Text(
+                            '${r.rating} (${r.reviews} reviews)',
+                            style: ts(12, w: w7, color: BColors.s700),
+                          ),
+                          const SizedBox(width: 10),
+                          fa(FA.solidThumbsUp, size: 11, color: BColors.green),
+                          const SizedBox(width: 4),
+                          Text('${(r.recommend * 100).round()}% recommend', style: ts(12, color: BColors.s500)),
                         ],
                       ),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 10),
                       Row(
                         children: [
                           fa(FA.motorcycle, size: 12, color: BColors.green),
                           const SizedBox(width: 6),
-                          Text('From ${peso(FareConfig.baseFee)} delivery · ${r.eta}', style: ts(12, color: BColors.s500)),
+                          Text('${peso(FareConfig.baseFee)} delivery', style: ts(12, color: BColors.s500)),
                         ],
                       ),
                     ],
                   ),
                 ),
                 UnderTabs(cats, tab, (i) => setState(() => tab = i)),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
-                  child: Eyebrow(cats[tab]),
-                ),
+                Padding(padding: const EdgeInsets.fromLTRB(16, 20, 16, 8), child: Eyebrow(cats[tab])),
                 for (final m in items) _itemRow(m),
                 SizedBox(height: cart.count > 0 ? 100 : 30),
               ],
@@ -381,12 +405,22 @@ class _RestaurantPageState extends State<RestaurantPage> {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
                           decoration: BoxDecoration(color: const Color(0x33FFFFFF), borderRadius: BorderRadius.circular(8)),
-                          child: Text('${cart.count}', style: ts(13, w: w8, color: Colors.white)),
+                          child: Text(
+                            '${cart.count}',
+                            style: ts(13, w: w8, color: Colors.white),
+                          ),
                         ),
                         Expanded(
-                          child: Text('View Cart', textAlign: TextAlign.center, style: ts(15, w: w8, color: Colors.white)),
+                          child: Text(
+                            'View Cart',
+                            textAlign: TextAlign.center,
+                            style: ts(15, w: w8, color: Colors.white),
+                          ),
                         ),
-                        Text(peso(cart.subtotal), style: ts(15, w: w8, color: Colors.white)),
+                        Text(
+                          peso(cart.subtotal),
+                          style: ts(15, w: w8, color: Colors.white),
+                        ),
                       ],
                     ),
                   ),
@@ -408,6 +442,13 @@ class _RestaurantPageState extends State<RestaurantPage> {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         child: Row(
           children: [
+            if (m.photo != null) ...[
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: Image.memory(m.photo!, width: 72, height: 72, fit: BoxFit.cover),
+              ),
+              const SizedBox(width: 12),
+            ],
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -416,12 +457,18 @@ class _RestaurantPageState extends State<RestaurantPage> {
                   const SizedBox(height: 3),
                   Text(m.desc, style: ts(12, color: BColors.s500)),
                   const SizedBox(height: 6),
-                  Text(peso(m.price), style: ts(14, w: w8, color: BColors.green)),
+                  Text(
+                    peso(m.price),
+                    style: ts(14, w: w8, color: BColors.green),
+                  ),
                 ],
               ),
             ),
             if (!m.available)
-              Text('Unavailable', style: ts(11, w: w7, color: BColors.s400))
+              Text(
+                'Unavailable',
+                style: ts(11, w: w7, color: BColors.s400),
+              )
             else if (q == 0)
               _qBtn(FA.plus, true, () => _add(m))
             else
@@ -430,7 +477,11 @@ class _RestaurantPageState extends State<RestaurantPage> {
                   _qBtn(FA.minus, false, () => cart.dec(m)),
                   SizedBox(
                     width: 28,
-                    child: Text('$q', textAlign: TextAlign.center, style: ts(14, w: w8)),
+                    child: Text(
+                      '$q',
+                      textAlign: TextAlign.center,
+                      style: ts(14, w: w8),
+                    ),
                   ),
                   _qBtn(FA.plus, true, () => _add(m)),
                 ],
@@ -497,7 +548,7 @@ class _CartPageState extends State<CartPage> {
   Widget build(BuildContext context) {
     return cShell(
       context,
-      active: 1,
+      active: 2,
       hideNav: true,
       child: ListenableBuilder(
         listenable: cart,
@@ -518,7 +569,12 @@ class _CartPageState extends State<CartPage> {
                         const SizedBox(height: 16),
                         SizedBox(
                           width: 200,
-                          child: GreenButton('Browse Food', height: 44, color: BColors.green, onTap: () => Navigator.of(context).pushReplacement(instant(const FoodPage()))),
+                          child: GreenButton(
+                            'Browse Food',
+                            height: 44,
+                            color: BColors.green,
+                            onTap: () => Navigator.of(context).pushReplacement(instant(const FoodPage())),
+                          ),
                         ),
                       ],
                     ),
@@ -530,6 +586,7 @@ class _CartPageState extends State<CartPage> {
           final route = RoadNet.I.routes(r.location, cart.address.pin).first;
           final fee = FareConfig.deliveryFee(route.km);
           final total = cart.subtotal + fee;
+          final dep = r.depositFor(total);
           return Column(
             children: [
               PageHead('Your Order', sub: r.name),
@@ -545,7 +602,9 @@ class _CartPageState extends State<CartPage> {
                           for (final l in cart.lines)
                             Container(
                               padding: const EdgeInsets.symmetric(vertical: 10),
-                              decoration: const BoxDecoration(border: Border(top: BorderSide(color: BColors.s100))),
+                              decoration: const BoxDecoration(
+                                border: Border(top: BorderSide(color: BColors.s100)),
+                              ),
                               child: Row(
                                 children: [
                                   Expanded(
@@ -562,12 +621,20 @@ class _CartPageState extends State<CartPage> {
                                       : _qBtn(FA.minus, false, () => cart.dec(l.item)),
                                   SizedBox(
                                     width: 28,
-                                    child: Text('${l.qty}', textAlign: TextAlign.center, style: ts(13, w: w8)),
+                                    child: Text(
+                                      '${l.qty}',
+                                      textAlign: TextAlign.center,
+                                      style: ts(13, w: w8),
+                                    ),
                                   ),
                                   _qBtn(FA.plus, true, () => cart.add(r, l.item)),
                                   SizedBox(
                                     width: 64,
-                                    child: Text(peso(l.qty * l.item.price), textAlign: TextAlign.right, style: ts(13, w: w8, color: BColors.green)),
+                                    child: Text(
+                                      peso(l.qty * l.item.price),
+                                      textAlign: TextAlign.right,
+                                      style: ts(13, w: w8, color: BColors.green),
+                                    ),
                                   ),
                                 ],
                               ),
@@ -590,8 +657,84 @@ class _CartPageState extends State<CartPage> {
                     _card(
                       'If an item is not available',
                       FA.circleQuestion,
-                      Column(children: [for (final v in IfUnavailable.values) _unavailOption(v)]),
+                      Column(
+                        children: [
+                          for (final c in IfMissing.values)
+                            GestureDetector(
+                              onTap: () => setState(() => cart.ifMissing = c),
+                              child: Container(
+                                margin: const EdgeInsets.only(bottom: 8),
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: cart.ifMissing == c ? BColors.mint : Colors.white,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(color: cart.ifMissing == c ? BColors.green : BColors.s200, width: 1.5),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Container(
+                                      width: 20,
+                                      height: 20,
+                                      alignment: Alignment.center,
+                                      decoration: BoxDecoration(
+                                        color: cart.ifMissing == c ? BColors.green : Colors.white,
+                                        borderRadius: BorderRadius.circular(6),
+                                        border: Border.all(color: cart.ifMissing == c ? BColors.green : BColors.s300, width: 1.5),
+                                      ),
+                                      child: cart.ifMissing == c ? fa(FA.check, size: 11, color: Colors.white) : null,
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(c.label, style: ts(13, w: w8)),
+                                          Text(c.sub, style: ts(11, color: BColors.s500)),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
+                    if (dep > 0)
+                      Container(
+                        margin: const EdgeInsets.only(bottom: 10),
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFFF7ED),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: const Color(0xFFFED7AA)),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            fa(FA.moneyBillWave, size: 15, color: BColors.orangeText),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Large order: deposit ${peso(dep)}',
+                                    style: ts(13, w: w8, color: const Color(0xFF9A3412)),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    '${r.name} asks a ${r.depositRuleText} deposit on orders of ${peso(r.depositMin)} or more. '
+                                    'After you order, pay it to the store\'s official account (QR in the chat) and add proof within 30 minutes. '
+                                    'Cash on delivery is then ${peso(total - dep)}.',
+                                    style: ts(12, color: const Color(0xFF9A3412), h: 1.45),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     _card(
                       'Order Summary',
                       null,
@@ -607,7 +750,7 @@ class _CartPageState extends State<CartPage> {
                                 const SizedBox(width: 6),
                                 Expanded(
                                   child: Text(
-                                    'Road route ${route.km.toStringAsFixed(1)} km. Rider confirms the route before pickup.',
+                                    'Road route ${route.km.toStringAsFixed(1)} km. Fee uses the cheapest road route.',
                                     style: ts(11, color: BColors.s400),
                                   ),
                                 ),
@@ -615,9 +758,11 @@ class _CartPageState extends State<CartPage> {
                             ),
                           ),
                           KV('Payment', 'Cash on delivery'),
-                          const Padding(padding: EdgeInsets.symmetric(vertical: 6), child: Divider(height: 1, color: BColors.s100)),
+                          const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 6),
+                            child: Divider(height: 1, color: BColors.s100),
+                          ),
                           KV('Total', peso(total), bold: true),
-                          if (settingsOf(r).isLarge(cart.subtotal)) _depositNote(r, cart.subtotal),
                         ],
                       ),
                     ),
@@ -626,14 +771,11 @@ class _CartPageState extends State<CartPage> {
                       'Place Order · ${peso(total)}',
                       color: BColors.green,
                       onTap: () {
-                        final prefix = r.kind == ShopKind.pasalubong ? 'BYP' : 'BYH';
-                        final o = makeOrder('$prefix-${24100 + pastOrders.length}', 'You', r, cart.address, [for (final l in cart.lines) CartLine(l.item, l.qty)], 0, OrderStatus.pending)
-                          ..ifUnavailable = cart.ifUnavailable;
-                        applyLargeOrderRule(o);
+                        final o = makeOrder('BYH-${24100 + pastOrders.length}', 'You', r, cart.address, List.of(cart.lines), 0, OrderStatus.pending)
+                          ..ifMissing = cart.ifMissing
+                          ..deposit = dep;
                         cart.clear();
                         activeOrder.start(o);
-                        // Large cash order: the shop's deposit request goes to the order chat at once.
-                        if (o.deposit > 0) chatHub.requestDeposit(o);
                         Navigator.of(context).pushReplacement(instant(OrderConfirmPage(o)));
                       },
                     ),
@@ -644,34 +786,6 @@ class _CartPageState extends State<CartPage> {
             ],
           );
         },
-      ),
-    );
-  }
-
-  Widget _depositNote(Restaurant r, double sub) {
-    final s = settingsOf(r);
-    final dep = s.depositFor(sub);
-    return Container(
-      margin: const EdgeInsets.only(top: 10),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: const Color(0xFFFFF7ED), borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFFED7AA))),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              fa(FA.triangleExclamation, size: 12, color: BColors.orangeText),
-              const SizedBox(width: 6),
-              Expanded(child: Text('Large order: deposit needed', style: ts(13, w: w8, color: const Color(0xFF9A3412)))),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(
-            '${r.name} asks a ${s.depositText} deposit (${peso(dep)}) on orders from ${peso(s.largeOrderAmount)}. '
-            'Pay it to the shop QR in the order chat within $depositCancelAfter minutes. It is taken off your cash at delivery.',
-            style: ts(12, color: const Color(0xFF9A3412), h: 1.4),
-          ),
-        ],
       ),
     );
   }
@@ -696,53 +810,6 @@ class _CartPageState extends State<CartPage> {
     ),
   );
 
-  /// Tick box: what the shop should do if it is out of an item.
-  Widget _unavailOption(IfUnavailable v) {
-    final on = cart.ifUnavailable == v;
-    return GestureDetector(
-      onTap: () => cart.setIfUnavailable(v),
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        child: Container(
-          margin: const EdgeInsets.only(bottom: 8),
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: on ? BColors.mint : Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: on ? BColors.green : BColors.s200, width: 1.5),
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 20,
-                height: 20,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: on ? BColors.green : Colors.white,
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: on ? BColors.green : BColors.s300, width: 1.5),
-                ),
-                child: on ? fa(FA.check, size: 11, color: Colors.white) : null,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(v.label, style: ts(13, w: w8)),
-                    const SizedBox(height: 2),
-                    Text(v.sub, style: ts(11, color: BColors.s500, h: 1.4)),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _addrBox(SavedAddress a, bool sel, {VoidCallback? change, VoidCallback? onTap}) => GestureDetector(
     onTap: onTap,
     child: Container(
@@ -755,7 +822,10 @@ class _CartPageState extends State<CartPage> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(padding: const EdgeInsets.only(top: 2), child: fa(FA.locationDot, size: 13, color: BColors.green)),
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: fa(FA.locationDot, size: 13, color: BColors.green),
+          ),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -769,7 +839,10 @@ class _CartPageState extends State<CartPage> {
           if (change != null)
             GestureDetector(
               onTap: change,
-              child: Text('Change', style: ts(12, w: w8, color: BColors.green)),
+              child: Text(
+                'Change',
+                style: ts(12, w: w8, color: BColors.green),
+              ),
             ),
         ],
       ),
@@ -800,12 +873,10 @@ class OrderConfirmPage extends StatelessWidget {
                 child: fa(FA.solidCircleCheck, size: 48, color: BColors.green),
               ),
               const SizedBox(height: 20),
-              Text(o.isParcel ? 'Booking Placed!' : 'Order Placed!', style: ts(22, w: w9)),
+              Text('Order Placed!', style: ts(22, w: w9)),
               const SizedBox(height: 8),
               Text(
-                o.isParcel
-                    ? 'We are finding a rider near ${o.parcel!.pickup.label}. You will get a notice when one is on the way.'
-                    : 'Your order from ${o.restaurant.name} is being confirmed by the ${o.kind.seller}.',
+                'Your order from ${o.restaurant.name} is being confirmed by the ${o.kind == StoreKind.pasalubong ? 'shop' : 'restaurant'}.',
                 textAlign: TextAlign.center,
                 style: ts(14, color: BColors.s500, h: 1.6),
               ),
@@ -818,12 +889,20 @@ class OrderConfirmPage extends StatelessWidget {
                   children: [
                     Text('Order ID', style: ts(12, color: BColors.s400)),
                     const SizedBox(height: 4),
-                    Text(o.code, style: const TextStyle(fontFamily: 'monospace', fontSize: 13, fontWeight: FontWeight.w800, color: BColors.s900)),
+                    Text(
+                      o.code,
+                      style: const TextStyle(fontFamily: 'monospace', fontSize: 13, fontWeight: FontWeight.w800, color: BColors.s900),
+                    ),
                     const SizedBox(height: 10),
                     Row(
                       children: [
-                        Expanded(child: Text('Total (cash)', style: ts(13, color: BColors.s500))),
-                        Text(peso(o.total), style: ts(13, w: w8, color: BColors.green)),
+                        Expanded(
+                          child: Text('Total (cash)', style: ts(13, color: BColors.s500)),
+                        ),
+                        Text(
+                          peso(o.total),
+                          style: ts(13, w: w8, color: BColors.green),
+                        ),
                       ],
                     ),
                   ],
@@ -835,13 +914,13 @@ class OrderConfirmPage extends StatelessWidget {
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton(
-                  onPressed: () => Navigator.of(context).pushReplacement(instant(servicePage(o.kind))),
+                  onPressed: () => Navigator.of(context).pushReplacement(instant(const FoodPage())),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: BColors.s500,
                     minimumSize: const Size.fromHeight(50),
                     side: const BorderSide(color: BColors.s200, width: 1.5),
                   ),
-                  child: Text('Back to ${o.kind.label}'),
+                  child: const Text('Back to Food'),
                 ),
               ),
             ],

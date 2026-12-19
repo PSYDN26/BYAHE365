@@ -1,0 +1,41 @@
+---
+tags: [legal, ux-copy]
+updated: 2026-12-19
+status: DRAFT — for lawyer review.
+---
+# Consent and notice texts (in-app copy)
+
+Short texts the apps show. Each links to the full document.
+
+## Sign-up (all apps)
+☐ I am 18 years old or older.
+☐ I agree to the [Terms of Service], [Community Rules] and [Cancellation, Refund and Deposit Policy], and I have read the [Privacy Policy].
+☐ *(optional, not pre-ticked)* Send me promos and news by SMS, push or email. I can stop any time.
+
+The "Create account" button stays off until the two required boxes are ticked. Save the version and time of each acceptance.
+
+## OTP screen
+"We sent a 6-digit code to 09•• ••• 4321. Never share this code, even with Byahe365 staff."
+
+## Location (customer, first use)
+"Allow Byahe365 to use your location to find stores near you and set your delivery pin. You can also type your address instead."
+
+## Background location (Partner app, before the system prompt)
+"Byahe365 Partner uses your location **in the background only during an active delivery**, so customers can track their order and your pay uses the right route. A notification shows while tracking is on. Tracking stops when the delivery ends."
+
+## Rider / merchant ID check (sensitive data)
+"To keep customers safe and follow Philippine law (Internet Transactions Act, LTO rules), we need your government ID and documents. Only verified Byahe365 staff can see them. We keep them while your account is active plus 1 year. [Privacy Policy]"
+☐ I consent to Byahe365 processing my ID documents for verification.
+
+## Large-order deposit (customer chat card)
+"This store asks for a deposit of ₱{amount} for orders of ₱{limit} or more. Pay **directly to the store** using the QR below, then tap **Add proof of deposit**. The deposit is deducted from your cash due. Unpaid orders cancel after 30 minutes."
+
+## Chat banner
+"Chat and calls are open while your order is active. Keep it about the order. Numbers are hidden. [Report] [Block] · Community Rules"
+
+## Delete account
+"Deleting your account removes your profile, addresses, saved items and chats. We keep order records the law requires (with your name removed where allowed). This cannot be undone."
+[Delete my account] (needs OTP)
+
+## Merchant QR upload
+"Upload your **official** business deposit QR. Byahe365 checks it before customers can see it. Deposits go straight to you."

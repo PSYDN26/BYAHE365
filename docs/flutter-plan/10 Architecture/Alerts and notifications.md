@@ -1,35 +1,38 @@
 ---
 tags: [architecture, notifications]
+updated: 2026-12-19
 ---
 # Alerts and notifications
 
-Decision: [[01 Decisions]] D7 — this is very important.
+Decision: [[01 Decisions]] D7 — very important. Tech: [[Back-end plan]] §7 and §9.
 
-## Three layers
-1. **Push** — the phone shows it when the app is closed. Use Firebase Cloud Messaging (FCM).
-2. **In-app inbox** — a list of all notifications. It uses the current `notifications` table.
-3. **Live alert** — a loud sound and a full-screen card while the app is open.
+## Layers
+1. **Push** (FCM) — when the app is in the background or closed.
+2. **In-app inbox** — every push is also saved here.
+3. **Live alert** — while the app or web page is open (sound, blink, banner).
 
 ## Who gets what
-| Event | Customer | Rider | Merchant (web) | Admin (web) |
+| Event | Customer | Rider | Merchant | Admin / CSR |
 |---|---|---|---|---|
-| New order | — | — | Live alert + sound + browser notification | Live list |
-| Order accepted / rejected | Push | — | — | — |
-| Order ready for pickup | — | Push + sound to riders in the city | — | — |
-| Rider picked up | Push | — | Update | — |
-| Delivered | Push | — | Update | — |
-| Order is late (SLA) | — | Push | Alert | Alert |
-| KYC approved / rejected | Push | Push | Email or inbox | — |
-| Application approved | Push | Push | Inbox | — |
-| Ticket bought | Push | — | — | — |
-| Event reminder (1 day before) | Push | — | — | — |
+| New order | — | — | **POS:** order blinks in the live list + sound until **Accept** (no pop-up). **One-phone:** top bar + sound. **FOH:** push. | Live list |
+| Deposit needed | Chat card + push | — | FOH push | — |
+| Deposit reminder (every 5 min) | Chat message + push | — | — | — |
+| Proof uploaded | — | — | FOH + POS: chat badge + sound | — |
+| Auto-cancel (30 min, no proof) | Push | — | Live list update | — |
+| Accepted / declined / item removed | Push | — | — | — |
+| Ready for pick-up | — | Push + sound to riders nearby (pool) | — | — |
+| Picked up / delivered | Push | — | Update | — |
+| New chat message | Push (if chat not open) | Push | FOH push | — |
+| Incoming call | Full-screen call (CallKit / Android) | Same | FOH same | — |
+| Order late (SLA) | — | Push | Alert | Alert |
+| KYC / application result | — | Push | Inbox + email | — |
+| Support ticket update | Push | Push | Inbox | CSR queue |
+| Chat report | — | — | — | Admin queue |
 
 ## Rules
-- Every push is also saved in the inbox.
-- Tap a push to open the right screen (order, ticket, KYC).
-- The rider alert must play sound even when the phone is silent, if the OS lets it. Use a high-priority Android channel.
-- The merchant web page plays a sound loop until someone presses "Accept" or "Reject".
-- Do not send more than one push for the same status change.
-
-## Backend work
-See [[Backend changes]] items B3, B4 and B5.
+- One push per event (`event_id` = FCM message id) — [[No double actions]].
+- Tap a push → open the right screen.
+- Rider and call alerts use a high-priority Android channel with sound.
+- Ask for push permission after the first order, not at first launch.
+- The POS web page asks once: "Turn on sound".
+- No new order waits more than 3 minutes without a merchant action → alert admin.

@@ -1,20 +1,19 @@
 ---
 tags: [phase]
 phase: 2
+updated: 2026-12-19
 ---
-# Phase 2 — Notifications
+# Phase 2 — Notifications and realtime (≈ 1 week)
 
-We build this early because it is very important ([[01 Decisions]] D7).
+Built early because alerts are very important (D7).
 
 ## Tasks
-1. Backend: B3, B4 from [[Backend changes]].
-2. Save the FCM token after login. Delete it on logout.
-3. Inbox screen (mobile).
-4. Tap a push to open the right screen.
-5. Android high-priority channel with sound for riders.
-6. Web: browser notifications and the sound loop for merchants.
-7. Test page for admins: "send a test push to this user".
+1. `device_tokens`, `notifications_outbox`, pgmq worker → FCM, `event_id` as message id.
+2. Inbox screen; tap a push → right screen.
+3. Realtime private channels: `store:<id>`, `order:<id>`, `chat:<order>` with RLS.
+4. Android high-priority channel with sound; iOS critical setup checks.
+5. Web POS sound ("Turn on sound" once).
+6. Admin test page: "send a test push to this user".
 
 ## Done when
-- A test push reaches Android, iOS and web.
-- The push is also in the inbox.
+A test push reaches Android, iOS and web in all three app states, once, and also lands in the inbox.

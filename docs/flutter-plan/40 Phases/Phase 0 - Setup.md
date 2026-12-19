@@ -1,23 +1,22 @@
 ---
 tags: [phase]
 phase: 0
+updated: 2026-12-19
 ---
-# Phase 0 — Setup
+# Phase 0 — Setup (≈ 1 week)
 
-## Goal
-Make an empty repo that builds both apps.
+Before starting, finish [[Implementation start checklist]].
 
 ## Tasks
-1. Make the Git repo with the layout in [[Folder structure]].
-2. Copy `supabase/` from the Bolt folder. Get the Tickets backend code (see [[Backend changes]] B9).
-3. Make the Flutter apps `apps/mobile` and `apps/web`.
-4. Make the packages `byahe_core` and `byahe_ui`.
-5. Add the packages in [[Packages]]. Check the newest versions.
-6. Make a Firebase project. Add Android, iOS and web apps.
-7. Add the theme (colors, fonts, logo) to `byahe_ui`.
-8. Set up CI: analyze, test and build on each push. Build both the Android APK and the iOS IPA (iOS needs a macOS runner and an Apple developer account).
-9. Set up the web app domain on Cloudflare (for example `partners.byahe365.com`).
+1. Repo layout from [[Folder structure]]: `apps/customer`, `apps/partner`, `apps/web`, shared packages; move the prototype to `apps/prototype`.
+2. Lints, format, flavors (dev / staging / prod), `env/*.json` ([[Code standards]], [[Dev workflow]]).
+3. `byahe_ui` design system from the prototype teal theme: tokens, `ActionButton`, states, golden tests ([[UI and UX standards]]).
+4. Supabase: new prod project (Pro) + free staging project + local Docker. Extensions (by migration): PostGIS, pg_cron, pgmq, pg_partman, pg_trgm, pgtap. H3 via `h3-js` (no h3-pg on Supabase) ([[Backend changes]] M1).
+5. Firebase project: Android, iOS, web apps; FCM; Crashlytics.
+6. Sentry projects (apps + functions).
+7. CI on GitHub Actions; iOS builds on Codemagic ([[Deployment and release]]).
+8. Cloudflare: `partners.`, `api.`, `maps.` subdomains; Pages; R2 bucket.
+9. Routing on a Cloudflare Container with OSRM (Mindoro, `moto-cheapest` + `moto-fast`) + keep-awake Cron Worker ([[Maps and routing]], D35).
 
 ## Done when
-- Both apps run and show a blank home screen.
-- CI is green.
+All three apps build in CI, show a themed empty home, and run against staging.

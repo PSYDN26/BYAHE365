@@ -10,14 +10,7 @@ import 'tracking.dart';
 
 List<Order> myOrders() => [?activeOrder.order, ...pastOrders];
 
-/// Icon for each service, used in lists.
-FaIconData kindIcon(ShopKind k) => switch (k) {
-  ShopKind.food => FA.bowlFood,
-  ShopKind.express => FA.boxOpen,
-  ShopKind.pasalubong => FA.gift,
-};
-
-/// React ActivityPage, filtered by the three live services.
+/// React ActivityPage. Service filter: Food, Express, Pasalubong (MVP services).
 class ActivityPage extends StatefulWidget {
   const ActivityPage({super.key});
   @override
@@ -25,15 +18,14 @@ class ActivityPage extends StatefulWidget {
 }
 
 class _ActivityPageState extends State<ActivityPage> {
-  int status = 0;
-  int service = 0;
-  static const _kinds = [null, ShopKind.food, ShopKind.express, ShopKind.pasalubong];
+  int status = 0, service = 0;
+  static const _kinds = [null, StoreKind.food, StoreKind.parcel, StoreKind.pasalubong];
   @override
   Widget build(BuildContext context) {
     final all = myOrders();
     final list = all.where((o) {
-      final active = o.status != OrderStatus.delivered && o.status != OrderStatus.cancelled;
       if (_kinds[service] != null && o.kind != _kinds[service]) return false;
+      final active = o.status != OrderStatus.delivered && o.status != OrderStatus.cancelled;
       return switch (status) {
         1 => active,
         2 => o.status == OrderStatus.delivered,
@@ -68,7 +60,12 @@ class _ActivityPageState extends State<ActivityPage> {
           ),
           Expanded(
             child: list.isEmpty
-                ? Center(child: Text('No activity found', style: ts(14, w: w7, color: BColors.s400)))
+                ? Center(
+                    child: Text(
+                      'No activity found',
+                      style: ts(14, w: w7, color: BColors.s400),
+                    ),
+                  )
                 : ListView(
                     padding: const EdgeInsets.all(16),
                     children: [
@@ -82,18 +79,33 @@ class _ActivityPageState extends State<ActivityPage> {
                             shadow: const [],
                             child: Row(
                               children: [
-                                IconTile(kindIcon(o.kind), size: 44, iconSize: 18, radius: 12, color: o.kind == ShopKind.pasalubong ? BColors.orangeText : BColors.green),
+                                IconTile(
+                                  o.isParcel ? FA.boxOpen : (o.kind == StoreKind.pasalubong ? FA.gift : FA.bowlFood),
+                                  size: 44,
+                                  iconSize: 18,
+                                  radius: 12,
+                                ),
                                 const SizedBox(width: 13),
                                 Expanded(
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
                                       Text(o.title, style: ts(13, w: w8)),
-                                      Text(o.itemsText, style: ts(11, color: BColors.s500), overflow: TextOverflow.ellipsis),
+                                      Text(
+                                        o.itemsText,
+                                        style: ts(11, color: BColors.s500),
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
                                       const SizedBox(height: 4),
                                       Row(
                                         children: [
-                                          Chip2(o.statusText.toUpperCase(), bg: statusColor(o.status).withValues(alpha: 0.1), fg: statusColor(o.status), size: 9, radius: 5),
+                                          Chip2(
+                                            o.status.label.toUpperCase(),
+                                            bg: statusColor(o.status).withValues(alpha: 0.1),
+                                            fg: statusColor(o.status),
+                                            size: 9,
+                                            radius: 5,
+                                          ),
                                           const SizedBox(width: 6),
                                           Text(_ago(o.placed), style: ts(10, color: BColors.s400)),
                                         ],
@@ -139,7 +151,7 @@ class MyOrdersPage extends StatelessWidget {
     final active = activeOrder.order;
     return cShell(
       context,
-      active: 1,
+      active: 2,
       child: Column(
         children: [
           PageHead('My Orders', onBack: () => Navigator.of(context).pushAndRemoveUntil(instant(const _Home()), (r) => false)),
@@ -169,17 +181,24 @@ class MyOrdersPage extends StatelessWidget {
         children: [
           Row(
             children: [
-              Expanded(child: Text(o.title, style: ts(14, w: w8))),
-              Chip2(o.statusText, bg: c.withValues(alpha: 0.08), fg: c),
+              Expanded(
+                child: Text(o.title, style: ts(14, w: w8)),
+              ),
+              Chip2(o.status.label, bg: c.withValues(alpha: 0.08), fg: c),
             ],
           ),
-          Text('#${o.code} · ${o.kind.label}', style: ts(11, color: BColors.s400)),
+          Text('#${o.code}', style: ts(11, color: BColors.s400)),
           const SizedBox(height: 10),
           Text(o.itemsText, style: ts(12, color: BColors.s500)),
           const SizedBox(height: 10),
           Row(
             children: [
-              Expanded(child: Text(peso(o.total), style: ts(13, w: w9, color: BColors.green))),
+              Expanded(
+                child: Text(
+                  peso(o.total),
+                  style: ts(13, w: w9, color: BColors.green),
+                ),
+              ),
               Text(_ago(o.placed), style: ts(11, color: BColors.s400)),
             ],
           ),
@@ -192,12 +211,12 @@ class MyOrdersPage extends StatelessWidget {
 class _Home extends StatelessWidget {
   const _Home();
   @override
-  Widget build(BuildContext context) => customerNav[1].page();
+  Widget build(BuildContext context) => customerNav[2].page();
 }
 
 const _nType = {
   NoticeType.order: (FA.bagShopping, BColors.blue, Color(0xFFEFF6FF)),
-  NoticeType.kyc: (FA.shieldHalved, BColors.green, Color(0x1F00806F)),
+  NoticeType.kyc: (FA.shieldHalved, BColors.green, Color(0x1F03564B)),
   NoticeType.system: (FA.circleInfo, BColors.s500, BColors.s100),
 };
 
@@ -220,10 +239,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
         builder: (context, _) {
           final types = [null, NoticeType.order, NoticeType.kyc, NoticeType.system];
           final list = inbox.items.where((n) => types[f] == null || n.type == types[f]).toList();
-          final groups = <String, List<Notice>>{
-            'Today': list.where((n) => n.today).toList(),
-            'Yesterday': list.where((n) => !n.today).toList(),
-          };
+          final groups = <String, List<Notice>>{'Today': list.where((n) => n.today).toList(), 'Yesterday': list.where((n) => !n.today).toList()};
           return Column(
             children: [
               Container(
@@ -308,7 +324,9 @@ class _NotificationsPageState extends State<NotificationsPage> {
                 children: [
                   Row(
                     children: [
-                      Expanded(child: Text(n.title, style: ts(13, w: w8))),
+                      Expanded(
+                        child: Text(n.title, style: ts(13, w: w8)),
+                      ),
                       Text(n.when, style: ts(11, color: BColors.s400)),
                       if (!n.read) ...[
                         const SizedBox(width: 6),
@@ -340,7 +358,7 @@ class ProfilePage extends StatelessWidget {
   Widget build(BuildContext context) {
     return cShell(
       context,
-      active: 2,
+      active: 4,
       child: ListView(
         padding: EdgeInsets.zero,
         children: [
@@ -349,7 +367,7 @@ class ProfilePage extends StatelessWidget {
               Container(
                 height: 258,
                 decoration: const BoxDecoration(
-                  gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [BColors.green, BColors.greenDark]),
+                  gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [BColors.green, Color(0xFF036A5C)]),
                 ),
               ),
               Column(
@@ -364,10 +382,16 @@ class ProfilePage extends StatelessWidget {
                       shape: BoxShape.circle,
                       border: Border.all(color: const Color(0x4DFFFFFF), width: 3),
                     ),
-                    child: Text('JD', style: ts(26, w: w9, color: Colors.white)),
+                    child: Text(
+                      'JD',
+                      style: ts(26, w: w9, color: Colors.white),
+                    ),
                   ),
                   const SizedBox(height: 14),
-                  Text('Juan Dela Cruz', style: ts(20, w: w9, color: Colors.white)),
+                  Text(
+                    'Juan Dela Cruz',
+                    style: ts(20, w: w9, color: Colors.white),
+                  ),
                   const SizedBox(height: 6),
                   Text('BYAHE-C1029', style: ts(12, color: const Color(0xBFFFFFFF))),
                   const SizedBox(height: 32),
@@ -392,7 +416,9 @@ class ProfilePage extends StatelessWidget {
                               for (final a in addresses)
                                 Container(
                                   padding: const EdgeInsets.symmetric(vertical: 12),
-                                  decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: BColors.s100))),
+                                  decoration: const BoxDecoration(
+                                    border: Border(bottom: BorderSide(color: BColors.s100)),
+                                  ),
                                   child: Row(
                                     children: [
                                       fa(a.label == 'Home' ? FA.solidHouse : FA.briefcase, size: 14, color: BColors.green),
@@ -432,15 +458,22 @@ class ProfilePage extends StatelessWidget {
                                     children: [
                                       fa(FA.plus, size: 11, color: BColors.green),
                                       const SizedBox(width: 8),
-                                      Text('Add / Manage Addresses', style: ts(12, w: w8, color: BColors.green)),
+                                      Text(
+                                        'Add / Manage Addresses',
+                                        style: ts(12, w: w8, color: BColors.green),
+                                      ),
                                     ],
                                   ),
                                 ),
                               ),
                             ],
                           ),
-                          trailing: Text('Manage', style: ts(12, w: w8, color: BColors.green)),
+                          trailing: Text(
+                            'Manage',
+                            style: ts(12, w: w8, color: BColors.green),
+                          ),
                         ),
+                        const SizedBox(height: 16),
                         Box(
                           color: const Color(0xFFF0FDF4),
                           border: const Color(0xFFBBF7D0),
@@ -469,7 +502,7 @@ class ProfilePage extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 16),
-                        _row(context, FA.solidCircleQuestion, 'Help & Support', 'Report a problem with an order', () => _help(context)),
+                        _row(context, FA.solidCircleQuestion, 'Help & Support', 'Report a problem with an order'),
                         const SizedBox(height: 16),
                         _outlineBtn(
                           FA.rightFromBracket,
@@ -482,7 +515,10 @@ class ProfilePage extends StatelessWidget {
                           onTap: () => _delete(context),
                           child: Padding(
                             padding: const EdgeInsets.all(8),
-                            child: Text('Delete my account', style: ts(12, w: w7, color: BColors.s400)),
+                            child: Text(
+                              'Delete my account',
+                              style: ts(12, w: w7, color: BColors.s400),
+                            ),
                           ),
                         ),
                         navGap,
@@ -512,7 +548,10 @@ class ProfilePage extends StatelessWidget {
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
           TextButton(
             onPressed: () => Navigator.pop(c, true),
-            child: Text('Delete', style: ts(14, w: w8, color: const Color(0xFFDC2626))),
+            child: Text(
+              'Delete',
+              style: ts(14, w: w8, color: const Color(0xFFDC2626)),
+            ),
           ),
         ],
       ),
@@ -531,7 +570,12 @@ class ProfilePage extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(children: [Expanded(child: Eyebrow(title)), ?trailing]),
+          Row(
+            children: [
+              Expanded(child: Eyebrow(title)),
+              ?trailing,
+            ],
+          ),
           const SizedBox(height: 10),
           child,
         ],
@@ -541,73 +585,27 @@ class ProfilePage extends StatelessWidget {
 
   Widget _info(FaIconData icon, String k, Widget v, {bool last = false}) => Container(
     padding: const EdgeInsets.symmetric(vertical: 12),
-    decoration: BoxDecoration(border: Border(bottom: BorderSide(color: last ? Colors.transparent : BColors.s100))),
+    decoration: BoxDecoration(
+      border: Border(bottom: BorderSide(color: last ? Colors.transparent : BColors.s100)),
+    ),
     child: Row(
       children: [
         SizedBox(width: 30, child: fa(icon, size: 13, color: BColors.green)),
-        SizedBox(width: 92, child: Text(k, style: ts(12, color: BColors.s500))),
-        DefaultTextStyle(style: ts(13, w: w7), child: v),
+        SizedBox(
+          width: 92,
+          child: Text(k, style: ts(12, color: BColors.s500)),
+        ),
+        DefaultTextStyle(
+          style: ts(13, w: w7),
+          child: v,
+        ),
       ],
     ),
   );
 
-  /// Support contacts. App Store and Play need a working way to reach support.
-  void _help(BuildContext context) => showModalBottomSheet<void>(
-    context: context,
-    backgroundColor: Colors.white,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-    builder: (c) => Padding(
-      padding: const EdgeInsets.fromLTRB(20, 22, 20, 28),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Help & Support', style: ts(18, w: w9)),
-          const SizedBox(height: 4),
-          Text('We reply within 15 minutes, 7 AM to 10 PM.', style: ts(12, color: BColors.s500)),
-          const SizedBox(height: 16),
-          for (final (icon, title, sub) in const [
-            (FA.receipt, 'Problem with an order', 'Pick the order in Activity, then tap Report'),
-            (FA.phone, 'Call support', '0917 365 0365'),
-            (FA.solidEnvelope, 'Email support', 'support@byahe365.com'),
-            (FA.solidCircleQuestion, 'FAQ', 'Payments, delivery areas, parcels'),
-          ])
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Box(
-                onTap: () {
-                  Navigator.pop(c);
-                  snack(context, title == 'Problem with an order' ? 'Opens Activity' : 'Opens $sub');
-                },
-                radius: 14,
-                padding: const EdgeInsets.all(14),
-                shadow: const [],
-                child: Row(
-                  children: [
-                    IconTile(icon, size: 36, iconSize: 14),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(title, style: ts(13, w: w8)),
-                          Text(sub, style: ts(11, color: BColors.s500)),
-                        ],
-                      ),
-                    ),
-                    fa(FA.chevronRight, size: 11, color: BColors.s300),
-                  ],
-                ),
-              ),
-            ),
-        ],
-      ),
-    ),
-  );
-
-  Widget _row(BuildContext context, FaIconData icon, String title, String sub, VoidCallback onTap) => Box(
+  Widget _row(BuildContext context, FaIconData icon, String title, String sub) => Box(
     radius: 18,
-    onTap: onTap,
+    onTap: () => showHelpSheet(context),
     padding: const EdgeInsets.all(20),
     child: Row(
       children: [
@@ -642,7 +640,64 @@ class ProfilePage extends StatelessWidget {
         children: [
           fa(icon, size: 14, color: c),
           const SizedBox(width: 8),
-          Text(text, style: ts(14, w: w8, color: c)),
+          Text(
+            text,
+            style: ts(14, w: w8, color: c),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// Help & Support. Stores want a way for users to reach support.
+/// Phone and email are PLACEHOLDERS: Sherwin must give the real ones.
+void showHelpSheet(BuildContext context) {
+  Widget line(FaIconData icon, String title, String sub, String done) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Box(
+      onTap: () {
+        Navigator.pop(context);
+        snack(context, done);
+      },
+      padding: const EdgeInsets.all(14),
+      shadow: const [],
+      border: BColors.s200,
+      child: Row(
+        children: [
+          IconTile(icon, size: 38, iconSize: 15),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: ts(14, w: w8)),
+                Text(sub, style: ts(12, color: BColors.s500)),
+              ],
+            ),
+          ),
+          fa(FA.chevronRight, size: 11, color: BColors.s300),
+        ],
+      ),
+    ),
+  );
+  showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: Colors.white,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+    builder: (c) => Padding(
+      padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Help & Support', style: ts(17, w: w9)),
+          const SizedBox(height: 4),
+          Text('We reply every day, 7 AM to 10 PM.', style: ts(12, color: BColors.s500)),
+          const SizedBox(height: 14),
+          line(FA.receipt, 'Problem with an order', 'Wrong item, late, or missing parcel', 'Report sent. Support will message you.'),
+          line(FA.phone, 'Call support', '(placeholder number)', 'Opens the phone app (real number needed)'),
+          line(FA.envelope, 'Email support', '(placeholder email)', 'Opens the mail app (real email needed)'),
         ],
       ),
     ),

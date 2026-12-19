@@ -1,75 +1,74 @@
 ---
 tags: [scope]
+updated: 2026-12-19
 ---
 # MVP scope (MoSCoW)
 
 M = Must. S = Should. C = Could. W = Won't (not in MVP).
-Values are Claude's defaults, approved by Sherwin on 2026-12-16. Changes from Sherwin are marked ★.
+Base list approved by Sherwin 2026-12-16; updated with D20–D30. Services: Food, Pasalubong, Express only (D20). Cash only (D6). No tickets (D11).
 
-> **This sprint has no tickets** ([[01 Decisions]] D11). All ticket rows are moved to the next sprint.
-Form: https://claude.ai/artifact/9ULrbkP66HanM17mWuFdGK
-
-## Customer — mobile
-| Feature | MoSCoW |
-|---|---|
-| Sign up, login, profile | M |
-| KYC (ID upload and status) | M |
-| Saved addresses with map pin (PSGC) | M |
-| Food: browse, cart, checkout | M |
-| Food: live tracking with map | M |
-| Tickets: browse and buy ★ | Next sprint |
-| My tickets with QR code ★ | Next sprint |
-| Push notifications ★ | M |
-| In-app notification inbox ★ | M |
-| Activity / order history | S |
-| Reviews and ratings | C |
-| Coupons | C |
-| Community feed | W |
-| Wallet / QR pay ★ | W |
-| Online payment (GCash, card) ★ | W — cash only |
-
-## Delivery rider — mobile
-| Feature | MoSCoW |
-|---|---|
-| Go online / offline | M |
-| Order pool: grab an order | M |
-| Delivery flow with map and GPS | M |
-| New-order alert with sound ★ | M |
-| Background location | S |
-| Delivery history | S |
-| Earnings page (cash collected) | S |
-
-## Event organizer — next sprint ★
-| Feature | App | MoSCoW |
+## Customer — Byahe365 app
+| Feature | MoSCoW | Ref |
 |---|---|---|
-| Events and ticket types | Web | M |
-| Bookings list | Web | M |
-| Ticket scanner ★ | Mobile | M |
-| Event analytics | Web | C |
+| Sign up (phone OTP), log in, profile, delete account | M | [[Accounts and roles]] |
+| Saved addresses with map pin (PSGC) | M | |
+| Food + Pasalubong: browse by store category, store page, cart, checkout (cash) | M | D26 |
+| "If an item is not available": remove / call me | M | D24 |
+| Large-order deposit: QR in chat, proof upload, cash due | M | D27 |
+| Express parcel: cheapest-route fee, size add-on, payer | M | D22 |
+| Live tracking on hex map | M | D17 |
+| Chat + in-app call with store, then rider (hand-off) | M | D23, D28 |
+| Report / block in chat | M | Apple rule |
+| Push + inbox | M | D7 |
+| File a support ticket | M | D29 |
+| Activity / order history | M | |
+| Homepage (hero, deals, featured food) | M | D21 |
+| Ratings and reviews | S | feeds D21 score |
+| Help & Support (contacts) | M | |
+| Coupons, feed, wallet/QR pay, online payment | W | D6, D20 |
 
-## Merchant — web
+## Rider — Partner app
 | Feature | MoSCoW |
 |---|---|
-| Restaurant profile and address | M |
-| Menu editor | M |
-| Incoming orders: accept, prepare, ready | M |
-| Loud new-order alert (sound + browser notification) ★ | M |
-| Business hours | S |
+| Apply + KYC (ID, licence, OR/CR) | M |
+| Online / offline, location notice | M |
+| Order pool: grab an order (first wins) | M |
+| Route confirm, hex tracking, off-route warning | M |
+| Background GPS during active delivery | M (D19) |
+| Chat + call with customer after pick-up | M |
+| Cash due, cash-on-hand limit, remit | M |
+| New-order sound alert | M |
+| History and earnings | S |
+| Nearest-rider offers (instead of only pool) | C (later) |
+
+## Merchant — Partners web
+| Feature | MoSCoW |
+|---|---|
+| Modes: POS (split screen, blink until Accept), FOH (phone), One-phone (top bar) | M (D30) |
+| Orders: accept / decline / preparing / ready; mark item not available | M |
+| Menu: categories, add/edit item with WebP photo upload | M (D25) |
+| Store: cover/logo upload, up to 3 store categories, hours per day | M |
+| Deposit settings + QR upload (admin approval) + confirm proofs | M (D27) |
+| Cancel after deposit (creates refund duty + ticket) | M (D29) |
+| Dashboard (today's orders, cash) | S |
 | Sales reports | C |
-| Mobile alert app for merchants | W (later) |
 
-## Admins — web
+## Admin and CSR — Partners web
 | Feature | MoSCoW |
 |---|---|
-| Users and KYC review | M |
-| Roles and permissions | M |
-| Partner applications | M |
-| Live orders monitor | M |
+| Users, KYC, partner applications | M |
+| Live orders monitor + late alerts | M |
 | Riders and manual assignment | M |
-| Late-order (SLA) alerts ★ | M |
+| Homepage manager (manual / automatic) | M (D21) |
+| Store categories list | M (D26) |
+| Deposit QR approval | M (D27) |
+| Support tickets (CSR) | M (D29) |
+| Chat reports | M (D23) |
+| Fare config | M (D22) |
+| Roles and permissions | M |
+| Audit log | M ([[Security plan]]) |
 | Organizations | S |
-| Audit log | S |
 | Pitch decks, architecture explorer | W (stay in old React app) |
 
-## Not in MVP
-LGU reports (C). Rides, errands, tours, rentals, activities (W).
+## Later
+Tickets and scanner (D11), LGU reports, rides, errands, tours, rentals, activities.

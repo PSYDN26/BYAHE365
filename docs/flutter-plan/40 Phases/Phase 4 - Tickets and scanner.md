@@ -9,7 +9,7 @@ phase: 4
 ## Tasks
 1. Customer: events list, event detail, checkout, my tickets with QR.
 2. Organizer web: events, ticket types, bookings. See [[Organizer portal]].
-3. Organizer mobile: scanner. See [[Organizer scanner]].
+3. Organizer scanner in the Partner app. See [[Organizer scanner]]. Scans use the no-double rules in [[No double actions]].
 4. Backend: B5 and B8 for Tickets. Event reminder push.
 
 ## Done when

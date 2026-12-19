@@ -1,32 +1,25 @@
 ---
 tags: [users]
+updated: 2026-12-19
 ---
 # Users and apps
 
-Each account has one role. See [[Accounts and roles]].
+Each account has one role ([[Accounts and roles]]). Two mobile apps from one code base (D15).
 
-| Role (code name) | App | What the user does | In MVP |
+| Role | App | What the user does | In MVP |
 |---|---|---|---|
-| Customer (`customer`) | Mobile | Orders food. Buys tickets. Tracks orders. Gets alerts. | Yes |
-| Delivery rider (`delivery_rider`) | Mobile | Goes online. Takes orders from the pool. Delivers. | Yes |
-| Event organizer (`event_organizer`) | Web + Mobile scanner | Makes events on the web. Scans tickets at the door on the phone. | No — next sprint ([[01 Decisions]] D11) |
-| Merchant (`merchant`) | Web | Manages the restaurant, menu and orders. | Yes |
-| Super admin (`super_admin`) | Web | Full control: users, KYC, roles, partner applications. | Yes |
-| Admin manager (`admin_manager`) | Web | Daily operations: live orders, riders. | Yes |
-| Admin executive (`admin_executive`) | Web | Same as admin manager. Permissions decide the details. | Yes |
-| LGU partner (`lgu_partner`) | Web | Tourism reports. | No (Could) |
-| TNVS driver (`tnvs_driver`) | Mobile | Rides. | No (later) |
-| Errand runner (`errand_runner`) | Mobile | Errands. | No (later) |
-| Tour operator (`tour_operator`) | Web | Tours. | No (later) |
-| Car rental provider (`car_rental_provider`) | Web | Rentals. | No (later) |
-| Activity provider (`activity_provider`) | Web | Activities. | No (later) |
+| Customer | **Byahe365** (Android, iOS) | Orders food and pasalubong, books Express parcels, tracks, chats/calls, files tickets | Yes |
+| Delivery rider | **Byahe365 Partner** (Android first, iOS-ready) | Goes online, grabs orders from the pool, confirms route, delivers, collects cash | Yes |
+| Merchant (restaurant / pasalubong shop) | **Partners web** — POS, FOH or One-phone mode | Menu, hours, orders, item-not-available, deposits, chat with customer | Yes |
+| CSR | Partners web | Support tickets, chat reports, deposit disputes | Yes |
+| Admin (super, manager, executive) | Partners web | KYC, applications, live orders, riders, homepage, categories, deposit QR, fare config | Yes |
+| Event organizer | Web + Partner scanner | Events and ticket scanning | No — later (D11) |
+| LGU partner | Web | Tourism reports | No (Could) |
+| TNVS driver, errand runner, tour, car rental, activity providers | Partner / web | Other services | No — later (D10, D20) |
 
-## Mobile apps (decision D15 pending)
-Suggested: two apps from one code base.
-- **Byahe365** — customer only. Small. No background location.
-- **Byahe365 Partner** — delivery rider now. Later: TNVS driver, errand runner, organizer scanner.
+## MVP services (D20)
+**Food**, **Pasalubong** (souvenir shops) and **Express** (parcel) only. No "coming soon" items in any app.
 
 ## Login rule
-- Byahe365 accepts only `customer`. Byahe365 Partner accepts only partner roles (now `delivery_rider`).
-- The web app accepts only `merchant` and the admin roles (and `event_organizer` when tickets start).
-- A wrong role sees one clear message: "This account is for the web app" (or the mobile app).
+- Byahe365 accepts only `customer`. Partner accepts only `delivery_rider`. Partners web accepts merchant, CSR and admin roles.
+- A wrong role sees one clear message and is logged out.

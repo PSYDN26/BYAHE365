@@ -5,6 +5,8 @@ import '../widgets/shell.dart';
 import '../widgets/ui.dart';
 import 'account.dart';
 import 'auth.dart';
+import 'express.dart';
+import 'food.dart';
 import 'home.dart';
 
 final customerNavKey = GlobalKey<NavigatorState>();
@@ -16,11 +18,13 @@ class CustomerApp extends StatelessWidget {
   Widget build(BuildContext context) => const SplashPage();
 }
 
-/// Customer bottom nav. Feed and QR Scan are left out until they are built
-/// (App Store and Play reject apps with unfinished or "coming soon" screens).
+/// Customer bottom nav. React had Feed and QR Scan; they are not in the MVP (D20),
+/// so Food and Express take their places.
 final customerNav = <NavDef>[
   NavDef(FA.clockRotateLeft, 'Activity', () => const ActivityPage()),
+  NavDef(FA.utensils, 'Food', () => const FoodPage()),
   NavDef(FA.solidHouse, 'Home', () => const HomePage(), center: true),
+  NavDef(FA.boxOpen, 'Express', () => const ExpressPage()),
   NavDef(FA.solidUser, 'Profile', () => const ProfilePage()),
 ];
 

@@ -1,63 +1,68 @@
 ---
-tags: [engineering, reliability]
+tags: [engineering, reliability, plan]
 updated: 2026-12-19
+status: proposed
 ---
 # No double actions
 
-Goal: one tap, one scan or one retry gives **one** result. Never two orders, two accepts, two payments, two check-ins or two push messages.
+Goal: one tap = one action. A double tap, a slow network, a retry, two devices or a job that runs twice must **never** make two orders, two accepts, two scans, two payments or two pushes.
 
-## Where doubles come from
-| Cause | Example |
+We stop doubles at **5 layers**. Each layer alone is not enough. Together they are safe.
+
+## Layer 1 — Button and scan (app)
+| Rule | How |
 |---|---|
-| Double tap | Customer taps "Place order" twice on a slow phone. |
-| Retry after a timeout | The request worked, but the answer was lost. The app sends it again. |
-| Two staff at once | POS and FOH both tap "Confirm deposit". |
-| Race between riders | Two riders accept the same order in the same second. |
-| Double scan | Scanner reads the same QR twice in 1 second, or two gates scan one ticket. |
-| Job runs twice | A timer job restarts and processes the same rows again. |
-| Push sent twice | The outbox sends, crashes before it marks "sent", then sends again. |
+| Lock the button | Every action button uses one shared widget `ActionButton`. On tap it shows a spinner and ignores more taps until the server answers. |
+| One action at a time | `ActionGuard` (single-flight). A second call with the same action id waits for the first result. It does not send again. |
+| Scan cool-down | The scanner ignores the same code for 3 s. After a good scan it pauses the camera and shows the result. |
+| Back button | A screen that is saving cannot close by mistake. Ask "Leave? Your change is saving." |
+| Clear result | After success, show the done state (green check). Do not show the button again. |
 
-## Six layers (use all of them)
-| # | Layer | Rule |
-|---|---|---|
-| L1 | **Button lock (app)** | Every action button has 3 states: ready, busy (spinner, disabled), done. One shared widget `ActionButton`. No plain `onTap` on a write. |
-| L2 | **Idempotency key (app → server)** | The app makes a UUID when the screen opens the action (not on each tap). It sends it in the header `Idempotency-Key`. Retries use the same key. |
-| L3 | **Idempotency table (server)** | The edge function saves key + user + endpoint + response. Same key again → return the saved response, do nothing new. Keys expire after 24 h. |
-| L4 | **Database constraints** | Unique keys make a double write fail: one active rider per order, one deposit per order, one check-in per ticket, `client_msg_id` unique per chat message. |
-| L5 | **Conditional state change** | `UPDATE … WHERE id = ? AND status = 'pending'`. If 0 rows change, someone else was first. Return "already done by …". Inside `order_transition` ([[Backend plan]]). |
-| L6 | **Safe jobs and push** | Jobs use `FOR UPDATE SKIP LOCKED`. Push carries a `collapse_key` / message id so the phone shows it once. |
+## Layer 2 — Idempotency key (network)
+1. The app makes a new key (UUID v7) when the person **starts** an action (for example opens checkout).
+2. The app sends it in the `Idempotency-Key` header.
+3. On a timeout, the app retries with the **same key**.
+4. The app makes a new key only for a new action (for example a new cart).
+5. Auto-retry is only for calls with a key or for reads.
 
-## Action list
-| Action | L1 | L2–L3 | L4 / L5 rule |
-|---|---|---|---|
-| Place order | ✔ | ✔ | Unique `(customer_id, idem_key)` |
-| Accept / decline order | ✔ | ✔ | `status = pending` |
-| Confirm deposit / Not received | ✔ | ✔ | `deposit.state = proof_sent` |
-| Upload proof | ✔ | ✔ | One active proof per deposit |
-| Rider accept offer | ✔ | ✔ | `rider_id IS NULL`; unique active assignment |
-| Pick up / deliver | ✔ | ✔ | `status` check + geofence |
-| Send chat message | ✔ | `client_msg_id` | Unique `client_msg_id` |
-| File ticket | ✔ | ✔ | One open refund ticket per order |
-| Admin approve KYC / refund | ✔ | ✔ | `status = open` |
-| Ticket scan (later sprint) | Scanner lock 1.5 s per code | ✔ | Unique check-in per ticket; second scan shows "Already used at 18:02, Gate 1" |
+## Layer 3 — Idempotency table (server)
+Table `idempotency_keys`: key, user, route, request_hash, status, response, expires_at (24 h).
 
-## What the user sees
-- Busy: the button shows a spinner and the text "Placing order…". It cannot be tapped.
-- Someone else was first: "Maria (FOH) already confirmed this deposit." No error sound.
-- Offline: the action waits in a queue with the same key. It is sent once when the signal returns.
+| Case | Server answer |
+|---|---|
+| New key | Lock row, run, save response, return it. |
+| Same key, same body, done | Return the saved response. Do not run again. |
+| Same key, still running | HTTP 409 "still working". App waits and asks again. |
+| Same key, different body | HTTP 422. This is a bug. Log it. |
+
+## Layer 4 — Database rules (the last wall)
+| Risk | Rule in the DB |
+|---|---|
+| Two orders from one checkout | `orders.checkout_id` UNIQUE |
+| Two accepts (POS and FOH at once) | `UPDATE orders SET status='accepted' WHERE id=$1 AND status='placed'`. 0 rows = "Already accepted by POS at 10:02". |
+| Two riders take one order | `UPDATE … SET rider_id=$1 WHERE id=$2 AND rider_id IS NULL` |
+| Two deposit confirms | UNIQUE (order_id) on `deposit_confirmations` |
+| Two cash collections | UNIQUE (order_id) on `cash_settlements` |
+| Two scans of one ticket (later sprint) | UNIQUE (ticket_id) on `ticket_scans`. Second scan shows "Already used at 18:04, gate 2". |
+| Two proofs in a row | Only the newest proof is "waiting"; old ones become "replaced". |
+| Lost update on edit (menu, settings) | `version` column. `UPDATE … WHERE version = $v`. 0 rows = "Someone changed this. Reload." |
+| Two quotes used twice | `fee_quotes.used_by_order` UNIQUE |
+
+## Layer 5 — Jobs, push and realtime
+| Risk | Rule |
+|---|---|
+| Job runs twice | Each handler checks state first (for example "is the order still awaiting_deposit?"). Queue message has an id; done ids are saved. |
+| Two reminders in chat | UNIQUE (order_id, reminder_no) |
+| Two push alerts | FCM message id = `event_id`. Phone shows it once. |
+| Realtime event twice | Each event has `id` and `seq`. The app drops ids it has seen. |
+| Merchant "new order" sound twice | Play once per order id. |
 
 ## Tests (must pass before launch)
-1. Widget test: tap "Place order" 5 times fast → one call.
-2. API test: send the same request 10 times in parallel with one key → one order.
-3. SQL test: two parallel `order_transition` to `accepted` → one success, one "already accepted".
-4. Load test: 50 riders accept the same order at once → one assignment.
-5. Scanner test: the same QR 20 times in 2 s → one check-in.
+1. Widget test: tap Place order 5 times fast → 1 request.
+2. API test: send the same key 20 times at once → 1 order, 20 same answers.
+3. Race test: POS and FOH accept the same order at the same time → 1 accept, 1 "already accepted".
+4. Race test: 3 riders accept at once → 1 rider.
+5. Network test: cut the network after send, then retry → 1 order.
+6. Job test: run the auto-cancel job twice → 1 cancel, 1 chat message.
 
-## Tasks
-| # | Task | Phase |
-|---|---|---|
-| ND1 | `ActionButton` widget in `byahe_ui` | [[Phase 1 - Core and login]] |
-| ND2 | Dio interceptor adds `Idempotency-Key` | [[Phase 1 - Core and login]] |
-| ND3 | `withIdempotency()` helper in `supabase/functions/_shared` | [[Phase 1 - Core and login]] |
-| ND4 | Unique constraints + conditional updates for each action above | [[Phase 3 - Food]] |
-| ND5 | The 5 tests above in CI | [[Phase 6 - Test and launch]] |
+Related: [[Back-end plan]], [[QA and testing]], [[Code standards]].

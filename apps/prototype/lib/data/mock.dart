@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:latlong2/latlong.dart';
 
@@ -8,22 +10,33 @@ import '../geo/roads.dart';
 // All data here is SAMPLE data for the prototype.
 
 class MenuItem {
-  final String name, desc, category;
-  final double price;
+  String name, desc, category;
+  double price;
   bool available;
-  MenuItem(this.name, this.desc, this.price, this.category, {this.available = true});
+  Uint8List? photo; // uploaded WebP bytes (no links)
+  MenuItem(this.name, this.desc, this.price, this.category, {this.available = true, this.photo});
 }
 
-/// The three live services. Food and Pasalubong use the same shop / cart / order flow;
-/// Express is a parcel booking (no shop).
-enum ShopKind { food, pasalubong, express }
-
-extension ShopKindX on ShopKind {
-  String get label => const {ShopKind.food: 'Food', ShopKind.pasalubong: 'Pasalubong', ShopKind.express: 'Express'}[this]!;
-
-  /// What the customer sees for the seller ("restaurant" / "shop").
-  String get seller => this == ShopKind.food ? 'restaurant' : 'shop';
+/// Opening and closing time for one day (merchant sets each day).
+class DayHours {
+  final String day;
+  bool open;
+  TimeOfDay from, to;
+  DayHours(this.day, this.from, this.to, {this.open = true});
 }
+
+List<DayHours> defaultHours() => [
+  for (final d in const ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'])
+    DayHours(d, const TimeOfDay(hour: 8, minute: 0), TimeOfDay(hour: d == 'Sunday' ? 18 : 21, minute: 0), open: true),
+];
+
+enum QrStatus { none, pending, approved, rejected }
+
+/// Admin-managed store categories (D26). A store picks up to 3.
+final storeCategories = <String>['Filipino', 'Casual', 'Fastfood', 'BBQ', 'Cafe', 'Seafood', 'Bakery', 'Delicacies', 'Coffee & Drinks', 'Crafts', 'Other'];
+
+/// MVP services (D20): Food, Express (parcel) and Pasalubong only.
+enum StoreKind { food, pasalubong, parcel }
 
 class Restaurant {
   final String id, name, cuisine, eta;
@@ -32,21 +45,41 @@ class Restaurant {
   final IconData icon;
   final LatLng location;
   final List<MenuItem> menu;
-  final ShopKind kind;
+  final StoreKind kind;
+  final int reviews; // number of merchant reviews
+  final double recommend; // share of customers who recommend (0..1)
   final String? photo;
-  final String street, blurb;
-
-  /// Number of customer reviews behind [rating].
-  final int reviews;
-
-  /// Share of customers who said they would recommend this merchant (0..1).
-  final double recommend;
-  final String? categoryName;
+  final String area;
   bool open;
-  String get category => categoryName ?? const {'r1': 'Casual', 'r2': 'BBQ', 'r3': 'Fastfood', 'r4': 'Cafe'}[id] ?? 'Other';
-
-  /// Store categories (1 to 3), picked by the merchant from the admin list.
-  late List<String> categories = id == 'r1' ? ['Filipino', 'Casual'] : [category];
+  // Merchant-managed (prototype keeps them in memory).
+  final hours = defaultHours();
+  Uint8List? cover, logo; // uploaded WebP banner and logo
+  /// Store categories (admin list, store picks up to 3).
+  late final List<String> cats = [
+    ...(const {
+          'r1': ['Filipino', 'Casual'],
+          'r2': ['BBQ', 'Filipino'],
+          'r3': ['Fastfood'],
+          'r4': ['Cafe'],
+          'p1': ['Delicacies'],
+          'p2': ['Coffee & Drinks'],
+          'p3': ['Crafts'],
+        }[id] ??
+        const ['Other']),
+  ];
+  String get category => cats.isEmpty ? 'Other' : cats.join(' · ');
+  // Large order deposit (merchant setting). Paid to the merchant's own account, not through Byahe365.
+  bool depositOn = false;
+  double depositMin = 1000; // order total that counts as a large order
+  bool depositPct = true; // true = percent of total, false = fixed peso amount
+  double depositValue = 30;
+  Uint8List? depositQr; // uploaded WebP
+  String? depositQrAsset; // sample QR
+  String qrAccount = '';
+  QrStatus qrStatus = QrStatus.none;
+  bool get depositReady => depositOn && qrStatus == QrStatus.approved;
+  double depositFor(double total) => !depositReady || total < depositMin ? 0 : (depositPct ? (total * depositValue / 100).roundToDouble() : depositValue);
+  String get depositRuleText => depositPct ? '${depositValue.toStringAsFixed(0)}%' : '₱${depositValue.toStringAsFixed(0)}';
   String get slug => name.toLowerCase().replaceAll(' ', '-');
   Restaurant(
     this.id,
@@ -59,14 +92,25 @@ class Restaurant {
     this.location,
     this.menu, {
     this.open = true,
-    this.kind = ShopKind.food,
-    this.photo,
+    this.kind = StoreKind.food,
     this.reviews = 0,
-    this.recommend = 0,
-    this.street = 'J.P. Rizal St., Calapan',
-    this.blurb = 'Home-style Filipino meals in Calapan.',
-    this.categoryName,
+    this.recommend = 0.8,
+    this.photo,
+    this.area = 'Calapan City',
   });
+}
+
+/// Sample: Kusina ni Aling Nena asks a 30% deposit on orders of ₱1,000 or more.
+List<Restaurant> _seedDeposit(List<Restaurant> rs) {
+  rs.first
+    ..depositOn = true
+    ..depositMin = 1000
+    ..depositPct = true
+    ..depositValue = 30
+    ..depositQrAsset = 'assets/brand/sample_qr.png'
+    ..qrAccount = 'GCash · Nena R. · 0917 *** 4521'
+    ..qrStatus = QrStatus.approved;
+  return rs;
 }
 
 LatLng _node(int i, int j) => RoadNet.I.nodes[RoadNet.I.id(i, j)];
@@ -74,21 +118,21 @@ LatLng _node(int i, int j) => RoadNet.I.nodes[RoadNet.I.id(i, j)];
 final homeAddress = SavedAddress('Home', 'Brgy. Lalud, Calapan City, Oriental Mindoro', _node(7, 1));
 final addresses = <SavedAddress>[homeAddress, SavedAddress('Office', 'Brgy. Sto. Niño, Calapan City, Oriental Mindoro', _node(5, 6))];
 
+/// Extra places for Express pickup and drop-off (sample).
+final expressPlaces = <SavedAddress>[
+  ...addresses,
+  SavedAddress('Calapan Port', 'Calapan Pier, Brgy. San Antonio, Calapan City', _node(0, 7)),
+  SavedAddress('City Market', 'Calapan Public Market, Brgy. Ibaba East', _node(3, 3)),
+  SavedAddress('Lito (friend)', 'Brgy. Tawiran, Calapan City', _node(8, 6)),
+];
+
 class SavedAddress {
   final String label, line;
   final LatLng pin;
   SavedAddress(this.label, this.line, this.pin);
 }
 
-/// Drop-off / pick-up places for Express besides the saved addresses.
-final expressPlaces = <SavedAddress>[
-  SavedAddress('Calapan Port', 'Calapan Port Terminal, Brgy. San Antonio, Calapan City', _node(8, 0)),
-  SavedAddress('Public Market', 'Calapan Public Market, Brgy. Ibaba East, Calapan City', _node(4, 3)),
-  SavedAddress('City Hall', 'Calapan City Hall, Brgy. Guinobatan, Calapan City', _node(6, 0)),
-  SavedAddress('Provincial Hospital', 'Oriental Mindoro Provincial Hospital, Brgy. Sto. Niño, Calapan City', _node(2, 6)),
-];
-
-final restaurants = <Restaurant>[
+final restaurants = _seedDeposit(<Restaurant>[
   Restaurant(
     'r1',
     'Kusina ni Aling Nena',
@@ -98,6 +142,9 @@ final restaurants = <Restaurant>[
     const Color(0xFFFFE2C2),
     Icons.rice_bowl,
     _node(1, 1),
+    reviews: 214,
+    recommend: 0.94,
+    photo: 'assets/photos/food_lutong.jpg',
     [
       MenuItem('Tapsilog', 'Beef tapa, garlic rice, egg', 125, 'Silog Meals'),
       MenuItem('Longsilog', 'Sweet longganisa, rice, egg', 110, 'Silog Meals'),
@@ -106,9 +153,6 @@ final restaurants = <Restaurant>[
       MenuItem('Pancit Canton', 'Good for 2', 160, 'Ulam'),
       MenuItem('Halo-halo', 'Shaved ice, leche flan, ube', 95, 'Dessert'),
     ],
-    photo: 'assets/photos/food_lutong.jpg',
-    reviews: 412,
-    recommend: 0.94,
   ),
   Restaurant(
     'r2',
@@ -119,16 +163,15 @@ final restaurants = <Restaurant>[
     const Color(0xFFDDF1EA),
     Icons.outdoor_grill,
     _node(2, 4),
+    reviews: 132,
+    recommend: 0.88,
+    photo: 'assets/photos/food_inasal.jpg',
     [
       MenuItem('Pork BBQ (3 sticks)', 'With java rice', 150, 'Grill'),
       MenuItem('Chicken Inasal', 'Leg quarter, rice', 165, 'Grill'),
       MenuItem('Liempo', 'Grilled pork belly', 190, 'Grill'),
       MenuItem('Iced Tea', '16 oz', 45, 'Drinks'),
     ],
-    photo: 'assets/photos/food_inasal.jpg',
-    reviews: 236,
-    recommend: 0.88,
-    blurb: 'Charcoal-grilled ihaw-ihaw, cooked to order.',
   ),
   Restaurant(
     'r3',
@@ -136,17 +179,17 @@ final restaurants = <Restaurant>[
     'Pares · Mami',
     4.7,
     '15–25 min',
-    BColors.cream,
+    const Color(0xFFFFF1DF),
     Icons.ramen_dining,
     _node(4, 2),
+    reviews: 167,
+    recommend: 0.91,
+    photo: 'assets/photos/food_shawarma.jpg',
     [
       MenuItem('Beef Pares', 'With rice and soup', 120, 'Pares'),
       MenuItem('Pares Mami', 'Noodle soup', 130, 'Pares'),
       MenuItem('Lumpiang Shanghai', '10 pcs', 90, 'Sides'),
     ],
-    reviews: 298,
-    recommend: 0.91,
-    blurb: 'Beef pares and mami, open late.',
   ),
   Restaurant(
     'r4',
@@ -154,152 +197,113 @@ final restaurants = <Restaurant>[
     'Coffee · Pastry',
     4.5,
     '20–30 min',
-    BColors.mint,
+    const Color(0xFFE8F6F2),
     Icons.local_cafe,
     _node(3, 6),
+    reviews: 58,
+    recommend: 0.85,
+    photo: 'assets/photos/food_jollibee.jpg',
     [
       MenuItem('Spanish Latte', '16 oz iced', 140, 'Coffee'),
       MenuItem('Ube Cheese Pandesal', '6 pcs', 120, 'Bread'),
       MenuItem('Ensaymada', 'Classic', 65, 'Bread'),
     ],
     open: false,
-    photo: 'assets/photos/hero_food.jpg',
-    reviews: 87,
-    recommend: 0.82,
-    blurb: 'Coffee and fresh bread by the bay.',
   ),
   Restaurant(
     'r5',
-    'Lalud Shawarma Corner',
-    'Middle East · Wraps',
+    'Lomi ni Kuya Ben',
+    'Lomi · Silog',
     4.4,
-    '15–20 min',
-    const Color(0xFFFFF4E5),
-    Icons.kebab_dining,
-    _node(6, 1),
+    '20–30 min',
+    const Color(0xFFFFE2C2),
+    Icons.ramen_dining,
+    _node(6, 3),
+    reviews: 41,
+    recommend: 0.82,
+    photo: 'assets/photos/hero_food.jpg',
     [
-      MenuItem('Beef Shawarma Wrap', 'Garlic sauce, pickles', 99, 'Wraps'),
-      MenuItem('Shawarma Rice', 'With java rice and salad', 129, 'Rice Meals'),
-      MenuItem('Fries', 'Regular', 55, 'Sides'),
+      MenuItem('Special Lomi', 'Good for 2', 150, 'Lomi'),
+      MenuItem('Chami', 'Sweet-style noodles', 120, 'Lomi'),
+      MenuItem('Tosilog', 'Tocino, rice, egg', 110, 'Silog Meals'),
     ],
-    categoryName: 'Other',
-    photo: 'assets/photos/food_shawarma.jpg',
-    reviews: 154,
-    recommend: 0.79,
-    blurb: 'Quick wraps and rice meals near Lalud.',
   ),
-  Restaurant(
-    'r6',
-    'Baybayin Seafood Grill',
-    'Seafood · Grill',
-    4.9,
-    '30–40 min',
-    const Color(0xFFE3F2FD),
-    Icons.set_meal,
-    _node(8, 2),
-    [
-      MenuItem('Grilled Pusit', 'Squid, soy-calamansi', 240, 'Seafood'),
-      MenuItem('Sinigang na Hipon', 'Shrimp in tamarind soup', 260, 'Seafood'),
-      MenuItem('Garlic Rice', 'Cup', 30, 'Rice'),
-    ],
-    categoryName: 'Seafood',
-    reviews: 61,
-    recommend: 0.96,
-    blurb: 'Fresh catch from Calapan Bay.',
-  ),
-  // Pasalubong (souvenir) shops. Same order flow as food.
+  // Pasalubong (souvenir) shops: same store flow as Food.
   Restaurant(
     'p1',
     'Mindoro Pasalubong Center',
-    'Delicacies · Snacks',
+    'Delicacies · Kakanin',
     4.8,
-    'Same day',
-    BColors.cream,
-    Icons.card_giftcard,
-    _node(4, 4),
-    [
-      MenuItem('Calamansi Concentrate', '500 ml bottle, Oriental Mindoro calamansi', 160, 'Calamansi'),
-      MenuItem('Calamansi Muffins', 'Box of 6', 180, 'Calamansi'),
-      MenuItem('Suman sa Lihiya', '10 pcs, with latik', 150, 'Kakanin'),
-      MenuItem('Kalamay', 'Coconut and brown sugar, 1 tub', 120, 'Kakanin'),
-      MenuItem('Banana Chips', '250 g', 85, 'Snacks'),
-      MenuItem('Dried Mangoes', '200 g', 140, 'Snacks'),
-    ],
-    kind: ShopKind.pasalubong,
-    categoryName: 'Delicacies',
-    reviews: 203,
+    '30–40 min',
+    const Color(0xFFFFF1DF),
+    Icons.cake,
+    _node(2, 2),
+    kind: StoreKind.pasalubong,
+    reviews: 96,
     recommend: 0.93,
-    street: 'Brgy. Ibaba East, Calapan',
-    blurb: 'Mindoro favorites, packed for travel.',
+    [
+      MenuItem('Suman sa Lihiya', 'Pack of 10, with latik', 120, 'Kakanin'),
+      MenuItem('Bukayo', 'Coconut candy, 12 pcs', 85, 'Kakanin'),
+      MenuItem('Uraro Cookies', 'Arrowroot cookies, 200 g', 110, 'Cookies'),
+      MenuItem('Banana Chips', 'Sweet, 250 g', 75, 'Cookies'),
+      MenuItem('Pasalubong Box', 'Suman, bukayo, uraro, chips', 380, 'Gift Boxes'),
+    ],
   ),
   Restaurant(
     'p2',
-    'Mangyan Crafts Store',
-    'Handicrafts · Souvenirs',
-    4.9,
-    'Same day',
-    const Color(0xFFEDE7DD),
-    Icons.shopping_basket,
-    _node(5, 6),
+    'Kape at Kalamansi',
+    'Coffee · Kalamansi',
+    4.7,
+    '30–40 min',
+    const Color(0xFFE8F6F2),
+    Icons.coffee,
+    _node(5, 4),
+    kind: StoreKind.pasalubong,
+    reviews: 73,
+    recommend: 0.9,
     [
-      MenuItem('Handwoven Nito Basket', 'Small, made by Mangyan weavers', 450, 'Weaves'),
-      MenuItem('Buri Placemats', 'Set of 4', 320, 'Weaves'),
-      MenuItem('Beaded Bracelet', 'Traditional pattern', 120, 'Accessories'),
-      MenuItem('Ambahan Bamboo Keychain', 'Carved script', 90, 'Accessories'),
-      MenuItem('Mindoro Ref Magnet', 'Tamaraw design', 60, 'Souvenirs'),
+      MenuItem('Mindoro Robusta Beans', 'Whole bean, 250 g', 260, 'Coffee'),
+      MenuItem('Ground Barako Blend', 'Medium roast, 250 g', 220, 'Coffee'),
+      MenuItem('Kalamansi Juice Concentrate', '750 ml bottle', 150, 'Kalamansi'),
+      MenuItem('Kalamansi Muffins', 'Box of 6', 180, 'Kalamansi'),
     ],
-    kind: ShopKind.pasalubong,
-    categoryName: 'Handicrafts',
-    reviews: 118,
-    recommend: 0.97,
-    street: 'Brgy. Sto. Niño, Calapan',
-    blurb: 'Handmade crafts. Part of each sale goes to the weavers.',
   ),
   Restaurant(
     'p3',
-    'Lola Pilar Bakeshop',
-    'Breads · Sweets',
+    'Habi Calapan Crafts',
+    'Woven crafts · Souvenirs',
     4.6,
-    'Same day',
-    const Color(0xFFFFE8D6),
-    Icons.bakery_dining,
-    _node(2, 2),
-    [
-      MenuItem('Uraro Cookies', 'Arrowroot cookies, 1 pack', 110, 'Cookies'),
-      MenuItem('Pianono', 'Rolled sponge cake', 95, 'Cakes'),
-      MenuItem('Tablea Tsokolate', '10 tablets', 130, 'Sweets'),
-      MenuItem('Yema Spread', '1 jar', 120, 'Sweets'),
-    ],
-    kind: ShopKind.pasalubong,
-    categoryName: 'Sweets',
-    reviews: 76,
+    '35–45 min',
+    const Color(0xFFFDE7D3),
+    Icons.shopping_basket,
+    _node(1, 5),
+    kind: StoreKind.pasalubong,
+    reviews: 38,
     recommend: 0.89,
-    street: 'Brgy. Lumangbayan, Calapan',
-    blurb: 'Old family recipes, baked every morning.',
+    [
+      MenuItem('Nito Woven Basket', 'Small, handmade', 350, 'Woven'),
+      MenuItem('Buri Bag', 'Handwoven tote', 420, 'Woven'),
+      MenuItem('Ref Magnet Set', 'Calapan and Puerto Galera, 4 pcs', 120, 'Souvenirs'),
+      MenuItem('Keychain', 'Wooden, laser-cut', 60, 'Souvenirs'),
+    ],
   ),
-];
+]);
 
-List<Restaurant> shopsOf(ShopKind k) => restaurants.where((r) => r.kind == k).toList();
+List<Restaurant> storesOf(StoreKind k) => restaurants.where((r) => r.kind == k).toList();
 
 class CartLine {
   final MenuItem item;
   int qty;
-
-  /// Set by the merchant when the item is out. Not charged.
-  bool unavailable = false;
+  bool unavailable = false; // merchant marked it "not available"
   CartLine(this.item, this.qty);
 }
 
-enum DepositState { none, waiting, proofSent, confirmed, expired }
+/// Customer's choice at checkout: what to do if an item is not available (Sherwin, Dec 18).
+enum IfMissing { remove, call }
 
-/// What the customer wants if the merchant is out of an item (ticked at checkout).
-enum IfUnavailable { remove, call }
-
-extension IfUnavailableX on IfUnavailable {
-  String get label => this == IfUnavailable.remove ? 'Remove the item and continue' : 'Call me first';
-  String get sub => this == IfUnavailable.remove
-      ? 'The shop removes it and you pay only for the rest.'
-      : 'The shop calls you through the app (number hidden) before changing your order.';
+extension IfMissingX on IfMissing {
+  String get label => this == IfMissing.remove ? 'Remove the item' : 'Call me';
+  String get sub => this == IfMissing.remove ? 'Deliver the rest. The total goes down.' : 'The store calls you to agree on a swap or to remove it.';
 }
 
 class Cart extends ChangeNotifier {
@@ -307,12 +311,7 @@ class Cart extends ChangeNotifier {
   final lines = <CartLine>[];
   SavedAddress address = homeAddress;
   String notes = '';
-  IfUnavailable ifUnavailable = IfUnavailable.remove;
-
-  void setIfUnavailable(IfUnavailable v) {
-    ifUnavailable = v;
-    notifyListeners();
-  }
+  IfMissing ifMissing = IfMissing.remove;
 
   int get count => lines.fold(0, (a, l) => a + l.qty);
   int qtyOf(MenuItem m) => lines.where((l) => l.item == m).fold(0, (a, l) => a + l.qty);
@@ -365,81 +364,51 @@ extension OrderStatusX on OrderStatus {
   }[this]!;
 }
 
-/// Express parcel details. Cash only: the sender pays at pickup or the recipient pays on delivery.
-class ParcelDetails {
+/// Express (parcel) booking details.
+class ParcelInfo {
   final SavedAddress pickup;
-  final ParcelSize size;
-  final String item, recipient, phone, note;
-  final bool recipientPays;
-  ParcelDetails(this.pickup, this.size, this.item, this.recipient, this.phone, {this.recipientPays = false, this.note = ''});
-}
-
-enum ParcelSize { small, medium, large }
-
-extension ParcelSizeX on ParcelSize {
-  String get label => const {ParcelSize.small: 'Small', ParcelSize.medium: 'Medium', ParcelSize.large: 'Large'}[this]!;
-  String get hint => const {
-    ParcelSize.small: 'Fits in a pouch · up to 3 kg',
-    ParcelSize.medium: 'Shoebox size · up to 8 kg',
-    ParcelSize.large: 'Fits on the rider\'s rack · up to 20 kg',
-  }[this]!;
+  final String size, description, recipient, phone, payer;
+  final double sizeFee;
+  ParcelInfo(this.pickup, this.size, this.sizeFee, this.description, this.recipient, this.phone, this.payer);
 }
 
 class Order {
   final String code, customer;
-
-  /// The seller. For Express this is a stand-in for the pickup point.
   final Restaurant restaurant;
   final SavedAddress dropoff;
   final List<CartLine> lines;
   final RouteOption route;
   final double fee;
   final DateTime placed;
-  final ParcelDetails? parcel;
   OrderStatus status;
   String? rider;
-  IfUnavailable ifUnavailable = IfUnavailable.remove;
+  final ParcelInfo? parcel;
+  IfMissing ifMissing = IfMissing.remove;
+  // Large order deposit (D27).
+  double deposit = 0; // 0 = not a large order
+  Uint8List? depositProof;
+  bool depositOk = false;
+  DateTime? depositAsked;
+  bool get needsDeposit => deposit > 0 && !depositOk;
+  bool get proofWaiting => needsDeposit && depositProof != null;
+  double get cashDue => total - (depositOk ? deposit : 0);
 
-  /// Large-order deposit the customer must send to the merchant's QR before the shop prepares. 0 = none.
-  double deposit = 0;
-  DepositState depositState = DepositState.none;
-  DateTime? depositAskedAt;
-
-  /// POS: someone opened this order. New orders blink until then.
-  /// A new order counts as acknowledged only when the shop accepts it (Sherwin, 2026-12-18).
-  /// Until then it blinks in the merchant order list.
-  bool get merchantSeen => status != OrderStatus.pending;
-
-  /// Paid deposits are taken off the cash due at delivery.
-  double get depositPaid => depositState == DepositState.confirmed ? deposit : 0;
-  bool get waitingDeposit => depositState == DepositState.waiting || depositState == DepositState.proofSent;
+  /// Hand-off: the rider has the order. Chat moves from store↔customer to rider↔customer.
+  bool get handedOff => isParcel || status == OrderStatus.pickedUp || status == OrderStatus.delivered;
+  bool get active => status != OrderStatus.delivered && status != OrderStatus.cancelled;
   Order(this.code, this.customer, this.restaurant, this.dropoff, this.lines, this.route, this.fee, this.placed, this.status, {this.rider, this.parcel});
-  ShopKind get kind => restaurant.kind;
+  StoreKind get kind => restaurant.kind;
   bool get isParcel => parcel != null;
-  /// Only items the shop has; unavailable ones are not charged.
-  double get subtotal => lines.where((l) => !l.unavailable).fold(0, (a, l) => a + l.qty * l.item.price);
-  List<CartLine> get removed => lines.where((l) => l.unavailable).toList();
+  String get title => isParcel ? 'Express to ${dropoff.label}' : restaurant.name;
+  String get pickupName => isParcel ? parcel!.pickup.label : restaurant.name;
+  String get pickupLine => isParcel ? parcel!.pickup.line : 'J.P. Rizal St., Calapan';
+  double get subtotal => lines.fold(0, (a, l) => l.unavailable ? a : a + l.qty * l.item.price);
   double get total => subtotal + fee;
+  List<CartLine> get missing => lines.where((l) => l.unavailable).toList();
   int get ageMin => DateTime.now().difference(placed).inMinutes;
   bool get late => ageMin > 45 && status != OrderStatus.delivered;
-  String get itemsText => isParcel ? '${parcel!.size.label} parcel · ${parcel!.item}' : lines.map((l) => '${l.qty}× ${l.item.name}').join(', ');
-  String get pickupLine => isParcel ? parcel!.pickup.line : restaurant.street;
-  String get title => isParcel ? 'Express to ${parcel!.recipient}' : restaurant.name;
-
-  /// Cash the rider collects at drop-off. Zero when the sender paid at pickup.
-  double get cashAtDrop => isParcel && !parcel!.recipientPays ? 0 : total - depositPaid;
-
-  /// Rider earning for a road route of [km].
-  double riderFee(double km) => isParcel ? FareConfig.parcelFee(km, parcel!.size.index) : FareConfig.deliveryFee(km);
-
-  /// Status text for the customer, worded for the service.
-  String get statusText => switch ((kind, status)) {
-    (ShopKind.express, OrderStatus.pending) => 'Finding a rider',
-    (ShopKind.express, OrderStatus.pickedUp) => 'Parcel on the way',
-    (ShopKind.pasalubong, OrderStatus.pending) => 'Waiting for shop',
-    (ShopKind.pasalubong, OrderStatus.preparing) => 'Packing',
-    _ => status.label,
-  };
+  String get itemsText =>
+      isParcel ? '${parcel!.size} parcel · ${parcel!.description}' : lines.where((l) => !l.unavailable).map((l) => '${l.qty}× ${l.item.name}').join(', ');
 }
 
 Order makeOrder(String code, String customer, Restaurant r, SavedAddress to, List<CartLine> lines, int minAgo, OrderStatus s, {String? rider}) {
@@ -447,34 +416,19 @@ Order makeOrder(String code, String customer, Restaurant r, SavedAddress to, Lis
   return Order(code, customer, r, to, lines, route, FareConfig.deliveryFee(route.km), DateTime.now().subtract(Duration(minutes: minAgo)), s, rider: rider);
 }
 
-Order makeParcelOrder(String code, String customer, ParcelDetails p, SavedAddress to, int minAgo, OrderStatus s, {String? rider}) {
-  final pickup = Restaurant(
-    'x-$code',
-    'Pickup · ${p.pickup.label}',
-    'Express',
-    0,
-    '',
-    BColors.mint,
-    Icons.inventory_2,
-    p.pickup.pin,
-    const [],
-    kind: ShopKind.express,
-    street: p.pickup.line,
-  );
-  final route = RoadNet.I.routes(p.pickup.pin, to.pin).first;
-  return Order(
-    code,
-    customer,
-    pickup,
-    to,
-    const [],
-    route,
-    FareConfig.parcelFee(route.km, p.size.index),
-    DateTime.now().subtract(Duration(minutes: minAgo)),
-    s,
-    rider: rider,
-    parcel: p,
-  );
+/// Builds an Express order. Pickup is a plain address, not a store.
+Order makeParcel(
+  String code,
+  ParcelInfo p,
+  SavedAddress to,
+  RouteOption route,
+  double fee, {
+  int minAgo = 0,
+  OrderStatus s = OrderStatus.pending,
+  String customer = 'You',
+}) {
+  final from = Restaurant('px', 'Express pickup', 'Parcel', 0, '', BColors.mint, Icons.inventory_2, p.pickup.pin, const [], kind: StoreKind.parcel);
+  return Order(code, customer, from, to, const [], route, fee, DateTime.now().subtract(Duration(minutes: minAgo)), s, parcel: p);
 }
 
 final _o2 = SavedAddress('Home', 'Brgy. Camilmil, Calapan City', _node(5, 5));
@@ -483,41 +437,28 @@ final _o4 = SavedAddress('Work', 'Brgy. Ilaya, Calapan City', _node(8, 3));
 final _o5 = SavedAddress('Home', 'Brgy. Guinobatan, Calapan City', _node(6, 0));
 
 final liveOrders = <Order>[
-  // Large cash order: the customer already sent proof of the 30% deposit (see ChatHub.seed).
-  makeOrder('BYH-24083', 'Grace T.', restaurants[0], _o4, [CartLine(restaurants[0].menu[0], 12), CartLine(restaurants[0].menu[1], 4)], 4, OrderStatus.pending)
-    ..deposit = 582,
-  makeOrder('BYH-24081', 'Maria S.', restaurants[0], _o2, [CartLine(restaurants[0].menu[0], 2), CartLine(restaurants[0].menu[5], 1)], 2, OrderStatus.pending),
+  makeOrder('BYH-24081', 'Maria S.', restaurants[0], _o2, [CartLine(restaurants[0].menu[0], 2), CartLine(restaurants[0].menu[5], 1)], 2, OrderStatus.pending)
+    ..ifMissing = IfMissing.call,
   makeOrder('BYH-24080', 'Jose R.', restaurants[2], _o3, [CartLine(restaurants[2].menu[0], 1)], 9, OrderStatus.preparing),
   makeOrder('BYH-24079', 'Ana L.', restaurants[1], _o4, [CartLine(restaurants[1].menu[1], 2)], 18, OrderStatus.ready),
   makeOrder('BYH-24078', 'Paolo D.', restaurants[0], _o5, [CartLine(restaurants[0].menu[3], 1)], 51, OrderStatus.pickedUp, rider: 'Ramon C.'),
   makeOrder('BYH-24077', 'Liza M.', restaurants[2], _o2, [CartLine(restaurants[2].menu[1], 2)], 27, OrderStatus.pickedUp, rider: 'Jun P.'),
-  makeParcelOrder(
-    'BYX-24076',
-    'Carmen P.',
-    ParcelDetails(_o3, ParcelSize.small, 'Documents', 'Rey P.', '0918 222 3344', recipientPays: true),
-    expressPlaces[1],
-    4,
-    OrderStatus.ready,
-  ),
-  makeOrder('BYP-24075', 'Tess G.', _shop('p1'), _o5, [CartLine(_shop('p1').menu[0], 2), CartLine(_shop('p1').menu[2], 1)], 12, OrderStatus.preparing),
+  makeOrder('BYH-24076', 'Grace T.', restaurants[5], _o3, [CartLine(restaurants[5].menu[4], 1)], 12, OrderStatus.ready),
+  _parcel('EXP-5091', 'Nico F.', expressPlaces[3], _o4, 'Medium', 20, 'Box of clothes', 'Joy F.', 4, OrderStatus.pending),
 ];
 
-Restaurant _shop(String id) => restaurants.firstWhere((r) => r.id == id);
+Order _parcel(String code, String who, SavedAddress from, SavedAddress to, String size, double add, String what, String rcpt, int minAgo, OrderStatus s) {
+  final route = RoadNet.I.routes(from.pin, to.pin).first;
+  final info = ParcelInfo(from, size, add, what, rcpt, '0917 555 0199', 'Sender');
+  return makeParcel(code, info, to, route, FareConfig.deliveryFee(route.km) + add, minAgo: minAgo, s: s, customer: who);
+}
 
 final pastOrders = <Order>[
   makeOrder('BYH-23990', 'You', restaurants[0], homeAddress, [CartLine(restaurants[0].menu[0], 1)], 60 * 26, OrderStatus.delivered, rider: 'Ramon C.'),
-  makeParcelOrder(
-    'BYX-23920',
-    'You',
-    ParcelDetails(homeAddress, ParcelSize.medium, 'Clothes', 'Lito D.', '0917 555 0101'),
-    expressPlaces[0],
-    60 * 50,
-    OrderStatus.delivered,
-    rider: 'Carlo B.',
-  ),
   makeOrder('BYH-23871', 'You', restaurants[2], homeAddress, [CartLine(restaurants[2].menu[0], 2)], 60 * 72, OrderStatus.delivered, rider: 'Jun P.'),
-  makeOrder('BYP-23802', 'You', _shop('p2'), homeAddress, [CartLine(_shop('p2').menu[0], 1)], 60 * 120, OrderStatus.delivered, rider: 'Dennis V.'),
-  makeOrder('BYH-23760', 'You', restaurants[0], homeAddress, [CartLine(restaurants[0].menu[3], 1)], 60 * 150, OrderStatus.delivered, rider: 'Ramon C.'),
+  makeOrder('BYH-23702', 'You', restaurants[0], homeAddress, [CartLine(restaurants[0].menu[1], 2)], 60 * 120, OrderStatus.delivered, rider: 'Carlo B.'),
+  makeOrder('BYH-23655', 'You', restaurants[0], homeAddress, [CartLine(restaurants[0].menu[3], 1)], 60 * 170, OrderStatus.delivered, rider: 'Ramon C.'),
+  makeOrder('BYH-23590', 'You', restaurants[1], homeAddress, [CartLine(restaurants[1].menu[1], 1)], 60 * 200, OrderStatus.delivered, rider: 'Jun P.'),
 ];
 
 /// Notification kinds match the React filter tabs (no Bookings: no tickets this sprint).
@@ -599,3 +540,125 @@ final applications = <Application>[
 ];
 
 final hexGrid = const HexGrid();
+
+// ---------------------------------------------------------------------------
+// Homepage content (admin manages it) and food suggestions (D21).
+
+class HeroSlide {
+  final String image, label; // image = sample asset path; empty when uploaded
+  final Uint8List? bytes; // uploaded WebP
+  bool on;
+  HeroSlide(this.image, this.label, {this.on = true, this.bytes});
+}
+
+Widget heroImage(HeroSlide h, {double? height, double? width}) => h.bytes != null
+    ? Image.memory(h.bytes!, key: ValueKey(h), height: height, width: width, fit: BoxFit.cover)
+    : Image.asset(h.image, key: ValueKey(h), height: height, width: width, fit: BoxFit.cover);
+
+class Deal {
+  String tag, title, sub;
+  final String service; // food, express, pasalubong
+  final List<Color> colors;
+  final String? image;
+  bool on;
+  Deal(this.tag, this.title, this.sub, this.service, this.colors, {this.image, this.on = true});
+}
+
+enum FeaturedMode { auto, manual }
+
+/// One factor of the suggestion score. Weight is 0..1 (admin slider).
+class Factor {
+  final String key, label;
+  double weight;
+  Factor(this.key, this.label, this.weight);
+}
+
+class Suggestion {
+  final Restaurant r;
+  final double score;
+  final Map<String, double> parts; // normalized 0..1 per factor
+  final List<String> reasons;
+  Suggestion(this.r, this.score, this.parts, this.reasons);
+}
+
+class HomeContent extends ChangeNotifier {
+  final heroes = <HeroSlide>[
+    HeroSlide('assets/photos/hero_beach.jpg', 'Calapan beaches'),
+    HeroSlide('assets/photos/hero_mountain.jpg', 'Mt. Halcon view'),
+    HeroSlide('assets/photos/hero_food.jpg', 'Local food'),
+  ];
+  final deals = <Deal>[
+    Deal('FOOD DEALS', 'Free Delivery Today', 'On food orders above P350', 'food', const [
+      Color(0xFFB45309),
+      BColors.orange,
+    ], image: 'assets/photos/promo_food.jpg'),
+    Deal('EXPRESS', 'Send a Parcel from P49', 'Same-day delivery in Calapan', 'express', const [BColors.green, BColors.greenLight]),
+    Deal('PASALUBONG', 'Taste of Mindoro', 'Suman, kalamansi and Mindoro coffee', 'pasalubong', const [
+      BColors.greenDark,
+      Color(0xFFB45309),
+    ], image: 'assets/photos/hero_beach.jpg'),
+    Deal('WEEKEND', 'Silog Sale', '10% off silog meals on Sunday', 'food', const [Color(0xFFB45309), BColors.orange], on: false),
+  ];
+  FeaturedMode mode = FeaturedMode.auto;
+  final manual = <String>['r2', 'r3'];
+  int maxFeatured = 4;
+  final factors = <Factor>[
+    Factor('orders', 'Previous orders', 0.35),
+    Factor('recommend', 'Recommendations', 0.20),
+    Factor('distance', 'Distance', 0.25),
+    Factor('reviews', 'Merchant reviews', 0.20),
+  ];
+
+  List<HeroSlide> get liveHeroes => heroes.where((h) => h.on).toList();
+  List<Deal> get liveDeals => deals.where((d) => d.on).toList();
+  void changed() => notifyListeners();
+
+  final _km = <String, double>{};
+  double kmTo(Restaurant r, SavedAddress a) => _km.putIfAbsent('${r.id}>${a.label}', () => RoadNet.I.routes(r.location, a.pin).first.km);
+
+  /// Scores open food stores for one customer.
+  /// score = sum(weight x factor) / sum(weights). Each factor is 0..1:
+  /// orders = past orders here / most past orders at one store,
+  /// recommend = share of customers who recommend,
+  /// distance = 1 - 0.9 x road km / farthest road km,
+  /// reviews = Bayesian rating ((rating x n + 4.0 x 20) / (n + 20) - 3) / 2.
+  List<Suggestion> ranked({SavedAddress? to}) {
+    final at = to ?? homeAddress;
+    final list = restaurants.where((r) => r.kind == StoreKind.food && r.open).toList();
+    final mine = <String, int>{};
+    for (final o in pastOrders.where((o) => o.customer == 'You' && !o.isParcel)) {
+      mine[o.restaurant.id] = (mine[o.restaurant.id] ?? 0) + 1;
+    }
+    final maxOrders = mine.values.fold(1, (a, b) => a > b ? a : b);
+    final maxKm = list.map((r) => kmTo(r, at)).fold(0.1, (a, b) => a > b ? a : b);
+    final wsum = factors.fold(0.0, (a, f) => a + f.weight);
+    final out = <Suggestion>[];
+    for (final r in list) {
+      final n = mine[r.id] ?? 0;
+      final km = kmTo(r, at);
+      final bayes = (r.rating * r.reviews + 4.0 * 20) / (r.reviews + 20);
+      final parts = {'orders': n / maxOrders, 'recommend': r.recommend, 'distance': 1 - km / maxKm * 0.9, 'reviews': ((bayes - 3) / 2).clamp(0.0, 1.0)};
+      final score = wsum == 0 ? 0.0 : factors.fold(0.0, (a, f) => a + f.weight * parts[f.key]!) / wsum;
+      final text = {
+        'orders': n > 0 ? 'You ordered $n×' : 'New for you',
+        'recommend': '${(r.recommend * 100).round()}% recommend',
+        'distance': '${km.toStringAsFixed(1)} km away',
+        'reviews': '${r.rating} ★ (${r.reviews})',
+      };
+      final top = [...factors]..sort((a, b) => (b.weight * parts[b.key]!).compareTo(a.weight * parts[a.key]!));
+      out.add(Suggestion(r, score, parts, [for (final f in top.take(2)) text[f.key]!]));
+    }
+    out.sort((a, b) => b.score.compareTo(a.score));
+    return out;
+  }
+
+  List<Suggestion> featured({SavedAddress? to}) {
+    final all = ranked(to: to);
+    if (mode == FeaturedMode.auto) return all.take(maxFeatured).toList();
+    return [
+      for (final id in manual) ...all.where((s) => s.r.id == id).map((s) => Suggestion(s.r, s.score, s.parts, ['Featured', s.reasons.first])),
+    ];
+  }
+}
+
+final homeContent = HomeContent();

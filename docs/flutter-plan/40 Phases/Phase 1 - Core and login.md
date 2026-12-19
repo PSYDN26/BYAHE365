@@ -1,20 +1,19 @@
 ---
 tags: [phase]
 phase: 1
+updated: 2026-12-19
 ---
-# Phase 1 — Core and login
-
-## Goal
-Users log in to the right app and see the right home screen.
+# Phase 1 — Core, login and maps (≈ 2–3 weeks)
 
 ## Tasks
-1. Backend: B1, B2, B6, B7 from [[Backend changes]].
-2. `byahe_core`: API clients for Core, Food and Tickets. JWT storage. Refresh on 401.
-3. Login and register screens (mobile and web).
-4. Role check and redirect. See [[Accounts and roles]].
-5. Profile, KYC upload and saved addresses (mobile).
-6. Partner application screen in the Partner app for riders. Merchant applies on the web. (Organizer: next sprint.)
+1. Schemas `core` + `food`, RLS deny-by-default, pgTAP tests per role ([[Back-end plan]], [[Security plan]]).
+2. `idempotency_keys`, `order_move()` state machine, `order_events`, `audit_log` ([[No double actions]]).
+3. Supabase Auth: phone + password, Semaphore SMS hook, OTP limits, admin TOTP ([[SMS OTP (Semaphore)]], [[Accounts and roles]]).
+4. Sign up / log in / OTP / log out / delete account screens in all 3 apps; role redirect; "wrong app" message.
+5. Profile, saved addresses (PSGC + pin), KYC upload for riders and merchants (private bucket).
+6. Fee quotes: `quote-create`, `fare_config`, `route_cache`, service-area polygon ([[Maps and routing]] §4–5).
+7. Map widget with R2 tiles and H3 in `byahe_maps`.
+8. Consent texts and legal links in sign-up ([[09 Consent and notice texts]]).
 
 ## Done when
-- Each MVP role can log in to its app and land on its home screen.
-- A wrong role sees the "wrong app" message.
+Each role logs in to its own app; a fee quote in the app equals the server value; RLS tests pass.

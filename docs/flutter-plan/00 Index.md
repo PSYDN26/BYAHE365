@@ -4,68 +4,65 @@ updated: 2026-12-19
 ---
 # Byahe365 Flutter plan — Index
 
-This vault is the plan to move Byahe365 from the React PWA to Flutter.
-Start here. Open only the notes that you need.
+The plan to rebuild Byahe365 in Flutter. Start here. Open only the notes you need.
+**Next step: implementation.** Begin with [[Implementation start checklist]], then [[Engineering roadmap]].
 
-## Read first
-- [[01 Decisions]] — what Sherwin decided. These rules are fixed.
+## 1. Read first
+- [[01 Decisions]] — fixed rules (D1–D35) and proposals waiting for OK (P3–P6).
 - [[02 Users and apps]] — who uses which app.
-- [[03 MVP scope (MoSCoW)]] — what is in the MVP and what is not.
+- [[03 MVP scope (MoSCoW)]] — what is in the MVP.
+- [[Open questions]] — what Sherwin still needs to answer.
 
-## Architecture
-- [[Overview]] — two apps, one shared code package, same backends.
-- [[Accounts and roles]] — one role for each account.
-- [[Alerts and notifications]] — push, sound and in-app alerts.
-- [[Backend changes]] — what we must add or change in Supabase.
-- [[Folder structure]] — the repo layout.
-- [[Packages]] — the Flutter libraries we use.
-- [[Hex tracking and routes]] — H3 grid, route confirm, fee.
+## 2. Architecture
+| Note | About |
+|---|---|
+| [[Overview]] | The parts and the main rules |
+| [[Folder structure]] | The only repo layout |
+| [[Packages]] | Flutter and server libraries |
+| [[Back-end plan]] | Functions, state machine, tables, jobs, realtime, storage, push |
+| [[Database options]] | Why one new Supabase project |
+| [[Backend changes]] | Moving from the old back-ends |
+| [[Accounts and roles]] | Login, roles, merchant modes |
+| [[Alerts and notifications]] | Who gets which alert |
+| [[Maps and routing]] | Tiles, OSRM cheapest route, fee quotes, rider GPS |
+| [[Hex tracking and routes]] | H3 rules, corridor, off-route |
+| [[Realtime and calls]] | WebSocket vs WebRTC, in-app calls |
+| [[SMS OTP (Semaphore)]] | OTP flow, limits, cost |
+| [[Homepage manager and suggestions]] | Admin homepage, featured food score |
 
-## Engineering (production plan)
-- [[Engineering plan]] — start here: order of work
-- [[Maps and routing]] — tiles, OSRM, cheapest route, GPS
-- [[Backend plan]] — state machine, tables, timers, Realtime
-- [[No double actions]] — taps, scans and retries give one result
-- [[Security]] — risks, controls, tests, privacy law
-- [[Scale to 10000 users]] — load model, SLOs, load tests
-- [[Code standards]] — senior-level rules and CI gates
-- [[Dev QA Deployment UIUX]] — process from code to store
-- [[Database choice]] — one new Supabase project (proposal D31)
-- [[Calls with WebRTC]] — free voice calls
-- [[SMS OTP with Semaphore]] — phone codes
-- [[Testing and release gates]] — Gemini testing, iOS/Android gates, pilot
-- [[Budget]] — optimized monthly cost
-- Legal pack: `docs/legal/README.md` (drafts for lawyer review)
+## 3. Apps and screens
+- Mobile: [[Customer app]] · [[Rider app]] · [[Organizer scanner]] (later)
+- Web: [[Merchant portal]] · [[Merchant POS, FOH, deposit and chat hand-off]] · [[Admin portal]] · [[Organizer portal]] (later)
 
-## Mobile app
-- [[Customer app]]
-- [[Rider app]]
-- [[Organizer scanner]] — next sprint
+## 4. Build phases
+[[Implementation start checklist]] → [[Phase 0 - Setup]] → [[Phase 1 - Core and login]] → [[Phase 2 - Notifications]] → [[Phase 3 - Food]] + [[Phase 5 - Admin]] → [[Phase 6 - Test and launch]]
+Done: [[Phase A - Prototype UI]]. Later: [[Phase 4 - Tickets and scanner]].
 
-## Web app
-- [[Admin portal]]
-- [[Merchant portal]]
-- [[Organizer portal]] — next sprint
+## 5. Engineering rules
+| Note | About |
+|---|---|
+| [[Engineering roadmap]] | Order of work and weeks |
+| [[No double actions]] | No double taps, scans, orders, pushes |
+| [[Security plan]] | Login, RLS, data, fraud, privacy |
+| [[Scale to 10000 users]] | Load model, limits, load tests |
+| [[Lean budget]] | ≈ $30–35/month pilot, ≈ $50–65 at 10k users |
+| [[Code standards]] | Senior-level structure and PR rules |
+| [[Dev workflow]] | Environments, branches, flavors |
+| [[QA and testing]] | Test layers, 10 core flows, release gate |
+| [[Fail-proof mobile testing]] | Gemini test agent, break-it list, rollout stages |
+| [[Deployment and release]] | CI/CD, rollout, roll back, runbooks |
+| [[UI and UX standards]] | Design system, accessibility, speed budgets |
 
-## Build phases
-- [[Phase A - Prototype UI]] — clickable screens first
-- [[Phase A2 - Merchant upgrade]] — done in the prototype (2026-12-18)
-- [[Phase 0 - Setup]]
-- [[Phase 1 - Core and login]]
-- [[Phase 2 - Notifications]]
-- [[Phase 3 - Food]]
-- [[Phase 4 - Tickets and scanner]] — next sprint
-- [[Phase 5 - Admin]]
-- [[Phase 6 - Test and launch]]
+## 6. Legal (drafts — lawyer review before launch)
+- [[00 Compliance register]] — NPC, DTI, NTC, DICT, DOST, BIR, LGU, DOLE, LTO, app stores, GDPR.
+- Public: [[01 Terms of Service]] · [[02 Privacy Policy]] · [[05 Community Rules]] · [[06 Cancellation, Refund and Deposit Policy]]
+- Partners: [[03 Rider Partner Agreement]] · [[04 Merchant Agreement]] · [[07 Data Processing Agreement]]
+- Internal / app copy: [[08 Privacy Manual]] · [[09 Consent and notice texts]]
 
-## Reference
-- [[Open questions]]
-- [[Source map]] — which old React file matches which new Flutter screen.
-- [[Store rules 2026]] — Google Play and App Store checks.
-- [[Writing rules]] — how to write notes in this vault.
+## 7. Reference
+[[Source map]] · [[Store rules 2026]] · [[Writing rules]]
 
 ## How Claude uses this vault
-1. Read this index.
-2. Read [[01 Decisions]].
-3. Read only the notes for the current task.
-4. When a decision changes, update [[01 Decisions]] first. Then update the other notes.
+1. Read this index, then [[01 Decisions]].
+2. Read only the notes for the current task.
+3. When a rule changes, update [[01 Decisions]] first, then the other notes.
