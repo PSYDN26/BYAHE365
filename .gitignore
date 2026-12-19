@@ -34,3 +34,20 @@ dist/
 !*.env.example
 supabase/functions/.env
 supabase/.temp/
+
+# --- Flutter / Dart (MVP workspace) ---
+.dart_tool/
+build/
+**/ios/Pods/
+**/ios/Flutter/ephemeral/
+**/android/.gradle/
+**/android/local.properties
+**/android/key.properties
+**/*.jks
+**/*.keystore
+*.iml
+.flutter-plugins-dependencies
+# --- Supabase CLI ---
+supabase/.branches/
+# --- Secrets: never commit ---
+**/functions/.env

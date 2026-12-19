@@ -1,0 +1,104 @@
+name: MVP CI
+
+on:
+  push:
+    branches: [mvp, 'mvp/**']
+  pull_request:
+    paths:
+      - 'apps/customer/**'
+      - 'apps/partner/**'
+      - 'apps/web/**'
+      - 'packages/**'
+      - 'supabase/**'
+      - 'env/**'
+      - 'pubspec.yaml'
+      - 'analysis_options.yaml'
+      - '.github/workflows/mvp-ci.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: mvp-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: '3.50.3'
+
+jobs:
+  flutter:
+    name: Flutter checks and builds
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Get packages
+        run: dart pub get
+
+      - name: Format
+        run: dart format --output=none --set-exit-if-changed apps/customer apps/partner apps/web packages
+
+      - name: Analyze
+        run: flutter analyze apps/customer apps/partner apps/web packages
+
+      - name: Test
+        run: |
+          set -e
+          for dir in packages/byahe_core packages/byahe_ui apps/customer apps/partner apps/web; do
+            echo "::group::$dir"
+            (cd "$dir" && flutter test)
+            echo "::endgroup::"
+          done
+
+      - name: Build customer web (staging)
+        working-directory: apps/customer
+        run: flutter build web --release --dart-define-from-file=../../env/staging.json
+
+      - name: Build partners web (staging)
+        working-directory: apps/web
+        run: flutter build web --release --dart-define-from-file=../../env/staging.json
+
+      - name: Build customer Android (staging)
+        working-directory: apps/customer
+        run: flutter build apk --release --dart-define-from-file=../../env/staging.json
+
+      - name: Build partner Android (staging)
+        working-directory: apps/partner
+        run: flutter build apk --release --dart-define-from-file=../../env/staging.json
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mvp-builds-${{ github.sha }}
+          retention-days: 14
+          path: |
+            apps/customer/build/web
+            apps/web/build/web
+            apps/customer/build/app/outputs/flutter-apk/app-release.apk
+            apps/partner/build/app/outputs/flutter-apk/app-release.apk
+
+  database:
+    name: Database migrations and pgTAP
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Start local database (applies migrations)
+        run: supabase db start
+      - name: Run pgTAP tests
+        run: supabase test db

@@ -1,0 +1,113 @@
+import 'package:byahe_ui/src/tokens.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// The one app theme. All three apps call this.
+ThemeData buildByaheTheme() {
+  final scheme = ColorScheme.fromSeed(
+    seedColor: BColors.green,
+    primary: BColors.green,
+    secondary: BColors.orange,
+    surface: Colors.white,
+    error: BColors.danger,
+  );
+  TextStyle font(double? size, FontWeight weight, Color color) => TextStyle(
+    fontFamily: kBrandFont,
+    package: kUiPackage,
+    fontSize: size,
+    fontWeight: weight,
+    color: color,
+  );
+  final controlShape = RoundedRectangleBorder(
+    borderRadius: BorderRadius.circular(BRadius.control),
+  );
+  OutlineInputBorder inputBorder(Color color, [double width = 1]) =>
+      OutlineInputBorder(
+        borderRadius: BorderRadius.circular(BRadius.control),
+        borderSide: BorderSide(color: color, width: width),
+      );
+
+  return ThemeData(
+    useMaterial3: true,
+    colorScheme: scheme,
+    fontFamily: kBrandFont,
+    package: kUiPackage,
+    scaffoldBackgroundColor: BColors.bg,
+    // Plain ripple: lighter on low-end phones and web than the sparkle shader.
+    splashFactory: InkRipple.splashFactory,
+    textTheme: TextTheme(
+      headlineMedium: font(null, FontWeight.w800, BColors.ink),
+      titleLarge: font(null, FontWeight.w700, BColors.ink),
+      titleMedium: font(null, FontWeight.w700, BColors.ink),
+      bodyMedium: font(null, FontWeight.w400, BColors.ink),
+      bodySmall: font(null, FontWeight.w400, BColors.muted),
+    ),
+    appBarTheme: AppBarTheme(
+      backgroundColor: Colors.white,
+      foregroundColor: BColors.ink,
+      elevation: 0,
+      scrolledUnderElevation: 0.5,
+      centerTitle: false,
+      titleTextStyle: font(18, FontWeight.w700, BColors.ink),
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        backgroundColor: BColors.green,
+        foregroundColor: Colors.white,
+        minimumSize: const Size(kMinTouchTarget, 50),
+        shape: controlShape,
+        textStyle: font(15, FontWeight.w700, Colors.white),
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        foregroundColor: BColors.green,
+        minimumSize: const Size(kMinTouchTarget, 50),
+        side: const BorderSide(color: BColors.line, width: 1.5),
+        shape: controlShape,
+        textStyle: font(15, FontWeight.w700, BColors.green),
+      ),
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: Colors.white,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      border: inputBorder(BColors.line),
+      enabledBorder: inputBorder(BColors.line),
+      focusedBorder: inputBorder(BColors.green, 2),
+    ),
+    cardTheme: CardThemeData(
+      color: Colors.white,
+      elevation: 0,
+      margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(BRadius.card),
+        side: const BorderSide(color: BColors.line),
+      ),
+    ),
+    chipTheme: ChipThemeData(
+      backgroundColor: BColors.cream,
+      side: BorderSide.none,
+      labelStyle: font(null, FontWeight.w600, BColors.greenDark),
+    ),
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: Colors.white,
+      indicatorColor: BColors.mint,
+      labelTextStyle: WidgetStateProperty.resolveWith((s) {
+        final selected = s.contains(WidgetState.selected);
+        return font(
+          12,
+          selected ? FontWeight.w700 : FontWeight.w500,
+          selected ? BColors.green : BColors.muted,
+        );
+      }),
+      iconTheme: WidgetStateProperty.resolveWith(
+        (s) => IconThemeData(
+          color: s.contains(WidgetState.selected)
+              ? BColors.green
+              : BColors.muted,
+        ),
+      ),
+    ),
+    dividerTheme: const DividerThemeData(color: BColors.line, space: 1),
+  );
+}

@@ -1,0 +1,74 @@
+import 'package:byahe_ui/byahe_ui.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Partners web shell: white side menu (dark text, mint active item).
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key});
+
+  static const path = '/home';
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  int _index = 0;
+
+  static const List<(IconData, String, String)> _items = [
+    (
+      Icons.receipt_long_rounded,
+      'Orders',
+      'Live orders show here. Comes in Phase 2.',
+    ),
+    (
+      Icons.restaurant_menu_rounded,
+      'Menu',
+      'Categories and items. Comes in Phase 2.',
+    ),
+    (Icons.storefront_rounded, 'Store', 'Opening hours and store details.'),
+    (
+      Icons.admin_panel_settings_rounded,
+      'Admin',
+      'Homepage manager, users and reports.',
+    ),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final wide = MediaQuery.sizeOf(context).width >= 900;
+    final (icon, title, message) = _items[_index];
+    final body = EmptyView(icon: icon, title: title, message: message);
+    return Scaffold(
+      appBar: AppBar(title: const BrandLockup(size: 30)),
+      body: wide
+          ? Row(
+              children: [
+                NavigationRail(
+                  backgroundColor: Colors.white,
+                  extended: true,
+                  indicatorColor: BColors.mint,
+                  selectedIndex: _index,
+                  onDestinationSelected: (i) => setState(() => _index = i),
+                  destinations: [
+                    for (final (i, l, _) in _items)
+                      NavigationRailDestination(icon: Icon(i), label: Text(l)),
+                  ],
+                ),
+                const VerticalDivider(width: 1),
+                Expanded(child: body),
+              ],
+            )
+          : body,
+      bottomNavigationBar: wide
+          ? null
+          : NavigationBar(
+              selectedIndex: _index,
+              onDestinationSelected: (i) => setState(() => _index = i),
+              destinations: [
+                for (final (i, l, _) in _items)
+                  NavigationDestination(icon: Icon(i), label: l),
+              ],
+            ),
+    );
+  }
+}

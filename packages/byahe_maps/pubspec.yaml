@@ -1,0 +1,18 @@
+name: byahe_maps
+description: Byahe365 maps. Map view, H3 cells, route line, tracking (filled in Phase 2).
+publish_to: none
+version: 0.1.0
+
+resolution: workspace
+
+environment:
+  sdk: ^3.14.3
+
+dependencies:
+  flutter:
+    sdk: flutter
+  meta: ^1.19.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter

@@ -1,0 +1,27 @@
+name: byahe_partner
+description: "Byahe365 Partner app for delivery riders (Android first, iOS ready)."
+publish_to: none
+version: 0.1.0+1
+
+resolution: workspace
+
+environment:
+  sdk: ^3.14.3
+
+dependencies:
+  byahe_core:
+    path: ../../packages/byahe_core
+  byahe_ui:
+    path: ../../packages/byahe_ui
+  flutter:
+    sdk: flutter
+  flutter_riverpod: ^3.5.0
+  go_router: ^18.2.1
+  material_ui: ^1.14.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true

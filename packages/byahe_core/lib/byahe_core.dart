@@ -1,0 +1,8 @@
+/// Byahe365 core: config, backend client, idempotency keys, money, failures.
+library;
+
+export 'src/backend/backend.dart';
+export 'src/config/app_env.dart';
+export 'src/errors/app_failure.dart';
+export 'src/idempotency/idempotency_key.dart';
+export 'src/money/money.dart';

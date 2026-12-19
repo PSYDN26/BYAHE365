@@ -1,0 +1,17 @@
+name: byahe365_workspace
+description: Byahe365 monorepo (Dart pub workspace). Not an app.
+publish_to: none
+
+environment:
+  sdk: ^3.14.3
+
+workspace:
+  - apps/customer
+  - apps/partner
+  - apps/web
+  - packages/byahe_core
+  - packages/byahe_ui
+  - packages/byahe_maps
+
+dev_dependencies:
+  very_good_analysis: ^10.0.0

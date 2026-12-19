@@ -1,0 +1,21 @@
+name: byahe_core
+description: Byahe365 core. Config, Supabase client, errors, idempotency keys, money.
+publish_to: none
+version: 0.1.0
+
+resolution: workspace
+
+environment:
+  sdk: ^3.14.3
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_riverpod: ^3.5.0
+  meta: ^1.16.0
+  supabase_flutter: ^2.18.5
+  uuid: ^4.7.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter

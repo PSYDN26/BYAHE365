@@ -1,0 +1,16 @@
+# Build settings
+
+Pass one file to every `flutter run` or `flutter build`:
+
+```
+flutter run -d chrome --dart-define-from-file=../../env/staging.json
+```
+
+- Only PUBLIC values go here: the Supabase project URL and the
+  **publishable** key (`sb_publishable_...`). Row Level Security protects the data.
+- NEVER put a secret key, service role key, database password or the
+  Semaphore API key here. Those live in Supabase secrets and GitHub secrets.
+- Staging publishable key: Supabase dashboard → byahe365-staging →
+  Project Settings → API Keys → Publishable key. Paste it into `staging.json`.
+- `prod.json` is filled when the production project (Pro plan) is created.
+- With an empty key the apps still open in "Offline preview" mode.

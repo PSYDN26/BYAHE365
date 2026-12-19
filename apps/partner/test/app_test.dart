@@ -1,0 +1,30 @@
+import 'package:byahe_core/byahe_core.dart';
+import 'package:byahe_partner/src/app/app.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  testWidgets('start screen opens offline and goes to home', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appEnvProvider.overrideWithValue(
+            const AppEnv(
+              stage: Stage.dev,
+              supabaseUrl: '',
+              supabasePublishableKey: '',
+            ),
+          ),
+          backendStatusProvider.overrideWithValue(BackendStatus.notConfigured),
+        ],
+        child: const PartnerApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Offline preview (no backend key)'), findsOneWidget);
+
+    await tester.tap(find.textContaining(RegExp('Get started|Continue')));
+    await tester.pumpAndSettle();
+    expect(find.text('Offline preview (no backend key)'), findsNothing);
+  });
+}
