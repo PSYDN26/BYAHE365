@@ -22,7 +22,7 @@ These rules are fixed. Do not change them without Sherwin's approval.
 | D12 | The web app gets its own domain (for example `partners.byahe365.com`). | 2026-12-16 | Sherwin |
 | D13 | Test on Android first. Build the iOS app at the same time (IPA in parallel). | 2026-12-16 | Sherwin |
 | D14 | Team: Sherwin and Claude only. | 2026-12-16 | Sherwin |
-| D15 | Two mobile apps from one code base: **Byahe365** (customer, Android + iOS) and **Byahe365 Partner** (rider now; Android first, iOS-ready). | 2026-12-16 | Claude pick (Sherwin asked Claude to choose) |
+| D15 | Two mobile apps from one code base: **Byahe365** (customer, Android + iOS) and **Byahe365 Partner** (rider now; Android first, iOS-ready). Why (best for scaling and maintainability): (1) background GPS and rider permissions stay only in the Partner app, so the customer app passes store review easily (D19); (2) each app is smaller and faster on low-end phones; (3) each app releases on its own, so a rider fix does not force a customer update; (4) a bug or leak in one app does not expose the other role's screens (D4); (5) one monorepo with shared packages (`byahe_core`, `byahe_ui`) keeps one copy of models, API clients and design, so maintenance cost stays low. | 2026-12-19 | Sherwin asked Claude to choose the best for scaling and maintainability |
 | D16 | Build the **prototype UI first** with sample data. See [[Phase A - Prototype UI]]. | 2026-12-16 | Sherwin |
 | D17 | **Hex tracking + route confirmation.** Rider confirms a road route before pickup. GPS trail is saved as H3 cells (res 9). Fee uses the confirmed road km, not a straight line. See [[Hex tracking and routes]]. | 2026-12-16 | Sherwin (details: Claude pick) |
 | D18 | Own login only (phone/email + password). No Google/Facebook login, so Apple does not require Sign in with Apple. | 2026-12-16 | Claude pick |
@@ -40,5 +40,5 @@ These rules are fixed. Do not change them without Sherwin's approval.
 | D30 | **POS layout.** Collapsed sidebar on the left, work area (explore) in the middle, live orders on the right. Log out and Switch mode are available to every merchant user in every mode. | 2026-12-19 | Sherwin |
 
 ## Not yet confirmed
-- D15, D17 details, D18, D19 are Claude picks. Sherwin can change them.
+- D17 details, D18, D19 are Claude picks. Sherwin can change them.
 - Is `byahe365.com` on Sherwin's Cloudflare account? See [[Open questions]] Q3.

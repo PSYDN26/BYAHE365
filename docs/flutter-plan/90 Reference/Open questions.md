@@ -8,7 +8,6 @@ updated: 2026-12-19
 | # | Question | Default if no answer |
 |---|---|---|
 | Q3 | Is `byahe365.com` on Sherwin's current Cloudflare account? | If not, Sherwin gives access to the other Cloudflare account later. |
-| Q7 | One mobile app or two (Customer + Partner)? | Two apps. See [[01 Decisions]] D15. |
 | Q-M1 | Self-host OSRM on a VPS (about ₱1,500–3,000/month), or pay a routing API? | Self-host OSRM. See [[Maps and routing]]. |
 | Q-M2 | Map tiles for the pilot: MapTiler or Stadia (free tier, then paid)? | MapTiler, then own PMTiles before public launch. |
 | Q-B1 | In-app calls provider: LiveKit, Agora or Twilio? | LiveKit Cloud. See [[Backend plan]]. |
@@ -26,3 +25,8 @@ updated: 2026-12-19
 | Q4 | Apple developer account? | Test Android first. Build the iOS IPA at the same time (D13). |
 | Q5 | Who builds it? | Sherwin and Claude (D14). |
 | Q6 | MoSCoW defaults OK? | Yes. |
+
+## Answered (2026-12-19)
+| # | Question | Answer |
+|---|---|---|
+| Q7 | One mobile app or two (Customer + Partner)? | Sherwin: "choose the best for scaling and maintainability". Claude chose **two apps from one code base** (D15). Reasons in [[01 Decisions]] D15. |
