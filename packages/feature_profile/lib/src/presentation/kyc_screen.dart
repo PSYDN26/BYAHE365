@@ -78,8 +78,9 @@ class KycScreen extends ConsumerWidget {
       await ref
           .read(kycRepositoryProvider)
           .submit(type, photo.bytes, mimeType: photo.mimeType);
-      ref.invalidate(myKycProvider);
-      ref.invalidate(myCodEligibleProvider);
+      ref
+        ..invalidate(myKycProvider)
+        ..invalidate(myCodEligibleProvider);
       messenger.showSnackBar(
         SnackBar(content: Text('${type.text} sent for review.')),
       );

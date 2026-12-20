@@ -57,11 +57,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               IconButton(
                 tooltip: 'Identity reviews',
                 icon: const Icon(Icons.badge_rounded),
-                onPressed: () => unawaited(
-                  Navigator.of(context).push<void>(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const KycReviewScreen(),
-                    ),
+                onPressed: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const KycReviewScreen(),
                   ),
                 ),
               ),

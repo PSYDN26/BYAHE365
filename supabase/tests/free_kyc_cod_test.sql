@@ -36,14 +36,14 @@ select is(jsonb_array_length(core.kyc_review_queue()),1,'MFA reviewer sees compl
 select throws_ok($$select core.review_kyc_case(
  '00000000-0000-0000-0000-0000000000e1',array[]::uuid[],true,true,true,true,'')$$,
  '40001','kyc_case_changed','review must bind exact evidence IDs');
-select throws_ok($select core.review_kyc_case(
+select throws_ok($$select core.review_kyc_case(
  '00000000-0000-0000-0000-0000000000e1',
  array(select (x->>'id')::uuid from jsonb_array_elements(core.kyc_review_queue()->0->'documents') x),
- true,true,false,true,'')$,'23514','kyc_checks_required','face comparison required');
-select throws_ok($select core.review_kyc_case(
+ true,true,false,true,'')$$,'23514','kyc_checks_required','face comparison required');
+select throws_ok($$select core.review_kyc_case(
  '00000000-0000-0000-0000-0000000000e1',
  array(select (x->>'id')::uuid from jsonb_array_elements(core.kyc_review_queue()->0->'documents') x),
- true,true,true,false,'')$,'23514','kyc_checks_required','live check required');
+ true,true,true,false,'')$$,'23514','kyc_checks_required','live check required');
 -- Testing the human attestations with a synthetic case: no actual person is approved.
 select lives_ok($$select core.review_kyc_case(
  '00000000-0000-0000-0000-0000000000e1',
