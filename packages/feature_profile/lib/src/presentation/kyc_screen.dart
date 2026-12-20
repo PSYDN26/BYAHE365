@@ -114,15 +114,19 @@ class KycScreen extends ConsumerWidget {
               style: Theme.of(context).textTheme.bodySmall,
             ),
             if (role == AppRole.customer)
-              ref.watch(myCodEligibleProvider).when(
-                loading: () => const Text('Checking COD eligibility…'),
-                error: (_, _) => const Text(
-                  'Could not confirm COD eligibility. Try again later.',
-                ),
-                data: (eligible) => Text(
-                  eligible ? 'Cash on delivery enabled' : 'COD not yet enabled',
-                ),
-              ),
+              ref
+                  .watch(myCodEligibleProvider)
+                  .when(
+                    loading: () => const Text('Checking COD eligibility…'),
+                    error: (_, _) => const Text(
+                      'Could not confirm COD eligibility. Try again later.',
+                    ),
+                    data: (eligible) => Text(
+                      eligible
+                          ? 'Cash on delivery enabled'
+                          : 'COD not yet enabled',
+                    ),
+                  ),
             if (needed.contains(KycDocType.selfie))
               const Text(
                 'Take a clear selfie holding your ID. A reviewer will '

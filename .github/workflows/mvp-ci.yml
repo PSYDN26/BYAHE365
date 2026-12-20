@@ -101,14 +101,6 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: 3.7.0
-      # Candidate is intentionally not applied to hosted staging yet.
-      - name: Generate candidate migration with Supabase CLI
-        run: |
-          supabase migration new free_kyc_cod
-          candidate="$(find supabase/migrations -name '*_free_kyc_cod.sql' -print -quit)"
-          test -n "$candidate"
-          cp supabase/changes/free_kyc_cod.sql "$candidate"
-          echo "Generated migration: $candidate"
       - name: Start local database (applies migrations)
         run: supabase db start
       - name: Run pgTAP tests

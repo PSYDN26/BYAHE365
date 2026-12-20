@@ -32,32 +32,36 @@ class KycReviewScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: ref.watch(_queue).when(
-        loading: () => const LoadingView(),
-        error: (_, _) => const Center(
-          child: Text('An active KYC reviewer with MFA is required.'),
-        ),
-        data: (cases) => cases.isEmpty
-            ? const Center(child: Text('No complete submissions to review.'))
-            : ListView.builder(
-                itemCount: cases.length,
-                itemBuilder: (context, index) {
-                  final item = cases[index];
-                  return ListTile(
-                    title: Text(item['public_id'] as String),
-                    subtitle: Text(item['role'] as String),
-                    trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () async {
-                      await showDialog<void>(
-                        context: context,
-                        builder: (_) => _CaseDialog(item: item),
+      body: ref
+          .watch(_queue)
+          .when(
+            loading: () => const LoadingView(),
+            error: (_, _) => const Center(
+              child: Text('An active KYC reviewer with MFA is required.'),
+            ),
+            data: (cases) => cases.isEmpty
+                ? const Center(
+                    child: Text('No complete submissions to review.'),
+                  )
+                : ListView.builder(
+                    itemCount: cases.length,
+                    itemBuilder: (context, index) {
+                      final item = cases[index];
+                      return ListTile(
+                        title: Text(item['public_id'] as String),
+                        subtitle: Text(item['role'] as String),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: () async {
+                          await showDialog<void>(
+                            context: context,
+                            builder: (_) => _CaseDialog(item: item),
+                          );
+                          ref.invalidate(_queue);
+                        },
                       );
-                      ref.invalidate(_queue);
                     },
-                  );
-                },
-              ),
-      ),
+                  ),
+          ),
     );
   }
 }
@@ -85,7 +89,8 @@ class _CaseDialogState extends ConsumerState<_CaseDialog> {
   @override
   void initState() {
     super.initState();
-    _docs = (widget.item['documents'] as List<dynamic>).cast<Map<String, dynamic>>();
+    _docs = (widget.item['documents'] as List<dynamic>)
+        .cast<Map<String, dynamic>>();
     final storage = ref.read(supabaseClientProvider).storage.from('kyc');
     _photos = Future.wait(
       _docs.map((d) => storage.download(d['path'] as String)),
@@ -101,18 +106,21 @@ class _CaseDialogState extends ConsumerState<_CaseDialog> {
   Future<void> _review(bool approve) async {
     setState(() => _busy = true);
     try {
-      await ref.read(supabaseClientProvider).schema('core').rpc<void>(
-        'review_kyc_case',
-        params: {
-          'p_user': widget.item['user_id'],
-          'p_documents': _docs.map((d) => d['id'] as String).toList(),
-          'p_approve': approve,
-          'p_document_checked': _documentChecked,
-          'p_face_checked': !_merchant && _faceChecked,
-          'p_live_checked': !_merchant && _liveChecked,
-          'p_note': _reason.text.trim(),
-        },
-      );
+      await ref
+          .read(supabaseClientProvider)
+          .schema('core')
+          .rpc<void>(
+            'review_kyc_case',
+            params: {
+              'p_user': widget.item['user_id'],
+              'p_documents': _docs.map((d) => d['id'] as String).toList(),
+              'p_approve': approve,
+              'p_document_checked': _documentChecked,
+              'p_face_checked': !_merchant && _faceChecked,
+              'p_live_checked': !_merchant && _liveChecked,
+              'p_note': _reason.text.trim(),
+            },
+          );
       if (mounted) Navigator.pop(context);
     } on Object {
       if (!mounted) return;
