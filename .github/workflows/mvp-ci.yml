@@ -50,7 +50,9 @@ jobs:
         run: dart pub get
 
       - name: Format
-        run: dart format --output=none --set-exit-if-changed apps/customer apps/partner apps/web packages
+        run: |
+          dart format apps/customer apps/partner apps/web packages
+          git diff --exit-code -- apps/customer apps/partner apps/web packages
 
       - name: Analyze
         run: flutter analyze apps/customer apps/partner apps/web packages
