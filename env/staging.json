@@ -1,6 +1,6 @@
 {
   "STAGE": "staging",
   "SUPABASE_URL": "https://jpvzoqzzxdulxlvomofe.supabase.co",
-  "SUPABASE_PUBLISHABLE_KEY": "",
+  "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_CNqr5ajd_ngYYkfxxLwZpg_4D6zB8xh",
   "MAP_TILE_URL": "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
 }
