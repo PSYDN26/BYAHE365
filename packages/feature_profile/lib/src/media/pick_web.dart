@@ -15,7 +15,10 @@ Future<WebpPhoto?> pickWebp(
     ..type = 'file'
     ..accept = 'image/png,image/jpeg,image/webp,image/heic';
   if (source == PhotoSource.camera) {
-    input.setAttribute('capture', 'environment');
+    input.setAttribute(
+      'capture',
+      use == PhotoUse.selfie ? 'user' : 'environment',
+    );
   }
   input.style.display = 'none';
   web.document.body?.append(input);

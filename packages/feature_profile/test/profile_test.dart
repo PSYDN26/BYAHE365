@@ -77,7 +77,18 @@ void main() {
       KycDocType.requiredFor(AppRole.merchant),
       contains(KycDocType.bir2303),
     );
-    expect(KycDocType.requiredFor(AppRole.customer), isEmpty);
+    expect(KycDocType.requiredFor(AppRole.customer), [
+      KycDocType.governmentId,
+      KycDocType.selfie,
+    ]);
+    expect(
+      KycDocType.requiredFor(AppRole.merchant),
+      isNot(contains(KycDocType.selfie)),
+    );
+    expect(
+      KycDocType.requiredFor(AppRole.merchant),
+      isNot(contains(KycDocType.storefrontPhoto)),
+    );
   });
 
   testWidgets('add address form needs a map pin before saving', (tester) async {

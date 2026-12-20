@@ -102,7 +102,7 @@ class AddressDraft {
   final double? lng;
 }
 
-/// Partner document types. Same names as `core.kyc_doc_type`.
+/// Identity and partner document types. Same names as `core.kyc_doc_type`.
 enum KycDocType {
   governmentId('government_id', 'Valid government ID'),
   selfie('selfie', 'Selfie holding the ID'),
@@ -127,6 +127,7 @@ enum KycDocType {
 
   /// Documents each partner role must send.
   static List<KycDocType> requiredFor(AppRole role) => switch (role) {
+    AppRole.customer => const [governmentId, selfie],
     AppRole.deliveryRider => const [
       governmentId,
       selfie,
@@ -139,7 +140,6 @@ enum KycDocType {
       businessPermit,
       dtiOrSec,
       bir2303,
-      storefrontPhoto,
     ],
     _ => const [],
   };

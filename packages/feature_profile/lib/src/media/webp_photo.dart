@@ -25,6 +25,7 @@ class WebpPhoto {
 /// Size rule per use: the long side is cut to [maxSide] px.
 enum PhotoUse {
   document(1600),
+  selfie(1200),
   item(800),
   banner(1600),
   logo(512),

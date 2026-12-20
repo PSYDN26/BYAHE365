@@ -61,7 +61,7 @@ class ProfileView extends ConsumerWidget {
         onRetry: () async => ref.invalidate(myProfileProvider),
       ),
       data: (p) {
-        final isPartner = KycDocType.requiredFor(p.role).isNotEmpty;
+        final needsKyc = KycDocType.requiredFor(p.role).isNotEmpty;
         final text = Theme.of(context).textTheme;
         return ListView(
           padding: const EdgeInsets.all(BSpace.lg),
@@ -106,13 +106,17 @@ class ProfileView extends ConsumerWidget {
                       onTap: () =>
                           unawaited(context.push(ProfilePaths.addresses)),
                     ),
-                  if (isPartner)
+                  if (needsKyc)
                     ListTile(
                       leading: const Icon(
                         Icons.badge_rounded,
                         color: BColors.green,
                       ),
-                      title: const Text('My documents'),
+                      title: Text(
+                        p.role == AppRole.customer
+                            ? 'Verify for cash on delivery'
+                            : 'My documents',
+                      ),
                       trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: () =>
                           unawaited(context.push(ProfilePaths.documents)),

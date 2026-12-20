@@ -165,10 +165,13 @@ class SupabaseKycRepository implements KycRepository {
 
   @override
   Future<List<KycDocument>> mine() => _guard(() async {
+    final uid = _db.auth.currentUser?.id;
+    if (uid == null) throw const AuthFailure();
     final rows = await _db
         .schema('core')
         .from('kyc_documents')
         .select('doc_type, status, review_note, created_at')
+        .eq('user_id', uid)
         .order('created_at', ascending: false);
     return [
       for (final r in rows)
@@ -202,6 +205,7 @@ class SupabaseKycRepository implements KycRepository {
     await _db.schema('core').from('kyc_documents').insert({
       'doc_type': type.wire,
       'storage_path': path,
+      'notice_version': 'kyc-v1',
     });
   });
 }

@@ -35,3 +35,11 @@ final barangaysProvider = FutureProvider.family<List<Place>, String>(
 final myKycProvider = FutureProvider<List<KycDocument>>(
   (ref) => ref.watch(kycRepositoryProvider).mine(),
 );
+
+/// Server-side COD eligibility; fail closed if it cannot be confirmed.
+final myCodEligibleProvider = FutureProvider<bool>(
+  (ref) => ref
+      .watch(supabaseClientProvider)
+      .schema('core')
+      .rpc<bool>('my_cod_eligible'),
+);

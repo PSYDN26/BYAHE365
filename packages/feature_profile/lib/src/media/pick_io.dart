@@ -11,6 +11,9 @@ Future<WebpPhoto?> pickWebp(
     source: source == PhotoSource.camera
         ? ImageSource.camera
         : ImageSource.gallery,
+    preferredCameraDevice: use == PhotoUse.selfie
+        ? CameraDevice.front
+        : CameraDevice.rear,
     requestFullMetadata: false,
   );
   if (file == null) return null;

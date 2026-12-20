@@ -19,8 +19,33 @@ class KycScreen extends ConsumerWidget {
     KycDocType type,
   ) async {
     final messenger = ScaffoldMessenger.of(context);
-    var source = PhotoSource.gallery;
-    if (!kIsWeb) {
+    final agreed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Identity verification'),
+        content: const Text(
+          'Your ID and any selfie will be stored privately for authorized '
+          'identity reviewers. Approval enables cash on delivery or '
+          'partner registration. No automated facial recognition is used. '
+          'Contact support for an alternative verification method or '
+          'privacy requests.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Continue'),
+          ),
+        ],
+      ),
+    );
+    if (agreed != true || !context.mounted) return;
+    final selfie = type == KycDocType.selfie;
+    var source = selfie ? PhotoSource.camera : PhotoSource.gallery;
+    if (!kIsWeb && !selfie) {
       final chosen = await showModalBottomSheet<PhotoSource>(
         context: context,
         builder: (context) => SafeArea(
@@ -44,13 +69,17 @@ class KycScreen extends ConsumerWidget {
       if (chosen == null) return;
       source = chosen;
     }
-    final photo = await pickWebp(PhotoUse.document, source: source);
+    final photo = await pickWebp(
+      selfie ? PhotoUse.selfie : PhotoUse.document,
+      source: source,
+    );
     if (photo == null) return;
     try {
       await ref
           .read(kycRepositoryProvider)
           .submit(type, photo.bytes, mimeType: photo.mimeType);
       ref.invalidate(myKycProvider);
+      ref.invalidate(myCodEligibleProvider);
       messenger.showSnackBar(
         SnackBar(content: Text('${type.text} sent for review.')),
       );
@@ -78,9 +107,28 @@ class KycScreen extends ConsumerWidget {
           padding: const EdgeInsets.all(BSpace.lg),
           children: [
             Text(
-              'Send a clear photo of each document. We check them within 2 working days.',
+              role == AppRole.customer
+                  ? 'Verify your identity to enable cash on delivery. '
+                        'You can browse before approval.'
+                  : 'Send a clear photo of each required document for review.',
               style: Theme.of(context).textTheme.bodySmall,
             ),
+            if (role == AppRole.customer)
+              ref.watch(myCodEligibleProvider).when(
+                loading: () => const Text('Checking COD eligibility…'),
+                error: (_, _) => const Text(
+                  'Could not confirm COD eligibility. Try again later.',
+                ),
+                data: (eligible) => Text(
+                  eligible ? 'Cash on delivery enabled' : 'COD not yet enabled',
+                ),
+              ),
+            if (needed.contains(KycDocType.selfie))
+              const Text(
+                'Take a clear selfie holding your ID. A reviewer will '
+                'compare the photos and arrange a live identity check. '
+                'A selfie alone is not proof of liveness.',
+              ),
             const SizedBox(height: BSpace.md),
             for (final type in needed)
               _DocTile(
