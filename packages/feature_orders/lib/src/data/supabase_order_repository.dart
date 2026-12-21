@@ -194,7 +194,7 @@ class SupabaseOrderRepository implements OrderRepository {
         .select(_orderCols)
         .eq('store_id', storeId)
         .inFilter('status', _activeWire)
-        .order('placed_at'),
+        .order('placed_at', ascending: true),
   );
 
   @override

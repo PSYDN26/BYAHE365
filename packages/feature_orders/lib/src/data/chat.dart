@@ -91,7 +91,7 @@ class SupabaseChatRepository implements ChatRepository {
       .from('order_messages')
       .stream(primaryKey: ['id'])
       .eq('order_id', orderId)
-      .order('id')
+      .order('id', ascending: true)
       .map((rows) => [for (final r in rows) ChatMessage.fromRow(r)]);
 
   @override

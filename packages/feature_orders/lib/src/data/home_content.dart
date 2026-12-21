@@ -87,12 +87,12 @@ class HomeRepository {
         .schema('core')
         .from('home_banners')
         .select()
-        .order('sort');
+        .order('sort', ascending: true);
     final picks = await _client
         .schema('core')
         .from('home_featured')
         .select('store_id, sort')
-        .order('sort');
+        .order('sort', ascending: true);
     final ids = [for (final p in picks) p['store_id'] as String];
     var q = _client
         .schema('food')
@@ -119,7 +119,7 @@ class HomeRepository {
         .schema('core')
         .from('home_banners')
         .select()
-        .order('sort');
+        .order('sort', ascending: true);
     return [for (final r in rows) _banner(r)];
   });
 
@@ -168,7 +168,7 @@ class HomeRepository {
         .schema('core')
         .from('home_featured')
         .select('store_id')
-        .order('sort');
+        .order('sort', ascending: true);
     return [for (final r in rows) r['store_id'] as String];
   });
 

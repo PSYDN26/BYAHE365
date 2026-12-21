@@ -15,7 +15,7 @@ final authSpotsProvider = FutureProvider<List<LocalSpot>>((ref) async {
         .schema('core')
         .from('home_banners')
         .select('title, subtitle, photo_path')
-        .order('sort')
+        .order('sort', ascending: true)
         .limit(5);
     final spots = [
       for (final r in rows)

@@ -149,7 +149,7 @@ class AdminRepository {
             )
             .inFilter('role', ['delivery_rider', 'merchant'])
             .eq('status', status.wire)
-            .order('created_at')
+            .order('created_at', ascending: true)
             .limit(200);
         return [for (final r in rows) PartnerRow.fromRow(r)];
       });
@@ -172,7 +172,7 @@ class AdminRepository {
         .from('kyc_documents')
         .select('id, doc_type, status, storage_path, review_note')
         .eq('user_id', userId)
-        .order('created_at');
+        .order('created_at', ascending: true);
     return [for (final r in rows) KycRow.fromRow(r)];
   });
 
@@ -200,7 +200,7 @@ class AdminRepository {
         .from('stores')
         .select('id, name, kind, status, street, phone, owner_id, created_at')
         .eq('status', status)
-        .order('created_at')
+        .order('created_at', ascending: true)
         .limit(200),
   );
 
@@ -236,7 +236,7 @@ class AdminRepository {
         .from('message_reports')
         .select('id, order_id, reason, status, created_at, orders(code)')
         .eq('status', status)
-        .order('created_at')
+        .order('created_at', ascending: true)
         .limit(200);
     return [for (final r in rows) ReportRow.fromRow(r)];
   });
@@ -252,7 +252,7 @@ class AdminRepository {
     () => _food
         .from('store_categories')
         .select('id, name, sort, is_active')
-        .order('sort'),
+        .order('sort', ascending: true),
   );
 
   Future<void> saveStoreCategory({

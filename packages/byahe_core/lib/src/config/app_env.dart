@@ -34,8 +34,16 @@ class AppEnv {
   final String supabasePublishableKey;
 
   /// True when the build has what it needs to reach the backend.
+  ///
+  /// HTTPS only, except a local `supabase start` stack in non-prod builds.
   bool get hasBackend =>
-      supabaseUrl.startsWith('https://') && supabasePublishableKey.isNotEmpty;
+      supabasePublishableKey.isNotEmpty &&
+      (supabaseUrl.startsWith('https://') ||
+          (!isProd && _localHttp.hasMatch(supabaseUrl)));
+
+  static final _localHttp = RegExp(
+    r'^http://(127\.0\.0\.1|localhost|10\.0\.2\.2)(:\d+)?(/|$)',
+  );
 
   bool get isProd => stage == Stage.prod;
 }

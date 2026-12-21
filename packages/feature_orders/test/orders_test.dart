@@ -93,6 +93,29 @@ void main() {
     });
   });
 
+  test('store reads embedded category names', () {
+    expect(_store().categories, isEmpty);
+    final s = Store.fromRow(const {
+      'id': 's2',
+      'kind': 'restaurant',
+      'status': 'live',
+      'name': 'Lutong Bahay',
+      'street': 'Rizal St.',
+      'lat': 13.41,
+      'lng': 121.18,
+      'store_category_links': [
+        {
+          'store_categories': {'name': 'Filipino'},
+        },
+        {'store_categories': null},
+        {
+          'store_categories': {'name': 'Grill'},
+        },
+      ],
+    });
+    expect(s.categories, ['Filipino', 'Grill']);
+  });
+
   test('menu sections keep category order and put the rest last', () {
     final m = Menu(
       categories: const [

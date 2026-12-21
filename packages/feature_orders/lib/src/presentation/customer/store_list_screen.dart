@@ -9,39 +9,406 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// List of live stores of one kind. Used as a tab body or a full screen.
-class StoreList extends ConsumerWidget {
+FaIconData _kindIcon(StoreKind kind) => kind == StoreKind.pasalubong
+    ? FontAwesomeIcons.gift
+    : FontAwesomeIcons.utensils;
+
+/// Live stores of one kind, in the approved teal design: green header with
+/// search and cart, category chips, and a 2-column store grid.
+/// Used as a tab body or inside [StoreListScreen].
+class StoreList extends ConsumerStatefulWidget {
   const StoreList({required this.kind, super.key});
 
   final StoreKind kind;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final stores = ref.watch(liveStoresProvider(kind));
-    final icon = kind == StoreKind.pasalubong
-        ? Icons.card_giftcard_rounded
-        : Icons.restaurant_rounded;
-    return stores.when(
-      loading: () => const LoadingView(),
-      error: (e, _) => ErrorView(
-        message: failureText(e, 'Could not load stores.'),
-        onRetry: () async => ref.invalidate(liveStoresProvider(kind)),
-      ),
-      data: (list) => list.isEmpty
-          ? EmptyView(
-              icon: icon,
-              title: 'No stores yet',
-              message: 'Stores in your area will show here soon.',
-            )
-          : RefreshIndicator(
-              onRefresh: () async => ref.invalidate(liveStoresProvider(kind)),
-              child: ListView.separated(
-                padding: const EdgeInsets.all(BSpace.lg),
-                itemCount: list.length,
-                separatorBuilder: (_, _) => const SizedBox(height: BSpace.md),
-                itemBuilder: (context, i) => _StoreCard(list[i], icon: icon),
-              ),
+  ConsumerState<StoreList> createState() => _StoreListState();
+}
+
+class _StoreListState extends ConsumerState<StoreList> {
+  String _query = '';
+  int _cat = 0;
+
+  bool get _pasa => widget.kind == StoreKind.pasalubong;
+
+  Future<void> _reload() async {
+    ref.invalidate(liveStoresProvider(widget.kind));
+    await ref.read(liveStoresProvider(widget.kind).future);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final stores = ref.watch(liveStoresProvider(widget.kind));
+    final count = ref.watch(cartProvider.select((c) => c.count));
+    return Column(
+      children: [
+        _Header(
+          pasa: _pasa,
+          cartCount: count,
+          onQuery: (v) => setState(() => _query = v.trim().toLowerCase()),
+        ),
+        Expanded(
+          child: stores.when(
+            loading: () => const LoadingView(),
+            error: (e, _) => ErrorView(
+              message: failureText(e, 'Could not load stores.'),
+              onRetry: _reload,
             ),
+            data: _body,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _body(List<Store> all) {
+    final cats = [
+      'All',
+      ...{for (final s in all) ...s.categories},
+    ];
+    final cat = _cat < cats.length ? _cat : 0;
+    final list = [
+      for (final s in all)
+        if ((cat == 0 || s.categories.contains(cats[cat])) &&
+            s.name.toLowerCase().contains(_query))
+          s,
+    ];
+    return RefreshIndicator(
+      onRefresh: _reload,
+      child: ListView(
+        padding: EdgeInsets.zero,
+        children: [
+          if (cats.length > 1)
+            ChipRow(
+              cats,
+              cat,
+              (i) => setState(() => _cat = i),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            )
+          else
+            const SizedBox(height: BSpace.lg),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: BSpace.lg),
+            child: list.isEmpty
+                ? _NoStores(
+                    icon: _kindIcon(widget.kind),
+                    title: all.isEmpty
+                        ? (_pasa ? 'No shops yet' : 'No restaurants yet')
+                        : (_pasa ? 'No shops found' : 'No restaurants found'),
+                    message: all.isEmpty
+                        ? 'Stores in your area will show here soon.'
+                        : 'Try a different search or category',
+                  )
+                : LayoutBuilder(
+                    builder: (context, box) {
+                      final columns = box.maxWidth >= 720
+                          ? 4
+                          : box.maxWidth >= 520
+                          ? 3
+                          : 2;
+                      return GridView.count(
+                        crossAxisCount: columns,
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        crossAxisSpacing: 12,
+                        mainAxisSpacing: 12,
+                        childAspectRatio: 0.86,
+                        padding: EdgeInsets.zero,
+                        children: [
+                          for (final s in list)
+                            _StoreCard(s, icon: _kindIcon(widget.kind)),
+                        ],
+                      );
+                    },
+                  ),
+          ),
+          const SizedBox(height: 110),
+        ],
+      ),
+    );
+  }
+}
+
+class _Header extends StatelessWidget {
+  const _Header({
+    required this.pasa,
+    required this.cartCount,
+    required this.onQuery,
+  });
+
+  final bool pasa;
+  final int cartCount;
+  final ValueChanged<String> onQuery;
+
+  @override
+  Widget build(BuildContext context) {
+    const none = OutlineInputBorder(
+      borderRadius: BorderRadius.all(Radius.circular(12)),
+      borderSide: BorderSide.none,
+    );
+    return Container(
+      color: BColors.green,
+      padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      pasa ? 'Pasalubong' : 'Food Delivery',
+                      style: bText(
+                        20,
+                        weight: FontWeight.w900,
+                        color: Colors.white,
+                      ),
+                    ),
+                    Text(
+                      pasa
+                          ? 'Souvenirs and treats from Mindoro'
+                          : 'Order from local restaurants',
+                      style: bText(12, color: const Color(0xB3FFFFFF)),
+                    ),
+                  ],
+                ),
+              ),
+              if (cartCount > 0)
+                Semantics(
+                  button: true,
+                  label: 'Cart, $cartCount items',
+                  child: Material(
+                    color: BColors.orangeText,
+                    borderRadius: BorderRadius.circular(12),
+                    child: InkWell(
+                      key: const Key('store-list-cart'),
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () => unawaited(context.push(OrderPaths.checkout)),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 8,
+                        ),
+                        child: Row(
+                          children: [
+                            const FaIcon(
+                              FontAwesomeIcons.bagShopping,
+                              size: 13,
+                              color: Colors.white,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              '$cartCount',
+                              style: bText(
+                                13,
+                                weight: FontWeight.w800,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            key: const Key('store-search'),
+            onChanged: onQuery,
+            style: bText(14, color: Colors.white),
+            cursorColor: Colors.white,
+            textInputAction: TextInputAction.search,
+            decoration: InputDecoration(
+              hintText: pasa
+                  ? 'Search pasalubong shops...'
+                  : 'Search restaurants...',
+              hintStyle: bText(
+                14,
+
+                color: const Color(0x99FFFFFF),
+              ),
+              prefixIcon: const Padding(
+                padding: EdgeInsets.all(12),
+                child: FaIcon(
+                  FontAwesomeIcons.magnifyingGlass,
+                  size: 14,
+                  color: Color(0x99FFFFFF),
+                ),
+              ),
+              prefixIconConstraints: const BoxConstraints(minWidth: 36),
+              filled: true,
+              fillColor: const Color(0x26FFFFFF),
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(vertical: 12),
+              border: none,
+              enabledBorder: none,
+              focusedBorder: none,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _NoStores extends StatelessWidget {
+  const _NoStores({
+    required this.icon,
+    required this.title,
+    required this.message,
+  });
+
+  final FaIconData icon;
+  final String title;
+  final String message;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 60),
+    child: Column(
+      children: [
+        IconTile(
+          icon,
+          size: 72,
+          iconSize: 28,
+          radius: 20,
+          color: BColors.green.withValues(alpha: 0.5),
+        ),
+        const SizedBox(height: 16),
+        Text(title, style: bText(16, weight: FontWeight.w800)),
+        const SizedBox(height: 2),
+        Text(
+          message,
+          textAlign: TextAlign.center,
+          style: bText(13, color: BColors.s500),
+        ),
+      ],
+    ),
+  );
+}
+
+class _StoreCard extends StatelessWidget {
+  const _StoreCard(this.store, {required this.icon});
+
+  final Store store;
+  final FaIconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final open = store.acceptingOrders;
+    final photo = store.coverUrl ?? store.logoUrl;
+    final placeholder = Center(
+      child: FaIcon(
+        icon,
+        size: 32,
+        color: BColors.green.withValues(alpha: 0.38),
+      ),
+    );
+    final rating = store.ratingAvg;
+    return Material(
+      type: MaterialType.transparency,
+      child: Ink(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x0F000000),
+              blurRadius: 8,
+              offset: Offset(0, 2),
+            ),
+          ],
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => unawaited(context.push(OrderPaths.store(store.id))),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ClipRRect(
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(16),
+                ),
+                child: Container(
+                  height: 110,
+                  color: BColors.green.withValues(alpha: 0.13),
+                  child: Stack(
+                    children: [
+                      Positioned.fill(
+                        child: photo == null
+                            ? placeholder
+                            : Image.network(
+                                photo,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, _, _) => placeholder,
+                              ),
+                      ),
+                      Positioned(
+                        top: 8,
+                        right: 8,
+                        child: Tag(
+                          open ? 'OPEN' : 'CLOSED',
+                          background: open ? BColors.okBg : BColors.s100,
+                          foreground: open ? BColors.okText : BColors.s500,
+                          size: 10,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      store.name,
+                      style: bText(13, weight: FontWeight.w800),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      store.categories.isEmpty
+                          ? (rating == null
+                                ? '${store.prepMinutes} min'
+                                : '★ ${rating.toStringAsFixed(1)} · '
+                                      '${store.prepMinutes} min')
+                          : store.categories.join(' · '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: bText(11, color: BColors.s500),
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        const FaIcon(
+                          FontAwesomeIcons.locationDot,
+                          size: 10,
+                          color: BColors.s400,
+                        ),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            store.street,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: bText(11, color: BColors.s400),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -54,88 +421,11 @@ class StoreListScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: Text(kind == StoreKind.pasalubong ? 'Pasalubong' : 'Food'),
+      backgroundColor: BColors.green,
+      foregroundColor: Colors.white,
+      elevation: 0,
+      scrolledUnderElevation: 0,
     ),
     body: StoreList(kind: kind),
   );
-}
-
-class _StoreCard extends StatelessWidget {
-  const _StoreCard(this.store, {required this.icon});
-
-  final Store store;
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    final rating = store.ratingAvg;
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => unawaited(context.push(OrderPaths.store(store.id))),
-        child: Padding(
-          padding: const EdgeInsets.all(BSpace.md),
-          child: Row(
-            children: [
-              Photo(store.logoUrl ?? store.coverUrl, size: 72, icon: icon),
-              const SizedBox(width: BSpace.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      store.name,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 16,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      store.street,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: BColors.muted),
-                    ),
-                    const SizedBox(height: BSpace.xs),
-                    Row(
-                      children: [
-                        if (rating != null) ...[
-                          const Icon(
-                            Icons.star_rounded,
-                            size: 16,
-                            color: BColors.orange,
-                          ),
-                          Text(
-                            ' ${rating.toStringAsFixed(1)} (${store.ratingCount})',
-                          ),
-                          const SizedBox(width: BSpace.md),
-                        ],
-                        const Icon(
-                          Icons.schedule_rounded,
-                          size: 16,
-                          color: BColors.muted,
-                        ),
-                        Text(' ${store.prepMinutes} min'),
-                        if (!store.acceptingOrders) ...[
-                          const SizedBox(width: BSpace.md),
-                          const Text(
-                            'Closed',
-                            style: TextStyle(
-                              color: BColors.danger,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }

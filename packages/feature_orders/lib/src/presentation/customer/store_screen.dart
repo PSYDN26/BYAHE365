@@ -54,34 +54,44 @@ class StoreScreen extends ConsumerWidget {
     final cartHere = cart.store?.id == storeId && !cart.isEmpty;
 
     return Scaffold(
-      appBar: AppBar(title: Text(store.value?.name ?? 'Store')),
+      backgroundColor: BColors.s50,
       bottomNavigationBar: cartHere
           ? SafeArea(
               child: Padding(
-                padding: const EdgeInsets.all(BSpace.lg),
-                child: FilledButton(
-                  key: const Key('view-cart'),
-                  onPressed: () => unawaited(context.push(OrderPaths.checkout)),
-                  child: Text(
-                    'View cart  •  ${cart.count}  •  ${cart.itemsTotal.format()}',
-                  ),
-                ),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                child: _ViewCartBar(cart: cart),
               ),
             )
           : null,
       body: switch ((store, menu)) {
         (AsyncError(:final error), _) ||
-        (_, AsyncError(:final error)) => ErrorView(
-          message: failureText(error, 'Could not load the store.'),
-          onRetry: () async {
-            ref
-              ..invalidate(storeProvider(storeId))
-              ..invalidate(menuProvider(storeId));
-          },
+        (_, AsyncError(:final error)) => SafeArea(
+          child: Column(
+            children: [
+              const Align(
+                alignment: Alignment.centerLeft,
+                child: Padding(
+                  padding: EdgeInsets.all(BSpace.lg),
+                  child: _Back(),
+                ),
+              ),
+              Expanded(
+                child: ErrorView(
+                  message: failureText(error, 'Could not load the store.'),
+                  onRetry: () async {
+                    ref
+                      ..invalidate(storeProvider(storeId))
+                      ..invalidate(menuProvider(storeId));
+                  },
+                ),
+              ),
+            ],
+          ),
         ),
         (AsyncData(value: final s), AsyncData(value: final m)) => _Menu(
           store: s,
           menu: m,
+          cartCount: cart.count,
           onAdd: (i) => _add(context, ref, s, i),
         ),
         _ => const LoadingView(),
@@ -90,144 +100,421 @@ class StoreScreen extends ConsumerWidget {
   }
 }
 
-class _Menu extends ConsumerWidget {
-  const _Menu({required this.store, required this.menu, required this.onAdd});
+class _Back extends StatelessWidget {
+  const _Back({this.dark = false});
 
-  final Store store;
-  final Menu menu;
-  final Future<void> Function(MenuItem) onAdd;
+  final bool dark;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final cart = ref.watch(cartProvider);
-    final sections = menu.sections;
-    final deposit = store.depositThreshold;
-    return ListView(
-      padding: const EdgeInsets.only(bottom: 96),
-      children: [
-        if (store.coverUrl != null)
-          AspectRatio(
-            aspectRatio: 16 / 7,
-            child: Image.network(store.coverUrl!, fit: BoxFit.cover),
-          ),
-        Padding(
-          padding: const EdgeInsets.all(BSpace.lg),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+  Widget build(BuildContext context) => BackSquare(
+    dark: dark,
+    onTap: () => context.canPop() ? context.pop() : context.go('/'),
+  );
+}
+
+class _ViewCartBar extends StatelessWidget {
+  const _ViewCartBar({required this.cart});
+
+  final Cart cart;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: 'View cart, ${cart.count} items, ${cart.itemsTotal.format()}',
+    child: Material(
+      color: BColors.green,
+      borderRadius: BorderRadius.circular(14),
+      elevation: 6,
+      shadowColor: BColors.green.withValues(alpha: 0.35),
+      child: InkWell(
+        key: const Key('view-cart'),
+        borderRadius: BorderRadius.circular(14),
+        onTap: () => unawaited(context.push(OrderPaths.checkout)),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+          child: Row(
             children: [
-              Text(
-                store.name,
-                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w800,
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                decoration: BoxDecoration(
+                  color: const Color(0x33FFFFFF),
+                  borderRadius: BorderRadius.circular(8),
                 ),
-              ),
-              if (store.description != null) ...[
-                const SizedBox(height: BSpace.xs),
-                Text(store.description!),
-              ],
-              const SizedBox(height: BSpace.xs),
-              Text(
-                '${store.street}  •  about ${store.prepMinutes} min to prepare',
-                style: const TextStyle(color: BColors.muted),
-              ),
-              if (!store.acceptingOrders) ...[
-                const SizedBox(height: BSpace.sm),
-                const Text(
-                  'This store is not taking orders right now.',
-                  style: TextStyle(
-                    color: BColors.danger,
-                    fontWeight: FontWeight.w700,
+                child: Text(
+                  '${cart.count}',
+                  style: bText(
+                    13,
+                    weight: FontWeight.w800,
+                    color: Colors.white,
                   ),
                 ),
-              ],
-              if (deposit != null) ...[
-                const SizedBox(height: BSpace.sm),
-                Text(
-                  'Orders of ${deposit.format()} or more need a deposit '
-                  'paid to the store first.',
-                  style: const TextStyle(color: BColors.orangeText),
+              ),
+              Expanded(
+                child: Text(
+                  'View Cart',
+                  textAlign: TextAlign.center,
+                  style: bText(
+                    15,
+                    weight: FontWeight.w800,
+                    color: Colors.white,
+                  ),
                 ),
-              ],
+              ),
+              Text(
+                cart.itemsTotal.format(),
+                style: bText(15, weight: FontWeight.w800, color: Colors.white),
+              ),
             ],
           ),
         ),
-        if (sections.isEmpty)
-          const Padding(
-            padding: EdgeInsets.all(BSpace.xl),
-            child: Text('No menu items yet.', textAlign: TextAlign.center),
-          ),
-        for (final (title, items) in sections) ...[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-            child: Text(
-              title,
-              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17),
+      ),
+    ),
+  );
+}
+
+class _Menu extends ConsumerStatefulWidget {
+  const _Menu({
+    required this.store,
+    required this.menu,
+    required this.cartCount,
+    required this.onAdd,
+  });
+
+  final Store store;
+  final Menu menu;
+  final int cartCount;
+  final Future<void> Function(MenuItem) onAdd;
+
+  @override
+  ConsumerState<_Menu> createState() => _MenuState();
+}
+
+class _MenuState extends ConsumerState<_Menu> {
+  int _tab = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final store = widget.store;
+    final cart = ref.watch(cartProvider);
+    final sections = widget.menu.sections;
+    final tab = _tab < sections.length ? _tab : 0;
+    final deposit = store.depositThreshold;
+    final open = store.acceptingOrders;
+    final rating = store.ratingAvg;
+    final pasa = store.kind == StoreKind.pasalubong;
+    final icon = pasa ? FontAwesomeIcons.gift : FontAwesomeIcons.utensils;
+    final placeholder = Center(
+      child: FaIcon(
+        icon,
+        size: 48,
+        color: BColors.green.withValues(alpha: 0.38),
+      ),
+    );
+    final subtitle = [
+      ...store.categories,
+      store.street,
+    ].join('  •  ');
+
+    return ListView(
+      padding: EdgeInsets.zero,
+      children: [
+        SizedBox(
+          height: 200,
+          child: ColoredBox(
+            color: BColors.green.withValues(alpha: 0.13),
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: store.coverUrl == null
+                      ? placeholder
+                      : Image.network(
+                          store.coverUrl!,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => placeholder,
+                        ),
+                ),
+                const Positioned(
+                  top: 16,
+                  left: 16,
+                  child: SafeArea(child: _Back(dark: true)),
+                ),
+              ],
             ),
           ),
-          for (final item in items)
-            ListTile(
-              leading: Photo(item.photoUrl, size: 56),
-              title: Text(
-                item.name,
-                style: TextStyle(
-                  color: item.isAvailable ? null : BColors.s400,
-                  fontWeight: FontWeight.w600,
+        ),
+        ColoredBox(
+          color: Colors.white,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  store.name,
+                  style: bText(18, weight: FontWeight.w900),
                 ),
-              ),
-              subtitle: Text(
-                item.isAvailable
-                    ? [
-                        item.price.format(),
-                        if (item.description != null) item.description!,
-                      ].join('  •  ')
-                    : 'Not available',
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-              trailing: !item.isAvailable || !store.acceptingOrders
-                  ? null
-                  : _QtyControl(
-                      qty: cart.qtyOf(item.id),
-                      onAdd: () => onAdd(item),
-                      onRemove: () =>
-                          ref.read(cartProvider.notifier).remove(item.id),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: bText(12, color: BColors.s500),
+                      ),
                     ),
+                    const SizedBox(width: 8),
+                    Tag(
+                      open ? 'OPEN' : 'CLOSED',
+                      background: open ? BColors.okBg : BColors.s100,
+                      foreground: open ? BColors.okText : BColors.s500,
+                      size: 10,
+                    ),
+                  ],
+                ),
+                if (store.description != null) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    store.description!,
+                    style: bText(13, color: BColors.s600, height: 1.4),
+                  ),
+                ],
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    if (rating != null)
+                      _Fact(
+                        FontAwesomeIcons.solidStar,
+                        '${rating.toStringAsFixed(1)} '
+                        '(${store.ratingCount} reviews)',
+                        color: BColors.orange,
+                      ),
+                    _Fact(
+                      FontAwesomeIcons.clock,
+                      'About ${store.prepMinutes} min to prepare',
+                    ),
+                    const _Fact(
+                      FontAwesomeIcons.motorcycle,
+                      'Fee from the cheapest road route',
+                    ),
+                  ],
+                ),
+                if (!open) ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    'This store is not taking orders right now.',
+                    style: bText(
+                      12,
+                      weight: FontWeight.w700,
+                      color: BColors.danger,
+                    ),
+                  ),
+                ],
+                if (deposit != null) ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    'Orders of ${deposit.format()} or more need a deposit '
+                    'paid to the store first.',
+                    style: bText(12, color: BColors.orangeText),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+        if (sections.isEmpty)
+          Padding(
+            padding: const EdgeInsets.all(BSpace.xl),
+            child: Text(
+              'No menu items yet.',
+              textAlign: TextAlign.center,
+              style: bText(13, color: BColors.s500),
+            ),
+          )
+        else ...[
+          if (sections.length > 1)
+            ColoredBox(
+              color: Colors.white,
+              child: UnderTabs(
+                [for (final (title, _) in sections) title],
+                tab,
+                (i) => setState(() => _tab = i),
+              ),
+            ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
+            child: Eyebrow(sections[tab].$1),
+          ),
+          for (final item in sections[tab].$2)
+            _ItemRow(
+              item: item,
+              qty: cart.store?.id == store.id ? cart.qtyOf(item.id) : 0,
+              canOrder: open,
+              onAdd: () => widget.onAdd(item),
+              onRemove: () => ref.read(cartProvider.notifier).remove(item.id),
             ),
         ],
+        const SizedBox(height: 30),
       ],
     );
   }
 }
 
-class _QtyControl extends StatelessWidget {
-  const _QtyControl({
-    required this.qty,
-    required this.onAdd,
-    required this.onRemove,
-  });
+class _Fact extends StatelessWidget {
+  const _Fact(this.icon, this.text, {this.color = BColors.green});
 
-  final int qty;
-  final Future<void> Function() onAdd;
-  final VoidCallback onRemove;
+  final FaIconData icon;
+  final String text;
+  final Color color;
 
   @override
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      if (qty > 0) ...[
-        IconButton(
-          tooltip: 'Remove one',
-          onPressed: onRemove,
-          icon: const Icon(Icons.remove_circle_outline_rounded),
-        ),
-        Text('$qty', style: const TextStyle(fontWeight: FontWeight.w800)),
-      ],
-      IconButton(
-        tooltip: 'Add',
-        color: BColors.orange,
-        onPressed: () => unawaited(onAdd()),
-        icon: const Icon(Icons.add_circle_rounded),
-      ),
+      FaIcon(icon, size: 11, color: color),
+      const SizedBox(width: 5),
+      Text(text, style: bText(12, color: BColors.s600)),
     ],
+  );
+}
+
+class _ItemRow extends StatelessWidget {
+  const _ItemRow({
+    required this.item,
+    required this.qty,
+    required this.canOrder,
+    required this.onAdd,
+    required this.onRemove,
+  });
+
+  final MenuItem item;
+  final int qty;
+  final bool canOrder;
+  final Future<void> Function() onAdd;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final available = item.isAvailable;
+    return Opacity(
+      opacity: available ? 1 : 0.5,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 1),
+        color: Colors.white,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        child: Row(
+          children: [
+            if (item.photoUrl != null) ...[
+              Photo(item.photoUrl, size: 72),
+              const SizedBox(width: 12),
+            ],
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(item.name, style: bText(14, weight: FontWeight.w800)),
+                  if (item.description != null) ...[
+                    const SizedBox(height: 3),
+                    Text(
+                      item.description!,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: bText(12, color: BColors.s500),
+                    ),
+                  ],
+                  const SizedBox(height: 6),
+                  Text(
+                    item.price.format(),
+                    style: bText(
+                      14,
+                      weight: FontWeight.w800,
+                      color: BColors.green,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (!available)
+              Text(
+                'Unavailable',
+                style: bText(11, weight: FontWeight.w700, color: BColors.s400),
+              )
+            else if (canOrder) ...[
+              if (qty > 0) ...[
+                _QtyButton(
+                  FontAwesomeIcons.minus,
+                  label: 'Remove one ${item.name}',
+                  filled: false,
+                  onTap: onRemove,
+                ),
+                SizedBox(
+                  width: 28,
+                  child: Text(
+                    '$qty',
+                    textAlign: TextAlign.center,
+                    style: bText(14, weight: FontWeight.w800),
+                  ),
+                ),
+              ],
+              _QtyButton(
+                FontAwesomeIcons.plus,
+                label: 'Add ${item.name}',
+                filled: true,
+                onTap: () => unawaited(onAdd()),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 28 px square, with a 44 px tap area.
+class _QtyButton extends StatelessWidget {
+  const _QtyButton(
+    this.icon, {
+    required this.label,
+    required this.filled,
+    required this.onTap,
+  });
+
+  final FaIconData icon;
+  final String label;
+  final bool filled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: label,
+    child: InkResponse(
+      onTap: onTap,
+      radius: 22,
+      child: SizedBox.square(
+        dimension: 44,
+        child: Center(
+          child: Container(
+            width: 28,
+            height: 28,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: filled ? BColors.green : Colors.white,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: BColors.green, width: 1.5),
+            ),
+            child: FaIcon(
+              icon,
+              size: 11,
+              color: filled ? Colors.white : BColors.green,
+            ),
+          ),
+        ),
+      ),
+    ),
   );
 }

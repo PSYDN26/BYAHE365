@@ -9,7 +9,8 @@ const _storeCols =
     'id, kind, status, name, description, phone, street, lat, lng, '
     'logo_path, cover_path, accepting_orders, prep_minutes, '
     'deposit_threshold_centavos, deposit_kind, deposit_value, '
-    'rating_avg, rating_count';
+    'rating_avg, rating_count, '
+    'store_category_links(store_categories(name))';
 
 class SupabaseStoreRepository implements StoreRepository {
   SupabaseStoreRepository(this._client);
@@ -66,7 +67,7 @@ class SupabaseStoreRepository implements StoreRepository {
         .from('menu_categories')
         .select('id, name, sort')
         .eq('store_id', storeId)
-        .order('sort');
+        .order('sort', ascending: true);
     final items = await _food
         .from('menu_items')
         .select(
@@ -74,8 +75,8 @@ class SupabaseStoreRepository implements StoreRepository {
           'photo_path, is_available, sort',
         )
         .eq('store_id', storeId)
-        .order('sort')
-        .order('name');
+        .order('sort', ascending: true)
+        .order('name', ascending: true);
     return Menu(
       categories: [for (final c in cats) MenuCategory.fromRow(c)],
       items: [for (final i in items) MenuItem.fromRow(i, url: _url)],
@@ -129,7 +130,7 @@ class SupabaseStoreRepository implements StoreRepository {
         .from('store_hours')
         .select('weekday, opens, closes')
         .eq('store_id', storeId)
-        .order('weekday');
+        .order('weekday', ascending: true);
     return [
       for (final r in rows)
         StoreHours(

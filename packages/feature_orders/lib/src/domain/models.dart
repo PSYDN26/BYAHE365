@@ -42,6 +42,7 @@ class Store {
     this.depositThreshold,
     this.depositPercent,
     this.depositFixed,
+    this.categories = const [],
   });
 
   factory Store.fromRow(
@@ -71,8 +72,18 @@ class Store {
       depositThreshold: threshold == null ? null : Money(threshold),
       depositPercent: kind == 'percent' ? value : null,
       depositFixed: kind == 'fixed' && value != null ? Money(value) : null,
+      categories: _categoryNames(r['store_category_links']),
     );
   }
+
+  /// Names from the embedded `store_category_links(store_categories(name))`.
+  static List<String> _categoryNames(Object? links) => [
+    if (links is List)
+      for (final l in links)
+        if (l is Map && l['store_categories'] is Map)
+          if ((l['store_categories'] as Map)['name'] case final String name)
+            name,
+  ];
 
   final String id;
   final StoreKind kind;
@@ -92,6 +103,9 @@ class Store {
   final Money? depositThreshold;
   final int? depositPercent;
   final Money? depositFixed;
+
+  /// Admin-managed store categories (up to 3), for the list filter.
+  final List<String> categories;
 
   /// Same rule as `food.place_order` (D27): shown before checkout.
   Money depositFor(Money itemsTotal) {

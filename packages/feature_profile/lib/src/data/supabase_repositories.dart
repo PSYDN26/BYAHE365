@@ -80,7 +80,7 @@ class SupabasePlaceRepository implements PlaceRepository {
         .select('code, name, in_service')
         .inFilter('level', ['city', 'municipality'])
         .eq('in_service', true)
-        .order('name');
+        .order('name', ascending: true);
     return rows.map(_place).toList();
   });
 
@@ -92,7 +92,7 @@ class SupabasePlaceRepository implements PlaceRepository {
         .select('code, name, in_service')
         .eq('parent_code', cityCode)
         .eq('level', 'barangay')
-        .order('name');
+        .order('name', ascending: true);
     return rows.map(_place).toList();
   });
 }
@@ -124,7 +124,7 @@ class SupabaseAddressRepository implements AddressRepository {
         .from('addresses')
         .select(_select)
         .order('is_default', ascending: false)
-        .order('created_at');
+        .order('created_at', ascending: true);
     return rows.map((r) {
       final brgy = r['barangay'] as Map<String, dynamic>?;
       final city = brgy?['city'] as Map<String, dynamic>?;

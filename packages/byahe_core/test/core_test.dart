@@ -46,6 +46,20 @@ void main() {
     expect(env.hasBackend, isFalse);
   });
 
+  test('AppEnv allows local http only outside prod', () {
+    AppEnv env(Stage stage, String url) => AppEnv(
+      stage: stage,
+      supabaseUrl: url,
+      supabasePublishableKey: 'sb_publishable_x',
+    );
+    expect(env(Stage.dev, 'http://127.0.0.1:54321').hasBackend, isTrue);
+    expect(env(Stage.staging, 'http://localhost:54321').hasBackend, isTrue);
+    expect(env(Stage.prod, 'http://127.0.0.1:54321').hasBackend, isFalse);
+    expect(env(Stage.dev, 'http://example.com').hasBackend, isFalse);
+    expect(env(Stage.dev, 'http://127.0.0.1.evil.com').hasBackend, isFalse);
+    expect(env(Stage.prod, 'https://x.supabase.co').hasBackend, isTrue);
+  });
+
   test('FeeQuote reads the server answer', () {
     final q = FeeQuote.fromJson(const {
       'quote_id': 'q1',
