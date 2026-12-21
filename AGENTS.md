@@ -57,9 +57,10 @@ Stack: Flutter 3.50 pub workspace, Riverpod 3, go_router 18, supabase_flutter 2.
 
 ## 4. Current status (update me)
 
-_Last updated: 2026-12-21 ~18:00 Manila by Claude (Claude Code), head `849df7b`._
+_Last updated: 2026-12-21 Manila by ChatGPT; verified branch head `44d65b7` before this handoff-only commit._
 
-- **CI:** `mvp-ci.yml` green on `52e484f` (run 50747898651). Artifact `mvp-builds-<sha>` holds the APKs and the web build.
+- **CI:** `mvp-ci.yml` green on `52e484f` (run 50747898651; verified Flutter format/analyze/tests, both web and Android builds, APK network-permission check, artifact upload, pgTAP and Edge Function checks). Artifact `mvp-builds-effa53bc885eabb231637b56dff99b09f98157ed` (ID 17415143517) remains available. On `44d65b7`, run 50774148276 was in progress: Flutter format/analyze/tests, both web builds and the DB/Edge Function job had passed; Android builds, network-permission check and artifact upload were not yet complete. The diff since `52e484f` changes only the staging workflow and handoff docs, not app code or env.
+- **Staging app config:** `env/staging.json` already has the correct staging URL and its publishable key matches an active project publishable key (verified without exposing it). The staging project reports `ACTIVE_HEALTHY`. The env blob is identical to the green build at `52e484f`.
 - **Staging DB:** all 17 migrations are applied and the history matches the repo (`migration list` shows local = remote). The 9 bootstrap rows were repaired on 2026-12-21, and the 8 pending ones were pushed (KYC, food stores/orders/media/chat, notifications, admin, OTP guard). Data API exposes `public, graphql_public, food, core`.
 - **Staging functions deployed:** account-delete, staff-mfa-prepare, quote-create, order-place, order-move, rider-grab, order-items-unavailable, otp-ticket.
 - **Not deployed on purpose:** `sms-send`, `notify-send`, `ops-watch` (they call Semaphore/FCM). Use workflow step `functions-external` only after Sherwin says go.
@@ -68,7 +69,7 @@ _Last updated: 2026-12-21 ~18:00 Manila by Claude (Claude Code), head `849df7b`.
 
 ## 5. Next steps (in order, update me)
 
-1. Staging app config: put the staging publishable key in `env/staging.json` (public value). Confirm the Auth hooks (custom access token) and phone provider settings in the dashboard. Then build staging APKs/web against it.
+1. Finish staging Auth settings verification: staging URL/key already verified; staging APKs/web built successfully in run 50747898651 (same app code and env as `44d65b7`). Confirm Phone provider + phone confirmation, OTP expiry/length, custom access-token hook (`core.custom_access_token_hook`), TOTP and rate limits in the staging dashboard per `supabase/DEPLOY.md`. Dashboard access timed out for ChatGPT; request Sherwin's confirmation/screenshots or retry read-only dashboard access. Do not enable external functions or send a live OTP. Check the latest CI run before acceptance.
 2. Teal port of the remaining screens: KYC upload, address editor, admin inner pages (partners detail, stores, reports, homepage manager, staff).
 3. OSRM deploy on Cloudflare Containers (`infra/routing`). Needs Cloudflare access and Workers Paid approval. Then set `ROUTING_URL` for `quote-create`.
 4. `functions-external` deploy plus Semaphore/Firebase secrets, after Sherwin's go.
@@ -82,7 +83,7 @@ _Last updated: 2026-12-21 ~18:00 Manila by Claude (Claude Code), head `849df7b`.
 - **DB tests (local):** `supabase start` (CLI 3.7.0; skip unused services with `-x studio,imgproxy,logflare,vector,supavisor,mailpit,edge-runtime,realtime,postgres-meta`), then `supabase test db`. `supabase/seed.sql` is local only (seed ids `5eed0000-…`).
 - **Functions:** `deno check <fn>/index.ts` in `supabase/functions`. Add new functions to the `mvp-ci.yml` deno list, `staging-db.yml` and `DEPLOY.md`.
 - **Staging (GitHub Actions → "Staging database and functions" → Run workflow):** steps `status` → `dry-run` → `push` → `functions`. Read the log between steps. `repair-history` was a one-time step and is done; do not run it again.
-- **CI concurrency** cancels older runs on new pushes. Let a run finish before you push again if you need its artifact.
+- **CI concurrency** cancels older runs on new pushes. Let a run finish before you push again if you need its artifact. `mvp-ci.yml` currently triggers on PR path changes or manual dispatch; its direct push filters match `mvp`/`mvp/**`, not `feat/free-kyc-cod`.
 
 ### Gotchas
 
@@ -95,10 +96,11 @@ _Last updated: 2026-12-21 ~18:00 Manila by Claude (Claude Code), head `849df7b`.
 
 ## 7. Needs from Sherwin (give as one list at the end)
 
-Cloudflare Turnstile site key + secret · staging publishable key in env (or permission to read it) · Apple ad hoc signing (cert + profile) for sideload · Google Play $25 · Firebase project · Sentry · Cloudflare Workers Paid $5 (OSRM) · Supabase Pro for production · Semaphore key into Supabase secrets + go for live SMS · company legal details + lawyer review of `docs/legal` · support phone/email · final app IDs OK.
+Cloudflare Turnstile site key + secret · staging Auth settings confirmation (Phone, access-token hook, TOTP, rate limits; publishable key already verified) · Apple ad hoc signing (cert + profile) for sideload · Google Play $25 · Firebase project · Sentry · Cloudflare Workers Paid $5 (OSRM) · Supabase Pro for production · Semaphore key into Supabase secrets + go for live SMS · company legal details + lawyer review of `docs/legal` · support phone/email · final app IDs OK.
 
 ## 8. Change log (newest first, one line each)
 
+- 2026-12-21 ChatGPT: verified staging config/key and project health; confirmed green staging build evidence (run 50747898651) and unchanged app/env since; latest run 50774148276 still building Android; Auth dashboard timed out, verification pending. No backend/data/UI changes or live OTPs. Branch read via GitHub connector (local git TLS error).
 - 2026-12-21 Claude: staging synced (history repair + 8 migrations + 8 functions); staging-db workflow fixed for CLI 3.7; AGENTS.md created.
 - 2026-12-21 Claude: teal chat/menu/store/theme (`52e484f`), MfaGate + staff-mfa-prepare (`96e6529`), teal web shell, rider app, customer screens.
 - 2026-12-21 ChatGPT → Claude handoff: staging bootstrap + Free KYC (`20261220193425`) merged with Phase 2–6.
