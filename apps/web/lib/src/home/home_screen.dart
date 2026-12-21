@@ -27,31 +27,79 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     if (level == 0) {
       return const [
         _Item(FA.receipt, 'Orders', LiveOrdersView()),
-        _Item(FA.bookOpen, 'Menu', MyMenuView()),
-        _Item(FA.store, 'Store', MyStoreView()),
+        _Item(
+          FA.bookOpen,
+          'Menu',
+          MyMenuView(),
+          subtitle: 'Categories, items, prices and photos',
+        ),
+        _Item(
+          FA.store,
+          'Store',
+          MyStoreView(),
+          subtitle: 'Store details, open hours and deposit rule',
+        ),
       ];
     }
     return [
-      const _Item(FA.chartLine, 'Dashboard', AdminDashboard()),
-      const _Item(FA.receipt, 'Orders', OrdersSupport()),
-      const _Item(FA.flag, 'Reports', ReportsReview()),
+      const _Item(
+        FA.chartLine,
+        'Dashboard',
+        AdminDashboard(),
+        subtitle: 'Alerts and what needs a review',
+      ),
+      const _Item(
+        FA.receipt,
+        'Orders',
+        OrdersSupport(),
+        subtitle: 'Find an order and help the customer',
+      ),
+      const _Item(
+        FA.flag,
+        'Reports',
+        ReportsReview(),
+        subtitle: 'Chat reports from customers and riders',
+      ),
       if (role == AppRole.adminManager || role == AppRole.superAdmin)
         const _Item(
           FA.userShield,
           'Identity reviews',
+          // Has its own app bar with refresh and sign-in-check actions.
           KycReviewScreen(),
         ),
       if (level >= 2) ...const [
-        _Item(FA.idCard, 'Partners', PartnersReview()),
-        _Item(FA.store, 'Stores', StoresReview()),
+        _Item(
+          FA.idCard,
+          'Partners',
+          PartnersReview(),
+          subtitle: 'Riders and merchants waiting for approval',
+        ),
+        _Item(
+          FA.store,
+          'Stores',
+          StoresReview(),
+          subtitle: 'New, live and paused stores',
+        ),
         _Item(
           FA.tags,
           'Store categories',
           StoreCategoriesAdmin(),
+          subtitle: 'The list merchants pick from (up to 3 each)',
         ),
-        _Item(FA.house, 'Homepage', HomeManager()),
+        _Item(
+          FA.house,
+          'Homepage',
+          HomeManager(),
+          subtitle: 'Banners and featured food on the customer app',
+        ),
       ],
-      if (level >= 4) const _Item(FA.usersGear, 'Staff', StaffRoles()),
+      if (level >= 4)
+        const _Item(
+          FA.usersGear,
+          'Staff',
+          StaffRoles(),
+          subtitle: 'Who can do what',
+        ),
     ];
   }
 
@@ -101,14 +149,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
         ],
       ],
-      child: items[index].body,
+      child: items[index].subtitle == null
+          ? items[index].body
+          : WebPage(
+              title: items[index].label,
+              subtitle: items[index].subtitle,
+              child: items[index].body,
+            ),
     );
   }
 }
 
 class _Item {
-  const _Item(this.icon, this.label, this.body);
+  const _Item(this.icon, this.label, this.body, {this.subtitle});
   final FaIconData icon;
   final String label;
   final Widget body;
+
+  /// Shown under the page title. Pages without one fill the whole area
+  /// (the live orders board).
+  final String? subtitle;
 }

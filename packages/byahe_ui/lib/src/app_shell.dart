@@ -564,3 +564,60 @@ class _SideRow extends StatelessWidget {
     ),
   );
 }
+
+/// Web page frame: white head with title and subtitle, then the content in
+/// a centred column (max 960 px) on the light page colour.
+class WebPage extends StatelessWidget {
+  const WebPage({
+    required this.title,
+    required this.child,
+    this.subtitle,
+    this.trailing,
+    this.maxWidth = 960,
+    super.key,
+  });
+
+  final String title;
+  final String? subtitle;
+  final Widget? trailing;
+  final Widget child;
+  final double maxWidth;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Container(
+        padding: const EdgeInsets.fromLTRB(24, 20, 24, 16),
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          border: Border(bottom: BorderSide(color: BColors.s100)),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: bText(20, weight: FontWeight.w900)),
+                  if (subtitle != null)
+                    Text(subtitle!, style: bText(12, color: BColors.s500)),
+                ],
+              ),
+            ),
+            ?trailing,
+          ],
+        ),
+      ),
+      Expanded(
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: maxWidth),
+            child: child,
+          ),
+        ),
+      ),
+    ],
+  );
+}
