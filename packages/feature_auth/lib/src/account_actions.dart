@@ -50,7 +50,7 @@ class AccountActions extends ConsumerWidget {
       ActionButton(
         label: 'Log out',
         icon: Icons.logout_rounded,
-        variant: ActionButtonVariant.outline,
+        variant: ActionButtonVariant.danger,
         onPressed: () => ref.read(authRepositoryProvider).signOut(),
       ),
       if (allowDelete) ...[

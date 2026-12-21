@@ -19,6 +19,17 @@ enum AppRole {
     AppRole.superAdmin => 'super_admin',
   };
 
+  /// Plain name for people.
+  String get label => switch (this) {
+    AppRole.customer => 'Customer',
+    AppRole.deliveryRider => 'Delivery rider',
+    AppRole.merchant => 'Merchant',
+    AppRole.csr => 'Customer support',
+    AppRole.adminManager => 'Admin manager',
+    AppRole.adminExecutive => 'Admin executive',
+    AppRole.superAdmin => 'Super admin',
+  };
+
   static AppRole? fromWire(Object? value) {
     for (final role in AppRole.values) {
       if (role.wire == value) return role;
