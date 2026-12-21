@@ -47,7 +47,9 @@ ThemeData buildByaheTheme() {
       elevation: 0,
       scrolledUnderElevation: 0.5,
       centerTitle: false,
-      titleTextStyle: font(18, FontWeight.w700, BColors.ink),
+      // Same look as the prototype PageHead: white, bold, thin bottom line.
+      shape: const Border(bottom: BorderSide(color: BColors.s100)),
+      titleTextStyle: font(17, FontWeight.w800, BColors.s900),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
