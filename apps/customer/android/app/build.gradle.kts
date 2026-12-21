@@ -7,8 +7,8 @@ plugins {
 }
 
 // Release signing: CI writes android/key.properties from GitHub secrets
-// (never committed). Without it, release builds use the debug key, which is
-// fine for testing but cannot be uploaded to Google Play.
+// (never committed). Without it, release builds use the shared staging debug
+// key, which is fine for testing but cannot be uploaded to Google Play.
 val keyProps = Properties().apply {
     val f = rootProject.file("key.properties")
     if (f.exists()) f.inputStream().use { load(it) }
@@ -39,6 +39,14 @@ android {
     }
 
     signingConfigs {
+        // Same debug key on every machine (tools/android/README.md), so test
+        // APKs from CI install over each other.
+        getByName("debug") {
+            storeFile = rootProject.file("../../../tools/android/staging-debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
         if (keyProps.getProperty("storeFile") != null) {
             create("upload") {
                 storeFile = rootProject.file(keyProps.getProperty("storeFile"))
