@@ -60,7 +60,7 @@ jobs:
       - name: Test
         run: |
           set -e
-          for dir in packages/byahe_core packages/byahe_ui packages/byahe_maps packages/feature_auth packages/feature_profile apps/customer apps/partner apps/web; do
+          for dir in packages/byahe_core packages/byahe_ui packages/byahe_maps packages/feature_auth packages/feature_profile packages/feature_orders packages/byahe_notify packages/feature_admin apps/customer apps/partner apps/web; do
             echo "::group::$dir"
             (cd "$dir" && flutter test)
             echo "::endgroup::"
@@ -128,5 +128,5 @@ jobs:
       - name: Type-check Edge Functions
         working-directory: supabase/functions
         run: |
-          deno check sms-send/index.ts account-delete/index.ts quote-create/index.ts
+          deno check sms-send/index.ts account-delete/index.ts quote-create/index.ts order-place/index.ts order-move/index.ts rider-grab/index.ts order-items-unavailable/index.ts notify-send/index.ts
           deno test _shared/

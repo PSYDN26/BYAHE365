@@ -25,3 +25,19 @@ Project: `byahe365-staging` (`jpvzoqzzxdulxlvomofe`). Only staging was changed. 
 Verified on staging: 11 core tables have RLS, 443 PSGC records, 3 fare configurations, 1 service area, and the private KYC bucket. A read-only example `compute_fee('express', 3500, 'medium')` returned 8700 centavos (prototype fare configuration, not approved production pricing).
 
 `account-delete` is deployed with JWT verification. `sms-send` and `quote-create` are not deployed yet, pending authorization and provider configuration for their external destinations. Before functional app testing, expose only the required `core` schema in staging Data API settings, keep existing least-privilege grants and RLS, enable the custom access-token hook, and configure the Semaphore and routing secrets in the Supabase dashboard. Do not commit secret or service-role keys. Review the default platform `public.rls_auto_enable()` advisor warning before broader access; the intentional service-role-only tables have RLS with no client policies. Test accounts and OTPs must be staging-only.
+
+## Pending staging migrations — 2026-12-21
+
+Not yet applied to staging. Apply in this order, only after `supabase migration list` shows the nine bootstrap rows repaired to the repository versions above:
+
+| Repository migration | Purpose |
+| --- | --- |
+| `20261220193425_free_kyc_cod.sql` | Role-based KYC evidence, MFA reviewers, COD eligibility |
+| `20261221001000_food_stores_menus.sql` | Stores, categories, menus, opening hours |
+| `20261221002000_food_orders.sql` | Orders, `place_order` (refuses COD without approved KYC), rider pool |
+| `20261221003000_food_media_store_setup.sql` | Guest browse, store setup, public `media` bucket, realtime |
+| `20261221004000_food_order_chat.sql` | Order chat, deposit proof (private `chat` bucket), reports, blocks |
+| `20261221005000_core_notifications.sql` | Device tokens, notification outbox, alert triggers |
+| `20261221006000_admin.sql` | Staff levels, partner/store review, homepage manager, audit |
+
+These were written as `20261219001000`–`001500` in the Dec 20 cloud build and renamed to sort after the KYC migration. The old per-document `admin_review_kyc` was removed: KYC decisions only go through `core.review_kyc_case` (MFA reviewer, exact evidence IDs, attestations). Partner activation through `admin_set_account_status` uses `core.kyc_approved_for`.

@@ -1,0 +1,121 @@
+import 'package:byahe_core/byahe_core.dart';
+import 'package:feature_orders/src/domain/models.dart';
+
+abstract interface class StoreRepository {
+  Future<List<Store>> liveStores(StoreKind kind);
+  Future<Store> store(String id);
+  Future<Menu> menu(String storeId);
+
+  /// The signed-in merchant's store, or null if not set up yet.
+  Future<Store?> myStore();
+  Future<String> createMyStore({
+    required String name,
+    required StoreKind kind,
+    required String barangayCode,
+    required String street,
+    required double lat,
+    required double lng,
+    String? phone,
+  });
+  Future<void> updateMyStore(String storeId, Map<String, Object?> changes);
+  Future<List<StoreHours>> hours(String storeId);
+  Future<void> saveHours(String storeId, List<StoreHours> hours);
+
+  Future<MenuCategory> addCategory(String storeId, String name, int sort);
+  Future<void> renameCategory(String id, String name);
+  Future<void> deleteCategory(String id);
+  Future<void> saveItem(MenuItemDraft draft);
+  Future<void> setItemAvailable(String id, {required bool available});
+  Future<void> deleteItem(String id);
+
+  /// Uploads a WebP (or JPEG) photo to the public media bucket.
+  /// Returns the storage path.
+  Future<String> uploadPhoto(
+    String storeId,
+    List<int> bytes, {
+    required String contentType,
+  });
+}
+
+abstract interface class OrderRepository {
+  Future<PlacedOrder> placeStoreOrder({
+    required IdempotencyKey key,
+    required String storeId,
+    required String quoteId,
+    required String addressId,
+    required List<({String menuItemId, int qty})> items,
+    required IfMissing ifMissing,
+    String? note,
+  });
+
+  Future<PlacedOrder> placeExpressOrder({
+    required IdempotencyKey key,
+    required String quoteId,
+    required ExpressDetails details,
+  });
+
+  /// Moves an order from the status the user saw to the next one.
+  Future<OrderStatus> move({
+    required IdempotencyKey key,
+    required String orderId,
+    required OrderStatus from,
+    required OrderStatus to,
+    String? note,
+  });
+
+  Future<Money> markItemsUnavailable({
+    required IdempotencyKey key,
+    required String orderId,
+    required List<String> orderItemIds,
+  });
+
+  Future<void> grab({required IdempotencyKey key, required String orderId});
+
+  Future<List<PoolJob>> riderPool();
+
+  /// Live list for the signed-in person (RLS decides which orders).
+  Stream<List<Order>> watchMine();
+
+  /// Live list for a store's active orders.
+  Stream<List<Order>> watchStore(String storeId);
+
+  /// One order with its items, refreshed on every change.
+  Stream<Order> watch(String orderId);
+}
+
+class StoreHours {
+  const StoreHours({
+    required this.weekday,
+    required this.opens,
+    required this.closes,
+  });
+
+  /// 0 = Sunday … 6 = Saturday (Postgres `dow`).
+  final int weekday;
+
+  /// "HH:MM".
+  final String opens;
+  final String closes;
+}
+
+class MenuItemDraft {
+  const MenuItemDraft({
+    required this.storeId,
+    required this.name,
+    required this.price,
+    this.id,
+    this.categoryId,
+    this.description,
+    this.photoPath,
+    this.isAvailable = true,
+  });
+
+  final String? id;
+  final String storeId;
+  final String? categoryId;
+  final String name;
+  final String? description;
+  final Money price;
+  final String? photoPath;
+  final bool isAvailable;
+}

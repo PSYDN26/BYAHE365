@@ -73,3 +73,20 @@ PolylineLayer routeLayer(List<LatLng> points) => PolylineLayer(
     ),
   ],
 );
+
+/// A map pin: where, colour and icon.
+typedef MapPin = ({LatLng at, Color color, IconData icon});
+
+/// Pins (pickup, drop-off, rider) drawn on top of the map.
+MarkerLayer pinsLayer(List<MapPin> pins) => MarkerLayer(
+  markers: [
+    for (final p in pins)
+      Marker(
+        point: p.at,
+        width: 40,
+        height: 40,
+        alignment: Alignment.topCenter,
+        child: Icon(p.icon, color: p.color, size: 40),
+      ),
+  ],
+);

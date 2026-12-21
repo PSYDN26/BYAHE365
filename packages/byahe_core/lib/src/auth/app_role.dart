@@ -42,6 +42,8 @@ enum AccountStatus {
   suspended,
   deleted;
 
+  String get wire => this == pendingReview ? 'pending_review' : name;
+
   static AccountStatus fromWire(Object? value) => switch (value) {
     'active' => AccountStatus.active,
     'pending_review' => AccountStatus.pendingReview,

@@ -2,6 +2,7 @@ import 'package:byahe_core/byahe_core.dart';
 import 'package:byahe_web/src/home/home_screen.dart';
 import 'package:byahe_web/src/start/start_screen.dart';
 import 'package:feature_auth/feature_auth.dart';
+import 'package:feature_orders/feature_orders.dart';
 import 'package:feature_profile/feature_profile.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -32,6 +33,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       ...authRoutes(),
       ...profileRoutes(),
+      ...merchantOrderRoutes(),
       GoRoute(
         path: '/account',
         builder: (context, state) => Scaffold(

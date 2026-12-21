@@ -1,0 +1,6 @@
+/// Byahe365 admin and support screens for staff (csr and admin roles).
+library;
+
+export 'src/admin_data.dart';
+export 'src/admin_screens.dart';
+export 'src/home_manager.dart';

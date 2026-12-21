@@ -1,0 +1,46 @@
+import 'dart:async';
+
+import 'package:byahe_notify/src/alert_sound.dart';
+import 'package:byahe_notify/src/push.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Put in `MaterialApp.builder`. Shows a snack bar for messages that arrive
+/// while the app is open (loud ones also beep) and opens the order on tap.
+class PushHandler extends ConsumerWidget {
+  const PushHandler({
+    required this.messengerKey,
+    required this.onOpen,
+    required this.child,
+    super.key,
+  });
+
+  final GlobalKey<ScaffoldMessengerState> messengerKey;
+  final void Function(PushMessage message) onOpen;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    ref.listen(pushMessagesProvider, (_, next) {
+      final m = next.value;
+      if (m == null) return;
+      if (m.tapped) {
+        onOpen(m);
+        return;
+      }
+      if (m.data['channel'] == 'alert') unawaited(playAlert());
+      messengerKey.currentState
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(m.body.isEmpty ? m.title : '${m.title}\n${m.body}'),
+            duration: const Duration(seconds: 6),
+            action: m.orderId == null
+                ? null
+                : SnackBarAction(label: 'Open', onPressed: () => onOpen(m)),
+          ),
+        );
+    });
+    return child;
+  }
+}
