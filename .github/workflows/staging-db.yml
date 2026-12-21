@@ -54,10 +54,10 @@ jobs:
           test -n "$SUPABASE_ACCESS_TOKEN" || { echo "::error::SUPABASE_ACCESS_TOKEN is not set"; exit 1; }
           test -n "$SUPABASE_DB_PASSWORD" || { echo "::error::SUPABASE_DB_PASSWORD is not set"; exit 1; }
       - name: Link staging
-        run: supabase link --project-ref "$PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
+        run: supabase link --project-ref "$PROJECT_REF" --log-level info
 
       - name: Migration status
-        run: supabase migration list --password "$SUPABASE_DB_PASSWORD"
+        run: supabase migration list --remote --password "$SUPABASE_DB_PASSWORD" --log-level info
 
       - name: Repair bootstrap history
         if: inputs.step == 'repair-history'
@@ -69,28 +69,28 @@ jobs:
                  20261220110447:20261219000610 20261220110452:20261219000700 20261220110458:20261219000800"
           for p in $pairs; do
             remote="${p%%:*}"; repo="${p##*:}"
-            supabase migration repair --status reverted "$remote" --password "$SUPABASE_DB_PASSWORD"
-            supabase migration repair --status applied "$repo" --password "$SUPABASE_DB_PASSWORD"
+            supabase migration repair --status reverted "$remote" --remote --password "$SUPABASE_DB_PASSWORD" --log-level info
+            supabase migration repair --status applied "$repo" --remote --password "$SUPABASE_DB_PASSWORD" --log-level info
           done
-          supabase migration list --password "$SUPABASE_DB_PASSWORD"
+          supabase migration list --remote --password "$SUPABASE_DB_PASSWORD" --log-level info
 
       - name: Dry run
         if: inputs.step == 'dry-run' || inputs.step == 'push'
-        run: supabase db push --dry-run --password "$SUPABASE_DB_PASSWORD"
+        run: supabase db push --dry-run --remote --password "$SUPABASE_DB_PASSWORD" --log-level info
 
       - name: Push migrations
         if: inputs.step == 'push'
         run: |
-          supabase db push --password "$SUPABASE_DB_PASSWORD"
-          supabase migration list --password "$SUPABASE_DB_PASSWORD"
+          supabase db push --remote --password "$SUPABASE_DB_PASSWORD" --log-level info
+          supabase migration list --remote --password "$SUPABASE_DB_PASSWORD" --log-level info
 
       - name: Deploy Edge Functions
         if: inputs.step == 'functions'
         run: |
           set -euo pipefail
           for f in account-delete staff-mfa-prepare quote-create order-place order-move rider-grab order-items-unavailable; do
-            supabase functions deploy "$f" --project-ref "$PROJECT_REF"
+            supabase functions deploy "$f" --remote="$PROJECT_REF" --use-api --log-level info
           done
           for f in sms-send notify-send otp-ticket ops-watch; do
-            supabase functions deploy "$f" --project-ref "$PROJECT_REF" --no-verify-jwt
+            supabase functions deploy "$f" --remote="$PROJECT_REF" --use-api --log-level info --no-verify-jwt
           done
