@@ -112,7 +112,11 @@ Deno.serve(async (req) => {
 
     await db()`update core.otp_sends set ok = true, provider_message_id = ${String(first.message_id)} where id = ${sendId}`;
     console.log(`otp sms queued: message_id=${first.message_id} user=${payload.user.id}`);
-    return new Response(null, { status: 200 });
+    // Auth's HTTP hook parser requires application/json even for an empty output.
+    return new Response(JSON.stringify({}), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
   } catch (e) {
     console.error(`sms-send failed for user ${payload.user.id}: ${(e as Error).message}`);
     return errorResponse(500, "SMS could not be sent. Please try again.");
