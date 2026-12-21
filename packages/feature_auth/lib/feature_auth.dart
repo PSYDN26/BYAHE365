@@ -5,6 +5,7 @@ export 'src/account_actions.dart';
 export 'src/auth_config.dart';
 export 'src/auth_redirect.dart';
 export 'src/auth_routes.dart';
+export 'src/mfa_gate.dart';
 export 'src/refresh_stream.dart';
 export 'src/welcome_screen.dart';
 export 'src/widgets.dart' show AuthScaffold, authSpotsProvider;

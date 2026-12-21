@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:byahe_core/byahe_core.dart';
 import 'package:byahe_ui/byahe_ui.dart';
 import 'package:feature_admin/feature_admin.dart';
+import 'package:feature_auth/feature_auth.dart';
 import 'package:feature_orders/feature_orders.dart';
 import 'package:feature_profile/feature_profile.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -64,8 +65,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         const _Item(
           FA.userShield,
           'Identity reviews',
-          // Has its own app bar with refresh and sign-in-check actions.
-          KycReviewScreen(),
+          // Second sign-in step (aal2) first; the screen has its own app bar.
+          MfaGate(child: KycReviewScreen()),
         ),
       if (level >= 2) ...const [
         _Item(
@@ -133,7 +134,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ? null
           : role == AppRole.merchant
           ? 'Merchant'
-          : 'Admin · ${role.label}',
+          : role.label,
       badgeColor: role == AppRole.merchant ? BColors.orangeText : BColors.green,
       actions: [
         if (ready) ...[

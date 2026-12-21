@@ -16,8 +16,10 @@ dependencies:
   flutter:
     sdk: flutter
   flutter_riverpod: ^3.5.0
+  flutter_svg: ^2.6.0
   go_router: ^18.2.1
   material_ui: ^1.14.0
+  supabase_flutter: ^2.18.5
   url_launcher: ^6.3.0
   web: ^1.1.0
 

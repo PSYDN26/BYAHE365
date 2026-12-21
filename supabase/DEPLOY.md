@@ -20,6 +20,7 @@ Dashboard → Project Settings → Data API → Exposed schemas: add `core` and 
 ```
 supabase functions deploy sms-send --no-verify-jwt     # called by Auth, signed with the hook secret
 supabase functions deploy account-delete               # called by signed-in users
+supabase functions deploy staff-mfa-prepare            # KYC reviewers: internal email so TOTP can enroll
 supabase functions deploy quote-create                 # server delivery fee
 supabase functions deploy otp-ticket --no-verify-jwt   # before every SMS code: Turnstile (web), IP + device limits
 supabase functions deploy ops-watch --no-verify-jwt    # hourly cron: Semaphore credit check (x-cron-secret)
