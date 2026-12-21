@@ -72,7 +72,7 @@ _Last updated: 2026-12-21 Manila by ChatGPT; verified `95d32ae` on `feat/free-ky
 1. Finish staging Auth settings verification: staging URL/key already verified; confirm Phone provider + phone confirmation, OTP expiry/length, custom access-token hook (`core.custom_access_token_hook`), TOTP and rate limits in the staging dashboard per `supabase/DEPLOY.md` (needs Sherwin's confirmation/screenshots; Supabase MCP token lacks management read permissions). Do not enable external functions or send a live OTP. CI #36 is green; stage APKs/web are available for smoke/device testing now (not full end-to-end acceptance). In parallel manually dispatch `Release builds` on `feat/free-kyc-cod` with `stage=staging` to compile unsigned iOS archives. ChatGPT could not dispatch: GitHub connector has no trigger operation, browser timed out, CLI is unauthenticated. Do not start another MVP CI run just to duplicate its existing artifact.
 2. OSRM deploy on Cloudflare Containers (`infra/routing`). Needs Cloudflare access and Workers Paid approval. Then set `ROUTING_URL` for `quote-create`.
 3. `functions-external` deploy plus Semaphore/Firebase secrets, after Sherwin's go.
-4. iOS: ad hoc signing workflow for sideloading to Sherwin's iPhone. App Store waits for DUNS.
+4. iOS: unsigned IPAs build (Release builds, `platform=ios`). Next: Sherwin signs with Sideloadly + his Apple ID for a first install, or add CI signing (needs a development certificate .p12 + provisioning profile with his iPhone UDID as secrets). App Store waits for DUNS.
 5. Test checklist for Sherwin plus acceptance builds (APK, web URL, IPA when signing exists) with commit refs and CI results.
 6. Not built yet: WebRTC calls, rider live GPS on the map, web push service worker, D21 auto homepage scoring, merchant deposit QR.
 
@@ -100,6 +100,7 @@ Cloudflare Turnstile site key + secret · staging Auth settings confirmation (Ph
 
 ## 8. Change log (newest first, one line each)
 
+- 2026-12-21 Claude: iOS compiles. Release builds run 50790522428 (`46be371`, `platform=ios`, macos-15 + Xcode 26.3) green; artifact `ios-staging-46be371…` has unsigned customer/rider `.ipa` (~10 MB each) + xcarchives. Fixes: macos-latest arm64 queue timeout → macos-15; firebase-ios-sdk 13 needs Xcode 26 (select step). Not signed, so not installable until signed with Sherwin's Apple ID.
 - 2026-12-21 Claude: `Release builds` now registered from this branch (push trigger on its own file; jobs skip on push) so it can be run by hand or via `gh api .../workflows/release-builds.yml/dispatches`; new input `platform` (all/android/ios); iOS job also uploads unsigned `.ipa` files for a sideload tool to sign.
 - 2026-12-21 ChatGPT: verified MVP CI #36 green on `95d32ae` and artifact 17428078897 (customer/rider APKs plus both web builds). Staging release workflow dispatch unavailable in ChatGPT; Sherwin can run it manually for unsigned iOS compile. No UI/backend/prod/live SMS changes.
 - 2026-12-21 Antigravity: teal port of remaining screens (KYC upload & review, saved addresses & editor, admin dashboard, partners detail, stores, orders support, reports, store categories, homepage manager, staff) + widget tests; local format/analyze/tests green.
