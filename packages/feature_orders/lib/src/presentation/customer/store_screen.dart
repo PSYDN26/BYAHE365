@@ -445,7 +445,7 @@ class _ItemRow extends StatelessWidget {
               )
             else if (canOrder) ...[
               if (qty > 0) ...[
-                _QtyButton(
+                QtyButton(
                   FontAwesomeIcons.minus,
                   label: 'Remove one ${item.name}',
                   filled: false,
@@ -460,7 +460,7 @@ class _ItemRow extends StatelessWidget {
                   ),
                 ),
               ],
-              _QtyButton(
+              QtyButton(
                 FontAwesomeIcons.plus,
                 label: 'Add ${item.name}',
                 filled: true,
@@ -472,49 +472,4 @@ class _ItemRow extends StatelessWidget {
       ),
     );
   }
-}
-
-/// 28 px square, with a 44 px tap area.
-class _QtyButton extends StatelessWidget {
-  const _QtyButton(
-    this.icon, {
-    required this.label,
-    required this.filled,
-    required this.onTap,
-  });
-
-  final FaIconData icon;
-  final String label;
-  final bool filled;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    label: label,
-    child: InkResponse(
-      onTap: onTap,
-      radius: 22,
-      child: SizedBox.square(
-        dimension: 44,
-        child: Center(
-          child: Container(
-            width: 28,
-            height: 28,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: filled ? BColors.green : Colors.white,
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: BColors.green, width: 1.5),
-            ),
-            child: FaIcon(
-              icon,
-              size: 11,
-              color: filled ? Colors.white : BColors.green,
-            ),
-          ),
-        ),
-      ),
-    ),
-  );
 }

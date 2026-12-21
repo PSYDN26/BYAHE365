@@ -103,7 +103,7 @@ class SupabaseAddressRepository implements AddressRepository {
 
   static const _select =
       'id, label, barangay_code, street, landmark, is_default, lat, lng, '
-      'barangay:psgc!addresses_barangay_code_fkey(name, city:psgc!psgc_parent_code_fkey(name))';
+      'barangay:psgc!addresses_barangay_code_fkey(name, city:parent_code(name))';
 
   Map<String, Object?> _row(AddressDraft d) => {
     'label': d.label.name,

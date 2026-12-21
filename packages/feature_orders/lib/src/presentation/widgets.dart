@@ -118,3 +118,172 @@ String sizeLabel(ParcelSize s) => switch (s) {
   ParcelSize.medium => 'Medium',
   ParcelSize.large => 'Large',
 };
+
+/// 28 px +/- square with a 44 px tap area (prototype quantity control).
+class QtyButton extends StatelessWidget {
+  const QtyButton(
+    this.icon, {
+    required this.label,
+    required this.filled,
+    required this.onTap,
+    this.color = BColors.green,
+    super.key,
+  });
+
+  final FaIconData icon;
+  final String label;
+  final bool filled;
+  final VoidCallback onTap;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: label,
+    child: InkResponse(
+      onTap: onTap,
+      radius: 22,
+      child: SizedBox.square(
+        dimension: 44,
+        child: Center(
+          child: Container(
+            width: 28,
+            height: 28,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: filled ? color : Colors.white,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: color, width: 1.5),
+            ),
+            child: FaIcon(
+              icon,
+              size: 11,
+              color: filled ? Colors.white : color,
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// White card with a small title row (prototype checkout sections).
+class SectionCard extends StatelessWidget {
+  const SectionCard({
+    required this.title,
+    required this.child,
+    this.icon,
+    super.key,
+  });
+
+  final String title;
+  final FaIconData? icon;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: BCard(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              if (icon != null) ...[
+                FaIcon(icon, size: 12, color: BColors.green),
+                const SizedBox(width: 6),
+              ],
+              Text(title, style: bText(13, weight: FontWeight.w800)),
+            ],
+          ),
+          const SizedBox(height: 10),
+          child,
+        ],
+      ),
+    ),
+  );
+}
+
+/// Selectable box: green border and mint fill when [selected].
+class ChoiceBox extends StatelessWidget {
+  const ChoiceBox({
+    required this.selected,
+    required this.title,
+    required this.onTap,
+    this.subtitle,
+    this.leading,
+    this.trailing,
+    super.key,
+  });
+
+  final bool selected;
+  final String title;
+  final String? subtitle;
+  final Widget? leading;
+  final Widget? trailing;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    selected: selected,
+    button: onTap != null,
+    child: Material(
+      color: selected ? BColors.mint : Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(
+          color: selected ? BColors.green : BColors.s200,
+          width: 1.5,
+        ),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              leading ??
+                  Container(
+                    width: 20,
+                    height: 20,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: selected ? BColors.green : Colors.white,
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(
+                        color: selected ? BColors.green : BColors.s300,
+                        width: 1.5,
+                      ),
+                    ),
+                    child: selected
+                        ? const FaIcon(
+                            FontAwesomeIcons.check,
+                            size: 11,
+                            color: Colors.white,
+                          )
+                        : null,
+                  ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: bText(13, weight: FontWeight.w800)),
+                    if (subtitle != null)
+                      Text(
+                        subtitle!,
+                        style: bText(11, color: BColors.s500),
+                      ),
+                  ],
+                ),
+              ),
+              ?trailing,
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}

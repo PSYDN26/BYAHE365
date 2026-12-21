@@ -109,6 +109,52 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     }
   }
 
+  Future<void> _addAddress() async {
+    await context.push(ProfilePaths.newAddress);
+    ref.invalidate(myAddressesProvider);
+  }
+
+  Future<void> _pickAddress(Store store, List<SavedAddress> items) async {
+    final picked = await showModalBottomSheet<SavedAddress>(
+      context: context,
+      backgroundColor: Colors.white,
+      showDragHandle: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheet) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          children: [
+            Text('Delivery address', style: bText(16, weight: FontWeight.w900)),
+            const SizedBox(height: 12),
+            for (final a in items)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: _AddressBox(
+                  a,
+                  selected: a.id == _address?.id,
+                  onTap: () => Navigator.pop(sheet, a),
+                ),
+              ),
+            TextButton.icon(
+              onPressed: () {
+                Navigator.pop(sheet);
+                unawaited(_addAddress());
+              },
+              icon: const FaIcon(FontAwesomeIcons.plus, size: 12),
+              label: const Text('Add a new address'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (picked == null || picked.id == _address?.id) return;
+    setState(() => _address = picked);
+    await _getQuote(store, picked);
+  }
+
   @override
   Widget build(BuildContext context) {
     final cart = ref.watch(cartProvider);
@@ -117,11 +163,42 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
 
     if (store == null || cart.isEmpty) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Cart')),
-        body: const EmptyView(
-          icon: Icons.shopping_bag_outlined,
-          title: 'Your cart is empty',
-          message: 'Add items from a store first.',
+        backgroundColor: BColors.s50,
+        body: SafeArea(
+          child: Column(
+            children: [
+              const PageHead('Your Order'),
+              Expanded(
+                child: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconTile(
+                        FontAwesomeIcons.bagShopping,
+                        size: 72,
+                        iconSize: 28,
+                        radius: 20,
+                        color: BColors.green.withValues(alpha: 0.5),
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        'Your cart is empty',
+                        style: bText(16, weight: FontWeight.w800),
+                      ),
+                      const SizedBox(height: 16),
+                      SizedBox(
+                        width: 200,
+                        child: ActionButton(
+                          label: 'Browse Food',
+                          onPressed: () async => context.go(OrderPaths.food),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       );
     }
@@ -137,154 +214,382 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     final quote = _quote;
     final deposit = store.depositFor(cart.itemsTotal);
     final fee = quote?.fee ?? Money.zero;
-    final cashDue = cart.itemsTotal + fee - deposit;
+    final total = cart.itemsTotal + fee;
+    final cashDue = total - deposit;
+    final address = _address;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Checkout')),
-      body: ListView(
-        padding: const EdgeInsets.all(BSpace.lg),
-        children: [
-          Text(
-            store.name,
-            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
-          ),
-          const SizedBox(height: BSpace.sm),
-          for (final l in cart.lines)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(l.item.name),
-              subtitle: Text(l.item.price.format()),
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
+      backgroundColor: BColors.s50,
+      body: SafeArea(
+        child: Column(
+          children: [
+            PageHead('Your Order', subtitle: store.name),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.all(12),
                 children: [
-                  IconButton(
-                    tooltip: 'Remove one',
-                    onPressed: () =>
-                        ref.read(cartProvider.notifier).remove(l.item.id),
-                    icon: const Icon(Icons.remove_circle_outline_rounded),
-                  ),
-                  Text('${l.qty}'),
-                  IconButton(
-                    tooltip: 'Add one',
-                    onPressed: () =>
-                        ref.read(cartProvider.notifier).add(store, l.item),
-                    icon: const Icon(Icons.add_circle_outline_rounded),
-                  ),
-                ],
-              ),
-            ),
-          const Divider(height: BSpace.xl),
-          const Text(
-            'Deliver to',
-            style: TextStyle(fontWeight: FontWeight.w800),
-          ),
-          addresses.when(
-            loading: () => const LinearProgressIndicator(),
-            error: (e, _) => Text(failureText(e, 'Could not load addresses.')),
-            data: (items) => items.isEmpty
-                ? TextButton.icon(
-                    onPressed: () async {
-                      await context.push(ProfilePaths.newAddress);
-                      ref.invalidate(myAddressesProvider);
-                    },
-                    icon: const Icon(Icons.add_location_alt_rounded),
-                    label: const Text('Add a delivery address'),
-                  )
-                : RadioGroup<String>(
-                    groupValue: _address?.id,
-                    onChanged: (id) {
-                      final a = items.firstWhere((x) => x.id == id);
-                      setState(() => _address = a);
-                      unawaited(_getQuote(store, a));
-                    },
+                  SectionCard(
+                    title: 'Items',
                     child: Column(
                       children: [
-                        for (final a in items)
-                          RadioListTile<String>(
-                            contentPadding: EdgeInsets.zero,
-                            value: a.id,
-                            title: Text(a.label.text),
-                            subtitle: Text(
-                              a.hasPin
-                                  ? a.oneLine
-                                  : '${a.oneLine}\nPin this address on the map first.',
+                        for (final l in cart.lines)
+                          _ItemLine(
+                            line: l,
+                            onAdd: () => ref
+                                .read(cartProvider.notifier)
+                                .add(store, l.item),
+                            onRemove: () => ref
+                                .read(cartProvider.notifier)
+                                .remove(l.item.id),
+                          ),
+                      ],
+                    ),
+                  ),
+                  SectionCard(
+                    title: 'Delivery Address',
+                    icon: FontAwesomeIcons.locationDot,
+                    child: addresses.when(
+                      loading: () => const LinearProgressIndicator(),
+                      error: (e, _) => ErrorView(
+                        message: failureText(e, 'Could not load addresses.'),
+                        onRetry: () async =>
+                            ref.invalidate(myAddressesProvider),
+                      ),
+                      data: (items) => items.isEmpty || address == null
+                          ? ChoiceBox(
+                              key: const Key('checkout-add-address'),
+                              selected: false,
+                              title: 'Add a delivery address',
+                              subtitle: 'Pin it on the map for the road fee.',
+                              leading: const FaIcon(
+                                FontAwesomeIcons.plus,
+                                size: 13,
+                                color: BColors.green,
+                              ),
+                              onTap: () => unawaited(_addAddress()),
+                            )
+                          : _AddressBox(
+                              address,
+                              selected: true,
+                              onChange: () =>
+                                  unawaited(_pickAddress(store, items)),
+                            ),
+                    ),
+                  ),
+                  SectionCard(
+                    title: 'Special Instructions',
+                    child: TextField(
+                      controller: _note,
+                      maxLength: 300,
+                      minLines: 2,
+                      maxLines: 4,
+                      decoration: const InputDecoration(
+                        hintText: 'Any special requests for your order...',
+                      ),
+                    ),
+                  ),
+                  SectionCard(
+                    title: 'If an item is not available',
+                    icon: FontAwesomeIcons.circleQuestion,
+                    child: Column(
+                      children: [
+                        for (final (v, title, sub) in const [
+                          (
+                            IfMissing.remove,
+                            'Remove the item',
+                            'The store removes it and the total goes down.',
+                          ),
+                          (
+                            IfMissing.callMe,
+                            'Call me',
+                            'The store calls you before it accepts.',
+                          ),
+                        ])
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: ChoiceBox(
+                              selected: _ifMissing == v,
+                              title: title,
+                              subtitle: sub,
+                              onTap: () => setState(() => _ifMissing = v),
                             ),
                           ),
                       ],
                     ),
                   ),
-          ),
-          const Divider(height: BSpace.xl),
-          const Text(
-            'If an item is not available',
-            style: TextStyle(fontWeight: FontWeight.w800),
-          ),
-          RadioGroup<IfMissing>(
-            groupValue: _ifMissing,
-            onChanged: (v) => setState(() => _ifMissing = v!),
-            child: const Column(
+                  if (deposit.centavos > 0)
+                    _DepositNote(
+                      store: store,
+                      deposit: deposit,
+                      cashDue: cashDue,
+                    ),
+                  SectionCard(
+                    title: 'Order Summary',
+                    child: Column(
+                      children: [
+                        KeyValueRow('Subtotal', cart.itemsTotal.format()),
+                        if (_quoting)
+                          const KeyValueRow('Delivery fee', 'Checking…')
+                        else if (_quoteError != null)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 4),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    failureText(
+                                      _quoteError!,
+                                      'Could not get the delivery fee.',
+                                    ),
+                                    style: bText(12, color: BColors.danger),
+                                  ),
+                                ),
+                                TextButton(
+                                  onPressed: address == null
+                                      ? null
+                                      : () => unawaited(
+                                          _getQuote(store, address),
+                                        ),
+                                  child: const Text('Try again'),
+                                ),
+                              ],
+                            ),
+                          )
+                        else if (quote != null) ...[
+                          KeyValueRow('Delivery fee', quote.fee.format()),
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 4),
+                            child: Row(
+                              children: [
+                                const FaIcon(
+                                  FontAwesomeIcons.route,
+                                  size: 10,
+                                  color: BColors.s400,
+                                ),
+                                const SizedBox(width: 6),
+                                Expanded(
+                                  child: Text(
+                                    'Road route ${quote.km.toStringAsFixed(1)} '
+                                    'km. Fee uses the cheapest road route.',
+                                    style: bText(11, color: BColors.s400),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ] else if (address != null && !address.hasPin)
+                          Text(
+                            'Pin this address on the map to get the fee.',
+                            style: bText(12, color: BColors.orangeText),
+                          ),
+                        if (deposit.centavos > 0)
+                          KeyValueRow(
+                            'Deposit to the store',
+                            (Money.zero - deposit).format(),
+                          ),
+                        const KeyValueRow('Payment', 'Cash on delivery'),
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 6),
+                          child: Divider(height: 1, color: BColors.s100),
+                        ),
+                        KeyValueRow(
+                          'Cash to pay the rider',
+                          cashDue.format(),
+                          bold: true,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  CodGate(
+                    child: ActionButton(
+                      key: const Key('place-order'),
+                      label: quote == null
+                          ? 'Place Order'
+                          : 'Place Order · ${total.format()}',
+                      onPressed: quote == null || _quoting
+                          ? null
+                          : () => _place(store, cart),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ItemLine extends StatelessWidget {
+  const _ItemLine({
+    required this.line,
+    required this.onAdd,
+    required this.onRemove,
+  });
+
+  final CartLine line;
+  final VoidCallback onAdd;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: const BoxDecoration(
+      border: Border(top: BorderSide(color: BColors.s100)),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                RadioListTile(
-                  contentPadding: EdgeInsets.zero,
-                  value: IfMissing.remove,
-                  title: Text('Remove the item'),
-                ),
-                RadioListTile(
-                  contentPadding: EdgeInsets.zero,
-                  value: IfMissing.callMe,
-                  title: Text('Call me'),
+                Text(line.item.name, style: bText(13, weight: FontWeight.w700)),
+                Text(
+                  '${line.item.price.format()} each',
+                  style: bText(11, color: BColors.s400),
                 ),
               ],
             ),
           ),
-          TextField(
-            controller: _note,
-            maxLength: 300,
-            decoration: const InputDecoration(
-              labelText: 'Note to the store (optional)',
+          if (line.qty == 1)
+            QtyButton(
+              FontAwesomeIcons.trash,
+              label: 'Remove ${line.item.name}',
+              filled: false,
+              color: BColors.danger,
+              onTap: onRemove,
+            )
+          else
+            QtyButton(
+              FontAwesomeIcons.minus,
+              label: 'Remove one ${line.item.name}',
+              filled: false,
+              onTap: onRemove,
+            ),
+          SizedBox(
+            width: 20,
+            child: Text(
+              '${line.qty}',
+              textAlign: TextAlign.center,
+              style: bText(13, weight: FontWeight.w800),
             ),
           ),
-          const SizedBox(height: BSpace.md),
-          MoneyRow('Items', cart.itemsTotal),
-          if (_quoting)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 6),
-              child: Text('Checking the delivery fee…'),
-            )
-          else if (_quoteError != null)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Text(
-                failureText(_quoteError!, 'Could not get the delivery fee.'),
-                style: const TextStyle(color: BColors.danger),
-              ),
-            )
-          else if (quote != null)
-            MoneyRow(
-              'Delivery (${quote.km.toStringAsFixed(1)} km road route)',
-              quote.fee,
-            ),
-          if (deposit.centavos > 0)
-            MoneyRow('Deposit paid to the store first', Money.zero - deposit),
-          MoneyRow('Cash to pay the rider', cashDue, bold: true),
-          const SizedBox(height: BSpace.xs),
-          const Text(
-            'Cash only. The rider collects at your door.',
-            style: TextStyle(color: BColors.muted),
+          QtyButton(
+            FontAwesomeIcons.plus,
+            label: 'Add one ${line.item.name}',
+            filled: true,
+            onTap: onAdd,
           ),
-          const SizedBox(height: BSpace.lg),
-          CodGate(
-            child: ActionButton(
-              key: const Key('place-order'),
-              label: 'Place order',
-              variant: ActionButtonVariant.accent,
-              onPressed: quote == null || _quoting
-                  ? null
-                  : () => _place(store, cart),
+          SizedBox(
+            width: 64,
+            child: Text(
+              line.total.format(),
+              textAlign: TextAlign.right,
+              style: bText(13, weight: FontWeight.w800, color: BColors.green),
             ),
           ),
         ],
       ),
-    );
-  }
+    ),
+  );
+}
+
+class _AddressBox extends StatelessWidget {
+  const _AddressBox(
+    this.address, {
+    required this.selected,
+    this.onTap,
+    this.onChange,
+  });
+
+  final SavedAddress address;
+  final bool selected;
+  final VoidCallback? onTap;
+  final VoidCallback? onChange;
+
+  @override
+  Widget build(BuildContext context) => ChoiceBox(
+    selected: selected,
+    title: address.label.text,
+    subtitle: address.hasPin
+        ? address.oneLine
+        : '${address.oneLine}\nPin this address on the map first.',
+    leading: const FaIcon(
+      FontAwesomeIcons.locationDot,
+      size: 13,
+      color: BColors.green,
+    ),
+    onTap: onTap ?? onChange,
+    trailing: onChange == null
+        ? null
+        : Text(
+            'Change',
+            style: bText(12, weight: FontWeight.w800, color: BColors.green),
+          ),
+  );
+}
+
+class _DepositNote extends StatelessWidget {
+  const _DepositNote({
+    required this.store,
+    required this.deposit,
+    required this.cashDue,
+  });
+
+  final Store store;
+  final Money deposit;
+  final Money cashDue;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.only(bottom: 10),
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      color: const Color(0xFFFFF7ED),
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: const Color(0xFFFED7AA)),
+    ),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const FaIcon(
+          FontAwesomeIcons.moneyBillWave,
+          size: 15,
+          color: BColors.orangeText,
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Large order: deposit ${deposit.format()}',
+                style: bText(
+                  13,
+                  weight: FontWeight.w800,
+                  color: const Color(0xFF9A3412),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                '${store.name} asks a deposit on orders of '
+                '${store.depositThreshold?.format() ?? ''} or more. After you '
+                'order, pay it to the store and add proof in the chat within '
+                '30 minutes. Cash on delivery is then ${cashDue.format()}.',
+                style: bText(
+                  12,
+                  color: const Color(0xFF9A3412),
+                  height: 1.45,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
 }
