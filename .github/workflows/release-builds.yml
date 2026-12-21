@@ -84,7 +84,7 @@ jobs:
   ios:
     name: iOS (unsigned archive + IPA)
     if: github.event_name == 'workflow_dispatch' && inputs.platform != 'android'
-    runs-on: macos-latest
+    runs-on: macos-15
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
