@@ -173,12 +173,16 @@ class SectionCard extends StatelessWidget {
     required this.title,
     required this.child,
     this.icon,
+    this.trailing,
     super.key,
   });
 
   final String title;
   final FaIconData? icon;
   final Widget child;
+
+  /// Small action at the right of the title, such as "Add".
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -194,7 +198,10 @@ class SectionCard extends StatelessWidget {
                 FaIcon(icon, size: 12, color: BColors.green),
                 const SizedBox(width: 6),
               ],
-              Text(title, style: bText(13, weight: FontWeight.w800)),
+              Expanded(
+                child: Text(title, style: bText(13, weight: FontWeight.w800)),
+              ),
+              ?trailing,
             ],
           ),
           const SizedBox(height: 10),

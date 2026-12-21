@@ -103,115 +103,214 @@ class MenuEditor extends ConsumerWidget {
       data: (m) => ListView(
         padding: const EdgeInsets.all(BSpace.lg),
         children: [
-          Row(
-            children: [
-              const Expanded(
-                child: Text(
-                  'Categories',
-                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
-                ),
-              ),
-              TextButton.icon(
-                onPressed: () async {
-                  final name = await _askName(context, 'New category');
-                  if (name == null || name.isEmpty || !context.mounted) return;
-                  await _guard(
-                    context,
-                    ref,
-                    () => repo.addCategory(store.id, name, m.categories.length),
-                  );
-                },
-                icon: const Icon(Icons.add_rounded),
-                label: const Text('Add category'),
-              ),
-            ],
-          ),
-          Wrap(
-            spacing: BSpace.sm,
-            runSpacing: BSpace.sm,
-            children: [
-              for (final c in m.categories)
-                InputChip(
-                  label: Text(c.name),
-                  onPressed: () async {
-                    final name = await _askName(
-                      context,
-                      'Rename category',
-                      c.name,
-                    );
-                    if (name == null || name.isEmpty || !context.mounted) {
-                      return;
-                    }
-                    await _guard(
-                      context,
-                      ref,
-                      () => repo.renameCategory(c.id, name),
-                    );
-                  },
-                  onDeleted: () => unawaited(
-                    _guard(context, ref, () => repo.deleteCategory(c.id)),
+          SectionCard(
+            title: 'Categories',
+            icon: FA.tags,
+            trailing: _SmallAction(
+              key: const Key('menu-add-category'),
+              label: 'Add category',
+              onTap: () async {
+                final name = await _askName(context, 'New category');
+                if (name == null || name.isEmpty || !context.mounted) return;
+                await _guard(
+                  context,
+                  ref,
+                  () => repo.addCategory(store.id, name, m.categories.length),
+                );
+              },
+            ),
+            child: m.categories.isEmpty
+                ? Text(
+                    'Add categories like "Rice meals" or "Drinks" first.',
+                    style: bText(12, color: BColors.s500),
+                  )
+                : Wrap(
+                    spacing: BSpace.sm,
+                    runSpacing: BSpace.sm,
+                    children: [
+                      for (final c in m.categories)
+                        InputChip(
+                          label: Text(
+                            c.name,
+                            style: bText(12, weight: FontWeight.w700),
+                          ),
+                          backgroundColor: BColors.s50,
+                          side: const BorderSide(color: BColors.s200),
+                          tooltip: 'Tap to rename',
+                          onPressed: () async {
+                            final name = await _askName(
+                              context,
+                              'Rename category',
+                              c.name,
+                            );
+                            if (name == null ||
+                                name.isEmpty ||
+                                !context.mounted) {
+                              return;
+                            }
+                            await _guard(
+                              context,
+                              ref,
+                              () => repo.renameCategory(c.id, name),
+                            );
+                          },
+                          onDeleted: () => unawaited(
+                            _guard(
+                              context,
+                              ref,
+                              () => repo.deleteCategory(c.id),
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
-                ),
-            ],
           ),
-          const Divider(height: BSpace.xl),
-          Row(
-            children: [
-              const Expanded(
-                child: Text(
-                  'Items',
-                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
-                ),
-              ),
-              FilledButton.icon(
-                onPressed: () => showDialog<void>(
-                  context: context,
-                  builder: (_) => ItemDialog(store: store, menu: m),
-                ),
-                icon: const Icon(Icons.add_rounded),
-                label: const Text('Add item'),
-              ),
-            ],
-          ),
-          if (m.items.isEmpty)
-            const Padding(
-              padding: EdgeInsets.all(BSpace.xl),
-              child: Text('No items yet.', textAlign: TextAlign.center),
-            ),
-          for (final (title, items) in m.sections) ...[
-            Padding(
-              padding: const EdgeInsets.only(top: BSpace.md),
-              child: Text(
-                title,
-                style: const TextStyle(color: BColors.muted),
+          SectionCard(
+            title: 'Items',
+            icon: FA.utensils,
+            trailing: _SmallAction(
+              key: const Key('menu-add-item'),
+              label: 'Add item',
+              onTap: () => showDialog<void>(
+                context: context,
+                builder: (_) => ItemDialog(store: store, menu: m),
               ),
             ),
-            for (final i in items)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Photo(i.photoUrl, size: 48),
-                title: Text(i.name),
-                subtitle: Text(i.price.format()),
-                onTap: () => showDialog<void>(
-                  context: context,
-                  builder: (_) => ItemDialog(store: store, menu: m, item: i),
-                ),
-                trailing: Switch(
-                  value: i.isAvailable,
-                  onChanged: (v) => unawaited(
-                    _guard(
-                      context,
-                      ref,
-                      () => repo.setItemAvailable(i.id, available: v),
+            child: m.items.isEmpty
+                ? Padding(
+                    padding: const EdgeInsets.symmetric(vertical: BSpace.lg),
+                    child: Center(
+                      child: Text(
+                        'No items yet. Tap Add item.',
+                        style: bText(13, color: BColors.s500),
+                      ),
                     ),
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (final (title, items) in m.sections) ...[
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6, bottom: 4),
+                          child: Eyebrow(title),
+                        ),
+                        for (final i in items)
+                          _ItemRow(
+                            item: i,
+                            onEdit: () => showDialog<void>(
+                              context: context,
+                              builder: (_) =>
+                                  ItemDialog(store: store, menu: m, item: i),
+                            ),
+                            onAvailable: (v) => unawaited(
+                              _guard(
+                                context,
+                                ref,
+                                () => repo.setItemAvailable(i.id, available: v),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ],
                   ),
-                ),
-              ),
-          ],
+          ),
         ],
       ),
     );
   }
+}
+
+class _SmallAction extends StatelessWidget {
+  const _SmallAction({required this.label, required this.onTap, super.key});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => TextButton.icon(
+    onPressed: onTap,
+    style: TextButton.styleFrom(
+      foregroundColor: BColors.green,
+      visualDensity: VisualDensity.compact,
+    ),
+    icon: const FaIcon(FA.plus, size: 12),
+    label: Text(
+      label,
+      style: bText(12, weight: FontWeight.w800, color: BColors.green),
+    ),
+  );
+}
+
+class _ItemRow extends StatelessWidget {
+  const _ItemRow({
+    required this.item,
+    required this.onEdit,
+    required this.onAvailable,
+  });
+
+  final MenuItem item;
+  final VoidCallback onEdit;
+  final ValueChanged<bool> onAvailable;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: onEdit,
+    borderRadius: BorderRadius.circular(12),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        children: [
+          Opacity(
+            opacity: item.isAvailable ? 1 : 0.5,
+            child: Photo(item.photoUrl, size: 52),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  item.name,
+                  overflow: TextOverflow.ellipsis,
+                  style: bText(14, weight: FontWeight.w700),
+                ),
+                const SizedBox(height: 2),
+                Row(
+                  children: [
+                    Text(
+                      item.price.format(),
+                      style: bText(
+                        13,
+                        weight: FontWeight.w800,
+                        color: BColors.green,
+                      ),
+                    ),
+                    if (!item.isAvailable) ...[
+                      const SizedBox(width: 8),
+                      Text(
+                        'Not available',
+                        style: bText(
+                          11,
+                          weight: FontWeight.w700,
+                          color: BColors.orangeText,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            tooltip: 'Edit item',
+            onPressed: onEdit,
+            icon: const FaIcon(FA.penToSquare, size: 15, color: BColors.s500),
+          ),
+          Switch(value: item.isAvailable, onChanged: onAvailable),
+        ],
+      ),
+    ),
+  );
 }
 
 class ItemDialog extends ConsumerStatefulWidget {

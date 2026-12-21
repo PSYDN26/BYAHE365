@@ -344,136 +344,256 @@ class _StoreSettingsState extends ConsumerState<StoreSettings> {
       padding: const EdgeInsets.all(BSpace.lg),
       children: [
         if (s.status != StoreStatus.live)
-          Card(
-            color: BColors.cream,
-            child: Padding(
-              padding: const EdgeInsets.all(BSpace.md),
-              child: Text(
-                s.status == StoreStatus.paused
-                    ? 'Your store is paused by our team.'
-                    : 'Your store is under review. You can set it up now.',
-              ),
+          Container(
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFF7ED),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0xFFFED7AA)),
             ),
-          ),
-        Text(
-          s.name,
-          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 20),
-        ),
-        Text(s.street, style: const TextStyle(color: BColors.muted)),
-        const SizedBox(height: BSpace.md),
-        Row(
-          children: [
-            Photo(s.logoUrl, size: 64, icon: Icons.storefront_rounded),
-            const SizedBox(width: BSpace.md),
-            OutlinedButton(
-              onPressed: () => unawaited(_uploadImage(logo: true)),
-              child: const Text('Logo'),
-            ),
-            const SizedBox(width: BSpace.sm),
-            OutlinedButton(
-              onPressed: () => unawaited(_uploadImage(logo: false)),
-              child: const Text('Cover photo'),
-            ),
-          ],
-        ),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          value: _accepting,
-          title: const Text('Taking orders now'),
-          onChanged: (v) => setState(() => _accepting = v),
-        ),
-        TextField(
-          controller: _desc,
-          maxLength: 500,
-          maxLines: 3,
-          decoration: const InputDecoration(labelText: 'About the store'),
-        ),
-        TextField(
-          controller: _prep,
-          keyboardType: TextInputType.number,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          decoration: const InputDecoration(
-            labelText: 'Usual preparing time (minutes)',
-          ),
-        ),
-        const Divider(height: BSpace.xl),
-        const Text(
-          'Open hours',
-          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
-        ),
-        for (var d = 0; d < 7; d++)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(_days[d]),
-            subtitle: Text(
-              hours
-                      .where((h) => h.weekday == d)
-                      .map((h) => '${h.opens} to ${h.closes}')
-                      .firstOrNull ??
-                  'Closed',
-            ),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
+            child: Row(
               children: [
-                IconButton(
-                  tooltip: 'Set hours',
-                  onPressed: () => unawaited(_editDay(d, hours)),
-                  icon: const Icon(Icons.edit_rounded),
+                const FaIcon(
+                  FA.circleInfo,
+                  size: 14,
+                  color: BColors.orangeText,
                 ),
-                IconButton(
-                  tooltip: 'Closed this day',
-                  onPressed: () => setState(
-                    () => _hours = hours.where((h) => h.weekday != d).toList(),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    s.status == StoreStatus.paused
+                        ? 'Your store is paused by our team.'
+                        : 'Your store is under review. You can set it up now.',
+                    style: bText(
+                      12,
+                      weight: FontWeight.w600,
+                      color: const Color(0xFF9A3412),
+                    ),
                   ),
-                  icon: const Icon(Icons.block_rounded),
                 ),
               ],
             ),
           ),
-        const Divider(height: BSpace.xl),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          value: _deposit,
-          title: const Text('Ask a deposit for large orders'),
-          subtitle: const Text(
-            'The customer pays you the deposit first. It is taken off the '
-            'cash the rider collects.',
-          ),
-          onChanged: (v) => setState(() => _deposit = v),
-        ),
-        if (_deposit) ...[
-          TextField(
-            controller: _threshold,
-            keyboardType: TextInputType.number,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            decoration: const InputDecoration(
-              labelText: 'Large order: items total of at least',
-              prefixText: '₱ ',
-            ),
-          ),
-          const SizedBox(height: BSpace.sm),
-          SegmentedButton<bool>(
-            segments: const [
-              ButtonSegment(value: true, label: Text('Percent')),
-              ButtonSegment(value: false, label: Text('Fixed ₱')),
+        SectionCard(
+          title: 'Store',
+          icon: FA.store,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Photo(s.logoUrl, size: 64, icon: Icons.storefront_rounded),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(s.name, style: bText(17, weight: FontWeight.w800)),
+                        Text(s.street, style: bText(12, color: BColors.s500)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  OutlinedButton.icon(
+                    key: const Key('store-logo'),
+                    onPressed: () => unawaited(_uploadImage(logo: true)),
+                    icon: const FaIcon(FA.image, size: 13),
+                    label: const Text('Change logo'),
+                  ),
+                  OutlinedButton.icon(
+                    key: const Key('store-cover'),
+                    onPressed: () => unawaited(_uploadImage(logo: false)),
+                    icon: const FaIcon(FA.panorama, size: 13),
+                    label: const Text('Change cover photo'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              SwitchListTile(
+                key: const Key('store-accepting'),
+                contentPadding: EdgeInsets.zero,
+                value: _accepting,
+                title: Text(
+                  'Taking orders now',
+                  style: bText(14, weight: FontWeight.w700),
+                ),
+                subtitle: Text(
+                  _accepting
+                      ? 'Customers can order during open hours.'
+                      : 'Customers see the store as closed.',
+                  style: bText(12, color: BColors.s500),
+                ),
+                onChanged: (v) => setState(() => _accepting = v),
+              ),
             ],
-            selected: {_percent},
-            onSelectionChanged: (v) => setState(() => _percent = v.first),
           ),
-          TextField(
-            controller: _depositValue,
-            keyboardType: TextInputType.number,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            decoration: InputDecoration(
-              labelText: _percent ? 'Deposit (%)' : 'Deposit amount',
-              prefixText: _percent ? null : '₱ ',
-              suffixText: _percent ? '%' : null,
-            ),
+        ),
+        SectionCard(
+          title: 'About',
+          icon: FA.penToSquare,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              FieldLabel(
+                'About the store',
+                child: TextField(
+                  controller: _desc,
+                  maxLength: 500,
+                  maxLines: 3,
+                  decoration: const InputDecoration(
+                    hintText: 'Home-cooked Filipino meals since 1998',
+                  ),
+                ),
+              ),
+              FieldLabel(
+                'Usual preparing time (minutes)',
+                child: TextField(
+                  controller: _prep,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  decoration: const InputDecoration(hintText: '20'),
+                ),
+              ),
+            ],
           ),
-        ],
-        const SizedBox(height: BSpace.xl),
-        ActionButton(label: 'Save', onPressed: _save),
+        ),
+        SectionCard(
+          title: 'Open hours',
+          icon: FA.solidClock,
+          child: Column(
+            children: [
+              for (var d = 0; d < 7; d++)
+                _DayRow(
+                  day: _days[d],
+                  hours: hours
+                      .where((h) => h.weekday == d)
+                      .map((h) => '${h.opens} – ${h.closes}')
+                      .firstOrNull,
+                  onEdit: () => unawaited(_editDay(d, hours)),
+                  onClose: () => setState(
+                    () => _hours = hours.where((h) => h.weekday != d).toList(),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        SectionCard(
+          title: 'Large-order deposit',
+          icon: FA.moneyBillWave,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SwitchListTile(
+                key: const Key('store-deposit'),
+                contentPadding: EdgeInsets.zero,
+                value: _deposit,
+                title: Text(
+                  'Ask a deposit for large orders',
+                  style: bText(14, weight: FontWeight.w700),
+                ),
+                subtitle: Text(
+                  'The customer pays you the deposit first. It is taken off '
+                  'the cash the rider collects.',
+                  style: bText(12, color: BColors.s500),
+                ),
+                onChanged: (v) => setState(() => _deposit = v),
+              ),
+              if (_deposit) ...[
+                FieldLabel(
+                  'Large order: items total of at least',
+                  child: TextField(
+                    controller: _threshold,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                    decoration: const InputDecoration(prefixText: '₱ '),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                SegmentedButton<bool>(
+                  segments: const [
+                    ButtonSegment(value: true, label: Text('Percent')),
+                    ButtonSegment(value: false, label: Text('Fixed ₱')),
+                  ],
+                  selected: {_percent},
+                  onSelectionChanged: (v) => setState(() => _percent = v.first),
+                ),
+                FieldLabel(
+                  _percent ? 'Deposit (%)' : 'Deposit amount',
+                  child: TextField(
+                    controller: _depositValue,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                    decoration: InputDecoration(
+                      prefixText: _percent ? null : '₱ ',
+                      suffixText: _percent ? '%' : null,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: BSpace.md),
+        ActionButton(
+          key: const Key('store-save'),
+          label: 'Save changes',
+          onPressed: _save,
+        ),
       ],
     );
   }
+}
+
+class _DayRow extends StatelessWidget {
+  const _DayRow({
+    required this.day,
+    required this.hours,
+    required this.onEdit,
+    required this.onClose,
+  });
+
+  final String day;
+  final String? hours;
+  final VoidCallback onEdit;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 2),
+    child: Row(
+      children: [
+        SizedBox(
+          width: 96,
+          child: Text(day, style: bText(13, weight: FontWeight.w700)),
+        ),
+        Expanded(
+          child: Text(
+            hours ?? 'Closed',
+            style: bText(
+              13,
+              weight: FontWeight.w600,
+              color: hours == null ? BColors.s400 : BColors.greenDark,
+            ),
+          ),
+        ),
+        IconButton(
+          tooltip: 'Set hours',
+          onPressed: onEdit,
+          icon: const FaIcon(FA.penToSquare, size: 14, color: BColors.s500),
+        ),
+        IconButton(
+          tooltip: 'Closed this day',
+          onPressed: hours == null ? null : onClose,
+          icon: const FaIcon(FA.ban, size: 14, color: BColors.s500),
+        ),
+      ],
+    ),
+  );
 }
