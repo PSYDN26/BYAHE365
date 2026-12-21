@@ -57,9 +57,9 @@ Stack: Flutter 3.50 pub workspace, Riverpod 3, go_router 18, supabase_flutter 2.
 
 ## 4. Current status (update me)
 
-_Last updated: 2026-12-21 ~18:18 Manila by Antigravity (branch `feat/free-kyc-cod`, built on `f9d9c0c`)._
+_Last updated: 2026-12-21 Manila by ChatGPT; verified `95d32ae` on `feat/free-kyc-cod` before this handoff-only commit._
 
-- **CI:** `mvp-ci.yml` green on `52e484f` (run 50747898651; verified Flutter format/analyze/tests, both web and Android builds, APK network-permission check, artifact upload, pgTAP and Edge Function checks). Artifact `mvp-builds-effa53bc885eabb231637b56dff99b09f98157ed` (ID 17415143517) remains available. Local verification passed on this commit (Flutter 3.50.3): `dart format --set-exit-if-changed`, `flutter analyze apps/customer apps/partner apps/web packages` (0 issues), and `flutter test` for `feature_profile` (6/6), `feature_admin` (7/7), `apps/web` (1/1), `apps/customer` (4/4), and `apps/partner` (1/1). Awaiting new CI run after push.
+- **CI:** Green on `95d32ae` (MVP CI #36, run 50778880553): format/analyze/tests, both staging web builds, both staging Android APK builds, APK network-permission check, artifact upload, pgTAP and Edge Function checks all passed. Artifact `mvp-builds-bc0757db26b7663a2d002d2dc103aa20ba853ad3` (ID 17428078897; expires 2027-01-04) contains both APKs and both web builds. Previous local format/analyze and widget tests for the remaining teal screens also passed per Antigravity.
 - **Staging app config:** `env/staging.json` already has the correct staging URL and its publishable key matches an active project publishable key (verified without exposing it). The staging project reports `ACTIVE_HEALTHY`.
 - **Staging DB:** all 17 migrations are applied and the history matches the repo (`migration list` shows local = remote). The 9 bootstrap rows were repaired on 2026-12-21, and the 8 pending ones were pushed (KYC, food stores/orders/media/chat, notifications, admin, OTP guard). Data API exposes `public, graphql_public, food, core`.
 - **Staging functions deployed:** account-delete, staff-mfa-prepare, quote-create, order-place, order-move, rider-grab, order-items-unavailable, otp-ticket.
@@ -69,7 +69,7 @@ _Last updated: 2026-12-21 ~18:18 Manila by Antigravity (branch `feat/free-kyc-co
 
 ## 5. Next steps (in order, update me)
 
-1. Finish staging Auth settings verification: staging URL/key already verified; confirm Phone provider + phone confirmation, OTP expiry/length, custom access-token hook (`core.custom_access_token_hook`), TOTP and rate limits in the staging dashboard per `supabase/DEPLOY.md` (needs Sherwin's confirmation/screenshots; Supabase MCP token lacks management read permissions). Do not enable external functions or send a live OTP. Verify the new CI run on this commit completes green before acceptance.
+1. Finish staging Auth settings verification: staging URL/key already verified; confirm Phone provider + phone confirmation, OTP expiry/length, custom access-token hook (`core.custom_access_token_hook`), TOTP and rate limits in the staging dashboard per `supabase/DEPLOY.md` (needs Sherwin's confirmation/screenshots; Supabase MCP token lacks management read permissions). Do not enable external functions or send a live OTP. CI #36 is green; stage APKs/web are available for smoke/device testing now (not full end-to-end acceptance). In parallel manually dispatch `Release builds` on `feat/free-kyc-cod` with `stage=staging` to compile unsigned iOS archives. ChatGPT could not dispatch: GitHub connector has no trigger operation, browser timed out, CLI is unauthenticated. Do not start another MVP CI run just to duplicate its existing artifact.
 2. OSRM deploy on Cloudflare Containers (`infra/routing`). Needs Cloudflare access and Workers Paid approval. Then set `ROUTING_URL` for `quote-create`.
 3. `functions-external` deploy plus Semaphore/Firebase secrets, after Sherwin's go.
 4. iOS: ad hoc signing workflow for sideloading to Sherwin's iPhone. App Store waits for DUNS.
@@ -99,6 +99,7 @@ Cloudflare Turnstile site key + secret · staging Auth settings confirmation (Ph
 
 ## 8. Change log (newest first, one line each)
 
+- 2026-12-21 ChatGPT: verified MVP CI #36 green on `95d32ae` and artifact 17428078897 (customer/rider APKs plus both web builds). Staging release workflow dispatch unavailable in ChatGPT; Sherwin can run it manually for unsigned iOS compile. No UI/backend/prod/live SMS changes.
 - 2026-12-21 Antigravity: teal port of remaining screens (KYC upload & review, saved addresses & editor, admin dashboard, partners detail, stores, orders support, reports, store categories, homepage manager, staff) + widget tests; local format/analyze/tests green.
 - 2026-12-21 ChatGPT: verified staging config/key and project health; confirmed green staging build evidence (run 50747898651) and unchanged app/env since; latest run 50774148276 still building Android; Auth dashboard timed out, verification pending. No backend/data/UI changes or live OTPs. Branch read via GitHub connector (local git TLS error).
 - 2026-12-21 Claude: staging synced (history repair + 8 migrations + 8 functions); staging-db workflow fixed for CLI 3.7; AGENTS.md created.
