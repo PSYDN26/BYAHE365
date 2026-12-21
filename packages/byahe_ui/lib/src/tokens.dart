@@ -56,6 +56,7 @@ abstract final class BSpace {
 /// Corner radii.
 abstract final class BRadius {
   static const control = 14.0;
+  static const field = 12.0;
   static const card = 18.0;
   static const pill = 999.0;
 }

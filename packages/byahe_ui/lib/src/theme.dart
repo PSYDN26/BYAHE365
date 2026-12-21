@@ -22,7 +22,7 @@ ThemeData buildByaheTheme() {
   );
   OutlineInputBorder inputBorder(Color color, [double width = 1]) =>
       OutlineInputBorder(
-        borderRadius: BorderRadius.circular(BRadius.control),
+        borderRadius: BorderRadius.circular(BRadius.field),
         borderSide: BorderSide(color: color, width: width),
       );
 
@@ -70,10 +70,13 @@ ThemeData buildByaheTheme() {
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: Colors.white,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      border: inputBorder(BColors.line),
-      enabledBorder: inputBorder(BColors.line),
-      focusedBorder: inputBorder(BColors.green, 2),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      hintStyle: font(14, FontWeight.w500, BColors.s400),
+      border: inputBorder(BColors.s200, 1.5),
+      enabledBorder: inputBorder(BColors.s200, 1.5),
+      focusedBorder: inputBorder(BColors.green, 1.5),
+      errorBorder: inputBorder(BColors.danger, 1.5),
+      focusedErrorBorder: inputBorder(BColors.danger, 1.5),
     ),
     cardTheme: CardThemeData(
       color: Colors.white,

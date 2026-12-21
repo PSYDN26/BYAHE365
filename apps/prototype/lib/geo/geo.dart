@@ -9,9 +9,13 @@ class Proj {
   static final _mx = 111320 * math.cos(origin.latitude * math.pi / 180);
   static const _my = 110540.0;
 
-  static math.Point<double> toXY(LatLng p) => math.Point((p.longitude - origin.longitude) * _mx, (p.latitude - origin.latitude) * _my);
+  static math.Point<double> toXY(LatLng p) => math.Point(
+    (p.longitude - origin.longitude) * _mx,
+    (p.latitude - origin.latitude) * _my,
+  );
 
-  static LatLng toLatLng(double x, double y) => LatLng(origin.latitude + y / _my, origin.longitude + x / _mx);
+  static LatLng toLatLng(double x, double y) =>
+      LatLng(origin.latitude + y / _my, origin.longitude + x / _mx);
 }
 
 /// One hex cell (axial coordinates). Pointy-top.
@@ -20,11 +24,13 @@ class Hex {
   const Hex(this.q, this.r);
 
   @override
-  bool operator ==(Object other) => other is Hex && other.q == q && other.r == r;
+  bool operator ==(Object other) =>
+      other is Hex && other.q == q && other.r == r;
   @override
   int get hashCode => Object.hash(q, r);
 
-  int distanceTo(Hex o) => ((q - o.q).abs() + (r - o.r).abs() + (q + r - o.q - o.r).abs()) ~/ 2;
+  int distanceTo(Hex o) =>
+      ((q - o.q).abs() + (r - o.r).abs() + (q + r - o.q - o.r).abs()) ~/ 2;
 
   /// A short id that looks like an H3 index in the UI.
   String get id {
@@ -71,7 +77,9 @@ class HexGrid {
       final n = math.max(1, (d / step).ceil());
       for (var k = 0; k <= n; k++) {
         final t = k / n;
-        final h = cellOf(Proj.toLatLng(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t));
+        final h = cellOf(
+          Proj.toLatLng(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t),
+        );
         if (out.isEmpty || out.last != h) out.add(h);
       }
     }
@@ -123,7 +131,8 @@ double pathMeters(List<LatLng> path) {
   return m;
 }
 
-double straightMeters(LatLng a, LatLng b) => const Distance().as(LengthUnit.Meter, a, b);
+double straightMeters(LatLng a, LatLng b) =>
+    const Distance().as(LengthUnit.Meter, a, b);
 
 /// Point at fraction t (0..1) along a path, by distance.
 LatLng pointAlong(List<LatLng> path, double t) {
@@ -135,7 +144,10 @@ LatLng pointAlong(List<LatLng> path, double t) {
     final seg = d.as(LengthUnit.Meter, path[i], path[i + 1]);
     if (target <= seg || i == path.length - 2) {
       final f = seg == 0 ? 0.0 : (target / seg).clamp(0.0, 1.0);
-      return LatLng(path[i].latitude + (path[i + 1].latitude - path[i].latitude) * f, path[i].longitude + (path[i + 1].longitude - path[i].longitude) * f);
+      return LatLng(
+        path[i].latitude + (path[i + 1].latitude - path[i].latitude) * f,
+        path[i].longitude + (path[i + 1].longitude - path[i].longitude) * f,
+      );
     }
     target -= seg;
   }

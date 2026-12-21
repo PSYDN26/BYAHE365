@@ -14,11 +14,17 @@ part 'modes.dart';
 final merchantNavKey = GlobalKey<NavigatorState>();
 final _rest = restaurants[0];
 
-List<Order> get _mine => liveOrders.where((o) => o.restaurant == _rest).toList();
+List<Order> get _mine =>
+    liveOrders.where((o) => o.restaurant == _rest).toList();
 
 /// Merchant bottom nav / sidebar, same as React MERCHANT_NAV.
 final merchantNav = <NavDef>[
-  NavDef(FA.gaugeHigh, 'Dashboard', () => const MerchantDashboard(), center: true),
+  NavDef(
+    FA.gaugeHigh,
+    'Dashboard',
+    () => const MerchantDashboard(),
+    center: true,
+  ),
   NavDef(FA.bagShopping, 'Orders', () => const MerchantOrdersPage()),
   NavDef(FA.utensils, 'Menu', () => const MerchantMenuPage()),
   NavDef(FA.store, 'Restaurant', () => const MerchantRestaurantPage()),
@@ -45,8 +51,14 @@ class MerchantFeed extends ChangeNotifier {
       _rest,
       addresses[1],
       sent == 3
-          ? [CartLine(_rest.menu[3], 4), CartLine(_rest.menu[4], 2)] // large order: needs a deposit
-          : [CartLine(_rest.menu[sent % 3], 1 + sent % 2), CartLine(_rest.menu[3 + sent % 3], 1)],
+          ? [
+              CartLine(_rest.menu[3], 4),
+              CartLine(_rest.menu[4], 2),
+            ] // large order: needs a deposit
+          : [
+              CartLine(_rest.menu[sent % 3], 1 + sent % 2),
+              CartLine(_rest.menu[3 + sent % 3], 1),
+            ],
       0,
       OrderStatus.pending,
     )..ifMissing = sent == 2 ? IfMissing.call : IfMissing.remove;
@@ -59,7 +71,8 @@ class MerchantFeed extends ChangeNotifier {
       chatHub.watch(o);
       // Demo: the customer sends proof 25 s later.
       Timer(const Duration(seconds: 25), () {
-        if (o.needsDeposit && o.active) chatHub.addProof(o, asset: 'assets/photos/proof_sample.jpg');
+        if (o.needsDeposit && o.active)
+          chatHub.addProof(o, asset: 'assets/photos/proof_sample.jpg');
       });
     }
   }
@@ -68,11 +81,20 @@ class MerchantFeed extends ChangeNotifier {
 final merchantFeed = MerchantFeed()..start();
 
 /// [active] = index in merchantNav, or give [label] (e.g. 'Chats'). The nav list depends on the mode.
-Widget mShell(BuildContext context, {int active = -1, String? label, required Widget child, bool hideNav = false}) => ListenableBuilder(
+Widget mShell(
+  BuildContext context, {
+  int active = -1,
+  String? label,
+  required Widget child,
+  bool hideNav = false,
+}) => ListenableBuilder(
   listenable: merchantFeed,
   builder: (context, _) => AppShell(
     nav: navNow,
-    active: navNow.indexWhere((n) => n.label == (label ?? (active >= 0 ? merchantNav[active].label : ''))),
+    active: navNow.indexWhere(
+      (n) =>
+          n.label == (label ?? (active >= 0 ? merchantNav[active].label : '')),
+    ),
     hideNav: hideNav,
     badge: Badge2(switch (merchantMode.value) {
       MerchantMode.pos => 'POS',
@@ -81,27 +103,56 @@ Widget mShell(BuildContext context, {int active = -1, String? label, required Wi
       null => 'Merchant',
     }, BColors.blue),
     collapsed: posMode,
-    actions: [ShellAction(FA.arrowsRotate, 'Change mode', () => setMerchantMode(null)), ShellAction(FA.arrowRightFromBracket, 'Log out', merchantLogout)],
+    actions: [
+      ShellAction(FA.arrowsRotate, 'Change mode', () => setMerchantMode(null)),
+      ShellAction(FA.arrowRightFromBracket, 'Log out', merchantLogout),
+    ],
     initials: 'NR',
     name: 'Nena Ramos',
     byaheId: 'BYAHE-M1003',
     unread: _mine.where((o) => o.status == OrderStatus.pending).length,
-    onBell: () => Navigator.of(context).pushAndRemoveUntil(instant(const MerchantOrdersPage()), (r) => false),
-    onAvatar: () => Navigator.of(context).pushAndRemoveUntil(instant(const MerchantProfilePage()), (r) => false),
+    onBell: () => Navigator.of(context)
+        .pushAndRemoveUntil(instant(const MerchantOrdersPage()), (r) => false),
+    onAvatar: () => Navigator.of(context)
+        .pushAndRemoveUntil(instant(const MerchantProfilePage()), (r) => false),
     pageBg: BColors.s50,
     child: child,
   ),
 );
 
 (String, Color, Color) mStatus(OrderStatus s) => switch (s) {
-  OrderStatus.pending => ('Pending', BColors.orangeText, const Color(0xFFFFF7ED)),
+  OrderStatus.pending => (
+    'Pending',
+    BColors.orangeText,
+    const Color(0xFFFFF7ED),
+  ),
   OrderStatus.accepted => ('Accepted', BColors.blue, const Color(0xFFEFF6FF)),
-  OrderStatus.preparing => ('Preparing', const Color(0xFFB45309), const Color(0xFFFFFBEB)),
-  OrderStatus.ready => ('Ready', const Color(0xFF16A34A), const Color(0xFFF0FDF4)),
-  OrderStatus.assigned => ('Rider Assigned', BColors.purple, const Color(0xFFF5F3FF)),
-  OrderStatus.pickedUp => ('On the Way', const Color(0xFF0E7490), const Color(0xFFECFEFF)),
+  OrderStatus.preparing => (
+    'Preparing',
+    const Color(0xFFB45309),
+    const Color(0xFFFFFBEB),
+  ),
+  OrderStatus.ready => (
+    'Ready',
+    const Color(0xFF16A34A),
+    const Color(0xFFF0FDF4),
+  ),
+  OrderStatus.assigned => (
+    'Rider Assigned',
+    BColors.purple,
+    const Color(0xFFF5F3FF),
+  ),
+  OrderStatus.pickedUp => (
+    'On the Way',
+    const Color(0xFF0E7490),
+    const Color(0xFFECFEFF),
+  ),
   OrderStatus.delivered => ('Delivered', BColors.green, BColors.mint),
-  OrderStatus.cancelled => ('Cancelled', const Color(0xFFDC2626), const Color(0xFFFEF2F2)),
+  OrderStatus.cancelled => (
+    'Cancelled',
+    const Color(0xFFDC2626),
+    const Color(0xFFFEF2F2),
+  ),
 };
 
 Widget mChip(OrderStatus s) {
@@ -109,8 +160,10 @@ Widget mChip(OrderStatus s) {
   return Chip2(m.$1, bg: m.$3, fg: m.$2);
 }
 
-void _open(BuildContext context, Widget page) => Navigator.of(context).push(instant(page));
-void _tab(BuildContext context, Widget page) => Navigator.of(context).pushAndRemoveUntil(instant(page), (r) => false);
+void _open(BuildContext context, Widget page) =>
+    Navigator.of(context).push(instant(page));
+void _tab(BuildContext context, Widget page) =>
+    Navigator.of(context).pushAndRemoveUntil(instant(page), (r) => false);
 
 /// React MerchantDashboard.
 class MerchantDashboard extends StatelessWidget {
@@ -122,7 +175,13 @@ class MerchantDashboard extends StatelessWidget {
     child: ListenableBuilder(
       listenable: merchantFeed,
       builder: (context, _) {
-        final active = _mine.where((o) => o.status != OrderStatus.delivered && o.status != OrderStatus.cancelled).toList();
+        final active = _mine
+            .where(
+              (o) =>
+                  o.status != OrderStatus.delivered &&
+                  o.status != OrderStatus.cancelled,
+            )
+            .toList();
         final revenue = _mine.fold<double>(0, (a, o) => a + o.subtotal) + 1311;
         return ListView(
           padding: EdgeInsets.zero,
@@ -133,14 +192,23 @@ class MerchantDashboard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Merchant Dashboard', style: ts(13, color: const Color(0xB3FFFFFF))),
+                  Text(
+                    'Merchant Dashboard',
+                    style: ts(13, color: const Color(0xB3FFFFFF)),
+                  ),
                   const SizedBox(height: 6),
                   Text(
                     _rest.name,
                     style: ts(20, w: w9, color: Colors.white),
                   ),
                   const SizedBox(height: 6),
-                  const Chip2('ACTIVE', bg: Color(0x33FFFFFF), fg: Colors.white, size: 10, radius: 6),
+                  const Chip2(
+                    'ACTIVE',
+                    bg: Color(0x33FFFFFF),
+                    fg: Colors.white,
+                    size: 10,
+                    radius: 6,
+                  ),
                 ],
               ),
             ),
@@ -151,29 +219,73 @@ class MerchantDashboard extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      _stat(FA.fire, BColors.orange, '${active.length}', 'Active Orders'),
+                      _stat(
+                        FA.fire,
+                        BColors.orange,
+                        '${active.length}',
+                        'Active Orders',
+                      ),
                       const SizedBox(width: 10),
-                      _stat(FA.receipt, BColors.blue, '${_mine.length}', "Today's Orders"),
+                      _stat(
+                        FA.receipt,
+                        BColors.blue,
+                        '${_mine.length}',
+                        "Today's Orders",
+                      ),
                       const SizedBox(width: 10),
-                      _stat(FA.pesoSign, BColors.green, peso(revenue), "Today's Revenue"),
+                      _stat(
+                        FA.pesoSign,
+                        BColors.green,
+                        peso(revenue),
+                        "Today's Revenue",
+                      ),
                     ],
                   ),
                   const SizedBox(height: 16),
                   GridView(
-                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      mainAxisSpacing: 10,
-                      crossAxisSpacing: 10,
-                      mainAxisExtent: 118,
-                    ),
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          mainAxisSpacing: 10,
+                          crossAxisSpacing: 10,
+                          mainAxisExtent: 118,
+                        ),
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
                     padding: EdgeInsets.zero,
                     children: [
-                      _tile(context, FA.bagShopping, BColors.orangeText, 'Live Orders', '${active.length} active', const MerchantOrdersPage()),
-                      _tile(context, FA.utensils, BColors.blue, 'Manage Menu', 'Add & edit items', const MerchantMenuPage()),
-                      _tile(context, FA.store, BColors.green, 'Restaurant', 'Edit profile', const MerchantRestaurantPage()),
-                      _tile(context, FA.solidClock, BColors.purple, 'Hours', 'Set schedule', const MerchantRestaurantPage()),
+                      _tile(
+                        context,
+                        FA.bagShopping,
+                        BColors.orangeText,
+                        'Live Orders',
+                        '${active.length} active',
+                        const MerchantOrdersPage(),
+                      ),
+                      _tile(
+                        context,
+                        FA.utensils,
+                        BColors.blue,
+                        'Manage Menu',
+                        'Add & edit items',
+                        const MerchantMenuPage(),
+                      ),
+                      _tile(
+                        context,
+                        FA.store,
+                        BColors.green,
+                        'Restaurant',
+                        'Edit profile',
+                        const MerchantRestaurantPage(),
+                      ),
+                      _tile(
+                        context,
+                        FA.solidClock,
+                        BColors.purple,
+                        'Hours',
+                        'Set schedule',
+                        const MerchantRestaurantPage(),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 20),
@@ -198,7 +310,10 @@ class MerchantDashboard extends StatelessWidget {
                       child: Box(
                         onTap: () => _open(context, MerchantOrderDetailPage(o)),
                         radius: 12,
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
                         child: Row(
                           children: [
                             Expanded(
@@ -206,7 +321,10 @@ class MerchantDashboard extends StatelessWidget {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text('#${o.code}', style: ts(14, w: w8)),
-                                  Text('${o.lines.length} items · ${peso(o.subtotal)}', style: ts(11, color: BColors.s500)),
+                                  Text(
+                                    '${o.lines.length} items · ${peso(o.subtotal)}',
+                                    style: ts(11, color: BColors.s500),
+                                  ),
                                 ],
                               ),
                             ),
@@ -247,7 +365,14 @@ class MerchantDashboard extends StatelessWidget {
     ),
   );
 
-  Widget _tile(BuildContext context, FaIconData icon, Color c, String t, String s, Widget page) => Box(
+  Widget _tile(
+    BuildContext context,
+    FaIconData icon,
+    Color c,
+    String t,
+    String s,
+    Widget page,
+  ) => Box(
     onTap: () => _tab(context, page),
     radius: 14,
     child: Column(
@@ -281,8 +406,17 @@ class _MerchantOrdersPageState extends State<MerchantOrdersPage> {
       builder: (context, _) {
         bool inTab(Order o, int t) => switch (t) {
           0 => o.status == OrderStatus.pending,
-          1 => [OrderStatus.accepted, OrderStatus.preparing, OrderStatus.ready, OrderStatus.assigned].contains(o.status),
-          _ => [OrderStatus.pickedUp, OrderStatus.delivered, OrderStatus.cancelled].contains(o.status),
+          1 => [
+            OrderStatus.accepted,
+            OrderStatus.preparing,
+            OrderStatus.ready,
+            OrderStatus.assigned,
+          ].contains(o.status),
+          _ => [
+            OrderStatus.pickedUp,
+            OrderStatus.delivered,
+            OrderStatus.cancelled,
+          ].contains(o.status),
         };
         final list = _mine.where((o) => inTab(o, tab)).toList();
         return Column(
@@ -297,7 +431,13 @@ class _MerchantOrdersPageState extends State<MerchantOrdersPage> {
                   ),
                   GestureDetector(
                     onTap: () => setState(() {}),
-                    child: IconTile(FA.arrowsRotate, size: 36, iconSize: 14, radius: 10, bg: BColors.green.withValues(alpha: 0.06)),
+                    child: IconTile(
+                      FA.arrowsRotate,
+                      size: 36,
+                      iconSize: 14,
+                      radius: 10,
+                      bg: BColors.green.withValues(alpha: 0.06),
+                    ),
                   ),
                 ],
               ),
@@ -324,31 +464,51 @@ class _MerchantOrdersPageState extends State<MerchantOrdersPage> {
                           Padding(
                             padding: const EdgeInsets.only(bottom: 10),
                             child: Box(
-                              onTap: () => _open(context, MerchantOrderDetailPage(o)),
+                              onTap: () =>
+                                  _open(context, MerchantOrderDetailPage(o)),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Row(
                                     children: [
                                       Expanded(
-                                        child: Text('#${o.code}', style: ts(15, w: w8)),
+                                        child: Text(
+                                          '#${o.code}',
+                                          style: ts(15, w: w8),
+                                        ),
                                       ),
                                       mChip(o.status),
                                     ],
                                   ),
-                                  Text('${o.ageMin} min ago · ${o.lines.length} items', style: ts(11, color: BColors.s400)),
+                                  Text(
+                                    '${o.ageMin} min ago · ${o.lines.length} items',
+                                    style: ts(11, color: BColors.s400),
+                                  ),
                                   const SizedBox(height: 10),
-                                  Text(o.lines.map((l) => '${l.item.name} ×${l.qty}').join(', '), style: ts(12, color: BColors.s600)),
+                                  Text(
+                                    o.lines
+                                        .map((l) => '${l.item.name} ×${l.qty}')
+                                        .join(', '),
+                                    style: ts(12, color: BColors.s600),
+                                  ),
                                   const SizedBox(height: 10),
                                   Row(
                                     children: [
                                       Expanded(
                                         child: Text(
                                           peso(o.subtotal),
-                                          style: ts(13, w: w9, color: BColors.green),
+                                          style: ts(
+                                            13,
+                                            w: w9,
+                                            color: BColors.green,
+                                          ),
                                         ),
                                       ),
-                                      fa(FA.chevronRight, size: 12, color: BColors.s300),
+                                      fa(
+                                        FA.chevronRight,
+                                        size: 12,
+                                        color: BColors.s300,
+                                      ),
                                     ],
                                   ),
                                 ],
@@ -371,7 +531,8 @@ class MerchantOrderDetailPage extends StatefulWidget {
   final Order o;
   const MerchantOrderDetailPage(this.o, {super.key});
   @override
-  State<MerchantOrderDetailPage> createState() => _MerchantOrderDetailPageState();
+  State<MerchantOrderDetailPage> createState() =>
+      _MerchantOrderDetailPageState();
 }
 
 class _MerchantOrderDetailPageState extends State<MerchantOrderDetailPage> {
@@ -410,7 +571,12 @@ class _MerchantOrderDetailPageState extends State<MerchantOrderDetailPage> {
               icon: FA.solidCommentDots,
               height: 44,
               color: BColors.green,
-              onTap: () => openChat(context, o, ChatSide.merchant, readOnly: !merchantCanTalk),
+              onTap: () => openChat(
+                context,
+                o,
+                ChatSide.merchant,
+                readOnly: !merchantCanTalk,
+              ),
             ),
           ),
           const SizedBox(width: 10),
@@ -426,7 +592,10 @@ class _MerchantOrderDetailPageState extends State<MerchantOrderDetailPage> {
                 : Container(
                     height: 44,
                     alignment: Alignment.center,
-                    decoration: BoxDecoration(color: BColors.s100, borderRadius: BorderRadius.circular(14)),
+                    decoration: BoxDecoration(
+                      color: BColors.s100,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
                     child: Text(
                       'Calls: FOH phone',
                       style: ts(12, w: w7, color: BColors.s500),
@@ -483,7 +652,9 @@ class _MerchantOrderDetailPageState extends State<MerchantOrderDetailPage> {
     final all = miss.length == o.lines.length;
     final call = o.ifMissing == IfMissing.call;
     final text = miss.isEmpty
-        ? (call ? 'If you mark an item not available, call the customer first.' : 'If you mark an item not available, it is removed and the customer is told.')
+        ? (call
+              ? 'If you mark an item not available, call the customer first.'
+              : 'If you mark an item not available, it is removed and the customer is told.')
         : all
         ? 'No item is available. Decline the order. The customer is told right away.'
         : call
@@ -504,7 +675,11 @@ class _MerchantOrderDetailPageState extends State<MerchantOrderDetailPage> {
         children: [
           Row(
             children: [
-              fa(call ? FA.phone : FA.solidSquareMinus, size: 13, color: BColors.orangeText),
+              fa(
+                call ? FA.phone : FA.solidSquareMinus,
+                size: 13,
+                color: BColors.orangeText,
+              ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -530,7 +705,10 @@ class _MerchantOrderDetailPageState extends State<MerchantOrderDetailPage> {
               child: Container(
                 height: 42,
                 alignment: Alignment.center,
-                decoration: BoxDecoration(color: BColors.orange, borderRadius: BorderRadius.circular(12)),
+                decoration: BoxDecoration(
+                  color: BColors.orange,
+                  borderRadius: BorderRadius.circular(12),
+                ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -538,7 +716,9 @@ class _MerchantOrderDetailPageState extends State<MerchantOrderDetailPage> {
                     const SizedBox(width: 8),
                     Text(
                       !merchantCanTalk
-                          ? (called ? 'FOH called the customer ✓' : 'FOH phone: mark when called')
+                          ? (called
+                                ? 'FOH called the customer ✓'
+                                : 'FOH phone: mark when called')
                           : (called ? 'Call customer again' : 'Call customer'),
                       style: ts(14, w: w8, color: Colors.white),
                     ),
@@ -556,7 +736,11 @@ class _MerchantOrderDetailPageState extends State<MerchantOrderDetailPage> {
     final o = widget.o;
     final n = o.missing.length;
     _set(OrderStatus.accepted);
-    if (n > 0) snack(context, 'Accepted without $n item(s). Customer notified. New total ${peso(o.subtotal)}.');
+    if (n > 0)
+      snack(
+        context,
+        'Accepted without $n item(s). Customer notified. New total ${peso(o.subtotal)}.',
+      );
   }
 
   @override
@@ -565,7 +749,8 @@ class _MerchantOrderDetailPageState extends State<MerchantOrderDetailPage> {
     final m = mStatus(o.status);
     final miss = o.missing;
     final allMissing = miss.length == o.lines.length;
-    final mustCall = o.ifMissing == IfMissing.call && miss.isNotEmpty && !called;
+    final mustCall =
+        o.ifMissing == IfMissing.call && miss.isNotEmpty && !called;
     return mShell(
       context,
       active: 1,
@@ -574,8 +759,15 @@ class _MerchantOrderDetailPageState extends State<MerchantOrderDetailPage> {
         children: [
           PageHead(
             'Order #${o.code}',
-            sub: '${o.placed.month}/${o.placed.day}/${o.placed.year}, ${TimeOfDay.fromDateTime(o.placed).format(context)}',
-            trailing: Chip2(o.status == OrderStatus.pending ? 'Waiting for Confirmation' : m.$1, bg: m.$3, fg: m.$2),
+            sub:
+                '${o.placed.month}/${o.placed.day}/${o.placed.year}, ${TimeOfDay.fromDateTime(o.placed).format(context)}',
+            trailing: Chip2(
+              o.status == OrderStatus.pending
+                  ? 'Waiting for Confirmation'
+                  : m.$1,
+              bg: m.$3,
+              fg: m.$2,
+            ),
           ),
           Expanded(
             child: ListView(
@@ -586,7 +778,11 @@ class _MerchantOrderDetailPageState extends State<MerchantOrderDetailPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('Order Items', style: ts(14, w: w8)),
-                      if (pending) Text('Tap "Mark not available" on an item you cannot make.', style: ts(11, color: BColors.s500)),
+                      if (pending)
+                        Text(
+                          'Tap "Mark not available" on an item you cannot make.',
+                          style: ts(11, color: BColors.s500),
+                        ),
                       const SizedBox(height: 10),
                       for (final l in o.lines)
                         Padding(
@@ -596,34 +792,64 @@ class _MerchantOrderDetailPageState extends State<MerchantOrderDetailPage> {
                               Expanded(
                                 child: Text(
                                   '${l.item.name} × ${l.qty}',
-                                  style: ts(
-                                    13,
-                                    color: l.unavailable ? BColors.s400 : BColors.s700,
-                                  ).copyWith(decoration: l.unavailable ? TextDecoration.lineThrough : null),
+                                  style:
+                                      ts(
+                                        13,
+                                        color: l.unavailable
+                                            ? BColors.s400
+                                            : BColors.s700,
+                                      ).copyWith(
+                                        decoration: l.unavailable
+                                            ? TextDecoration.lineThrough
+                                            : null,
+                                      ),
                                 ),
                               ),
                               if (pending) ...[
                                 GestureDetector(
-                                  onTap: () => setState(() => l.unavailable = !l.unavailable),
+                                  onTap: () => setState(
+                                    () => l.unavailable = !l.unavailable,
+                                  ),
                                   child: Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 5,
+                                    ),
                                     decoration: BoxDecoration(
-                                      color: l.unavailable ? const Color(0xFFFEF2F2) : Colors.white,
+                                      color: l.unavailable
+                                          ? const Color(0xFFFEF2F2)
+                                          : Colors.white,
                                       borderRadius: BorderRadius.circular(999),
-                                      border: Border.all(color: l.unavailable ? const Color(0xFFFCA5A5) : BColors.s200),
+                                      border: Border.all(
+                                        color: l.unavailable
+                                            ? const Color(0xFFFCA5A5)
+                                            : BColors.s200,
+                                      ),
                                     ),
                                     child: Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
                                         fa(
-                                          l.unavailable ? FA.solidCircleXmark : FA.ban,
+                                          l.unavailable
+                                              ? FA.solidCircleXmark
+                                              : FA.ban,
                                           size: 10,
-                                          color: l.unavailable ? const Color(0xFFDC2626) : BColors.s500,
+                                          color: l.unavailable
+                                              ? const Color(0xFFDC2626)
+                                              : BColors.s500,
                                         ),
                                         const SizedBox(width: 5),
                                         Text(
-                                          l.unavailable ? 'Not available' : 'Mark not available',
-                                          style: ts(11, w: w7, color: l.unavailable ? const Color(0xFFDC2626) : BColors.s600),
+                                          l.unavailable
+                                              ? 'Not available'
+                                              : 'Mark not available',
+                                          style: ts(
+                                            11,
+                                            w: w7,
+                                            color: l.unavailable
+                                                ? const Color(0xFFDC2626)
+                                                : BColors.s600,
+                                          ),
                                         ),
                                       ],
                                     ),
@@ -633,17 +859,28 @@ class _MerchantOrderDetailPageState extends State<MerchantOrderDetailPage> {
                               ] else if (l.unavailable) ...[
                                 Text(
                                   'Removed',
-                                  style: ts(11, w: w7, color: const Color(0xFFDC2626)),
+                                  style: ts(
+                                    11,
+                                    w: w7,
+                                    color: const Color(0xFFDC2626),
+                                  ),
                                 ),
                                 const SizedBox(width: 10),
                               ],
                               Text(
                                 peso(l.qty * l.item.price),
-                                style: ts(
-                                  13,
-                                  w: w8,
-                                  color: l.unavailable ? BColors.s400 : BColors.green,
-                                ).copyWith(decoration: l.unavailable ? TextDecoration.lineThrough : null),
+                                style:
+                                    ts(
+                                      13,
+                                      w: w8,
+                                      color: l.unavailable
+                                          ? BColors.s400
+                                          : BColors.green,
+                                    ).copyWith(
+                                      decoration: l.unavailable
+                                          ? TextDecoration.lineThrough
+                                          : null,
+                                    ),
                               ),
                             ],
                           ),
@@ -664,7 +901,10 @@ class _MerchantOrderDetailPageState extends State<MerchantOrderDetailPage> {
                   ),
                 ),
                 const SizedBox(height: 12),
-                if (o.deposit > 0) ...[DepositPanel(o), const SizedBox(height: 12)],
+                if (o.deposit > 0) ...[
+                  DepositPanel(o),
+                  const SizedBox(height: 12),
+                ],
                 if (o.active && !o.handedOff) _talkRow(o),
                 if (pending && !o.isParcel) _missingBox(o),
                 Box(
@@ -713,19 +953,34 @@ class _MerchantOrderDetailPageState extends State<MerchantOrderDetailPage> {
                     ),
                     child: Row(
                       children: [
-                        const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF16A34A))),
+                        const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Color(0xFF16A34A),
+                          ),
+                        ),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
                             'Notifying Riders... Nearby riders are being notified automatically. This usually takes under a minute.',
-                            style: ts(12, w: w6, color: const Color(0xFF166534), h: 1.5),
+                            style: ts(
+                              12,
+                              w: w6,
+                              color: const Color(0xFF166534),
+                              h: 1.5,
+                            ),
                           ),
                         ),
                       ],
                     ),
                   ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
                   decoration: BoxDecoration(
                     color: const Color(0xFFFFF7ED),
                     borderRadius: BorderRadius.circular(12),
@@ -741,7 +996,11 @@ class _MerchantOrderDetailPageState extends State<MerchantOrderDetailPage> {
                           children: [
                             TextSpan(
                               text: '15 min',
-                              style: ts(13, w: w9, color: const Color(0xFF9A3412)),
+                              style: ts(
+                                13,
+                                w: w9,
+                                color: const Color(0xFF9A3412),
+                              ),
                             ),
                           ],
                         ),
@@ -758,13 +1017,23 @@ class _MerchantOrderDetailPageState extends State<MerchantOrderDetailPage> {
                       child: GreenButton(
                         o.needsDeposit
                             ? 'Accept after the deposit is confirmed'
-                            : (miss.isEmpty ? 'Accept Order' : 'Accept without ${miss.length} item(s) · ${peso(o.subtotal)}'),
+                            : (miss.isEmpty
+                                  ? 'Accept Order'
+                                  : 'Accept without ${miss.length} item(s) · ${peso(o.subtotal)}'),
                         icon: FA.solidCircleCheck,
                         color: BColors.green,
                         height: 52,
                         onTap: o.needsDeposit
-                            ? () => snack(context, 'Large order: confirm the deposit first.')
-                            : (mustCall ? () => snack(context, 'Call the customer first. They asked for a call.') : _accept),
+                            ? () => snack(
+                                context,
+                                'Large order: confirm the deposit first.',
+                              )
+                            : (mustCall
+                                  ? () => snack(
+                                      context,
+                                      'Call the customer first. They asked for a call.',
+                                    )
+                                  : _accept),
                       ),
                     ),
                   const SizedBox(height: 10),
@@ -776,7 +1045,10 @@ class _MerchantOrderDetailPageState extends State<MerchantOrderDetailPage> {
                       decoration: BoxDecoration(
                         color: const Color(0xFFFEF2F2),
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: const Color(0xFFFECACA), width: 1.5),
+                        border: Border.all(
+                          color: const Color(0xFFFECACA),
+                          width: 1.5,
+                        ),
                       ),
                       child: Text(
                         'Decline Order',
@@ -786,10 +1058,26 @@ class _MerchantOrderDetailPageState extends State<MerchantOrderDetailPage> {
                   ),
                 ],
                 if (o.status == OrderStatus.accepted)
-                  GreenButton('Start Preparing', icon: FA.fireBurner, color: BColors.green, height: 52, onTap: () => _set(OrderStatus.preparing)),
+                  GreenButton(
+                    'Start Preparing',
+                    icon: FA.fireBurner,
+                    color: BColors.green,
+                    height: 52,
+                    onTap: () => _set(OrderStatus.preparing),
+                  ),
                 if (o.status == OrderStatus.preparing)
-                  GreenButton('Mark as Ready', icon: FA.box, color: BColors.green, height: 52, onTap: () => _set(OrderStatus.ready)),
-                if ([OrderStatus.accepted, OrderStatus.preparing, OrderStatus.ready].contains(o.status)) ...[
+                  GreenButton(
+                    'Mark as Ready',
+                    icon: FA.box,
+                    color: BColors.green,
+                    height: 52,
+                    onTap: () => _set(OrderStatus.ready),
+                  ),
+                if ([
+                  OrderStatus.accepted,
+                  OrderStatus.preparing,
+                  OrderStatus.ready,
+                ].contains(o.status)) ...[
                   const SizedBox(height: 10),
                   TextButton(
                     onPressed: () => _cancelAfterDeposit(o),
@@ -814,15 +1102,27 @@ final merchantCats = <String>{for (final m in _rest.menu) m.category}.toList();
 
 int _countIn(String c) => _rest.menu.where((m) => m.category == c).length;
 
-Widget _smallBtn(String t, Color bg, Color fg, VoidCallback onTap, {FaIconData? icon}) => GestureDetector(
+Widget _smallBtn(
+  String t,
+  Color bg,
+  Color fg,
+  VoidCallback onTap, {
+  FaIconData? icon,
+}) => GestureDetector(
   onTap: onTap,
   child: Container(
     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-    decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(10)),
+    decoration: BoxDecoration(
+      color: bg,
+      borderRadius: BorderRadius.circular(10),
+    ),
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (icon != null) ...[fa(icon, size: 11, color: fg), const SizedBox(width: 6)],
+        if (icon != null) ...[
+          fa(icon, size: 11, color: fg),
+          const SizedBox(width: 6),
+        ],
         Text(
           t,
           style: ts(12, w: w8, color: fg),
@@ -832,25 +1132,34 @@ Widget _smallBtn(String t, Color bg, Color fg, VoidCallback onTap, {FaIconData? 
   ),
 );
 
-Widget _iconBox(FaIconData icon, VoidCallback? onTap, {bool danger = false}) => GestureDetector(
-  onTap: onTap,
-  child: Container(
-    width: 32,
-    height: 32,
-    margin: const EdgeInsets.only(left: 6),
-    alignment: Alignment.center,
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(8),
-      border: Border.all(color: BColors.s200),
-      color: Colors.white,
-    ),
-    child: fa(icon, size: 12, color: onTap == null ? BColors.s300 : (danger ? const Color(0xFFDC2626) : BColors.s600)),
-  ),
-);
+Widget _iconBox(FaIconData icon, VoidCallback? onTap, {bool danger = false}) =>
+    GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 32,
+        height: 32,
+        margin: const EdgeInsets.only(left: 6),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: BColors.s200),
+          color: Colors.white,
+        ),
+        child: fa(
+          icon,
+          size: 12,
+          color: onTap == null
+              ? BColors.s300
+              : (danger ? const Color(0xFFDC2626) : BColors.s600),
+        ),
+      ),
+    );
 
 /// Keeps forms about 640 px wide on desktop.
 EdgeInsets _formPad(BuildContext context) {
-  final w = MediaQuery.of(context).size.width - (MediaQuery.of(context).size.width >= 768 ? 256 : 0);
+  final w =
+      MediaQuery.of(context).size.width -
+      (MediaQuery.of(context).size.width >= 768 ? 256 : 0);
   final side = w > 672 ? (w - 640) / 2 : 16.0;
   return EdgeInsets.fromLTRB(side, 16, side, 16);
 }
@@ -865,7 +1174,9 @@ Widget _thumb(MenuItem m, {double size = 52}) => Container(
     borderRadius: BorderRadius.circular(10),
     border: Border.all(color: BColors.s100),
   ),
-  child: m.photo != null ? Image.memory(m.photo!, fit: BoxFit.cover, width: size, height: size) : fa(FA.utensils, size: 16, color: BColors.s300),
+  child: m.photo != null
+      ? Image.memory(m.photo!, fit: BoxFit.cover, width: size, height: size)
+      : fa(FA.utensils, size: 16, color: BColors.s300),
 );
 
 /// React MerchantMenuPage.
@@ -887,7 +1198,9 @@ class _MerchantMenuPageState extends State<MerchantMenuPage> {
   Widget build(BuildContext context) {
     final cats = merchantCats;
     if (tab >= cats.length) tab = 0;
-    final items = cats.isEmpty ? <MenuItem>[] : _rest.menu.where((m) => m.category == cats[tab]).toList();
+    final items = cats.isEmpty
+        ? <MenuItem>[]
+        : _rest.menu.where((m) => m.category == cats[tab]).toList();
     return mShell(
       context,
       active: 2,
@@ -901,11 +1214,18 @@ class _MerchantMenuPageState extends State<MerchantMenuPage> {
                 Expanded(
                   child: Text('Menu', style: ts(18, w: w8)),
                 ),
-                _smallBtn('Categories', BColors.s100, BColors.s900, () => _open(const MerchantCategoriesPage()), icon: FA.layerGroup),
+                _smallBtn(
+                  'Categories',
+                  BColors.s100,
+                  BColors.s900,
+                  () => _open(const MerchantCategoriesPage()),
+                  icon: FA.layerGroup,
+                ),
               ],
             ),
           ),
-          if (cats.isNotEmpty) UnderTabs(cats, tab, (i) => setState(() => tab = i)),
+          if (cats.isNotEmpty)
+            UnderTabs(cats, tab, (i) => setState(() => tab = i)),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.all(16),
@@ -913,13 +1233,20 @@ class _MerchantMenuPageState extends State<MerchantMenuPage> {
                 Row(
                   children: [
                     Expanded(
-                      child: Text(cats.isEmpty ? 'No category yet' : '${cats[tab]} (${items.length})', style: ts(13, w: w8)),
+                      child: Text(
+                        cats.isEmpty
+                            ? 'No category yet'
+                            : '${cats[tab]} (${items.length})',
+                        style: ts(13, w: w8),
+                      ),
                     ),
                     _smallBtn(
                       '+ Add Item',
                       BColors.green,
                       Colors.white,
-                      () => cats.isEmpty ? _open(const MerchantCategoriesPage()) : _open(MerchantItemPage(null, category: cats[tab])),
+                      () => cats.isEmpty
+                          ? _open(const MerchantCategoriesPage())
+                          : _open(MerchantItemPage(null, category: cats[tab])),
                     ),
                   ],
                 ),
@@ -931,7 +1258,10 @@ class _MerchantMenuPageState extends State<MerchantMenuPage> {
                       children: [
                         fa(FA.bowlFood, size: 26, color: BColors.s300),
                         const SizedBox(height: 10),
-                        Text('No items in this category yet.', style: ts(13, color: BColors.s500)),
+                        Text(
+                          'No items in this category yet.',
+                          style: ts(13, color: BColors.s500),
+                        ),
                       ],
                     ),
                   ),
@@ -956,7 +1286,10 @@ class _MerchantMenuPageState extends State<MerchantMenuPage> {
                               ],
                             ),
                           ),
-                          Toggle(m.available, (v) => setState(() => m.available = v)),
+                          Toggle(
+                            m.available,
+                            (v) => setState(() => m.available = v),
+                          ),
                           _iconBox(FA.pen, () => _open(MerchantItemPage(m))),
                         ],
                       ),
@@ -991,7 +1324,8 @@ class _MerchantCategoriesPageState extends State<MerchantCategoriesPage> {
   void _add() {
     final n = name.text.trim();
     if (n.isEmpty) return snack(context, 'Type a category name.');
-    if (merchantCats.any((c) => c.toLowerCase() == n.toLowerCase())) return snack(context, '"$n" is already a category.');
+    if (merchantCats.any((c) => c.toLowerCase() == n.toLowerCase()))
+      return snack(context, '"$n" is already a category.');
     setState(() => merchantCats.add(n));
     name.clear();
     snack(context, 'Category "$n" added.');
@@ -1039,7 +1373,8 @@ class _MerchantCategoriesPageState extends State<MerchantCategoriesPage> {
   void _delete(int i) {
     final c = merchantCats[i];
     final n = _countIn(c);
-    if (n > 0) return snack(context, 'Move or delete the $n item(s) in "$c" first.');
+    if (n > 0)
+      return snack(context, 'Move or delete the $n item(s) in "$c" first.');
     setState(() => merchantCats.removeAt(i));
   }
 
@@ -1050,7 +1385,10 @@ class _MerchantCategoriesPageState extends State<MerchantCategoriesPage> {
     hideNav: true,
     child: Column(
       children: [
-        const PageHead('Menu categories', sub: 'Customers see them in this order'),
+        const PageHead(
+          'Menu categories',
+          sub: 'Customers see them in this order',
+        ),
         Expanded(
           child: ListView(
             padding: _formPad(context),
@@ -1062,7 +1400,10 @@ class _MerchantCategoriesPageState extends State<MerchantCategoriesPage> {
                   children: [
                     Text('Add category', style: ts(14, w: w8)),
                     const SizedBox(height: 4),
-                    Text('Examples: Silog Meals, Merienda, Drinks, Pasalubong boxes', style: ts(11, color: BColors.s500)),
+                    Text(
+                      'Examples: Silog Meals, Merienda, Drinks, Pasalubong boxes',
+                      style: ts(11, color: BColors.s500),
+                    ),
                     const SizedBox(height: 12),
                     Row(
                       children: [
@@ -1072,7 +1413,12 @@ class _MerchantCategoriesPageState extends State<MerchantCategoriesPage> {
                         const SizedBox(width: 10),
                         SizedBox(
                           width: 110,
-                          child: GreenButton('Add', color: BColors.green, height: 48, onTap: _add),
+                          child: GreenButton(
+                            'Add',
+                            color: BColors.green,
+                            height: 48,
+                            onTap: _add,
+                          ),
                         ),
                       ],
                     ),
@@ -1090,7 +1436,10 @@ class _MerchantCategoriesPageState extends State<MerchantCategoriesPage> {
                           width: 28,
                           height: 28,
                           alignment: Alignment.center,
-                          decoration: BoxDecoration(color: BColors.mint, borderRadius: BorderRadius.circular(8)),
+                          decoration: BoxDecoration(
+                            color: BColors.mint,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
                           child: Text(
                             '${i + 1}',
                             style: ts(12, w: w8, color: BColors.greenDark),
@@ -1102,17 +1451,41 @@ class _MerchantCategoriesPageState extends State<MerchantCategoriesPage> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(merchantCats[i], style: ts(14, w: w8)),
-                              Text('${_countIn(merchantCats[i])} item(s)', style: ts(11, color: BColors.s500)),
+                              Text(
+                                '${_countIn(merchantCats[i])} item(s)',
+                                style: ts(11, color: BColors.s500),
+                              ),
                             ],
                           ),
                         ),
-                        _iconBox(FA.arrowUp, i == 0 ? null : () => setState(() => merchantCats.insert(i - 1, merchantCats.removeAt(i)))),
+                        _iconBox(
+                          FA.arrowUp,
+                          i == 0
+                              ? null
+                              : () => setState(
+                                  () => merchantCats.insert(
+                                    i - 1,
+                                    merchantCats.removeAt(i),
+                                  ),
+                                ),
+                        ),
                         _iconBox(
                           FA.arrowDown,
-                          i == merchantCats.length - 1 ? null : () => setState(() => merchantCats.insert(i + 1, merchantCats.removeAt(i))),
+                          i == merchantCats.length - 1
+                              ? null
+                              : () => setState(
+                                  () => merchantCats.insert(
+                                    i + 1,
+                                    merchantCats.removeAt(i),
+                                  ),
+                                ),
                         ),
                         _iconBox(FA.pen, () => _rename(i)),
-                        _iconBox(FA.solidTrashCan, () => _delete(i), danger: true),
+                        _iconBox(
+                          FA.solidTrashCan,
+                          () => _delete(i),
+                          danger: true,
+                        ),
                       ],
                     ),
                   ),
@@ -1138,8 +1511,13 @@ class MerchantItemPage extends StatefulWidget {
 class _MerchantItemPageState extends State<MerchantItemPage> {
   late final name = TextEditingController(text: widget.item?.name ?? '');
   late final desc = TextEditingController(text: widget.item?.desc ?? '');
-  late final price = TextEditingController(text: widget.item == null ? '' : widget.item!.price.toStringAsFixed(0));
-  late String cat = widget.item?.category ?? widget.category ?? (merchantCats.isEmpty ? '' : merchantCats.first);
+  late final price = TextEditingController(
+    text: widget.item == null ? '' : widget.item!.price.toStringAsFixed(0),
+  );
+  late String cat =
+      widget.item?.category ??
+      widget.category ??
+      (merchantCats.isEmpty ? '' : merchantCats.first);
   late bool available = widget.item?.available ?? true;
   WebpPhoto? photo;
 
@@ -1155,11 +1533,21 @@ class _MerchantItemPageState extends State<MerchantItemPage> {
     final n = name.text.trim();
     final p = double.tryParse(price.text.trim());
     if (n.isEmpty) return snack(context, 'Type the item name.');
-    if (p == null || p <= 0) return snack(context, 'Type a price in pesos, for example 120.');
+    if (p == null || p <= 0)
+      return snack(context, 'Type a price in pesos, for example 120.');
     if (cat.isEmpty) return snack(context, 'Pick a category.');
     final m = widget.item;
     if (m == null) {
-      _rest.menu.add(MenuItem(n, desc.text.trim(), p, cat, available: available, photo: photo?.bytes));
+      _rest.menu.add(
+        MenuItem(
+          n,
+          desc.text.trim(),
+          p,
+          cat,
+          available: available,
+          photo: photo?.bytes,
+        ),
+      );
     } else {
       m
         ..name = n
@@ -1188,7 +1576,10 @@ class _MerchantItemPageState extends State<MerchantItemPage> {
       hideNav: true,
       child: Column(
         children: [
-          PageHead(edit ? 'Edit item' : 'Add item', sub: edit ? widget.item!.name : 'New menu item'),
+          PageHead(
+            edit ? 'Edit item' : 'Add item',
+            sub: edit ? widget.item!.name : 'New menu item',
+          ),
           Expanded(
             child: ListView(
               padding: _formPad(context),
@@ -1198,20 +1589,43 @@ class _MerchantItemPageState extends State<MerchantItemPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      PhotoUploadBox(label: 'Item photo', use: PhotoUse.item, photo: photo, height: 180, onPicked: (p) => setState(() => photo = p)),
+                      PhotoUploadBox(
+                        label: 'Item photo',
+                        use: PhotoUse.item,
+                        photo: photo,
+                        height: 180,
+                        onPicked: (p) => setState(() => photo = p),
+                      ),
                       if (photo == null && widget.item?.photo != null) ...[
                         const SizedBox(height: 8),
                         ClipRRect(
                           borderRadius: BorderRadius.circular(10),
-                          child: Image.memory(widget.item!.photo!, height: 120, fit: BoxFit.cover),
+                          child: Image.memory(
+                            widget.item!.photo!,
+                            height: 120,
+                            fit: BoxFit.cover,
+                          ),
                         ),
                       ],
                       const SizedBox(height: 16),
-                      Field(label: 'Item name', hint: 'e.g. Tapsilog', controller: name),
+                      Field(
+                        label: 'Item name',
+                        hint: 'e.g. Tapsilog',
+                        controller: name,
+                      ),
                       const SizedBox(height: 14),
-                      Field(label: 'Description', hint: 'What is in it? Good for how many?', controller: desc, lines: 2),
+                      Field(
+                        label: 'Description',
+                        hint: 'What is in it? Good for how many?',
+                        controller: desc,
+                        lines: 2,
+                      ),
                       const SizedBox(height: 14),
-                      Field(label: 'Price (₱)', hint: 'e.g. 120', controller: price),
+                      Field(
+                        label: 'Price (₱)',
+                        hint: 'e.g. 120',
+                        controller: price,
+                      ),
                       const SizedBox(height: 14),
                       Text(
                         'Category',
@@ -1226,25 +1640,46 @@ class _MerchantItemPageState extends State<MerchantItemPage> {
                             GestureDetector(
                               onTap: () => setState(() => cat = c),
                               child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 8,
+                                ),
                                 decoration: BoxDecoration(
-                                  color: cat == c ? BColors.green : Colors.white,
+                                  color: cat == c
+                                      ? BColors.green
+                                      : Colors.white,
                                   borderRadius: BorderRadius.circular(999),
-                                  border: Border.all(color: cat == c ? BColors.green : BColors.s200, width: 1.5),
+                                  border: Border.all(
+                                    color: cat == c
+                                        ? BColors.green
+                                        : BColors.s200,
+                                    width: 1.5,
+                                  ),
                                 ),
                                 child: Text(
                                   c,
-                                  style: ts(12, w: w7, color: cat == c ? Colors.white : BColors.s700),
+                                  style: ts(
+                                    12,
+                                    w: w7,
+                                    color: cat == c
+                                        ? Colors.white
+                                        : BColors.s700,
+                                  ),
                                 ),
                               ),
                             ),
                           GestureDetector(
                             onTap: () async {
-                              await Navigator.of(context).push(instant(const MerchantCategoriesPage()));
+                              await Navigator.of(
+                                context,
+                              ).push(instant(const MerchantCategoriesPage()));
                               if (mounted) setState(() {});
                             },
                             child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 8,
+                              ),
                               decoration: BoxDecoration(
                                 color: BColors.s50,
                                 borderRadius: BorderRadius.circular(999),
@@ -1266,22 +1701,36 @@ class _MerchantItemPageState extends State<MerchantItemPage> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text('Available now', style: ts(13, w: w7)),
-                                Text('Turn off when sold out for today', style: ts(11, color: BColors.s500)),
+                                Text(
+                                  'Turn off when sold out for today',
+                                  style: ts(11, color: BColors.s500),
+                                ),
                               ],
                             ),
                           ),
-                          Toggle(available, (v) => setState(() => available = v)),
+                          Toggle(
+                            available,
+                            (v) => setState(() => available = v),
+                          ),
                         ],
                       ),
                       const SizedBox(height: 20),
-                      GreenButton(edit ? 'Save Changes' : 'Add Item', color: BColors.green, onTap: _save),
+                      GreenButton(
+                        edit ? 'Save Changes' : 'Add Item',
+                        color: BColors.green,
+                        onTap: _save,
+                      ),
                       if (edit) ...[
                         const SizedBox(height: 10),
                         TextButton(
                           onPressed: _delete,
                           child: Text(
                             'Delete item',
-                            style: ts(13, w: w8, color: const Color(0xFFDC2626)),
+                            style: ts(
+                              13,
+                              w: w8,
+                              color: const Color(0xFFDC2626),
+                            ),
                           ),
                         ),
                       ],
@@ -1309,7 +1758,10 @@ class _MerchantRestaurantPageState extends State<MerchantRestaurantPage> {
   WebpPhoto? cover, logo;
 
   Future<void> _time(DayHours d, bool from) async {
-    final t = await showTimePicker(context: context, initialTime: from ? d.from : d.to);
+    final t = await showTimePicker(
+      context: context,
+      initialTime: from ? d.from : d.to,
+    );
     if (t == null) return;
     setState(() => from ? d.from = t : d.to = t);
   }
@@ -1332,8 +1784,12 @@ class _MerchantRestaurantPageState extends State<MerchantRestaurantPage> {
     ),
   );
 
-  final _minC = TextEditingController(text: _rest.depositMin.toStringAsFixed(0));
-  final _valC = TextEditingController(text: _rest.depositValue.toStringAsFixed(0));
+  final _minC = TextEditingController(
+    text: _rest.depositMin.toStringAsFixed(0),
+  );
+  final _valC = TextEditingController(
+    text: _rest.depositValue.toStringAsFixed(0),
+  );
   final _accC = TextEditingController(text: _rest.qrAccount);
   WebpPhoto? qr;
 
@@ -1369,31 +1825,58 @@ class _MerchantRestaurantPageState extends State<MerchantRestaurantPage> {
                 }
               }),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 7,
+                ),
                 decoration: BoxDecoration(
                   color: _rest.cats.contains(c) ? BColors.green : Colors.white,
                   borderRadius: BorderRadius.circular(999),
-                  border: Border.all(color: _rest.cats.contains(c) ? BColors.green : BColors.s200, width: 1.5),
+                  border: Border.all(
+                    color: _rest.cats.contains(c)
+                        ? BColors.green
+                        : BColors.s200,
+                    width: 1.5,
+                  ),
                 ),
                 child: Text(
                   c,
-                  style: ts(12, w: w7, color: _rest.cats.contains(c) ? Colors.white : BColors.s700),
+                  style: ts(
+                    12,
+                    w: w7,
+                    color: _rest.cats.contains(c) ? Colors.white : BColors.s700,
+                  ),
                 ),
               ),
             ),
         ],
       ),
       const SizedBox(height: 6),
-      Text('The list is managed by Byahe365 admin. Customers filter stores by these.', style: ts(11, color: BColors.s500)),
+      Text(
+        'The list is managed by Byahe365 admin. Customers filter stores by these.',
+        style: ts(11, color: BColors.s500),
+      ),
     ],
   );
 
   Widget _depositSettings() {
     final r = _rest;
     final status = switch (r.qrStatus) {
-      QrStatus.approved => ('Approved by Byahe365', BColors.okText, BColors.okBg),
-      QrStatus.pending => ('Waiting for admin check', const Color(0xFF92400E), const Color(0xFFFEF3C7)),
-      QrStatus.rejected => ('Rejected · upload again', const Color(0xFFDC2626), const Color(0xFFFEF2F2)),
+      QrStatus.approved => (
+        'Approved by Byahe365',
+        BColors.okText,
+        BColors.okBg,
+      ),
+      QrStatus.pending => (
+        'Waiting for admin check',
+        const Color(0xFF92400E),
+        const Color(0xFFFEF3C7),
+      ),
+      QrStatus.rejected => (
+        'Rejected · upload again',
+        const Color(0xFFDC2626),
+        const Color(0xFFFEF2F2),
+      ),
       QrStatus.none => ('No QR yet', BColors.s600, BColors.s100),
     };
     return Container(
@@ -1413,7 +1896,10 @@ class _MerchantRestaurantPageState extends State<MerchantRestaurantPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text('Large order deposit', style: ts(14, w: w8)),
-                    Text('Ask a deposit before you cook a big cash order.', style: ts(11, color: BColors.s500)),
+                    Text(
+                      'Ask a deposit before you cook a big cash order.',
+                      style: ts(11, color: BColors.s500),
+                    ),
                   ],
                 ),
               ),
@@ -1426,11 +1912,19 @@ class _MerchantRestaurantPageState extends State<MerchantRestaurantPage> {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Expanded(
-                  child: Field(label: 'Large order from (₱ order total)', hint: '1000', controller: _minC),
+                  child: Field(
+                    label: 'Large order from (₱ order total)',
+                    hint: '1000',
+                    controller: _minC,
+                  ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: Field(label: r.depositPct ? 'Deposit (%)' : 'Deposit (₱)', hint: r.depositPct ? '30' : '300', controller: _valC),
+                  child: Field(
+                    label: r.depositPct ? 'Deposit (%)' : 'Deposit (₱)',
+                    hint: r.depositPct ? '30' : '300',
+                    controller: _valC,
+                  ),
                 ),
               ],
             ),
@@ -1475,9 +1969,19 @@ class _MerchantRestaurantPageState extends State<MerchantRestaurantPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const SizedBox(height: 20),
-                      Field(label: 'Account name shown under the QR', hint: 'GCash · Juan D. · 0917 *** 1234', controller: _accC),
+                      Field(
+                        label: 'Account name shown under the QR',
+                        hint: 'GCash · Juan D. · 0917 *** 1234',
+                        controller: _accC,
+                      ),
                       const SizedBox(height: 8),
-                      Chip2(status.$1, bg: status.$3, fg: status.$2, size: 11, radius: 8),
+                      Chip2(
+                        status.$1,
+                        bg: status.$3,
+                        fg: status.$2,
+                        size: 11,
+                        radius: 8,
+                      ),
                       const SizedBox(height: 6),
                       Text(
                         'Customers see the QR only after Byahe365 checks it. The money goes straight to you, not through Byahe365.',
@@ -1500,7 +2004,8 @@ class _MerchantRestaurantPageState extends State<MerchantRestaurantPage> {
       ..depositValue = double.tryParse(_valC.text.trim()) ?? _rest.depositValue;
     if (_accC.text.trim() != _rest.qrAccount) {
       _rest.qrAccount = _accC.text.trim();
-      if (_rest.qrStatus == QrStatus.approved) _rest.qrStatus = QrStatus.pending;
+      if (_rest.qrStatus == QrStatus.approved)
+        _rest.qrStatus = QrStatus.pending;
     }
   }
 
@@ -1560,7 +2065,10 @@ class _MerchantRestaurantPageState extends State<MerchantRestaurantPage> {
               ],
             ),
           ),
-        Text('Customers can order only inside these hours. The status switch above closes the store right away.', style: ts(11, color: BColors.s500, h: 1.4)),
+        Text(
+          'Customers can order only inside these hours. The status switch above closes the store right away.',
+          style: ts(11, color: BColors.s500, h: 1.4),
+        ),
       ],
     );
   }
@@ -1589,7 +2097,13 @@ class _MerchantRestaurantPageState extends State<MerchantRestaurantPage> {
                   ),
                   Text(
                     _rest.open ? 'Active' : 'Closed',
-                    style: ts(13, w: w8, color: _rest.open ? const Color(0xFF16A34A) : BColors.s400),
+                    style: ts(
+                      13,
+                      w: w8,
+                      color: _rest.open
+                          ? const Color(0xFF16A34A)
+                          : BColors.s400,
+                    ),
                   ),
                   const SizedBox(width: 10),
                   Toggle(_rest.open, (v) => setState(() => _rest.open = v)),
@@ -1635,9 +2149,18 @@ class _MerchantRestaurantPageState extends State<MerchantRestaurantPage> {
                 ],
               ),
               const SizedBox(height: 16),
-              Field(label: 'Name', hint: 'Restaurant name', initial: _rest.name),
+              Field(
+                label: 'Name',
+                hint: 'Restaurant name',
+                initial: _rest.name,
+              ),
               const SizedBox(height: 14),
-              const Field(label: 'Description', hint: 'Short description', initial: 'Home-style Filipino meals in Calapan.', lines: 3),
+              const Field(
+                label: 'Description',
+                hint: 'Short description',
+                initial: 'Home-style Filipino meals in Calapan.',
+                lines: 3,
+              ),
               const SizedBox(height: 14),
               _catsPicker(),
               const SizedBox(height: 18),
@@ -1673,7 +2196,9 @@ class MerchantProfilePage extends StatelessWidget {
       children: [
         Box(
           radius: 20,
-          gradient: const LinearGradient(colors: [BColors.green, Color(0xFF036A5C)]),
+          gradient: const LinearGradient(
+            colors: [BColors.green, Color(0xFF036A5C)],
+          ),
           border: null,
           padding: const EdgeInsets.all(20),
           child: Row(
@@ -1687,7 +2212,10 @@ class MerchantProfilePage extends StatelessWidget {
                     'Nena Ramos',
                     style: ts(18, w: w9, color: Colors.white),
                   ),
-                  Text('BYAHE-M1003 · Merchant owner', style: ts(12, color: const Color(0xBFFFFFFF))),
+                  Text(
+                    'BYAHE-M1003 · Merchant owner',
+                    style: ts(12, color: const Color(0xBFFFFFFF)),
+                  ),
                 ],
               ),
             ],
@@ -1697,14 +2225,26 @@ class MerchantProfilePage extends StatelessWidget {
         Box(
           child: Row(
             children: [
-              IconTile(FA.cashRegister, color: BColors.green, size: 40, iconSize: 16, radius: 12),
+              IconTile(
+                FA.cashRegister,
+                color: BColors.green,
+                size: 40,
+                iconSize: 16,
+                radius: 12,
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('This device: ${merchantMode.value?.label ?? '-'}', style: ts(14, w: w8)),
-                    Text('One account. Each mode runs on one device at a time.', style: ts(11, color: BColors.s500)),
+                    Text(
+                      'This device: ${merchantMode.value?.label ?? '-'}',
+                      style: ts(14, w: w8),
+                    ),
+                    Text(
+                      'One account. Each mode runs on one device at a time.',
+                      style: ts(11, color: BColors.s500),
+                    ),
                   ],
                 ),
               ),
@@ -1723,7 +2263,13 @@ class MerchantProfilePage extends StatelessWidget {
           onTap: merchantLogout,
           child: Row(
             children: [
-              IconTile(FA.arrowRightFromBracket, color: const Color(0xFFDC2626), size: 40, iconSize: 16, radius: 12),
+              IconTile(
+                FA.arrowRightFromBracket,
+                color: const Color(0xFFDC2626),
+                size: 40,
+                iconSize: 16,
+                radius: 12,
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
@@ -1747,7 +2293,10 @@ class MerchantProfilePage extends StatelessWidget {
                   fa(FA.volumeHigh, size: 14, color: BColors.green),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: Text('Loud sound for new orders (repeats until opened)', style: ts(13, w: w6)),
+                    child: Text(
+                      'Loud sound for new orders (repeats until opened)',
+                      style: ts(13, w: w6),
+                    ),
                   ),
                   Toggle(true, (_) {}),
                 ],

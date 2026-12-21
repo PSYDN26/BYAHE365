@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:byahe_ui/src/kit.dart';
 import 'package:byahe_ui/src/tokens.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -84,21 +85,61 @@ class _ActionButtonState extends State<ActionButton> {
             ],
           );
     final onPressed = enabled ? () => unawaited(_run()) : null;
-    final button = switch (widget.variant) {
-      ActionButtonVariant.primary => FilledButton(
+    // Approved prototype look: teal or orange gradient with a soft shadow,
+    // outline = white with a teal border. Height 50, radius 14, bold text.
+    final radius = BorderRadius.circular(BRadius.control);
+    final Widget button;
+    if (widget.variant == ActionButtonVariant.outline) {
+      button = OutlinedButton(
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size(kMinTouchTarget, 50),
+          side: BorderSide(
+            color: enabled ? BColors.green : BColors.s300,
+            width: 1.5,
+          ),
+          textStyle: bText(15, weight: FontWeight.w800),
+        ),
         onPressed: onPressed,
         child: child,
-      ),
-      ActionButtonVariant.accent => FilledButton(
-        style: FilledButton.styleFrom(backgroundColor: BColors.orange),
-        onPressed: onPressed,
-        child: child,
-      ),
-      ActionButtonVariant.outline => OutlinedButton(
-        onPressed: onPressed,
-        child: child,
-      ),
-    };
+      );
+    } else {
+      final gradient = widget.variant == ActionButtonVariant.accent
+          ? kOrangeGradient
+          : BColors.grad;
+      final glow = widget.variant == ActionButtonVariant.accent
+          ? BColors.orange
+          : BColors.green;
+      button = DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: enabled || _busy ? gradient : null,
+          color: enabled || _busy ? null : BColors.s300,
+          borderRadius: radius,
+          boxShadow: enabled
+              ? [
+                  BoxShadow(
+                    color: glow.withValues(alpha: 0.3),
+                    blurRadius: 16,
+                    offset: const Offset(0, 4),
+                  ),
+                ]
+              : null,
+        ),
+        child: FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: Colors.transparent,
+            disabledBackgroundColor: Colors.transparent,
+            foregroundColor: Colors.white,
+            disabledForegroundColor: Colors.white,
+            shadowColor: Colors.transparent,
+            minimumSize: const Size(kMinTouchTarget, 50),
+            shape: RoundedRectangleBorder(borderRadius: radius),
+            textStyle: bText(15, weight: FontWeight.w800),
+          ),
+          onPressed: onPressed,
+          child: child,
+        ),
+      );
+    }
     return Semantics(
       button: true,
       enabled: enabled,

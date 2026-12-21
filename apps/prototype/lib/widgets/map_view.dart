@@ -55,12 +55,23 @@ class ByaheMap extends StatelessWidget {
     return FlutterMap(
       options: MapOptions(
         backgroundColor: const Color(0xFFF2F0EA),
-        initialCameraFit: CameraFit.coordinates(coordinates: fit, padding: padding, maxZoom: 17),
-        interactionOptions: InteractionOptions(flags: interactive ? InteractiveFlag.all & ~InteractiveFlag.rotate : InteractiveFlag.none),
+        initialCameraFit: CameraFit.coordinates(
+          coordinates: fit,
+          padding: padding,
+          maxZoom: 17,
+        ),
+        interactionOptions: InteractionOptions(
+          flags: interactive
+              ? InteractiveFlag.all & ~InteractiveFlag.rotate
+              : InteractiveFlag.none,
+        ),
       ),
       children: [
         if (useTiles)
-          TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'com.byahe365.app')
+          TileLayer(
+            urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+            userAgentPackageName: 'com.byahe365.app',
+          )
         else ...[
           PolygonLayer(
             polygons: [
@@ -77,17 +88,38 @@ class ByaheMap extends StatelessWidget {
                 color: const Color(0xFFCFE6EE),
               ),
               Polygon(
-                points: [Proj.toLatLng(-900, -1300), Proj.toLatLng(-300, -1300), Proj.toLatLng(-300, -800), Proj.toLatLng(-900, -800)],
+                points: [
+                  Proj.toLatLng(-900, -1300),
+                  Proj.toLatLng(-300, -1300),
+                  Proj.toLatLng(-300, -800),
+                  Proj.toLatLng(-900, -800),
+                ],
                 color: const Color(0xFFDDEBD3),
               ),
             ],
           ),
           PolylineLayer(
             polylines: [
-              for (final r in net.roads) Polyline(points: r, color: const Color(0xFFDAD6CC), strokeWidth: 7),
-              for (final r in net.roads) Polyline(points: r, color: Colors.white, strokeWidth: 4.5),
-              for (final r in net.mainRoads) Polyline(points: r, color: const Color(0xFFE8C988), strokeWidth: 9),
-              for (final r in net.mainRoads) Polyline(points: r, color: const Color(0xFFFCE7B2), strokeWidth: 6),
+              for (final r in net.roads)
+                Polyline(
+                  points: r,
+                  color: const Color(0xFFDAD6CC),
+                  strokeWidth: 7,
+                ),
+              for (final r in net.roads)
+                Polyline(points: r, color: Colors.white, strokeWidth: 4.5),
+              for (final r in net.mainRoads)
+                Polyline(
+                  points: r,
+                  color: const Color(0xFFE8C988),
+                  strokeWidth: 9,
+                ),
+              for (final r in net.mainRoads)
+                Polyline(
+                  points: r,
+                  color: const Color(0xFFFCE7B2),
+                  strokeWidth: 6,
+                ),
             ],
           ),
         ],
@@ -95,7 +127,13 @@ class ByaheMap extends StatelessWidget {
           PolygonLayer(
             polygons: [
               for (final layer in hexes)
-                for (final h in layer.cells) Polygon(points: hexGridBoundary(h), color: layer.fill, borderColor: layer.border, borderStrokeWidth: 1),
+                for (final h in layer.cells)
+                  Polygon(
+                    points: hexGridBoundary(h),
+                    color: layer.fill,
+                    borderColor: layer.border,
+                    borderStrokeWidth: 1,
+                  ),
             ],
           ),
         if (straightLine != null)
@@ -114,13 +152,31 @@ class ByaheMap extends StatelessWidget {
             polylines: [
               for (var i = 0; i < routes.length; i++)
                 if (i != selectedRoute)
-                  Polyline(points: routes[i].points, color: const Color(0xFF9DB7B2), strokeWidth: 5, borderColor: Colors.white, borderStrokeWidth: 1.5),
-              Polyline(points: routes[selectedRoute].points, color: BColors.green, strokeWidth: 6, borderColor: Colors.white, borderStrokeWidth: 2),
+                  Polyline(
+                    points: routes[i].points,
+                    color: const Color(0xFF9DB7B2),
+                    strokeWidth: 5,
+                    borderColor: Colors.white,
+                    borderStrokeWidth: 1.5,
+                  ),
+              Polyline(
+                points: routes[selectedRoute].points,
+                color: BColors.green,
+                strokeWidth: 6,
+                borderColor: Colors.white,
+                borderStrokeWidth: 2,
+              ),
             ],
           ),
         if (traveled != null && traveled!.length > 1)
           PolylineLayer(
-            polylines: [Polyline(points: traveled!, color: BColors.orange, strokeWidth: 6)],
+            polylines: [
+              Polyline(
+                points: traveled!,
+                color: BColors.orange,
+                strokeWidth: 6,
+              ),
+            ],
           ),
         MarkerLayer(
           markers: [
@@ -134,7 +190,13 @@ class ByaheMap extends StatelessWidget {
                     color: p.color,
                     shape: BoxShape.circle,
                     border: Border.all(color: Colors.white, width: 3),
-                    boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 6, offset: Offset(0, 2))],
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x33000000),
+                        blurRadius: 6,
+                        offset: Offset(0, 2),
+                      ),
+                    ],
                   ),
                   child: Icon(p.icon, color: Colors.white, size: 18),
                 ),
@@ -147,7 +209,10 @@ class ByaheMap extends StatelessWidget {
             margin: const EdgeInsets.all(6),
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
             color: Colors.white70,
-            child: Text(useTiles ? '© OpenStreetMap' : 'Sample map · not real roads', style: const TextStyle(fontSize: 10, color: BColors.muted)),
+            child: Text(
+              useTiles ? '© OpenStreetMap' : 'Sample map · not real roads',
+              style: const TextStyle(fontSize: 10, color: BColors.muted),
+            ),
           ),
         ),
       ],

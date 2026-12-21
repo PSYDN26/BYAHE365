@@ -47,6 +47,8 @@ void main() {
     await tester.enterText(find.byType(TextFormField).at(2), 'goodpass1');
 
     // Without the consent box: no request.
+    await tester.ensureVisible(find.text('Send SMS code'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Send SMS code'));
     await tester.pumpAndSettle();
     expect(auth.calls, isEmpty);
@@ -55,8 +57,12 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.byType(Checkbox));
+    await tester.pumpAndSettle();
     await tester.tap(find.byType(Checkbox));
     await tester.pump();
+    await tester.ensureVisible(find.text('Send SMS code'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Send SMS code'));
     await tester.pumpAndSettle();
     expect(auth.calls.single, 'signUp:+639171234567:delivery_rider');
@@ -64,6 +70,8 @@ void main() {
     expect(find.text('Send a new code in 60 s'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), '123456');
+    await tester.ensureVisible(find.text('Confirm'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Confirm'));
     await tester.pumpAndSettle();
     expect(auth.calls.last, 'verifyOtp:123456');
@@ -94,6 +102,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).at(0), '09171234567');
     await tester.enterText(find.byType(TextFormField).at(1), 'x');
+    await tester.ensureVisible(find.widgetWithText(FilledButton, 'Log in'));
+    await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Log in'));
     await tester.pumpAndSettle();
     expect(find.text('Wrong mobile number or password.'), findsOneWidget);

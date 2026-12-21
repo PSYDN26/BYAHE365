@@ -48,9 +48,8 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   Widget build(BuildContext context) {
     final config = ref.watch(authConfigProvider);
     return AuthScaffold(
-      title: 'Log in',
-      subtitle: config.tagline,
-      showBack: false,
+      title: 'Welcome back',
+      subtitle: 'Log in to your Byahe365 account',
       children: [
         Form(
           key: _form,
@@ -71,14 +70,12 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
         ),
         const SizedBox(height: BSpace.sm),
         ActionButton(label: 'Log in', onPressed: _submit),
-        if (config.allowSignUp) ...[
-          const SizedBox(height: BSpace.md),
-          ActionButton(
-            label: config.signUpTitle,
-            variant: ActionButtonVariant.outline,
-            onPressed: () async => context.push(AuthPaths.signUp),
+        if (config.allowSignUp)
+          AuthSwitchLink(
+            question: "Don't have an account?",
+            link: 'Create one',
+            onTap: () => unawaited(context.push(AuthPaths.signUp)),
           ),
-        ],
       ],
     );
   }
@@ -175,19 +172,21 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
           key: _form,
           child: Column(
             children: [
-              TextFormField(
-                controller: _name,
-                textCapitalization: TextCapitalization.words,
-                autofillHints: const [AutofillHints.name],
-                textInputAction: TextInputAction.next,
-                maxLength: 80,
-                decoration: const InputDecoration(
-                  labelText: 'Full name',
-                  prefixIcon: Icon(Icons.person_rounded),
-                  counterText: '',
+              FieldLabel(
+                'Full name',
+                child: TextFormField(
+                  controller: _name,
+                  textCapitalization: TextCapitalization.words,
+                  autofillHints: const [AutofillHints.name],
+                  textInputAction: TextInputAction.next,
+                  maxLength: 80,
+                  decoration: const InputDecoration(
+                    hintText: 'Juan dela Cruz',
+                    counterText: '',
+                  ),
+                  validator: (v) =>
+                      (v ?? '').trim().isEmpty ? 'Enter your name.' : null,
                 ),
-                validator: (v) =>
-                    (v ?? '').trim().isEmpty ? 'Enter your name.' : null,
               ),
               const SizedBox(height: BSpace.md),
               PhoneField(controller: _phone),
@@ -240,6 +239,11 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
           label: 'Send SMS code',
           variant: ActionButtonVariant.accent,
           onPressed: _submit,
+        ),
+        AuthSwitchLink(
+          question: 'Already have an account?',
+          link: 'Log in',
+          onTap: () => context.go(AuthPaths.signIn),
         ),
       ],
     );

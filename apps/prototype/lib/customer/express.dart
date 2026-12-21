@@ -10,7 +10,11 @@ import 'customer_app.dart';
 import 'tracking.dart';
 
 /// Parcel sizes. The add-on goes on top of the road-route fee.
-const parcelSizes = [('Small', 'Up to 5 kg', 0.0, FA.envelope), ('Medium', 'Up to 10 kg', 20.0, FA.boxOpen), ('Large', 'Up to 20 kg', 50.0, FA.weightHanging)];
+const parcelSizes = [
+  ('Small', 'Up to 5 kg', 0.0, FA.envelope),
+  ('Medium', 'Up to 10 kg', 20.0, FA.boxOpen),
+  ('Large', 'Up to 20 kg', 50.0, FA.weightHanging),
+];
 
 /// Express (parcel) booking. The fee uses the ROAD route km (same formula as
 /// food delivery), not the straight line. The rider confirms the route later.
@@ -34,14 +38,19 @@ class _ExpressPageState extends State<ExpressPage> {
     final a = await showModalBottomSheet<SavedAddress>(
       context: context,
       backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
       builder: (c) => Padding(
         padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(isPickup ? 'Pickup point' : 'Drop-off point', style: ts(16, w: w9)),
+            Text(
+              isPickup ? 'Pickup point' : 'Drop-off point',
+              style: ts(16, w: w9),
+            ),
             const SizedBox(height: 12),
             for (final a in expressPlaces)
               Padding(
@@ -53,7 +62,11 @@ class _ExpressPageState extends State<ExpressPage> {
                   border: a == cur ? BColors.green : BColors.s200,
                   child: Row(
                     children: [
-                      fa(FA.locationDot, size: 14, color: a == cur ? BColors.green : BColors.s400),
+                      fa(
+                        FA.locationDot,
+                        size: 14,
+                        color: a == cur ? BColors.green : BColors.s400,
+                      ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Column(
@@ -101,7 +114,10 @@ class _ExpressPageState extends State<ExpressPage> {
                   'Express Delivery',
                   style: ts(20, w: w9, color: Colors.white),
                 ),
-                Text('Send a parcel anywhere in Calapan', style: ts(12, color: const Color(0xB3FFFFFF))),
+                Text(
+                  'Send a parcel anywhere in Calapan',
+                  style: ts(12, color: const Color(0xB3FFFFFF)),
+                ),
               ],
             ),
           ),
@@ -113,15 +129,31 @@ class _ExpressPageState extends State<ExpressPage> {
                   border: null,
                   child: Column(
                     children: [
-                      _point(FA.boxOpen, BColors.orangeText, 'PICKUP', pickup, () => _pick(true)),
+                      _point(
+                        FA.boxOpen,
+                        BColors.orangeText,
+                        'PICKUP',
+                        pickup,
+                        () => _pick(true),
+                      ),
                       Padding(
                         padding: const EdgeInsets.only(left: 15),
                         child: Align(
                           alignment: Alignment.centerLeft,
-                          child: Container(width: 2, height: 18, color: BColors.s200),
+                          child: Container(
+                            width: 2,
+                            height: 18,
+                            color: BColors.s200,
+                          ),
                         ),
                       ),
-                      _point(FA.locationDot, BColors.green, 'DROP-OFF', dropoff, () => _pick(false)),
+                      _point(
+                        FA.locationDot,
+                        BColors.green,
+                        'DROP-OFF',
+                        dropoff,
+                        () => _pick(false),
+                      ),
                     ],
                   ),
                 ),
@@ -146,9 +178,24 @@ class _ExpressPageState extends State<ExpressPage> {
                             routes: [route],
                             interactive: false,
                             hexes: [
-                              HexLayerData(hexGrid.cellsAlong(route.points), BColors.green.withValues(alpha: 0.12), BColors.green.withValues(alpha: 0.45)),
+                              HexLayerData(
+                                hexGrid.cellsAlong(route.points),
+                                BColors.green.withValues(alpha: 0.12),
+                                BColors.green.withValues(alpha: 0.45),
+                              ),
                             ],
-                            pins: [MapPin(pickup.pin, Icons.inventory_2, BColors.orangeDeep), MapPin(dropoff.pin, Icons.location_on, BColors.green)],
+                            pins: [
+                              MapPin(
+                                pickup.pin,
+                                Icons.inventory_2,
+                                BColors.orangeDeep,
+                              ),
+                              MapPin(
+                                dropoff.pin,
+                                Icons.location_on,
+                                BColors.green,
+                              ),
+                            ],
                           ),
                         ),
                         Padding(
@@ -174,30 +221,60 @@ class _ExpressPageState extends State<ExpressPage> {
                     color: const Color(0xFFFFF7ED),
                     border: const Color(0xFFFED7AA),
                     shadow: const [],
-                    child: Text('Pickup and drop-off are the same place. Choose another drop-off.', style: ts(13, color: const Color(0xFF9A3412))),
+                    child: Text(
+                      'Pickup and drop-off are the same place. Choose another drop-off.',
+                      style: ts(13, color: const Color(0xFF9A3412)),
+                    ),
                   ),
                 const SizedBox(height: 16),
                 const Eyebrow('Parcel size'),
                 const SizedBox(height: 8),
                 Row(
                   children: [
-                    for (var i = 0; i < parcelSizes.length; i++) ...[if (i > 0) const SizedBox(width: 8), Expanded(child: _sizeCard(i))],
+                    for (var i = 0; i < parcelSizes.length; i++) ...[
+                      if (i > 0) const SizedBox(width: 8),
+                      Expanded(child: _sizeCard(i)),
+                    ],
                   ],
                 ),
                 const SizedBox(height: 16),
-                Field(label: 'What are you sending?', hint: 'e.g. documents, clothes, a cake', controller: desc),
+                Field(
+                  label: 'What are you sending?',
+                  hint: 'e.g. documents, clothes, a cake',
+                  controller: desc,
+                ),
                 const SizedBox(height: 12),
-                Field(label: 'Recipient name', hint: 'Full name', controller: name),
+                Field(
+                  label: 'Recipient name',
+                  hint: 'Full name',
+                  controller: name,
+                ),
                 const SizedBox(height: 12),
-                Field(label: 'Recipient phone', hint: '09XX XXX XXXX', controller: phone),
+                Field(
+                  label: 'Recipient phone',
+                  hint: '09XX XXX XXXX',
+                  controller: phone,
+                ),
                 const SizedBox(height: 16),
                 const Eyebrow('Who pays the cash?'),
                 const SizedBox(height: 8),
                 Row(
                   children: [
-                    Expanded(child: _payer('Sender (me)', senderPays, () => setState(() => senderPays = true))),
+                    Expanded(
+                      child: _payer(
+                        'Sender (me)',
+                        senderPays,
+                        () => setState(() => senderPays = true),
+                      ),
+                    ),
                     const SizedBox(width: 8),
-                    Expanded(child: _payer('Recipient', !senderPays, () => setState(() => senderPays = false))),
+                    Expanded(
+                      child: _payer(
+                        'Recipient',
+                        !senderPays,
+                        () => setState(() => senderPays = false),
+                      ),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 16),
@@ -208,9 +285,15 @@ class _ExpressPageState extends State<ExpressPage> {
                     children: [
                       Text('Fare Summary', style: ts(14, w: w8)),
                       const SizedBox(height: 8),
-                      KV('Delivery fee (${km.toStringAsFixed(1)} km road)', peso(base)),
+                      KV(
+                        'Delivery fee (${km.toStringAsFixed(1)} km road)',
+                        peso(base),
+                      ),
                       KV('Size add-on (${parcelSizes[size].$1})', peso(add)),
-                      KV('Payment', 'Cash · ${senderPays ? 'sender' : 'recipient'}'),
+                      KV(
+                        'Payment',
+                        'Cash · ${senderPays ? 'sender' : 'recipient'}',
+                      ),
                       const Divider(height: 16, color: BColors.s100),
                       KV('Total', peso(total), bold: true),
                       const SizedBox(height: 4),
@@ -233,14 +316,25 @@ class _ExpressPageState extends State<ExpressPage> {
                             pickup,
                             parcelSizes[size].$1,
                             add,
-                            desc.text.trim().isEmpty ? 'Parcel' : desc.text.trim(),
-                            name.text.trim().isEmpty ? 'Recipient' : name.text.trim(),
+                            desc.text.trim().isEmpty
+                                ? 'Parcel'
+                                : desc.text.trim(),
+                            name.text.trim().isEmpty
+                                ? 'Recipient'
+                                : name.text.trim(),
                             phone.text.trim(),
                             senderPays ? 'Sender' : 'Recipient',
                           );
-                          final o = makeParcel('EXP-${5100 + pastOrders.length}', info, dropoff, route, total);
+                          final o = makeParcel(
+                            'EXP-${5100 + pastOrders.length}',
+                            info,
+                            dropoff,
+                            route,
+                            total,
+                          );
                           activeOrder.start(o);
-                          Navigator.of(context).pushReplacement(instant(TrackingPage(o)));
+                          Navigator.of(context)
+                              .pushReplacement(instant(TrackingPage(o)));
                         },
                 ),
                 const SizedBox(height: 110),
@@ -252,7 +346,13 @@ class _ExpressPageState extends State<ExpressPage> {
     );
   }
 
-  Widget _point(FaIconData icon, Color c, String tag, SavedAddress a, VoidCallback onTap) => GestureDetector(
+  Widget _point(
+    FaIconData icon,
+    Color c,
+    String tag,
+    SavedAddress a,
+    VoidCallback onTap,
+  ) => GestureDetector(
     onTap: onTap,
     child: Row(
       children: [
@@ -294,7 +394,10 @@ class _ExpressPageState extends State<ExpressPage> {
         decoration: BoxDecoration(
           color: on ? BColors.mint : Colors.white,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: on ? BColors.green : BColors.s200, width: 1.5),
+          border: Border.all(
+            color: on ? BColors.green : BColors.s200,
+            width: 1.5,
+          ),
         ),
         child: Column(
           children: [
@@ -325,12 +428,19 @@ class _ExpressPageState extends State<ExpressPage> {
       decoration: BoxDecoration(
         color: on ? BColors.mint : Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: on ? BColors.green : BColors.s200, width: 1.5),
+        border: Border.all(
+          color: on ? BColors.green : BColors.s200,
+          width: 1.5,
+        ),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          fa(FA.moneyBillWave, size: 13, color: on ? BColors.green : BColors.s400),
+          fa(
+            FA.moneyBillWave,
+            size: 13,
+            color: on ? BColors.green : BColors.s400,
+          ),
           const SizedBox(width: 8),
           Text(
             label,

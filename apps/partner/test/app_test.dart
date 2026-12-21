@@ -1,6 +1,7 @@
 import 'package:byahe_core/byahe_core.dart';
 import 'package:byahe_partner/src/app/app.dart';
 import 'package:feature_auth/feature_auth.dart';
+import 'package:flutter/widgets.dart' show Key;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -27,7 +28,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Offline preview (no backend key)'), findsOneWidget);
 
-    await tester.tap(find.textContaining(RegExp('Get started|Continue')));
+    await tester.ensureVisible(find.byKey(const Key('welcome-log-in')));
+    await tester.tap(find.byKey(const Key('welcome-log-in')));
     await tester.pumpAndSettle();
     expect(find.text('Offline preview (no backend key)'), findsNothing);
   });

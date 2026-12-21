@@ -30,12 +30,14 @@ void main() {
     await tester.pumpWidget(_app(auth));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Get started'));
+    await tester.tap(find.byKey(const Key('welcome-log-in')));
     await tester.pumpAndSettle();
     expect(find.text('Forgot password?'), findsOneWidget);
 
     await tester.enterText(find.byType(TextFormField).at(0), '0917 123 4567');
     await tester.enterText(find.byType(TextFormField).at(1), 'secret123');
+    await tester.ensureVisible(find.widgetWithText(FilledButton, 'Log in'));
+    await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Log in'));
     await tester.pumpAndSettle();
 
@@ -47,11 +49,13 @@ void main() {
     final auth = FakeAuthRepository();
     await tester.pumpWidget(_app(auth));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Get started'));
+    await tester.tap(find.byKey(const Key('welcome-log-in')));
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byType(TextFormField).at(0), '12345');
     await tester.enterText(find.byType(TextFormField).at(1), 'secret123');
+    await tester.ensureVisible(find.widgetWithText(FilledButton, 'Log in'));
+    await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Log in'));
     await tester.pumpAndSettle();
 
@@ -63,10 +67,12 @@ void main() {
     final auth = FakeAuthRepository(roleOnSignIn: AppRole.deliveryRider);
     await tester.pumpWidget(_app(auth));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Get started'));
+    await tester.tap(find.byKey(const Key('welcome-log-in')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).at(0), '09171234567');
     await tester.enterText(find.byType(TextFormField).at(1), 'secret123');
+    await tester.ensureVisible(find.widgetWithText(FilledButton, 'Log in'));
+    await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Log in'));
     await tester.pumpAndSettle();
 
