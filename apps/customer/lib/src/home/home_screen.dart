@@ -48,7 +48,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final body = switch (_index) {
       0 => online ? const ActivityList() : _offline,
       1 => online ? const StoreList(kind: StoreKind.restaurant) : _offline,
-      3 => _ExpressIntro(online: online),
+      3 => online ? const ExpressScreen() : const _ExpressIntro(online: false),
       4 => const ProfilePanel(),
       _ => _Home(onOpen: _open, name: name),
     };

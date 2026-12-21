@@ -8,6 +8,7 @@ import 'package:feature_orders/src/domain/models.dart';
 import 'package:feature_orders/src/presentation/customer/cod_gate.dart';
 import 'package:feature_orders/src/presentation/order_routes.dart';
 import 'package:feature_orders/src/presentation/widgets.dart';
+import 'package:feature_profile/feature_profile.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -86,10 +87,79 @@ class _ExpressScreenState extends ConsumerState<ExpressScreen> {
   }
 
   Future<void> _pick({required bool pickup}) async {
-    final at = await PinPickerScreen.open(
-      context,
-      initial: pickup ? _pickup : _dropoff,
-    );
+    List<SavedAddress> all;
+    try {
+      all = await ref.read(myAddressesProvider.future);
+    } on Object catch (_) {
+      all = const []; // Offline: the map pin still works.
+    }
+    if (!mounted) return;
+    final saved = [
+      for (final a in all)
+        if (a.hasPin) a,
+    ];
+    // null = pin on the map; an address = use it.
+    final choice = saved.isEmpty
+        ? null
+        : await showModalBottomSheet<(SavedAddress?,)>(
+            context: context,
+            backgroundColor: Colors.white,
+            showDragHandle: true,
+            builder: (sheet) => SafeArea(
+              child: ListView(
+                shrinkWrap: true,
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                children: [
+                  Text(
+                    pickup ? 'Pick-up point' : 'Drop-off point',
+                    style: bText(16, weight: FontWeight.w900),
+                  ),
+                  const SizedBox(height: 12),
+                  for (final a in saved)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: ChoiceBox(
+                        selected: false,
+                        title: a.label.text,
+                        subtitle: a.oneLine,
+                        leading: const FaIcon(
+                          FontAwesomeIcons.locationDot,
+                          size: 14,
+                          color: BColors.green,
+                        ),
+                        onTap: () => Navigator.pop(sheet, (a,)),
+                      ),
+                    ),
+                  ChoiceBox(
+                    key: const Key('express-pin-on-map'),
+                    selected: false,
+                    title: 'Pin a spot on the map',
+                    subtitle: 'For a place that is not saved.',
+                    leading: const FaIcon(
+                      FontAwesomeIcons.mapPin,
+                      size: 14,
+                      color: BColors.orangeText,
+                    ),
+                    onTap: () => Navigator.pop(sheet, (null,)),
+                  ),
+                ],
+              ),
+            ),
+          );
+    if (!mounted) return;
+    if (saved.isNotEmpty && choice == null) return; // sheet dismissed
+    final address = choice?.$1;
+    LatLng? at;
+    if (address != null) {
+      at = LatLng(address.lat!, address.lng!);
+      (pickup ? _pickupText : _dropoffText).text = address.oneLine;
+      if (!pickup) _landmark.text = address.landmark ?? '';
+    } else {
+      at = await PinPickerScreen.open(
+        context,
+        initial: pickup ? _pickup : _dropoff,
+      );
+    }
     if (at == null || !mounted) return;
     setState(() => pickup ? _pickup = at : _dropoff = at);
     await _requote();
@@ -144,164 +214,359 @@ class _ExpressScreenState extends ConsumerState<ExpressScreen> {
     final quote = _quote;
     final pins = <MapPin>[
       if (_pickup != null)
-        (at: _pickup!, color: BColors.green, icon: Icons.location_on_rounded),
+        (
+          at: _pickup!,
+          color: BColors.orangeDeep,
+          icon: Icons.inventory_2_rounded,
+        ),
       if (_dropoff != null)
-        (at: _dropoff!, color: BColors.orange, icon: Icons.flag_rounded),
+        (at: _dropoff!, color: BColors.green, icon: Icons.location_on_rounded),
     ];
+    final canPop = context.canPop();
     return Scaffold(
-      appBar: AppBar(title: const Text('Express parcel')),
+      backgroundColor: BColors.s50,
       body: Form(
         key: _form,
-        child: ListView(
-          padding: const EdgeInsets.all(BSpace.lg),
+        child: Column(
           children: [
-            if (quote != null || pins.isNotEmpty)
-              ClipRRect(
-                borderRadius: BorderRadius.circular(BRadius.card),
-                child: SizedBox(
-                  height: 200,
-                  child: ByaheMap(
-                    key: ValueKey('${_pickup}_${_dropoff}_${quote?.id}'),
-                    center: _pickup ?? _dropoff ?? kCalapanCenter,
-                    zoom: 13,
-                    children: [
-                      if (quote != null)
-                        routeLayer(decodePolyline(quote.polyline6)),
-                      pinsLayer(pins),
-                    ],
-                  ),
-                ),
+            Container(
+              width: double.infinity,
+              color: BColors.green,
+              padding: EdgeInsets.fromLTRB(
+                16,
+                MediaQuery.paddingOf(context).top + 20,
+                16,
+                16,
               ),
-            const SizedBox(height: BSpace.md),
-            _PinTile(
-              label: 'Pick-up spot',
-              set: _pickup != null,
-              onTap: () => _pick(pickup: true),
-            ),
-            TextFormField(
-              controller: _pickupText,
-              validator: _required,
-              decoration: const InputDecoration(
-                labelText: 'Pick-up address (street, barangay)',
-              ),
-            ),
-            const SizedBox(height: BSpace.md),
-            _PinTile(
-              label: 'Drop-off spot',
-              set: _dropoff != null,
-              onTap: () => _pick(pickup: false),
-            ),
-            TextFormField(
-              controller: _dropoffText,
-              validator: _required,
-              decoration: const InputDecoration(
-                labelText: 'Drop-off address (street, barangay)',
-              ),
-            ),
-            TextFormField(
-              controller: _landmark,
-              decoration: const InputDecoration(
-                labelText: 'Landmark (optional)',
-              ),
-            ),
-            const SizedBox(height: BSpace.lg),
-            const Text(
-              'Parcel size',
-              style: TextStyle(fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: BSpace.sm),
-            SegmentedButton<ParcelSize>(
-              segments: const [
-                ButtonSegment(value: ParcelSize.small, label: Text('Small')),
-                ButtonSegment(value: ParcelSize.medium, label: Text('Medium')),
-                ButtonSegment(value: ParcelSize.large, label: Text('Large')),
-              ],
-              selected: {_size},
-              onSelectionChanged: (s) {
-                setState(() => _size = s.first);
-                unawaited(_requote());
-              },
-            ),
-            TextFormField(
-              controller: _what,
-              maxLength: 200,
-              decoration: const InputDecoration(
-                labelText: 'What is inside? (for the rider)',
-              ),
-            ),
-            const Text(
-              'Recipient',
-              style: TextStyle(fontWeight: FontWeight.w800),
-            ),
-            TextFormField(
-              controller: _name,
-              validator: _required,
-              decoration: const InputDecoration(labelText: 'Name'),
-            ),
-            TextFormField(
-              controller: _phone,
-              keyboardType: TextInputType.phone,
-              validator: (v) => PhoneNumber.tryParse(v ?? '') == null
-                  ? 'Use a PH mobile number, like 0917 123 4567.'
-                  : null,
-              decoration: const InputDecoration(labelText: 'Mobile number'),
-            ),
-            const SizedBox(height: BSpace.lg),
-            const Text(
-              'Who pays the rider (cash)?',
-              style: TextStyle(fontWeight: FontWeight.w800),
-            ),
-            RadioGroup<ExpressPayer>(
-              groupValue: _payer,
-              onChanged: (v) => setState(() => _payer = v!),
-              child: const Column(
+              child: Row(
                 children: [
-                  RadioListTile(
-                    contentPadding: EdgeInsets.zero,
-                    value: ExpressPayer.sender,
-                    title: Text('Me, at pick-up'),
-                  ),
-                  RadioListTile(
-                    contentPadding: EdgeInsets.zero,
-                    value: ExpressPayer.recipient,
-                    title: Text('The recipient, at drop-off'),
+                  if (canPop) ...[
+                    const BackSquare(dark: true),
+                    const SizedBox(width: 12),
+                  ],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Express Delivery',
+                          style: bText(
+                            20,
+                            weight: FontWeight.w900,
+                            color: Colors.white,
+                          ),
+                        ),
+                        Text(
+                          'Send a parcel anywhere in Calapan',
+                          style: bText(12, color: const Color(0xB3FFFFFF)),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),
             ),
-            TextFormField(
-              controller: _note,
-              maxLength: 300,
-              decoration: const InputDecoration(
-                labelText: 'Note to the rider (optional)',
-              ),
-            ),
-            if (_quoting)
-              const Text('Checking the fee…')
-            else if (_quoteError != null)
-              Text(
-                failureText(_quoteError!, 'Could not get the fee.'),
-                style: const TextStyle(color: BColors.danger),
-              )
-            else if (quote != null)
-              MoneyRow(
-                'Fee (${quote.km.toStringAsFixed(1)} km road route, '
-                '${sizeLabel(_size)})',
-                quote.fee,
-                bold: true,
-              )
-            else
-              const Text(
-                'Set both spots on the map to see the fee.',
-                style: TextStyle(color: BColors.muted),
-              ),
-            const SizedBox(height: BSpace.lg),
-            CodGate(
-              child: ActionButton(
-                key: const Key('book-express'),
-                label: 'Book rider',
-                variant: ActionButtonVariant.accent,
-                onPressed: quote == null || _quoting ? null : _book,
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  BCard(
+                    child: Column(
+                      children: [
+                        _Point(
+                          key: const Key('express-pickup'),
+                          icon: FontAwesomeIcons.boxOpen,
+                          color: BColors.orangeText,
+                          tag: 'PICK-UP',
+                          set: _pickup != null,
+                          text: _pickupText.text,
+                          onTap: () => _pick(pickup: true),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.only(left: 15),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: Container(
+                              width: 2,
+                              height: 18,
+                              color: BColors.s200,
+                            ),
+                          ),
+                        ),
+                        _Point(
+                          key: const Key('express-dropoff'),
+                          icon: FontAwesomeIcons.locationDot,
+                          color: BColors.green,
+                          tag: 'DROP-OFF',
+                          set: _dropoff != null,
+                          text: _dropoffText.text,
+                          onTap: () => _pick(pickup: false),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  if (pins.isNotEmpty)
+                    Container(
+                      clipBehavior: Clip.antiAlias,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: BColors.s100),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          SizedBox(
+                            height: 180,
+                            child: ByaheMap(
+                              key: ValueKey(
+                                '${_pickup}_${_dropoff}_${quote?.id}',
+                              ),
+                              center: _pickup ?? _dropoff ?? kCalapanCenter,
+                              zoom: 13,
+                              children: [
+                                if (quote != null)
+                                  routeLayer(decodePolyline(quote.polyline6)),
+                                pinsLayer(pins),
+                              ],
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+                            child: Row(
+                              children: [
+                                const FaIcon(
+                                  FontAwesomeIcons.route,
+                                  size: 10,
+                                  color: BColors.s400,
+                                ),
+                                const SizedBox(width: 6),
+                                Expanded(
+                                  child: Text(
+                                    quote == null
+                                        ? 'Set both points to see the road '
+                                              'route.'
+                                        : 'Road route '
+                                              '${quote.km.toStringAsFixed(2)} '
+                                              'km. Fee uses the cheapest '
+                                              'road route.',
+                                    style: bText(11, color: BColors.s400),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  const SizedBox(height: 12),
+                  FieldLabel(
+                    'Pick-up address',
+                    child: TextFormField(
+                      controller: _pickupText,
+                      validator: _required,
+                      onChanged: (_) => setState(() {}),
+                      decoration: const InputDecoration(
+                        hintText: 'Street, barangay',
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  FieldLabel(
+                    'Drop-off address',
+                    child: TextFormField(
+                      controller: _dropoffText,
+                      validator: _required,
+                      onChanged: (_) => setState(() {}),
+                      decoration: const InputDecoration(
+                        hintText: 'Street, barangay',
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  FieldLabel(
+                    'Landmark (optional)',
+                    child: TextFormField(
+                      controller: _landmark,
+                      decoration: const InputDecoration(
+                        hintText: 'e.g. near the church',
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  const Eyebrow('Parcel size'),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      for (final (i, (size, title, sub, icon)) in const [
+                        (
+                          ParcelSize.small,
+                          'Small',
+                          'Fits in a bag',
+                          FontAwesomeIcons.envelope,
+                        ),
+                        (
+                          ParcelSize.medium,
+                          'Medium',
+                          'Shoebox size',
+                          FontAwesomeIcons.box,
+                        ),
+                        (
+                          ParcelSize.large,
+                          'Large',
+                          'Up to 20 kg',
+                          FontAwesomeIcons.boxesStacked,
+                        ),
+                      ].indexed) ...[
+                        if (i > 0) const SizedBox(width: 8),
+                        Expanded(
+                          child: _SizeCard(
+                            title: title,
+                            subtitle: sub,
+                            icon: icon,
+                            selected: _size == size,
+                            onTap: () {
+                              if (_size == size) return;
+                              setState(() => _size = size);
+                              unawaited(_requote());
+                            },
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  FieldLabel(
+                    'What are you sending?',
+                    child: TextFormField(
+                      controller: _what,
+                      maxLength: 200,
+                      decoration: const InputDecoration(
+                        hintText: 'e.g. documents, clothes, a cake',
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  FieldLabel(
+                    'Recipient name',
+                    child: TextFormField(
+                      controller: _name,
+                      validator: _required,
+                      decoration: const InputDecoration(hintText: 'Full name'),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  FieldLabel(
+                    'Recipient phone',
+                    child: TextFormField(
+                      controller: _phone,
+                      keyboardType: TextInputType.phone,
+                      validator: (v) => PhoneNumber.tryParse(v ?? '') == null
+                          ? 'Use a PH mobile number, like 0917 123 4567.'
+                          : null,
+                      decoration: const InputDecoration(
+                        hintText: '09XX XXX XXXX',
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  const Eyebrow('Who pays the cash?'),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _PayerBox(
+                          label: 'Sender (me)',
+                          selected: _payer == ExpressPayer.sender,
+                          onTap: () =>
+                              setState(() => _payer = ExpressPayer.sender),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _PayerBox(
+                          label: 'Recipient',
+                          selected: _payer == ExpressPayer.recipient,
+                          onTap: () =>
+                              setState(() => _payer = ExpressPayer.recipient),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  FieldLabel(
+                    'Note to the rider (optional)',
+                    child: TextFormField(
+                      controller: _note,
+                      maxLength: 300,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  BCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Fare Summary',
+                          style: bText(14, weight: FontWeight.w800),
+                        ),
+                        const SizedBox(height: 8),
+                        if (_quoting)
+                          const KeyValueRow('Delivery fee', 'Checking…')
+                        else if (_quoteError != null)
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  failureText(
+                                    _quoteError!,
+                                    'Could not get the fee.',
+                                  ),
+                                  style: bText(12, color: BColors.danger),
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: () => unawaited(_requote()),
+                                child: const Text('Try again'),
+                              ),
+                            ],
+                          )
+                        else if (quote != null)
+                          KeyValueRow(
+                            'Delivery fee (${quote.km.toStringAsFixed(1)} km '
+                            'road, ${sizeLabel(_size)})',
+                            quote.fee.format(),
+                          )
+                        else
+                          Text(
+                            'Set both points to see the fee.',
+                            style: bText(12, color: BColors.s500),
+                          ),
+                        KeyValueRow(
+                          'Payment',
+                          'Cash · '
+                              '${_payer == ExpressPayer.sender ? 'sender' : 'recipient'}',
+                        ),
+                        if (quote != null) ...[
+                          const Divider(height: 16, color: BColors.s100),
+                          KeyValueRow('Total', quote.fee.format(), bold: true),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  CodGate(
+                    child: ActionButton(
+                      key: const Key('book-express'),
+                      label: quote == null
+                          ? 'Book Express'
+                          : 'Book Express · ${quote.fee.format()}',
+                      onPressed: quote == null || _quoting ? null : _book,
+                    ),
+                  ),
+                  const SizedBox(height: 110),
+                ],
               ),
             ),
           ],
@@ -311,22 +576,176 @@ class _ExpressScreenState extends ConsumerState<ExpressScreen> {
   }
 }
 
-class _PinTile extends StatelessWidget {
-  const _PinTile({required this.label, required this.set, required this.onTap});
+class _Point extends StatelessWidget {
+  const _Point({
+    required this.icon,
+    required this.color,
+    required this.tag,
+    required this.set,
+    required this.text,
+    required this.onTap,
+    super.key,
+  });
 
-  final String label;
+  final FaIconData icon;
+  final Color color;
+  final String tag;
   final bool set;
+  final String text;
   final Future<void> Function() onTap;
 
   @override
-  Widget build(BuildContext context) => ListTile(
-    contentPadding: EdgeInsets.zero,
-    leading: Icon(
-      set ? Icons.check_circle_rounded : Icons.add_location_alt_rounded,
-      color: set ? BColors.ok : BColors.orange,
-    ),
-    title: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
-    subtitle: Text(set ? 'Pinned on the map' : 'Tap to pin on the map'),
+  Widget build(BuildContext context) => InkWell(
+    borderRadius: BorderRadius.circular(12),
     onTap: () => unawaited(onTap()),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: [
+          IconTile(icon, size: 32, iconSize: 13, radius: 16, color: color),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  tag,
+                  style: bText(
+                    10,
+                    weight: FontWeight.w800,
+                    color: BColors.s400,
+                    letterSpacing: 0.6,
+                  ),
+                ),
+                Text(
+                  set ? 'Pinned on the map' : 'Choose a spot',
+                  style: bText(14, weight: FontWeight.w800),
+                ),
+                if (text.isNotEmpty)
+                  Text(
+                    text,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: bText(11, color: BColors.s500),
+                  ),
+              ],
+            ),
+          ),
+          Text(
+            set ? 'Change' : 'Set',
+            style: bText(12, weight: FontWeight.w800, color: BColors.green),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _SizeCard extends StatelessWidget {
+  const _SizeCard({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String title;
+  final String subtitle;
+  final FaIconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    selected: selected,
+    button: true,
+    child: Material(
+      color: selected ? BColors.mint : Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(
+          color: selected ? BColors.green : BColors.s200,
+          width: 1.5,
+        ),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+          child: Column(
+            children: [
+              FaIcon(
+                icon,
+                size: 18,
+                color: selected ? BColors.green : BColors.s400,
+              ),
+              const SizedBox(height: 6),
+              Text(title, style: bText(13, weight: FontWeight.w800)),
+              Text(
+                subtitle,
+                textAlign: TextAlign.center,
+                style: bText(10, color: BColors.s500),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class _PayerBox extends StatelessWidget {
+  const _PayerBox({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    selected: selected,
+    button: true,
+    child: Material(
+      color: selected ? BColors.mint : Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(
+          color: selected ? BColors.green : BColors.s200,
+          width: 1.5,
+        ),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: SizedBox(
+          height: 46,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              FaIcon(
+                FontAwesomeIcons.moneyBillWave,
+                size: 13,
+                color: selected ? BColors.green : BColors.s400,
+              ),
+              const SizedBox(width: 8),
+              Text(
+                label,
+                style: bText(
+                  13,
+                  weight: FontWeight.w700,
+                  color: selected ? BColors.green : BColors.s600,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
   );
 }
