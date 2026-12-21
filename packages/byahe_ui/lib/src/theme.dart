@@ -66,7 +66,7 @@ ThemeData buildByaheTheme() {
         minimumSize: const Size(kMinTouchTarget, 50),
         side: const BorderSide(color: BColors.line, width: 1.5),
         shape: controlShape,
-        textStyle: font(15, FontWeight.w700, BColors.green),
+        textStyle: font(14, FontWeight.w700, BColors.green),
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(
@@ -112,6 +112,48 @@ ThemeData buildByaheTheme() {
               : BColors.muted,
         ),
       ),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+        foregroundColor: BColors.green,
+        textStyle: font(14, FontWeight.w700, BColors.green),
+      ),
+    ),
+    listTileTheme: ListTileThemeData(
+      iconColor: BColors.s500,
+      titleTextStyle: font(14, FontWeight.w700, BColors.s900),
+      subtitleTextStyle: font(12, FontWeight.w500, BColors.s500),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(BRadius.control),
+      ),
+    ),
+    switchTheme: SwitchThemeData(
+      thumbColor: const WidgetStatePropertyAll(Colors.white),
+      trackColor: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.selected) ? BColors.green : BColors.s300,
+      ),
+      trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: Colors.white,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      titleTextStyle: font(18, FontWeight.w800, BColors.s900),
+      contentTextStyle: font(14, FontWeight.w500, BColors.s700),
+    ),
+    bottomSheetTheme: const BottomSheetThemeData(
+      backgroundColor: Colors.white,
+      surfaceTintColor: Colors.transparent,
+      showDragHandle: true,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+    ),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: BColors.s900,
+      contentTextStyle: font(14, FontWeight.w600, Colors.white),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     ),
     dividerTheme: const DividerThemeData(color: BColors.line, space: 1),
   );
