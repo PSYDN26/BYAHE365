@@ -66,5 +66,13 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Byahe365 uses the camera to take photos of your ID, documents, receipts and items.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Byahe365 lets you choose a photo of your ID, documents, receipts and items.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>remote-notification</string>
+	</array>
 </dict>
 </plist>

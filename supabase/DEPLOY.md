@@ -13,7 +13,7 @@ supabase db push            # applies supabase/migrations in order
 Dashboard → Project Settings → Database → Reset password.
 
 ## 1b. Data API
-Dashboard → Project Settings → Data API → Exposed schemas: add `core`
+Dashboard → Project Settings → Data API → Exposed schemas: add `core` and `food`
 (keep `public`). Tables stay closed unless a grant + RLS policy opens them.
 
 ## 2. Edge Functions
@@ -54,3 +54,21 @@ Copy the **publishable** key (Project Settings → API Keys) into
 ## Check
 - Sign up in the customer app with a real PH number → SMS arrives from BYAHE365.
 - In SQL editor: `select role, status from core.profiles order by created_at desc limit 1;`
+
+## 6. Push notifications (Phase 2)
+Nothing is sent until these exist. Order and chat events still queue in
+`core.notification_outbox` (kept 7 days).
+1. Firebase project → Project settings → Service accounts → Generate new
+   private key. Put the whole JSON text into the Supabase secret
+   `FIREBASE_SERVICE_ACCOUNT` (Edge Functions → Secrets). Never commit it.
+2. Make a long random `CRON_SECRET` and add it to Edge Function secrets.
+3. Database → Extensions: enable `pg_net`. Then in the SQL editor:
+   `select vault.create_secret('https://<ref>.supabase.co', 'project_url');`
+   `select vault.create_secret('<same CRON_SECRET>', 'cron_secret');`
+   and re-run the `notify-send` cron block from migration 001400 (it is
+   skipped when pg_net is off).
+4. Deploy: `supabase functions deploy notify-send --no-verify-jwt`.
+5. Apps: put the Firebase public app values in `env/*.json`
+   (FIREBASE_API_KEY, FIREBASE_PROJECT_ID, FIREBASE_SENDER_ID,
+   FIREBASE_APP_ID_ANDROID, FIREBASE_APP_ID_IOS, FIREBASE_APP_ID_WEB,
+   FIREBASE_VAPID_KEY). iOS also needs an APNs key uploaded in Firebase.

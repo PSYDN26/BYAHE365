@@ -1,0 +1,32 @@
+name: feature_orders
+description: Byahe365 stores, menus, cart, orders (Food, Pasalubong, Express), merchant live orders and rider jobs.
+publish_to: none
+version: 0.1.0
+
+resolution: workspace
+
+environment:
+  sdk: ^3.14.3
+
+dependencies:
+  byahe_core:
+    path: ../byahe_core
+  byahe_maps:
+    path: ../byahe_maps
+  byahe_notify:
+    path: ../byahe_notify
+  byahe_ui:
+    path: ../byahe_ui
+  feature_profile:
+    path: ../feature_profile
+  flutter:
+    sdk: flutter
+  flutter_riverpod: ^3.5.0
+  go_router: ^18.2.1
+  material_ui: ^1.14.0
+  meta: ^1.16.0
+  supabase_flutter: ^2.18.5
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
