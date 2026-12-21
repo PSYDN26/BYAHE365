@@ -1,4 +1,5 @@
 import 'package:byahe_core/byahe_core.dart';
+import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -123,6 +124,21 @@ class AdminRepository {
     final r = await _core.rpc<Map<String, dynamic>>('admin_counts');
     return {for (final e in r.entries) e.key: (e.value as num).toInt()};
   });
+
+  /// Open system alerts (SMS volume, low Semaphore credit), newest first.
+  Future<List<OpsAlert>> openAlerts() => _guard(() async {
+    final rows = await _core
+        .from('ops_alerts')
+        .select('id, kind, detail, created_at')
+        .isFilter('resolved_at', null)
+        .order('created_at', ascending: false)
+        .limit(20);
+    return [for (final r in rows) OpsAlert.fromRow(r)];
+  });
+
+  Future<void> resolveAlert(int id) => _guard(
+    () => _core.rpc<void>('admin_resolve_alert', params: {'p_id': id}),
+  );
 
   Future<List<PartnerRow>> partners({required AccountStatus status}) =>
       _guard(() async {
@@ -257,6 +273,33 @@ class AdminRepository {
 final adminRepositoryProvider = Provider<AdminRepository>(
   (ref) => AdminRepository(ref.watch(supabaseClientProvider)),
 );
+
+final opsAlertsProvider = FutureProvider<List<OpsAlert>>(
+  (ref) => ref.watch(adminRepositoryProvider).openAlerts(),
+);
+
+/// A system alert raised by the server (core.ops_alerts).
+@immutable
+class OpsAlert {
+  const OpsAlert({required this.id, required this.kind, required this.at});
+
+  factory OpsAlert.fromRow(Map<String, dynamic> r) => OpsAlert(
+    id: (r['id'] as num).toInt(),
+    kind: r['kind'] as String,
+    at: DateTime.parse(r['created_at'] as String).toLocal(),
+  );
+
+  final int id;
+  final String kind;
+  final DateTime at;
+
+  String get text => switch (kind) {
+    'otp_volume' => 'Many SMS codes in the last hour. Check for abuse.',
+    'otp_global_stop' => 'SMS codes paused: hourly safety limit reached.',
+    'sms_credit_low' => 'Semaphore credit is low. Please top up.',
+    _ => 'SMS provider problem. Codes may not arrive.',
+  };
+}
 
 final adminCountsProvider = FutureProvider<Map<String, int>>(
   (ref) => ref.watch(adminRepositoryProvider).counts(),

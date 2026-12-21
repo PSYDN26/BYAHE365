@@ -57,6 +57,7 @@ class FakeAuthRepository implements AuthRepository {
     required String password,
     required String displayName,
     AppRole? signUpAs,
+    String? captchaToken,
   }) => _step('signUp:${phone.e164}:${signUpAs?.wire ?? 'customer'}');
 
   @override
@@ -70,6 +71,7 @@ class FakeAuthRepository implements AuthRepository {
   Future<void> resendOtp({
     required PhoneNumber phone,
     required OtpPurpose purpose,
+    String? captchaToken,
   }) => _step('resendOtp');
 
   @override
@@ -77,8 +79,10 @@ class FakeAuthRepository implements AuthRepository {
       _step('signIn:${phone.e164}', () => emit(_session(roleOnSignIn)));
 
   @override
-  Future<void> requestPasswordReset(PhoneNumber phone) =>
-      _step('requestPasswordReset');
+  Future<void> requestPasswordReset(
+    PhoneNumber phone, {
+    String? captchaToken,
+  }) => _step('requestPasswordReset');
 
   @override
   Future<void> setNewPassword(String password) => _step('setNewPassword');

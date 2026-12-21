@@ -4,8 +4,11 @@ import 'dart:convert';
 import 'package:byahe_core/src/auth/app_role.dart';
 import 'package:byahe_core/src/auth/phone_number.dart';
 import 'package:byahe_core/src/errors/app_failure.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:meta/meta.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:uuid/uuid.dart';
 
 /// The signed-in account, read from the access token claims that
 /// `core.custom_access_token_hook` adds.
@@ -56,6 +59,7 @@ abstract interface class AuthRepository {
     required String password,
     required String displayName,
     AppRole? signUpAs,
+    String? captchaToken,
   });
 
   Future<void> verifyOtp({
@@ -67,13 +71,17 @@ abstract interface class AuthRepository {
   Future<void> resendOtp({
     required PhoneNumber phone,
     required OtpPurpose purpose,
+    String? captchaToken,
   });
 
   Future<void> signIn({required PhoneNumber phone, required String password});
 
   /// Sends a code; after [verifyOtp] the user is signed in and can call
   /// [setNewPassword].
-  Future<void> requestPasswordReset(PhoneNumber phone);
+  ///
+  /// Every call that sends an SMS code first gets an OTP ticket from the
+  /// server (IP and device limits; [captchaToken] is the Turnstile token on web).
+  Future<void> requestPasswordReset(PhoneNumber phone, {String? captchaToken});
 
   Future<void> setNewPassword(String password);
 
@@ -121,8 +129,10 @@ class SupabaseAuthRepository implements AuthRepository {
     required String password,
     required String displayName,
     AppRole? signUpAs,
-  }) => _guard(
-    () => _auth.signUp(
+    String? captchaToken,
+  }) => _guard(() async {
+    await _otpTicket(phone, captchaToken);
+    return _auth.signUp(
       phone: phone.e164,
       password: password,
       data: {
@@ -130,8 +140,8 @@ class SupabaseAuthRepository implements AuthRepository {
         if (signUpAs == AppRole.deliveryRider || signUpAs == AppRole.merchant)
           'signup_as': signUpAs!.wire,
       },
-    ),
-  );
+    );
+  });
 
   @override
   Future<void> verifyOtp({
@@ -150,15 +160,17 @@ class SupabaseAuthRepository implements AuthRepository {
   Future<void> resendOtp({
     required PhoneNumber phone,
     required OtpPurpose purpose,
-  }) => _guard(
-    () => switch (purpose) {
+    String? captchaToken,
+  }) => _guard(() async {
+    await _otpTicket(phone, captchaToken);
+    return switch (purpose) {
       OtpPurpose.signUp => _auth.resend(type: OtpType.sms, phone: phone.e164),
       OtpPurpose.passwordReset => _auth.signInWithOtp(
         phone: phone.e164,
         shouldCreateUser: false,
       ),
-    },
-  );
+    };
+  });
 
   @override
   Future<void> signIn({
@@ -169,9 +181,30 @@ class SupabaseAuthRepository implements AuthRepository {
   );
 
   @override
-  Future<void> requestPasswordReset(PhoneNumber phone) => _guard(
-    () => _auth.signInWithOtp(phone: phone.e164, shouldCreateUser: false),
-  );
+  Future<void> requestPasswordReset(
+    PhoneNumber phone, {
+    String? captchaToken,
+  }) => _guard(() async {
+    await _otpTicket(phone, captchaToken);
+    return _auth.signInWithOtp(phone: phone.e164, shouldCreateUser: false);
+  });
+
+  /// Asks the server for an OTP ticket (see otp-ticket Edge Function).
+  Future<void> _otpTicket(PhoneNumber phone, String? captchaToken) async {
+    try {
+      await _client.functions.invoke(
+        'otp-ticket',
+        body: {
+          'phone': phone.e164,
+          'device': await deviceId(),
+          'channel': kIsWeb ? 'web' : 'app',
+          'turnstile_token': ?captchaToken,
+        },
+      );
+    } on FunctionException catch (e) {
+      throw ticketFailure(e.status, e.details);
+    }
+  }
 
   @override
   Future<void> setNewPassword(String password) =>
@@ -213,6 +246,40 @@ class SupabaseAuthRepository implements AuthRepository {
       }
       rethrow;
     }
+  }
+}
+
+/// Maps an otp-ticket refusal to a user-safe message.
+@visibleForTesting
+AppFailure ticketFailure(int status, Object? details) {
+  final error = details is Map ? details['error'] : null;
+  final code = error is Map ? error['code'] as String? : null;
+  final message = error is Map ? error['message'] as String? : null;
+  if (status == 429 || status == 403 || status == 400) {
+    return RejectedFailure(
+      message ?? 'Please wait a minute before trying again.',
+      code: code ?? 'rate_limited',
+    );
+  }
+  return const UnexpectedFailure(
+    'We could not send the SMS. Please try again.',
+  );
+}
+
+const _deviceKey = 'byahe_device_id';
+
+/// A random id for this install (not a hardware id). Used only for the
+/// per-device SMS code limit. Falls back to a fresh id if storage fails.
+Future<String> deviceId() async {
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getString(_deviceKey);
+    if (saved != null) return saved;
+    final id = const Uuid().v4();
+    await prefs.setString(_deviceKey, id);
+    return id;
+  } on Object {
+    return const Uuid().v4();
   }
 }
 

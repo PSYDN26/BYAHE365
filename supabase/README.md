@@ -39,5 +39,6 @@ Not yet applied to staging. Apply in this order, only after `supabase migration 
 | `20261221004000_food_order_chat.sql` | Order chat, deposit proof (private `chat` bucket), reports, blocks |
 | `20261221005000_core_notifications.sql` | Device tokens, notification outbox, alert triggers |
 | `20261221006000_admin.sql` | Staff levels, partner/store review, homepage manager, audit |
+| `20261221007000_otp_guard_and_ops_alerts.sql` | OTP tickets (IP/device limits), whole-app OTP alert + stop, `core.ops_alerts` |
 
 These were written as `20261219001000`–`001500` in the Dec 20 cloud build and renamed to sort after the KYC migration. The old per-document `admin_review_kyc` was removed: KYC decisions only go through `core.review_kyc_case` (MFA reviewer, exact evidence IDs, attestations). Partner activation through `admin_set_account_status` uses `core.kyc_approved_for`.

@@ -3,8 +3,9 @@
 //
 // Supabase Auth makes and checks the 6-digit code. This function only delivers it.
 // Secrets (never in Git): SEMAPHORE_API_KEY, SEMAPHORE_SENDER_NAME, SEND_SMS_HOOK_SECRET.
-// Limits (1 per 60 s, 5 per hour, 10 per day per number) are checked in the
-// database by core.otp_try_reserve() BEFORE any Semaphore credit is spent.
+// Limits (1 per 60 s, 5 per hour, 10 per day per number, an unused otp-ticket
+// from the app, whole-app stop at 1500 per hour) are checked in the database by
+// core.otp_try_reserve() BEFORE any Semaphore credit is spent.
 
 import { Webhook } from "npm:standardwebhooks@1.0.0";
 import { db } from "../_shared/db.ts";
@@ -73,8 +74,15 @@ Deno.serve(async (req) => {
   try {
     const [row] = await db()`select send_id, reason from core.otp_try_reserve(${e164})`;
     if (!row?.send_id) {
-      const wait = row?.reason === "wait_60_seconds";
-      return errorResponse(429, wait ? "Please wait 60 seconds before asking for a new code." : "Too many codes for this number. Please try again later.");
+      const reason = String(row?.reason ?? "");
+      const message = reason === "wait_60_seconds"
+        ? "Please wait 60 seconds before asking for a new code."
+        : reason === "no_ticket"
+        ? "Please tap Send code again."
+        : reason === "global_limit"
+        ? "SMS codes are busy right now. Please try again later."
+        : "Too many codes for this number. Please try again later.";
+      return errorResponse(429, message);
     }
     sendId = Number(row.send_id);
   } catch (e) {

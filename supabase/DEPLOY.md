@@ -21,7 +21,12 @@ Dashboard → Project Settings → Data API → Exposed schemas: add `core` and 
 supabase functions deploy sms-send --no-verify-jwt     # called by Auth, signed with the hook secret
 supabase functions deploy account-delete               # called by signed-in users
 supabase functions deploy quote-create                 # server delivery fee
+supabase functions deploy otp-ticket --no-verify-jwt   # before every SMS code: Turnstile (web), IP + device limits
+supabase functions deploy ops-watch --no-verify-jwt    # hourly cron: Semaphore credit check (x-cron-secret)
 ```
+Deploy `otp-ticket` together with migration `20261221007000_otp_guard_and_ops_alerts.sql`
+and the new apps: from then on the Send SMS hook refuses codes without a ticket,
+so older app builds can no longer sign up until updated.
 
 ## 3. Secrets (Dashboard → Edge Functions → Secrets, or CLI)
 | Name | Where it comes from |
@@ -31,6 +36,9 @@ supabase functions deploy quote-create                 # server delivery fee
 | `SEND_SMS_HOOK_SECRET` | Made in step 4 (Auth → Hooks → Send SMS) |
 | `ROUTING_URL` | `https://routing.byahe365.com` (infra/routing) |
 | `ROUTING_TOKEN` | Long random text; the same value is set on the routing Worker |
+| `TURNSTILE_SECRET_KEY` | Cloudflare → Turnstile → widget secret. Unset = web check skipped (staging only). Build web with `--dart-define=TURNSTILE_SITE_KEY=<site key>` |
+| `SEMAPHORE_LOW_CREDIT` | Optional. Alert below this balance (default 1000) |
+| `CRON_SECRET` | Long random text; also in Vault as `cron_secret` (notify-send, ops-watch) |
 
 `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and `SUPABASE_DB_URL` are given to
 functions automatically.

@@ -33,6 +33,7 @@ select is((select status::text from core.profiles where id = '00000000-0000-0000
 select is((select phone from core.profiles where id = '00000000-0000-0000-0000-0000000000c1'), null, 'phone cleared');
 
 -- OTP limits
+insert into core.otp_tickets (phone, ip, channel) select '+639170000009', '203.0.113.9', 'app' from generate_series(1, 3);
 select ok((core.otp_try_reserve('+639170000009')).send_id is not null, 'first OTP allowed');
 select is((core.otp_try_reserve('+639170000009')).reason, 'wait_60_seconds', 'second OTP within 60 s refused');
 update core.otp_sends set sent_at = sent_at - interval '2 minutes';

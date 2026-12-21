@@ -78,40 +78,85 @@ class AdminDashboard extends ConsumerWidget {
           ('Orders today', c['orders_today'], Icons.today_rounded),
           ('Delivered today', c['delivered_today'], Icons.check_circle_rounded),
         ];
+        final alerts = ref.watch(opsAlertsProvider).value ?? const [];
         return RefreshIndicator(
-          onRefresh: () async => ref.invalidate(adminCountsProvider),
-          child: GridView.extent(
+          onRefresh: () async {
+            ref
+              ..invalidate(adminCountsProvider)
+              ..invalidate(opsAlertsProvider);
+          },
+          child: ListView(
             padding: const EdgeInsets.all(BSpace.lg),
-            maxCrossAxisExtent: 260,
-            childAspectRatio: 1.8,
-            mainAxisSpacing: BSpace.md,
-            crossAxisSpacing: BSpace.md,
             children: [
-              for (final (label, n, icon) in tiles)
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(BSpace.lg),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.center,
+              for (final a in alerts)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: BSpace.md),
+                  child: BCard(
+                    color: BColors.cream,
+                    border: BColors.orange,
+                    child: Row(
                       children: [
-                        Icon(icon, color: BColors.green),
-                        const SizedBox(height: BSpace.sm),
-                        Text(
-                          '${n ?? 0}',
-                          style: const TextStyle(
-                            fontSize: 26,
-                            fontWeight: FontWeight.w800,
+                        const FaIcon(
+                          FA.triangleExclamation,
+                          color: BColors.orangeText,
+                        ),
+                        const SizedBox(width: BSpace.md),
+                        Expanded(
+                          child: Text(
+                            a.text,
+                            style: bText(14, weight: FontWeight.w700),
                           ),
                         ),
-                        Text(
-                          label,
-                          style: const TextStyle(color: BColors.muted),
+                        ActionButton(
+                          label: 'Resolve',
+                          expand: false,
+                          variant: ActionButtonVariant.outline,
+                          onPressed: () async {
+                            await ref
+                                .read(adminRepositoryProvider)
+                                .resolveAlert(a.id);
+                            ref.invalidate(opsAlertsProvider);
+                          },
                         ),
                       ],
                     ),
                   ),
                 ),
+              GridView.extent(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                maxCrossAxisExtent: 260,
+                childAspectRatio: 1.8,
+                mainAxisSpacing: BSpace.md,
+                crossAxisSpacing: BSpace.md,
+                children: [
+                  for (final (label, n, icon) in tiles)
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(BSpace.lg),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(icon, color: BColors.green),
+                            const SizedBox(height: BSpace.sm),
+                            Text(
+                              '${n ?? 0}',
+                              style: const TextStyle(
+                                fontSize: 26,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            Text(
+                              label,
+                              style: const TextStyle(color: BColors.muted),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ],
           ),
         );

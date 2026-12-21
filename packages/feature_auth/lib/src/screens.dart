@@ -4,6 +4,7 @@ import 'package:byahe_core/byahe_core.dart';
 import 'package:byahe_ui/byahe_ui.dart';
 import 'package:feature_auth/src/auth_config.dart';
 import 'package:feature_auth/src/auth_redirect.dart';
+import 'package:feature_auth/src/turnstile/turnstile.dart';
 import 'package:feature_auth/src/widgets.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
@@ -90,7 +91,8 @@ class SignUpScreen extends ConsumerStatefulWidget {
   ConsumerState<SignUpScreen> createState() => _SignUpScreenState();
 }
 
-class _SignUpScreenState extends ConsumerState<SignUpScreen> {
+class _SignUpScreenState extends ConsumerState<SignUpScreen>
+    with _Captcha<SignUpScreen> {
   final _form = GlobalKey<FormState>();
   final _name = TextEditingController();
   final _phone = TextEditingController();
@@ -128,8 +130,10 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
       );
       return;
     }
+    if (!_captchaReady()) return;
     final phone = PhoneNumber.tryParse(_phone.text)!;
     final config = ref.read(authConfigProvider);
+    final captcha = _spendCaptcha();
     final ok = await runWithMessage(
       context,
       () => ref
@@ -139,6 +143,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
             password: _password.text,
             displayName: _name.text,
             signUpAs: config.signUpAs,
+            captchaToken: captcha,
           ),
     );
     if (ok && mounted) {
@@ -234,6 +239,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
             ),
           ],
         ),
+        _captchaField(),
         const SizedBox(height: BSpace.lg),
         ActionButton(
           label: 'Send SMS code',
@@ -262,7 +268,8 @@ class OtpScreen extends ConsumerStatefulWidget {
   ConsumerState<OtpScreen> createState() => _OtpScreenState();
 }
 
-class _OtpScreenState extends ConsumerState<OtpScreen> {
+class _OtpScreenState extends ConsumerState<OtpScreen>
+    with _Captcha<OtpScreen> {
   static const _resendAfter = 60;
   final _code = TextEditingController();
   Timer? _timer;
@@ -311,11 +318,17 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
   }
 
   Future<void> _resend() async {
+    if (!_captchaReady()) return;
+    final captcha = _spendCaptcha();
     final ok = await runWithMessage(
       context,
       () => ref
           .read(authRepositoryProvider)
-          .resendOtp(phone: widget.phone, purpose: widget.purpose),
+          .resendOtp(
+            phone: widget.phone,
+            purpose: widget.purpose,
+            captchaToken: captcha,
+          ),
     );
     if (ok && mounted) _startTimer();
   }
@@ -345,6 +358,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
       const SizedBox(height: BSpace.xl),
       ActionButton(label: 'Confirm', onPressed: _verify),
       const SizedBox(height: BSpace.md),
+      if (_wait <= 0) _captchaField(),
       Center(
         child: TextButton(
           onPressed: _wait > 0 ? null : () => unawaited(_resend()),
@@ -373,7 +387,8 @@ class ForgotPasswordScreen extends ConsumerStatefulWidget {
       _ForgotPasswordScreenState();
 }
 
-class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
+class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen>
+    with _Captcha<ForgotPasswordScreen> {
   final _form = GlobalKey<FormState>();
   final _phone = TextEditingController();
 
@@ -385,10 +400,14 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
 
   Future<void> _submit() async {
     if (!_form.currentState!.validate()) return;
+    if (!_captchaReady()) return;
     final phone = PhoneNumber.tryParse(_phone.text)!;
+    final captcha = _spendCaptcha();
     final ok = await runWithMessage(
       context,
-      () => ref.read(authRepositoryProvider).requestPasswordReset(phone),
+      () => ref
+          .read(authRepositoryProvider)
+          .requestPasswordReset(phone, captchaToken: captcha),
     );
     if (ok && mounted) {
       unawaited(
@@ -411,7 +430,9 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
         key: _form,
         child: PhoneField(controller: _phone),
       ),
-      const SizedBox(height: BSpace.xl),
+      const SizedBox(height: BSpace.lg),
+      _captchaField(),
+      const SizedBox(height: BSpace.md),
       ActionButton(label: 'Send SMS code', onPressed: _submit),
     ],
   );
@@ -588,4 +609,36 @@ class _PendingScreenState extends ConsumerState<PendingScreen>
       ],
     );
   }
+}
+
+/// Turnstile state for screens that send an SMS code (web only).
+mixin _Captcha<T extends StatefulWidget> on State<T> {
+  String? _captcha;
+  int _captchaRound = 0;
+
+  /// False (with a message) when web still needs the security check.
+  bool _captchaReady() {
+    if (!turnstileRequired || _captcha != null) return true;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Please complete the security check.')),
+    );
+    return false;
+  }
+
+  /// A token works once. Show a fresh box after each try.
+  String? _spendCaptcha() {
+    final token = _captcha;
+    if (turnstileRequired) {
+      setState(() {
+        _captcha = null;
+        _captchaRound++;
+      });
+    }
+    return token;
+  }
+
+  Widget _captchaField() => TurnstileField(
+    key: ValueKey(_captchaRound),
+    onToken: (t) => setState(() => _captcha = t),
+  );
 }

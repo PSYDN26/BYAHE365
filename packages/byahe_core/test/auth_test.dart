@@ -87,4 +87,17 @@ void main() {
       isA<UnexpectedFailure>(),
     );
   });
+
+  test('otp-ticket refusals show the server message', () {
+    final f = ticketFailure(429, {
+      'error': {
+        'code': 'ip_limit',
+        'message': 'Too many codes from this network.',
+      },
+    });
+    expect(f, isA<RejectedFailure>());
+    expect((f as RejectedFailure).code, 'ip_limit');
+    expect(f.message, 'Too many codes from this network.');
+    expect(ticketFailure(500, null), isA<UnexpectedFailure>());
+  });
 }
