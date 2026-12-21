@@ -7,6 +7,7 @@ library;
 export 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 export 'src/action_button.dart';
+export 'src/app_shell.dart';
 export 'src/brand.dart';
 export 'src/kit.dart';
 export 'src/local_spots.dart';

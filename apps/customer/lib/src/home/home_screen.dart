@@ -4,12 +4,13 @@ import 'package:byahe_core/byahe_core.dart';
 import 'package:byahe_customer/src/home/profile_panel.dart';
 import 'package:byahe_ui/byahe_ui.dart';
 import 'package:feature_orders/feature_orders.dart';
+import 'package:feature_profile/feature_profile.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Customer home shell. Tabs match the prototype: Activity, Food, Home,
-/// Express, Profile.
+/// Customer home shell (approved teal prototype): brand header, floating pill
+/// menu with Activity, Food, Home, Express and Profile.
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
@@ -28,224 +29,795 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     message: 'This works when the app is connected to the server.',
   );
 
+  static const _items = [
+    PillNavItem(FA.clockRotateLeft, 'Activity'),
+    PillNavItem(FA.utensils, 'Food'),
+    PillNavItem(FA.house, 'Home', center: true),
+    PillNavItem(FA.boxOpen, 'Express'),
+    PillNavItem(FA.user, 'Profile'),
+  ];
+
+  void _open(int i) => setState(() => _index = i);
+
   @override
   Widget build(BuildContext context) {
     final online = ref.watch(backendStatusProvider) == BackendStatus.ready;
+    final name = online
+        ? ref.watch(myProfileProvider).value?.displayName
+        : null;
     final body = switch (_index) {
       0 => online ? const ActivityList() : _offline,
       1 => online ? const StoreList(kind: StoreKind.restaurant) : _offline,
       3 => _ExpressIntro(online: online),
       4 => const ProfilePanel(),
-      _ => _Welcome(onOpen: (i) => setState(() => _index = i)),
+      _ => _Home(onOpen: _open, name: name),
     };
-    return Scaffold(
-      appBar: AppBar(title: const BrandLockup(size: 30)),
-      body: body,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (i) => setState(() => _index = i),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.receipt_long_rounded),
-            label: 'Activity',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.restaurant_rounded),
-            label: 'Food',
-          ),
-          NavigationDestination(icon: Icon(Icons.home_rounded), label: 'Home'),
-          NavigationDestination(
-            icon: Icon(Icons.local_shipping_rounded),
-            label: 'Express',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.person_rounded),
-            label: 'Profile',
-          ),
-        ],
-      ),
+    return MobileShell(
+      items: _items,
+      index: _index,
+      onSelect: _open,
+      actions: [AvatarButton(name: name ?? 'Guest', onTap: () => _open(4))],
+      child: body,
     );
   }
 }
 
-class _Welcome extends ConsumerWidget {
-  const _Welcome({required this.onOpen});
+String _greeting(DateTime now) {
+  final h = now.hour;
+  return h < 12
+      ? 'Good morning'
+      : h < 17
+      ? 'Good afternoon'
+      : 'Good evening';
+}
+
+class _Home extends ConsumerWidget {
+  const _Home({required this.onOpen, required this.name});
 
   final ValueChanged<int> onOpen;
+  final String? name;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final online = ref.watch(backendStatusProvider) == BackendStatus.ready;
     final home = online ? ref.watch(homeContentProvider).value : null;
-    return ListView(
-      padding: const EdgeInsets.all(BSpace.lg),
-      children: [
-        if (home != null && home.banners.isNotEmpty) ...[
-          SizedBox(
-            height: 160,
-            child: PageView(
-              controller: PageController(viewportFraction: 0.92),
-              children: [
-                for (final b in home.banners)
-                  Padding(
-                    padding: const EdgeInsets.only(right: BSpace.sm),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(BRadius.card),
-                      onTap: b.storeId != null
-                          ? () => unawaited(
-                              context.push(OrderPaths.store(b.storeId!)),
-                            )
-                          : b.service == ServiceKind.express
-                          ? () => onOpen(3)
-                          : null,
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(BRadius.card),
-                        child: Stack(
-                          fit: StackFit.expand,
+    final pasalubong = online
+        ? ref.watch(liveStoresProvider(StoreKind.pasalubong)).value
+        : null;
+    final addresses = online ? ref.watch(myAddressesProvider).value : null;
+    final address = addresses == null || addresses.isEmpty
+        ? null
+        : addresses.firstWhere(
+            (a) => a.isDefault,
+            orElse: () => addresses.first,
+          );
+    final banners = home?.banners ?? const <HomeBanner>[];
+    final deals = [
+      for (final b in banners)
+        if (b.storeId != null || b.service != null) b,
+    ];
+    final heroPhotos = [
+      for (final b in banners) NetworkImage(b.photoUrl) as ImageProvider,
+    ];
+    final first = name?.trim().split(RegExp(r'\s+')).first;
+
+    void openDeal(HomeBanner b) {
+      if (b.storeId != null) {
+        unawaited(context.push(OrderPaths.store(b.storeId!)));
+      } else if (b.service == ServiceKind.express) {
+        onOpen(3);
+      } else if (b.service == ServiceKind.pasalubong) {
+        unawaited(context.push(OrderPaths.pasalubong));
+      } else {
+        onOpen(1);
+      }
+    }
+
+    return RefreshIndicator(
+      onRefresh: () async {
+        ref
+          ..invalidate(homeContentProvider)
+          ..invalidate(liveStoresProvider(StoreKind.pasalubong));
+      },
+      child: ListView(
+        padding: EdgeInsets.zero,
+        children: [
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              _Hero(
+                photos: heroPhotos.isEmpty
+                    ? [for (final s in kFallbackSpots) s.image]
+                    : heroPhotos,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 46),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _GlassChip(
+                        icon: address == null
+                            ? FA.locationCrosshairs
+                            : FA.locationDot,
+                        text: address == null
+                            ? 'Set your delivery address'
+                            : '${address.barangayName}, ${address.cityName}',
+                        onTap: online
+                            ? () => unawaited(
+                                context.push(ProfilePaths.addresses),
+                              )
+                            : null,
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        first == null
+                            ? _greeting(DateTime.now())
+                            : '${_greeting(DateTime.now())}, $first',
+                        style: bText(
+                          28,
+                          weight: FontWeight.w800,
+                          color: Colors.white,
+                          height: 1.2,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Your daily journey partner',
+                        style: bText(13, color: const Color(0xD1FFFFFF)),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 14,
+                right: 14,
+                bottom: -22,
+                child: _SearchBar(onTap: () => onOpen(1)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 34),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: _ServicesCard(
+              onFood: () => onOpen(1),
+              onExpress: () => onOpen(3),
+              onPasalubong: () =>
+                  unawaited(context.push(OrderPaths.pasalubong)),
+            ),
+          ),
+          if (deals.isNotEmpty) ...[
+            const SectionHead('Deals & promos'),
+            SizedBox(
+              height: 114,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                itemCount: deals.length,
+                separatorBuilder: (_, _) => const SizedBox(width: BSpace.md),
+                itemBuilder: (_, i) =>
+                    _PromoCard(deals[i], onTap: () => openDeal(deals[i])),
+              ),
+            ),
+          ],
+          if (home != null && home.featured.isNotEmpty) ...[
+            SectionHead(
+              'Featured food',
+              subtitle: 'Picked for you by Byahe365',
+              onAll: () => onOpen(1),
+            ),
+            SizedBox(
+              height: 206,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                itemCount: home.featured.length,
+                separatorBuilder: (_, _) => const SizedBox(width: BSpace.md),
+                itemBuilder: (_, i) => _StoreCard(
+                  home.featured[i],
+                  onTap: () => unawaited(
+                    context.push(OrderPaths.store(home.featured[i].id)),
+                  ),
+                ),
+              ),
+            ),
+          ],
+          if (pasalubong != null && pasalubong.isNotEmpty) ...[
+            SectionHead(
+              'Pasalubong shops',
+              subtitle: 'Take home a taste of Mindoro',
+              onAll: () => unawaited(context.push(OrderPaths.pasalubong)),
+            ),
+            for (final s in pasalubong.take(3))
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                child: BCard(
+                  padding: const EdgeInsets.all(BSpace.md),
+                  onTap: () => unawaited(context.push(OrderPaths.store(s.id))),
+                  child: Row(
+                    children: [
+                      Photo(s.logoUrl, size: 48, icon: Icons.redeem_rounded),
+                      const SizedBox(width: BSpace.md),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Image.network(b.photoUrl, fit: BoxFit.cover),
-                            const DecoratedBox(
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  begin: Alignment.topCenter,
-                                  end: Alignment.bottomCenter,
-                                  colors: [
-                                    Color(0x00000000),
-                                    Color(0x99000000),
-                                  ],
-                                ),
-                              ),
+                            Text(
+                              s.name,
+                              style: bText(13, weight: FontWeight.w800),
                             ),
-                            Positioned(
-                              left: BSpace.lg,
-                              right: BSpace.lg,
-                              bottom: BSpace.md,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    b.title,
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.w800,
-                                      fontSize: 18,
-                                    ),
-                                  ),
-                                  if (b.subtitle != null)
-                                    Text(
-                                      b.subtitle!,
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                      ),
-                                    ),
-                                ],
+                            if (s.description != null)
+                              Text(
+                                s.description!,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: bText(11, color: BColors.s500),
                               ),
-                            ),
                           ],
                         ),
                       ),
-                    ),
+                      if (s.ratingAvg != null) _Rating(s.ratingAvg!),
+                    ],
                   ),
-              ],
-            ),
-          ),
-          const SizedBox(height: BSpace.lg),
-        ],
-        Text(
-          'What do you need today?',
-          style: Theme.of(
-            context,
-          ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
-        ),
-        const SizedBox(height: BSpace.lg),
-        _ServiceCard(
-          icon: Icons.restaurant_rounded,
-          title: 'Food',
-          text: 'Order from local restaurants.',
-          onTap: () => onOpen(1),
-        ),
-        _ServiceCard(
-          icon: Icons.local_shipping_rounded,
-          title: 'Express',
-          text: 'Send a parcel across town.',
-          onTap: () => onOpen(3),
-        ),
-        _ServiceCard(
-          icon: Icons.card_giftcard_rounded,
-          title: 'Pasalubong',
-          text: 'Local treats and souvenirs.',
-          onTap: () => unawaited(context.push(OrderPaths.pasalubong)),
-        ),
-        if (home != null && home.featured.isNotEmpty) ...[
-          const SizedBox(height: BSpace.lg),
-          const Text(
-            'Featured',
-            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17),
-          ),
-          const SizedBox(height: BSpace.sm),
-          SizedBox(
-            height: 150,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: home.featured.length,
-              separatorBuilder: (_, _) => const SizedBox(width: BSpace.md),
-              itemBuilder: (context, i) {
-                final st = home.featured[i];
-                return SizedBox(
-                  width: 140,
-                  child: InkWell(
-                    onTap: () =>
-                        unawaited(context.push(OrderPaths.store(st.id))),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Photo(st.logoUrl ?? st.coverUrl, size: 100),
-                        const SizedBox(height: BSpace.xs),
-                        Text(
-                          st.name,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              },
-            ),
+                ),
+              ),
+          ],
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 10, 14, 24),
+            child: _ExpressCta(onTap: () => onOpen(3)),
           ),
         ],
-      ],
+      ),
     );
   }
 }
 
-class _ServiceCard extends StatelessWidget {
-  const _ServiceCard({
-    required this.icon,
-    required this.title,
-    required this.text,
-    required this.onTap,
-  });
+class _Hero extends StatefulWidget {
+  const _Hero({required this.photos, required this.child});
 
-  final IconData icon;
-  final String title;
+  final List<ImageProvider> photos;
+  final Widget child;
+
+  @override
+  State<_Hero> createState() => _HeroState();
+}
+
+class _HeroState extends State<_Hero> {
+  int _i = 0;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(
+      const Duration(milliseconds: 4500),
+      (_) => setState(() => _i++),
+    );
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final photos = widget.photos;
+    final at = _i % photos.length;
+    return SizedBox(
+      height: 280,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 900),
+            child: SizedBox.expand(
+              key: ValueKey(at),
+              child: Image(
+                image: photos[at],
+                fit: BoxFit.cover,
+                excludeFromSemantics: true,
+                errorBuilder: (_, _, _) =>
+                    const ColoredBox(color: BColors.green),
+              ),
+            ),
+          ),
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Color(0x6B000000),
+                  Color(0x33000000),
+                  Color(0x80000000),
+                ],
+                stops: [0, 0.5, 1],
+              ),
+            ),
+          ),
+          if (photos.length > 1)
+            Positioned(
+              bottom: 86,
+              left: 0,
+              right: 0,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  for (var k = 0; k < photos.length; k++)
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 400),
+                      margin: const EdgeInsets.symmetric(horizontal: 3),
+                      width: k == at ? 18 : 6,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(
+                          alpha: k == at ? 1 : 0.45,
+                        ),
+                        borderRadius: BorderRadius.circular(3),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          widget.child,
+        ],
+      ),
+    );
+  }
+}
+
+class _GlassChip extends StatelessWidget {
+  const _GlassChip({required this.icon, required this.text, this.onTap});
+
+  final FaIconData icon;
   final String text;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: const Color(0x2EFFFFFF),
+    shape: const StadiumBorder(side: BorderSide(color: Color(0x40FFFFFF))),
+    child: InkWell(
+      customBorder: const StadiumBorder(),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            FaIcon(icon, size: 11, color: Colors.white),
+            const SizedBox(width: 6),
+            Text(
+              text,
+              style: bText(12, weight: FontWeight.w700, color: Colors.white),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _SearchBar extends StatelessWidget {
+  const _SearchBar({required this.onTap});
+
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Card(
-    child: ListTile(
-      contentPadding: const EdgeInsets.all(BSpace.md),
-      leading: CircleAvatar(
-        radius: 26,
-        backgroundColor: BColors.mint,
-        child: Icon(icon, color: BColors.green),
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: 'Search food and pasalubong',
+    child: Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Ink(
+          padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x24000000),
+                blurRadius: 24,
+                offset: Offset(0, 4),
+              ),
+            ],
+            color: Colors.white,
+          ),
+          child: Row(
+            children: [
+              const FaIcon(FA.magnifyingGlass, size: 15, color: BColors.green),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Search food and pasalubong…',
+                  overflow: TextOverflow.ellipsis,
+                  style: bText(14, color: BColors.s400),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 7,
+                ),
+                decoration: BoxDecoration(
+                  color: BColors.green,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  'Search',
+                  style: bText(
+                    12,
+                    weight: FontWeight.w800,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
-      subtitle: Text(text),
-      trailing: const Icon(Icons.chevron_right_rounded),
+    ),
+  );
+}
+
+class _ServicesCard extends StatelessWidget {
+  const _ServicesCard({
+    required this.onFood,
+    required this.onExpress,
+    required this.onPasalubong,
+  });
+
+  final VoidCallback onFood;
+  final VoidCallback onExpress;
+  final VoidCallback onPasalubong;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.fromLTRB(12, 28, 12, 18),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(28),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x14000000),
+          blurRadius: 24,
+          offset: Offset(0, 4),
+        ),
+      ],
+    ),
+    child: Row(
+      children: [
+        Expanded(
+          child: _ServiceTile(
+            icon: FA.utensils,
+            label: 'Food',
+            sub: 'Local meals',
+            color: BColors.green,
+            onTap: onFood,
+          ),
+        ),
+        Expanded(
+          child: _ServiceTile(
+            icon: FA.boxOpen,
+            label: 'Express',
+            sub: 'Send a parcel',
+            color: BColors.green,
+            badge: 'FAST',
+            badgeColor: BColors.orange,
+            onTap: onExpress,
+          ),
+        ),
+        Expanded(
+          child: _ServiceTile(
+            icon: FA.gift,
+            label: 'Pasalubong',
+            sub: 'Mindoro treats',
+            color: BColors.orange,
+            badge: 'NEW',
+            badgeColor: BColors.green,
+            onTap: onPasalubong,
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _ServiceTile extends StatelessWidget {
+  const _ServiceTile({
+    required this.icon,
+    required this.label,
+    required this.sub,
+    required this.color,
+    required this.onTap,
+    this.badge,
+    this.badgeColor,
+  });
+
+  final FaIconData icon;
+  final String label;
+  final String sub;
+  final Color color;
+  final String? badge;
+  final Color? badgeColor;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: '$label. $sub',
+    child: InkWell(
+      borderRadius: BorderRadius.circular(20),
       onTap: onTap,
+      child: Column(
+        children: [
+          Stack(
+            clipBehavior: Clip.none,
+            alignment: Alignment.topCenter,
+            children: [
+              Container(
+                width: 70,
+                height: 70,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF4F6F5),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: const Color(0xFFE7EBE9)),
+                ),
+                child: FaIcon(icon, size: 28, color: color),
+              ),
+              if (badge != null)
+                Positioned(
+                  top: -13,
+                  child: Tag(
+                    badge!,
+                    background: badgeColor!,
+                    foreground: Colors.white,
+                    size: 9,
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: BSpace.sm),
+          Text(
+            label,
+            style: bText(
+              13,
+              weight: FontWeight.w800,
+              color: const Color(0xFF1E293B),
+            ),
+          ),
+          Text(sub, style: bText(10, color: BColors.s500)),
+        ],
+      ),
+    ),
+  );
+}
+
+class _PromoCard extends StatelessWidget {
+  const _PromoCard(this.banner, {required this.onTap});
+
+  final HomeBanner banner;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final width = (MediaQuery.sizeOf(context).width * 0.82)
+        .clamp(0, 340)
+        .toDouble();
+    return Semantics(
+      button: true,
+      label: banner.title,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(18),
+          child: SizedBox(
+            width: width,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Image.network(
+                  banner.photoUrl,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => const DecoratedBox(
+                    decoration: BoxDecoration(gradient: kOrangeGradient),
+                  ),
+                ),
+                const DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [Color(0xE6E8650A), Color(0x00E8650A)],
+                      stops: [0.35, 1],
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.all(BSpace.lg),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      SizedBox(
+                        width: width * 0.62,
+                        child: Text(
+                          banner.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: bText(
+                            17,
+                            weight: FontWeight.w800,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                      if (banner.subtitle != null)
+                        SizedBox(
+                          width: width * 0.62,
+                          child: Text(
+                            banner.subtitle!,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: bText(11, color: const Color(0xE6FFFFFF)),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _StoreCard extends StatelessWidget {
+  const _StoreCard(this.store, {required this.onTap});
+
+  final Store store;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 176,
+    child: BCard(
+      padding: EdgeInsets.zero,
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ClipRRect(
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+            child: SizedBox(
+              height: 118,
+              width: double.infinity,
+              child: (store.coverUrl ?? store.logoUrl) != null
+                  ? Image.network(
+                      (store.coverUrl ?? store.logoUrl)!,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) =>
+                          const ColoredBox(color: BColors.mint),
+                    )
+                  : const ColoredBox(
+                      color: BColors.mint,
+                      child: Center(
+                        child: FaIcon(FA.utensils, color: BColors.green),
+                      ),
+                    ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+            child: Text(
+              store.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: bText(13, weight: FontWeight.w800),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
+            child: Row(
+              children: [
+                if (store.ratingAvg != null) _Rating(store.ratingAvg!),
+                if (store.description != null) ...[
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      store.description!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: bText(11, color: BColors.s500),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _Rating extends StatelessWidget {
+  const _Rating(this.value);
+
+  final double value;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      const FaIcon(FA.solidStar, size: 10, color: Color(0xFFF59E0B)),
+      const SizedBox(width: 3),
+      Text(
+        value.toStringAsFixed(1),
+        style: bText(11, weight: FontWeight.w700, color: BColors.s700),
+      ),
+    ],
+  );
+}
+
+class _ExpressCta extends StatelessWidget {
+  const _ExpressCta({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => BCard(
+    onTap: onTap,
+    radius: 20,
+    border: null,
+    gradient: const LinearGradient(colors: [BColors.green, BColors.greenLight]),
+    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+    child: Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'EXPRESS',
+                style: bText(
+                  11,
+                  weight: FontWeight.w700,
+                  color: const Color(0xB3FFFFFF),
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                'Send a parcel now',
+                style: bText(16, weight: FontWeight.w800, color: Colors.white),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                'Fee from the cheapest road route · cash',
+                style: bText(12, color: const Color(0xBFFFFFFF)),
+              ),
+            ],
+          ),
+        ),
+        Container(
+          width: 44,
+          height: 44,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: const Color(0x2EFFFFFF),
+            border: Border.all(color: const Color(0x4DFFFFFF), width: 1.5),
+          ),
+          child: const FaIcon(FA.arrowRight, size: 16, color: Colors.white),
+        ),
+      ],
     ),
   );
 }

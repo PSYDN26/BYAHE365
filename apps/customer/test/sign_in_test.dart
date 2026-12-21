@@ -42,7 +42,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(auth.calls, contains('signIn:+639171234567'));
-    expect(find.text('What do you need today?'), findsOneWidget);
+    expect(find.text('Search food and pasalubong…'), findsOneWidget);
   });
 
   testWidgets('bad number is caught before any request', (tester) async {
