@@ -25,6 +25,11 @@ select '5eed0000-0000-0000-0000-0000000005e1', '5eed0000-0000-0000-0000-00000000
   extensions.st_point(121.18, 13.41)::extensions.geography, 20, 4.7, 120
 on conflict do nothing;
 
+insert into food.store_hours (store_id, weekday, opens, closes)
+select '5eed0000-0000-0000-0000-0000000005e1', d, '00:00', '23:59:59'
+from generate_series(0, 6) d
+on conflict do nothing;
+
 insert into food.store_category_links (store_id, category_id)
 select '5eed0000-0000-0000-0000-0000000005e1', id
 from food.store_categories order by sort limit 2

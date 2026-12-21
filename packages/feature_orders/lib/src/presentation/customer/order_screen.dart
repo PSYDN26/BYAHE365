@@ -11,7 +11,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Live order page for the customer, the rider and the merchant.
+/// Live order page for the customer, the rider and the merchant
+/// (prototype TrackingPage, without the map until live rider GPS exists).
 class OrderScreen extends ConsumerWidget {
   const OrderScreen({required this.orderId, super.key});
 
@@ -20,26 +21,46 @@ class OrderScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final order = ref.watch(orderProvider(orderId));
+    final o = order.value;
     return Scaffold(
-      appBar: AppBar(title: Text(order.value?.code ?? 'Order')),
-      body: order.when(
-        loading: () => const LoadingView(),
-        error: (e, _) => ErrorView(
-          message: failureText(e, 'Could not load this order.'),
-          onRetry: () async => ref.invalidate(orderProvider(orderId)),
-        ),
-        data: (o) => OrderDetail(
-          order: o,
-          merchantTools:
-              ref.watch(authSessionProvider).value?.role == AppRole.merchant &&
-                  o.status == OrderStatus.placed
-              ? MissingItemsPicker(order: o)
-              : null,
+      backgroundColor: BColors.s50,
+      body: SafeArea(
+        child: Column(
+          children: [
+            PageHead(
+              o == null ? 'Order' : orderTitle(o),
+              subtitle: o == null ? null : '#${o.code}',
+              onBack: () => context.canPop() ? context.pop() : context.go('/'),
+              trailing: o == null ? null : StatusChip(o.status),
+            ),
+            Expanded(
+              child: switch (order) {
+                AsyncValue(:final value?) => OrderDetail(
+                  order: value,
+                  merchantTools:
+                      ref.watch(authSessionProvider).value?.role ==
+                              AppRole.merchant &&
+                          value.status == OrderStatus.placed
+                      ? MissingItemsPicker(order: value)
+                      : null,
+                ),
+                AsyncError(:final error) => ErrorView(
+                  message: failureText(error, 'Could not load this order.'),
+                  onRetry: () async => ref.invalidate(orderProvider(orderId)),
+                ),
+                _ => const LoadingView(),
+              },
+            ),
+          ],
         ),
       ),
     );
   }
 }
+
+/// Short title: the store for food and pasalubong, the drop-off for parcels.
+String orderTitle(Order o) =>
+    o.isExpress ? 'Parcel to ${o.dropoffText}' : o.pickupText;
 
 /// Order body: progress, items, money, and the actions this person may take.
 class OrderDetail extends ConsumerWidget {
@@ -54,155 +75,324 @@ class OrderDetail extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final o = order;
     final missing = o.items.where((i) => !i.isAvailable).toList();
+    const warmBg = Color(0xFFFFF7ED);
+    const warmLine = Color(0xFFFED7AA);
+    const warmText = Color(0xFF9A3412);
     return ListView(
-      padding: const EdgeInsets.all(BSpace.lg),
+      padding: const EdgeInsets.all(16),
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                '${serviceLabel(o.service)}  •  ${o.code}',
-                style: const TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: 18,
+        if (o.status == OrderStatus.awaitingDeposit)
+          _Banner(
+            background: warmBg,
+            line: warmLine,
+            icon: FontAwesomeIcons.moneyBillWave,
+            iconColor: BColors.orangeText,
+            textColor: warmText,
+            title: 'Large order: deposit ${o.deposit.format()}',
+            text:
+                'Pay the deposit to the store and add proof in the chat. '
+                'The store checks it, then starts your order. Without a '
+                'deposit the order is cancelled after 30 minutes.',
+          ),
+        if (missing.isNotEmpty)
+          _Banner(
+            background: warmBg,
+            line: warmLine,
+            icon: FontAwesomeIcons.circleExclamation,
+            iconColor: BColors.orangeText,
+            textColor: warmText,
+            title: 'Some items are not available',
+            text: o.ifMissing == IfMissing.callMe
+                ? 'The store will call you.'
+                : 'They were removed and the total is updated.',
+          ),
+        if (o.riderId != null && o.status.isActive)
+          const _Banner(
+            background: Color(0xFFF0FDF4),
+            line: Color(0xFFBBF7D0),
+            icon: FontAwesomeIcons.motorcycle,
+            iconColor: BColors.green,
+            textColor: BColors.green,
+            title: 'Your rider',
+            text: 'A rider has your order. Chat with them below.',
+          ),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: ActionButton(
+            key: const Key('open-chat'),
+            label: o.status.isActive ? 'Chat' : 'Chat history and report',
+            variant: ActionButtonVariant.outline,
+            onPressed: () async => context.push(OrderPaths.chat(o.id)),
+          ),
+        ),
+        BCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Order Status', style: bText(14, weight: FontWeight.w800)),
+              const SizedBox(height: 16),
+              OrderProgress(order: o),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        BCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                o.isExpress ? 'Parcel Details' : 'Order Items',
+                style: bText(14, weight: FontWeight.w800),
+              ),
+              const SizedBox(height: 10),
+              if (o.isExpress) ...[
+                KeyValueRow(
+                  'Size',
+                  sizeLabel(o.parcelSize ?? ParcelSize.small),
                 ),
-              ),
-            ),
-            StatusChip(o.status),
-          ],
-        ),
-        const SizedBox(height: BSpace.md),
-        OrderProgress(order: o),
-        if (o.status == OrderStatus.awaitingDeposit) ...[
-          const SizedBox(height: BSpace.md),
-          Card(
-            color: BColors.cream,
-            child: Padding(
-              padding: const EdgeInsets.all(BSpace.md),
-              child: Text(
-                'This is a large order. Pay the deposit of '
-                '${o.deposit.format()} to the store. The store checks it, '
-                'then starts your order. Without a deposit the order is '
-                'cancelled after 30 minutes.',
-              ),
-            ),
-          ),
-        ],
-        if (missing.isNotEmpty) ...[
-          const SizedBox(height: BSpace.md),
-          Card(
-            color: BColors.cream,
-            child: Padding(
-              padding: const EdgeInsets.all(BSpace.md),
-              child: Text(
-                o.ifMissing == IfMissing.callMe
-                    ? 'Some items are not available. The store will call you.'
-                    : 'Some items are not available and were removed. '
-                          'The total is updated.',
-              ),
-            ),
-          ),
-        ],
-        const SizedBox(height: BSpace.lg),
-        _Place(
-          icon: Icons.storefront_rounded,
-          title: o.isExpress ? 'Pick-up' : 'From',
-          text: o.pickupText,
-        ),
-        _Place(
-          icon: Icons.flag_rounded,
-          title: 'Drop-off',
-          text: [o.dropoffText, ?o.dropoffLandmark].join('\n'),
-        ),
-        if (o.isExpress) ...[
-          _Place(
-            icon: Icons.inventory_2_rounded,
-            title: 'Parcel (${sizeLabel(o.parcelSize ?? ParcelSize.small)})',
-            text: [
-              ?o.parcelDescription,
-              'To: ${o.recipientName ?? ''} ${o.recipientPhone ?? ''}',
-              if (o.payer == ExpressPayer.recipient)
-                'Recipient pays at drop-off'
-              else
-                'Sender pays at pick-up',
-            ].join('\n'),
-          ),
-        ],
-        if (o.note != null)
-          _Place(
-            icon: Icons.sticky_note_2_rounded,
-            title: 'Note',
-            text: o.note!,
-          ),
-        if (o.items.isNotEmpty) ...[
-          const Divider(height: BSpace.xl),
-          for (final i in o.items)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Row(
+                if (o.parcelDescription != null)
+                  KeyValueRow('Item', o.parcelDescription!),
+                KeyValueRow(
+                  'Recipient',
+                  [?o.recipientName, ?o.recipientPhone].join(' · '),
+                ),
+                KeyValueRow(
+                  'Cash paid by',
+                  o.payer == ExpressPayer.recipient ? 'Recipient' : 'Sender',
+                ),
+              ],
+              for (final i in o.items) _ItemRow(i),
+              _MoneyLine('Delivery fee', o.deliveryFee),
+              const Divider(height: 16, color: BColors.s100),
+              if (o.deposit.centavos > 0) ...[
+                KeyValueRow(
+                  'Order total',
+                  (o.itemsTotal + o.deliveryFee).format(),
+                ),
+                KeyValueRow(
+                  'Deposit to the store',
+                  (Money.zero - o.deposit).format(),
+                ),
+              ],
+              Row(
                 children: [
-                  Text('${i.qty}×  '),
                   Expanded(
                     child: Text(
-                      i.isAvailable ? i.name : '${i.name} (not available)',
-                      style: TextStyle(
-                        decoration: i.isAvailable
-                            ? null
-                            : TextDecoration.lineThrough,
-                        color: i.isAvailable ? null : BColors.s400,
-                      ),
+                      'Cash to pay the rider',
+                      style: bText(14, weight: FontWeight.w900),
                     ),
                   ),
                   Text(
-                    i.total.format(),
-                    style: TextStyle(
-                      decoration: i.isAvailable
-                          ? null
-                          : TextDecoration.lineThrough,
-                      color: i.isAvailable ? null : BColors.s400,
+                    o.cashDue.format(),
+                    style: bText(
+                      14,
+                      weight: FontWeight.w900,
+                      color: BColors.green,
                     ),
                   ),
                 ],
               ),
-            ),
-        ],
-        const Divider(height: BSpace.xl),
-        if (!o.isExpress) MoneyRow('Items', o.itemsTotal),
-        MoneyRow('Delivery', o.deliveryFee),
-        if (o.deposit.centavos > 0)
-          MoneyRow('Deposit to the store', Money.zero - o.deposit),
-        MoneyRow('Cash to the rider', o.cashDue, bold: true),
-        const SizedBox(height: BSpace.lg),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        BCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _Place(
+                icon: o.isExpress
+                    ? FontAwesomeIcons.boxOpen
+                    : FontAwesomeIcons.store,
+                color: BColors.orangeText,
+                title: o.isExpress ? 'Pick-up' : 'From',
+                text: o.pickupText,
+              ),
+              const SizedBox(height: 14),
+              _Place(
+                icon: FontAwesomeIcons.locationDot,
+                color: BColors.green,
+                title: o.isExpress ? 'Drop-off' : 'Delivery Address',
+                text: [o.dropoffText, ?o.dropoffLandmark].join('\n'),
+              ),
+              if (o.note != null) ...[
+                const SizedBox(height: 14),
+                _Place(
+                  icon: FontAwesomeIcons.noteSticky,
+                  color: BColors.s500,
+                  title: 'Note',
+                  text: o.note!,
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
         ?merchantTools,
         OrderActions(order: o),
-        OutlinedButton.icon(
-          key: const Key('open-chat'),
-          onPressed: () => unawaited(context.push(OrderPaths.chat(o.id))),
-          icon: const Icon(Icons.chat_bubble_outline_rounded),
-          label: Text(o.status.isActive ? 'Chat' : 'Chat history and report'),
-        ),
+        const SizedBox(height: 24),
       ],
     );
   }
 }
 
-class _Place extends StatelessWidget {
-  const _Place({required this.icon, required this.title, required this.text});
+class _Banner extends StatelessWidget {
+  const _Banner({
+    required this.background,
+    required this.line,
+    required this.icon,
+    required this.iconColor,
+    required this.textColor,
+    required this.title,
+    required this.text,
+  });
 
-  final IconData icon;
+  final Color background;
+  final Color line;
+  final FaIconData icon;
+  final Color iconColor;
+  final Color textColor;
   final String title;
   final String text;
 
   @override
-  Widget build(BuildContext context) => ListTile(
-    contentPadding: EdgeInsets.zero,
-    leading: Icon(icon, color: BColors.green),
-    title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-    subtitle: Text(text),
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.only(bottom: 12),
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+    decoration: BoxDecoration(
+      color: background,
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(color: line),
+    ),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: FaIcon(icon, size: 16, color: iconColor),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: bText(12, weight: FontWeight.w800, color: textColor),
+              ),
+              Text(
+                text,
+                style: bText(13, color: textColor, height: 1.4),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
   );
 }
 
-/// Simple step bar: Placed → Accepted → Preparing → On the way → Delivered.
+class _ItemRow extends StatelessWidget {
+  const _ItemRow(this.item);
+
+  final OrderItem item;
+
+  @override
+  Widget build(BuildContext context) {
+    final off = !item.isAvailable;
+    final strike = off ? TextDecoration.lineThrough : null;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              '${item.name} × ${item.qty}',
+              style: bText(
+                13,
+                color: off ? BColors.s400 : BColors.s700,
+              ).copyWith(decoration: strike),
+            ),
+          ),
+          if (off) ...[
+            Text(
+              'Not available',
+              style: bText(
+                11,
+                weight: FontWeight.w700,
+                color: const Color(0xFFDC2626),
+              ),
+            ),
+            const SizedBox(width: 8),
+          ],
+          Text(
+            item.total.format(),
+            style: bText(
+              13,
+              weight: FontWeight.w800,
+              color: off ? BColors.s400 : BColors.green,
+            ).copyWith(decoration: strike),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MoneyLine extends StatelessWidget {
+  const _MoneyLine(this.label, this.amount);
+
+  final String label;
+  final Money amount;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 4),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(label, style: bText(13, color: BColors.s700)),
+        ),
+        Text(
+          amount.format(),
+          style: bText(13, weight: FontWeight.w800, color: BColors.green),
+        ),
+      ],
+    ),
+  );
+}
+
+class _Place extends StatelessWidget {
+  const _Place({
+    required this.icon,
+    required this.color,
+    required this.title,
+    required this.text,
+  });
+
+  final FaIconData icon;
+  final Color color;
+  final String title;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Row(
+        children: [
+          FaIcon(icon, size: 13, color: color),
+          const SizedBox(width: 8),
+          Text(title, style: bText(14, weight: FontWeight.w800)),
+        ],
+      ),
+      const SizedBox(height: 8),
+      Text(text, style: bText(13, color: BColors.s500, height: 1.5)),
+    ],
+  );
+}
+
+/// Vertical step list (prototype tracking): done = green, current = ring.
 class OrderProgress extends StatelessWidget {
   const OrderProgress({required this.order, super.key});
 
@@ -216,56 +406,131 @@ class OrderProgress extends StatelessWidget {
         order.status == OrderStatus.declined
             ? 'The store could not take this order. You pay nothing.'
             : 'This order was cancelled.',
-        style: const TextStyle(color: BColors.danger),
+        style: bText(13, weight: FontWeight.w700, color: BColors.danger),
       );
     }
-    final steps = order.isExpress
-        ? const [
-            OrderStatus.placed,
-            OrderStatus.accepted,
-            OrderStatus.pickedUp,
-            OrderStatus.delivered,
-          ]
-        : const [
-            OrderStatus.placed,
-            OrderStatus.accepted,
-            OrderStatus.preparing,
-            OrderStatus.ready,
-            OrderStatus.pickedUp,
-            OrderStatus.delivered,
-          ];
-    final at = steps.indexOf(order.status);
-    return Row(
+    final pasa = order.service == ServiceKind.pasalubong;
+    final steps = <(OrderStatus, String, FaIconData)>[
+      if (order.status == OrderStatus.awaitingDeposit)
+        (
+          OrderStatus.awaitingDeposit,
+          'Waiting for deposit',
+          FontAwesomeIcons.moneyBillWave,
+        ),
+      if (order.isExpress) ...[
+        (OrderStatus.placed, 'Booking Placed', FontAwesomeIcons.receipt),
+        (OrderStatus.accepted, 'Rider Assigned', FontAwesomeIcons.userCheck),
+        (
+          OrderStatus.pickedUp,
+          'Picked Up · On the Way',
+          FontAwesomeIcons.motorcycle,
+        ),
+      ] else ...[
+        (OrderStatus.placed, 'Order Placed', FontAwesomeIcons.receipt),
+        (
+          OrderStatus.accepted,
+          pasa ? 'Accepted by the Shop' : 'Accepted by Restaurant',
+          FontAwesomeIcons.solidCircleCheck,
+        ),
+        (
+          OrderStatus.preparing,
+          pasa ? 'Packing Your Order' : 'Preparing Your Order',
+          FontAwesomeIcons.fireBurner,
+        ),
+        (OrderStatus.ready, 'Ready for Pickup', FontAwesomeIcons.box),
+        (OrderStatus.pickedUp, 'On the Way', FontAwesomeIcons.motorcycle),
+      ],
+      (OrderStatus.delivered, 'Delivered', FontAwesomeIcons.houseCircleCheck),
+    ];
+    final at = steps.indexWhere((s) => s.$1 == order.status);
+    return Column(
       children: [
         for (var i = 0; i < steps.length; i++)
-          Expanded(
-            child: Column(
-              children: [
-                Container(
-                  height: 6,
-                  margin: const EdgeInsets.symmetric(horizontal: 2),
-                  decoration: BoxDecoration(
-                    color: i <= at ? BColors.green : BColors.line,
-                    borderRadius: BorderRadius.circular(3),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  order.isExpress && steps[i] == OrderStatus.accepted
-                      ? 'Rider found'
-                      : steps[i].label,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: i <= at ? BColors.ink : BColors.muted,
-                  ),
-                ),
-              ],
-            ),
+          _Step(
+            icon: steps[i].$3,
+            label: steps[i].$2,
+            done: i < at || (i == at && i == steps.length - 1),
+            active: i == at && i != steps.length - 1,
+            last: i == steps.length - 1,
           ),
       ],
     );
   }
+}
+
+class _Step extends StatelessWidget {
+  const _Step({
+    required this.icon,
+    required this.label,
+    required this.done,
+    required this.active,
+    required this.last,
+  });
+
+  final FaIconData icon;
+  final String label;
+  final bool done;
+  final bool active;
+  final bool last;
+
+  @override
+  Widget build(BuildContext context) => IntrinsicHeight(
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Column(
+          children: [
+            Container(
+              width: 32,
+              height: 32,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: done
+                    ? BColors.green
+                    : (active
+                          ? BColors.green.withValues(alpha: 0.13)
+                          : BColors.s100),
+                border: active
+                    ? Border.all(color: BColors.orange, width: 2)
+                    : null,
+              ),
+              child: FaIcon(
+                icon,
+                size: 12,
+                color: done
+                    ? Colors.white
+                    : (active ? BColors.green : BColors.s400),
+              ),
+            ),
+            if (!last)
+              Expanded(
+                child: Container(
+                  width: 2,
+                  constraints: const BoxConstraints(minHeight: 24),
+                  margin: const EdgeInsets.symmetric(vertical: 4),
+                  color: done ? BColors.green : BColors.s100,
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 7),
+            child: Text(
+              label,
+              style: bText(
+                13,
+                weight: done || active ? FontWeight.w700 : FontWeight.w500,
+                color: done || active ? BColors.s900 : BColors.s400,
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 /// A next step this person may take. Mirrors `food.order_status_rules`; the
@@ -420,7 +685,7 @@ class _OrderActionsState extends ConsumerState<OrderActions> {
             key: Key('move-${s.to.wire}'),
             label: s.label,
             variant: s.danger
-                ? ActionButtonVariant.outline
+                ? ActionButtonVariant.danger
                 : ActionButtonVariant.primary,
             onPressed: () => _run(s),
           ),

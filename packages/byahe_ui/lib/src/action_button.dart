@@ -5,7 +5,14 @@ import 'package:byahe_ui/src/tokens.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Look of an [ActionButton].
-enum ActionButtonVariant { primary, accent, outline }
+enum ActionButtonVariant {
+  primary,
+  accent,
+  outline,
+
+  /// Cancel / decline: light red fill with a red border (prototype).
+  danger,
+}
 
 /// The only button for actions that change data (layer 1 of "No double actions").
 ///
@@ -33,6 +40,8 @@ class ActionButton extends StatefulWidget {
   @override
   State<ActionButton> createState() => _ActionButtonState();
 }
+
+const _dangerText = Color(0xFFDC2626);
 
 class _ActionButtonState extends State<ActionButton> {
   bool _busy = false;
@@ -64,9 +73,11 @@ class _ActionButtonState extends State<ActionButton> {
   @override
   Widget build(BuildContext context) {
     final enabled = widget.onPressed != null && !_busy;
-    final fg = widget.variant == ActionButtonVariant.outline
-        ? BColors.green
-        : Colors.white;
+    final fg = switch (widget.variant) {
+      ActionButtonVariant.outline => BColors.green,
+      ActionButtonVariant.danger => _dangerText,
+      _ => Colors.white,
+    };
     final child = _busy
         ? SizedBox.square(
             dimension: 20,
@@ -89,7 +100,22 @@ class _ActionButtonState extends State<ActionButton> {
     // outline = white with a teal border. Height 50, radius 14, bold text.
     final radius = BorderRadius.circular(BRadius.control);
     final Widget button;
-    if (widget.variant == ActionButtonVariant.outline) {
+    if (widget.variant == ActionButtonVariant.danger) {
+      button = OutlinedButton(
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size(kMinTouchTarget, 50),
+          backgroundColor: const Color(0xFFFEF2F2),
+          foregroundColor: _dangerText,
+          side: BorderSide(
+            color: enabled ? const Color(0xFFFECACA) : BColors.s300,
+            width: 1.5,
+          ),
+          textStyle: bText(14, weight: FontWeight.w700),
+        ),
+        onPressed: onPressed,
+        child: child,
+      );
+    } else if (widget.variant == ActionButtonVariant.outline) {
       button = OutlinedButton(
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(kMinTouchTarget, 50),

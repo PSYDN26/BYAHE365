@@ -161,15 +161,34 @@ class SupabaseOrderRepository implements OrderRepository {
 
   /// Realtime tells us a row changed; we re-read with items so totals and
   /// crossed-out items stay correct.
+  ///
+  /// If the realtime link fails (weak signal, server restart), the page keeps
+  /// its data and re-reads every [_pollEvery] instead of showing an error.
   Stream<List<Order>> _live(
     Stream<List<Map<String, dynamic>>> changes,
     Future<List<Map<String, dynamic>>> Function() read,
   ) async* {
-    yield await _withItems([for (final r in await read()) Order.fromRow(r)]);
-    await for (final _ in changes) {
-      yield await _withItems([for (final r in await read()) Order.fromRow(r)]);
+    Future<List<Order>> load() async =>
+        _withItems([for (final r in await read()) Order.fromRow(r)]);
+    yield await load();
+    try {
+      await for (final _ in changes) {
+        yield await load();
+      }
+    } on Object catch (_) {
+      // Fall through to polling.
+    }
+    while (true) {
+      await Future<void>.delayed(_pollEvery);
+      try {
+        yield await load();
+      } on Object catch (_) {
+        // Offline for now: keep the last data and try again later.
+      }
     }
   }
+
+  static const _pollEvery = Duration(seconds: 15);
 
   @override
   Stream<List<Order>> watchMine() {
