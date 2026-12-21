@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:byahe_core/byahe_core.dart';
+import 'package:feature_orders/src/data/live.dart';
 import 'package:feature_orders/src/domain/models.dart';
 import 'package:feature_orders/src/domain/repositories.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -163,32 +164,14 @@ class SupabaseOrderRepository implements OrderRepository {
   /// crossed-out items stay correct.
   ///
   /// If the realtime link fails (weak signal, server restart), the page keeps
-  /// its data and re-reads every [_pollEvery] instead of showing an error.
+  /// its data and re-reads every 15 seconds instead of showing an error.
   Stream<List<Order>> _live(
     Stream<List<Map<String, dynamic>>> changes,
     Future<List<Map<String, dynamic>>> Function() read,
-  ) async* {
-    Future<List<Order>> load() async =>
-        _withItems([for (final r in await read()) Order.fromRow(r)]);
-    yield await load();
-    try {
-      await for (final _ in changes) {
-        yield await load();
-      }
-    } on Object catch (_) {
-      // Fall through to polling.
-    }
-    while (true) {
-      await Future<void>.delayed(_pollEvery);
-      try {
-        yield await load();
-      } on Object catch (_) {
-        // Offline for now: keep the last data and try again later.
-      }
-    }
-  }
-
-  static const _pollEvery = Duration(seconds: 15);
+  ) => liveOrPoll(
+    changes,
+    () async => _withItems([for (final r in await read()) Order.fromRow(r)]),
+  );
 
   @override
   Stream<List<Order>> watchMine() {

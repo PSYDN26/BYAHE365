@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:byahe_core/byahe_core.dart';
+import 'package:feature_orders/src/data/live.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:meta/meta.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -86,13 +87,25 @@ class SupabaseChatRepository implements ChatRepository {
   }
 
   @override
-  Stream<List<ChatMessage>> watch(String orderId) => _client
-      .schema('food')
-      .from('order_messages')
-      .stream(primaryKey: ['id'])
-      .eq('order_id', orderId)
-      .order('id', ascending: true)
-      .map((rows) => [for (final r in rows) ChatMessage.fromRow(r)]);
+  Stream<List<ChatMessage>> watch(String orderId) => liveOrPoll(
+    _client
+        .schema('food')
+        .from('order_messages')
+        .stream(primaryKey: ['id'])
+        .eq('order_id', orderId),
+    () async => [
+      for (final r
+          in await _client
+              .schema('food')
+              .from('order_messages')
+              .select()
+              .eq('order_id', orderId)
+              .order('id', ascending: true)
+              .limit(500))
+        ChatMessage.fromRow(r),
+    ],
+    every: const Duration(seconds: 5),
+  );
 
   @override
   Future<void> send(String orderId, String text) => _guard(
