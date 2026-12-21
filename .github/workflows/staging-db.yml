@@ -62,6 +62,11 @@ jobs:
       - name: Migration status
         run: supabase migration list --remote --password="$SUPABASE_DB_PASSWORD" --output-format json
 
+      - name: Data API exposed schemas (needs core and food)
+        run: |
+          curl -fsS -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            "https://api.supabase.com/v1/projects/$PROJECT_REF/postgrest" | jq '{db_schema, db_extra_search_path, max_rows}'
+
       - name: Repair bootstrap history
         if: inputs.step == 'repair-history'
         run: |
