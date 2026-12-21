@@ -1,0 +1,104 @@
+# AGENTS.md: the one handoff file for every AI agent
+
+This file is the **single source of truth** for any AI agent or harness working in this repo: Claude Code, ChatGPT/Codex, Gemini, Cursor, or anything else.
+If your session stops (token limit, crash, hand-over), the next agent starts here and continues without asking Sherwin again.
+
+**Rule: update this file in the same commit as your work.** Every time you finish a step, change the plan, learn a gotcha, or find a new blocker, edit sections 4–7 below and push. Keep it short. Use dates (Manila time is fine) and commit refs.
+
+---
+
+## 1. Hard rules (Sherwin's, do not break)
+
+| Rule | Detail |
+| --- | --- |
+| ONE BRANCH ONLY | All work goes on `feat/free-kyc-cod` (draft PR #3 → `test/staging-connected`). Never create or push another branch or worktree unless Sherwin explicitly says so. You may *suggest* a branch, but you need his approval first. |
+| Staging DB only | Supabase `byahe365-staging`, ref `jpvzoqzzxdulxlvomofe`. Never reset it, create a replacement, or touch production. Never replay migrations blindly: use `migration list` → `db push --dry-run` → `db push`. |
+| No live OTPs | Do not trigger real SMS (Semaphore) without coordinating with Sherwin. Use mocks in tests. |
+| Secrets | Never commit or print secrets, service-role keys, DB passwords or private KYC files. `env/*.json` hold public values only. |
+| Money | No paid service or plan upgrade without Sherwin's approval. Collect needs into the list in section 7. |
+| Authorization | Never trust editable user metadata for roles. Roles come from `core.profiles` and the access-token hook. KYC review needs MFA (aal2). |
+| Honest testing | Never claim a feature passes without evidence (test output, CI run, screenshot). Never claim an unsigned iOS build installs on a phone. |
+| UI | Reproduce the approved teal prototype (`apps/prototype`, TEAL build). Do not redesign. Teal/white/orange in a 60/30/10 split, Plus Jakarta Sans, Font Awesome, 4-pt grid, shared `byahe_ui`. Every enabled button must really work, and nothing may be faked as working. |
+| Scope | MVP services are Food, Express (parcel) and Pasalubong only. Cash (COD) only. One role per account. |
+| Preserve | The Android `INTERNET` permission and its CI check. `sms-send` returns JSON 200 on success, checks the hook signature and keeps its rate limits. Session refresh after sign-up (no logout/login needed). |
+
+## 2. Read first (in this order)
+
+1. This file.
+2. `supabase/README.md`: staging bootstrap, migration order, what is applied.
+3. `supabase/DEPLOY.md`: functions, secrets, hooks, cron.
+4. `docs/flutter-plan/00 Index.md`: plan vault (decisions D1–D35, phases). Read only the notes you need.
+5. The package you will touch (`packages/<name>/lib/...`) and its tests.
+
+Ignore the old React/Vite app at the root (`src/`, `index.html`, `package.json`, root `*.md` plans, `legacy/`). It is reference only, so do not edit it.
+
+## 3. Layout
+
+| Path | What |
+| --- | --- |
+| `apps/customer` | Customer app (Android/iOS/web), `com.byahe365.app` |
+| `apps/partner` | Rider app (Android/iOS, no web folder), `com.byahe365.partner` |
+| `apps/web` | Merchant + CSR/admin web (role-aware `DesktopShell`) |
+| `apps/prototype` | Approved UI reference (mock data). Build with `--dart-define=TEAL=true` |
+| `packages/byahe_core` | AppEnv, backend init, Money, IdempotencyKey, AppRole, failures |
+| `packages/byahe_ui` | Tokens, theme, kit (BCard, PageHead, ChipRow…), ActionButton, shells, states |
+| `packages/feature_auth` | Sign-in/up, OTP, session, MfaGate, account actions |
+| `packages/feature_profile` | Profile, addresses (PSGC), KYC upload |
+| `packages/feature_orders` | Stores, cart, checkout, Express, orders, chat, merchant board/menu/store, rider jobs |
+| `packages/feature_admin` | Dashboard, partners/KYC, stores, orders support, reports, categories, homepage, staff |
+| `packages/byahe_notify` | FCM push (off until Firebase keys exist) |
+| `packages/byahe_maps` | flutter_map raster tiles |
+| `supabase/migrations` | SQL (schemas `core`, `food`); `supabase/tests` = pgTAP |
+| `supabase/functions` | Edge functions (Deno) |
+| `infra/routing` | OSRM (Mindoro, cheapest route) for Cloudflare Containers. Not deployed yet. |
+| `.github/workflows` | `mvp-ci.yml` (every push), `staging-db.yml` (manual), `release-builds.yml` (manual) |
+
+Stack: Flutter 3.50 pub workspace, Riverpod 3, go_router 18, supabase_flutter 2.18, very_good_analysis, Supabase CLI 3.7.0.
+
+## 4. Current status (update me)
+
+_Last updated: 2026-12-21 ~18:00 Manila by Claude (Claude Code), head `849df7b`._
+
+- **CI:** `mvp-ci.yml` green on `52e484f` (run 50747898651). Artifact `mvp-builds-<sha>` holds the APKs and the web build.
+- **Staging DB:** all 17 migrations are applied and the history matches the repo (`migration list` shows local = remote). The 9 bootstrap rows were repaired on 2026-12-21, and the 8 pending ones were pushed (KYC, food stores/orders/media/chat, notifications, admin, OTP guard). Data API exposes `public, graphql_public, food, core`.
+- **Staging functions deployed:** account-delete, staff-mfa-prepare, quote-create, order-place, order-move, rider-grab, order-items-unavailable, otp-ticket.
+- **Not deployed on purpose:** `sms-send`, `notify-send`, `ops-watch` (they call Semaphore/FCM). Use workflow step `functions-external` only after Sherwin says go.
+- **UI ported to the teal look:** customer (home, store list, store, checkout, activity, order, Express, profile, chat), rider (jobs, earnings), web (shell, live orders board, menu editor, store settings, page heads), shared theme.
+- **Auth/KYC:** session refresh after sign-up is fixed. MfaGate (TOTP, aal2) sits before Identity reviews, and phone-only reviewers get an internal email through `staff-mfa-prepare`. COD needs approved KYC (`core.kyc_approved_for`).
+
+## 5. Next steps (in order, update me)
+
+1. Staging app config: put the staging publishable key in `env/staging.json` (public value). Confirm the Auth hooks (custom access token) and phone provider settings in the dashboard. Then build staging APKs/web against it.
+2. Teal port of the remaining screens: KYC upload, address editor, admin inner pages (partners detail, stores, reports, homepage manager, staff).
+3. OSRM deploy on Cloudflare Containers (`infra/routing`). Needs Cloudflare access and Workers Paid approval. Then set `ROUTING_URL` for `quote-create`.
+4. `functions-external` deploy plus Semaphore/Firebase secrets, after Sherwin's go.
+5. iOS: ad hoc signing workflow for sideloading to Sherwin's iPhone. App Store waits for DUNS.
+6. Test checklist for Sherwin plus acceptance builds (APK, web URL, IPA when signing exists) with commit refs and CI results.
+7. Not built yet: WebRTC calls, rider live GPS on the map, web push service worker, D21 auto homepage scoring, merchant deposit QR.
+
+## 6. How to work and check
+
+- **Flutter checks:** `dart format --set-exit-if-changed .`, then `flutter analyze` and `flutter test` in each changed package/app. CI runs them all plus the web and APK builds.
+- **DB tests (local):** `supabase start` (CLI 3.7.0; skip unused services with `-x studio,imgproxy,logflare,vector,supavisor,mailpit,edge-runtime,realtime,postgres-meta`), then `supabase test db`. `supabase/seed.sql` is local only (seed ids `5eed0000-…`).
+- **Functions:** `deno check <fn>/index.ts` in `supabase/functions`. Add new functions to the `mvp-ci.yml` deno list, `staging-db.yml` and `DEPLOY.md`.
+- **Staging (GitHub Actions → "Staging database and functions" → Run workflow):** steps `status` → `dry-run` → `push` → `functions`. Read the log between steps. `repair-history` was a one-time step and is done; do not run it again.
+- **CI concurrency** cancels older runs on new pushes. Let a run finish before you push again if you need its artifact.
+
+### Gotchas
+
+- supabase-dart `.order()` (and stream `.order()`) sorts **descending** by default. Always pass `ascending:`.
+- PostgREST self-join embed: use `city:parent_code(name)`, not a `!fkey` hint (PGRST200).
+- Realtime may be down. Streams use `liveOrPoll` (`feature_orders/lib/src/data/live.dart`) so screens never spin forever.
+- GoTrue TOTP enroll fails for phone-only users ("AccountName must be set"). `staff-mfa-prepare` fixes it for reviewers.
+- Supabase CLI 3.7: remote commands need `--remote`, hosted changes need `--yes`, and the password must be passed as `--password="$VAR"` (a value that starts with `-` is read as a flag). `migration list` prints an empty table without a TTY, so use `--output-format json`.
+- The CLI disables phone login locally unless an SMS provider is on. `config.jsonc` uses a placeholder plus the no-op hook from `seed.sql`.
+
+## 7. Needs from Sherwin (give as one list at the end)
+
+Cloudflare Turnstile site key + secret · staging publishable key in env (or permission to read it) · Apple ad hoc signing (cert + profile) for sideload · Google Play $25 · Firebase project · Sentry · Cloudflare Workers Paid $5 (OSRM) · Supabase Pro for production · Semaphore key into Supabase secrets + go for live SMS · company legal details + lawyer review of `docs/legal` · support phone/email · final app IDs OK.
+
+## 8. Change log (newest first, one line each)
+
+- 2026-12-21 Claude: staging synced (history repair + 8 migrations + 8 functions); staging-db workflow fixed for CLI 3.7; AGENTS.md created.
+- 2026-12-21 Claude: teal chat/menu/store/theme (`52e484f`), MfaGate + staff-mfa-prepare (`96e6529`), teal web shell, rider app, customer screens.
+- 2026-12-21 ChatGPT → Claude handoff: staging bootstrap + Free KYC (`20261220193425`) merged with Phase 2–6.
