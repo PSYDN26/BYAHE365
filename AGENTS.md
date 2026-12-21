@@ -82,6 +82,7 @@ _Last updated: 2026-12-21 Manila by ChatGPT; verified `95d32ae` on `feat/free-ky
 - **DB tests (local):** `supabase start` (CLI 3.7.0; skip unused services with `-x studio,imgproxy,logflare,vector,supavisor,mailpit,edge-runtime,realtime,postgres-meta`), then `supabase test db`. `supabase/seed.sql` is local only (seed ids `5eed0000-…`).
 - **Functions:** `deno check <fn>/index.ts` in `supabase/functions`. Add new functions to the `mvp-ci.yml` deno list, `staging-db.yml` and `DEPLOY.md`.
 - **Staging (GitHub Actions → "Staging database and functions" → Run workflow):** steps `status` → `dry-run` → `push` → `functions`. Read the log between steps. `repair-history` was a one-time step and is done; do not run it again.
+- **Manual workflows** (`staging-db.yml`, `release-builds.yml`) are registered from this branch by a `push` trigger on their own file (GitHub only lists `workflow_dispatch` workflows that are on the default branch). Keep that trigger; jobs check `github.event_name == 'workflow_dispatch'`. macOS runner minutes cost 10x, so run iOS only when needed (`platform=ios`).
 - **CI concurrency** cancels older runs on new pushes. Let a run finish before you push again if you need its artifact. `mvp-ci.yml` currently triggers on PR path changes or manual dispatch; its direct push filters match `mvp`/`mvp/**`, not `feat/free-kyc-cod`.
 
 ### Gotchas
@@ -99,6 +100,7 @@ Cloudflare Turnstile site key + secret · staging Auth settings confirmation (Ph
 
 ## 8. Change log (newest first, one line each)
 
+- 2026-12-21 Claude: `Release builds` now registered from this branch (push trigger on its own file; jobs skip on push) so it can be run by hand or via `gh api .../workflows/release-builds.yml/dispatches`; new input `platform` (all/android/ios); iOS job also uploads unsigned `.ipa` files for a sideload tool to sign.
 - 2026-12-21 ChatGPT: verified MVP CI #36 green on `95d32ae` and artifact 17428078897 (customer/rider APKs plus both web builds). Staging release workflow dispatch unavailable in ChatGPT; Sherwin can run it manually for unsigned iOS compile. No UI/backend/prod/live SMS changes.
 - 2026-12-21 Antigravity: teal port of remaining screens (KYC upload & review, saved addresses & editor, admin dashboard, partners detail, stores, orders support, reports, store categories, homepage manager, staff) + widget tests; local format/analyze/tests green.
 - 2026-12-21 ChatGPT: verified staging config/key and project health; confirmed green staging build evidence (run 50747898651) and unchanged app/env since; latest run 50774148276 still building Android; Auth dashboard timed out, verification pending. No backend/data/UI changes or live OTPs. Branch read via GitHub connector (local git TLS error).
