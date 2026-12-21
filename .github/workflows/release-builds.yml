@@ -88,6 +88,14 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+      # firebase-ios-sdk 13 needs Swift tools 6.2 (Xcode 26); App Store also
+      # needs the Xcode 26 SDK. Pick the newest Xcode 26 on the runner.
+      - name: Select Xcode 26
+        run: |
+          x=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | grep -v -i beta | sort -V | tail -1)
+          [ -n "$x" ] || { ls -d /Applications/Xcode*.app; echo "::error::No Xcode 26 on this runner"; exit 1; }
+          sudo xcode-select -s "$x/Contents/Developer"
+          xcodebuild -version
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
