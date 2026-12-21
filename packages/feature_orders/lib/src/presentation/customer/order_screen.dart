@@ -75,12 +75,19 @@ class OrderDetail extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final o = order;
     final missing = o.items.where((i) => !i.isAvailable).toList();
+    // Merchants and riders act on the order: their buttons go on top.
+    final role = ref.watch(authSessionProvider).value?.role;
+    final worker = role != null && role != AppRole.customer;
     const warmBg = Color(0xFFFFF7ED);
     const warmLine = Color(0xFFFED7AA);
     const warmText = Color(0xFF9A3412);
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        if (worker) ...[
+          ?merchantTools,
+          OrderActions(order: o),
+        ],
         if (o.status == OrderStatus.awaitingDeposit)
           _Banner(
             background: warmBg,
@@ -228,8 +235,7 @@ class OrderDetail extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 12),
-        ?merchantTools,
-        OrderActions(order: o),
+        if (!worker) ...[?merchantTools, OrderActions(order: o)],
         const SizedBox(height: 24),
       ],
     );

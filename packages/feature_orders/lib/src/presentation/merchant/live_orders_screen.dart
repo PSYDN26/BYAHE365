@@ -103,27 +103,93 @@ class _Board extends ConsumerWidget {
         onRetry: () async => ref.invalidate(storeOrdersProvider(store.id)),
       ),
       data: (list) {
-        final listView = list.isEmpty
-            ? const EmptyView(
-                icon: Icons.receipt_long_rounded,
-                title: 'No active orders',
-                message: 'New orders show here and blink until you accept.',
-              )
-            : ListView.separated(
-                padding: const EdgeInsets.all(BSpace.md),
-                itemCount: list.length,
-                separatorBuilder: (_, _) => const SizedBox(height: BSpace.sm),
-                itemBuilder: (context, i) {
-                  final o = list[i];
-                  return _OrderTile(
-                    order: o,
-                    selected: o.id == selected,
-                    onTap: () => wide
-                        ? onSelect(o.id)
-                        : unawaited(context.push(OrderPaths.order(o.id))),
-                  );
-                },
-              );
+        bool isNew(Order o) =>
+            o.status == OrderStatus.placed ||
+            o.status == OrderStatus.awaitingDeposit;
+        final fresh = list.where(isNew).toList();
+        final working = list.where((o) => !isNew(o)).toList();
+        Widget tile(Order o) => _OrderTile(
+          order: o,
+          selected: o.id == selected,
+          onTap: () => wide
+              ? onSelect(o.id)
+              : unawaited(context.push(OrderPaths.order(o.id))),
+        );
+        final listView = Material(
+          color: Colors.white,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                padding: const EdgeInsets.fromLTRB(16, 18, 16, 14),
+                decoration: const BoxDecoration(
+                  border: Border(bottom: BorderSide(color: BColors.s100)),
+                ),
+                child: Row(
+                  children: [
+                    const FaIcon(
+                      FontAwesomeIcons.cashRegister,
+                      size: 15,
+                      color: BColors.green,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Live orders',
+                        style: bText(16, weight: FontWeight.w900),
+                      ),
+                    ),
+                    if (fresh.isNotEmpty) ...[
+                      const FaIcon(
+                        FontAwesomeIcons.volumeHigh,
+                        size: 12,
+                        color: BColors.orangeText,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        'Ringing',
+                        style: bText(
+                          11,
+                          weight: FontWeight.w800,
+                          color: BColors.orangeText,
+                        ),
+                      ),
+                    ] else
+                      Text(
+                        'All accepted',
+                        style: bText(
+                          11,
+                          weight: FontWeight.w700,
+                          color: BColors.s400,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: RefreshIndicator(
+                  onRefresh: () async =>
+                      ref.invalidate(storeOrdersProvider(store.id)),
+                  child: ListView(
+                    padding: const EdgeInsets.all(12),
+                    children: [
+                      _SectionHead(
+                        'New · tap Accept to stop the alert',
+                        fresh.length,
+                      ),
+                      if (fresh.isEmpty) const _Quiet('No new orders'),
+                      for (final o in fresh) tile(o),
+                      const SizedBox(height: 10),
+                      _SectionHead('In progress', working.length),
+                      if (working.isEmpty) const _Quiet('Nothing in progress'),
+                      for (final o in working) tile(o),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
         if (!wide) return listView;
         Order? current;
         for (final o in list) {
@@ -132,7 +198,7 @@ class _Board extends ConsumerWidget {
         return Row(
           children: [
             SizedBox(width: 360, child: listView),
-            const VerticalDivider(width: 1),
+            const VerticalDivider(width: 1, color: BColors.s200),
             Expanded(
               child: current == null
                   ? const EmptyView(
@@ -211,27 +277,161 @@ class _OrderTileState extends State<_OrderTile>
   Widget build(BuildContext context) {
     final o = widget.order;
     final age = DateTime.now().difference(o.placedAt).inMinutes;
+    final count = o.items.fold(0, (n, i) => n + i.qty);
+    final itemsText = [for (final i in o.items) '${i.qty}× ${i.name}']
+        .join(', ');
     return AnimatedBuilder(
       animation: _blink,
-      builder: (context, child) => Card(
-        color: _isNew
-            ? Color.lerp(BColors.cream, const Color(0xFFFFD9B8), _blink.value)
-            : widget.selected
-            ? BColors.mint
-            : null,
+      builder: (context, child) => Container(
+        margin: const EdgeInsets.only(bottom: 8),
+        decoration: BoxDecoration(
+          color: _isNew
+              ? Color.lerp(
+                  const Color(0xFFFFEDD5),
+                  const Color(0xFFFED7AA),
+                  _blink.value,
+                )
+              : Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: widget.selected
+                ? BColors.green
+                : (_isNew ? BColors.orange : BColors.s200),
+            width: widget.selected ? 2 : 1.5,
+          ),
+        ),
         child: child,
       ),
-      child: ListTile(
-        onTap: widget.onTap,
-        title: Text(
-          '${o.code}  •  ${o.items.fold(0, (n, i) => n + i.qty)} items',
-          style: const TextStyle(fontWeight: FontWeight.w800),
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: widget.onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    if (_isNew) ...[
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: const BoxDecoration(
+                          color: BColors.orange,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                    ],
+                    Expanded(
+                      child: Text(
+                        '#${o.code}',
+                        style: bText(14, weight: FontWeight.w900),
+                      ),
+                    ),
+                    StatusChip(o.status),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '$count ${count == 1 ? 'item' : 'items'} · $age min ago',
+                  style: bText(11, color: BColors.s500),
+                ),
+                if (itemsText.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    itemsText,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: bText(12, color: BColors.s700),
+                  ),
+                ],
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: [
+                    Tag(o.itemsTotal.format(), size: 10),
+                    if (o.deposit.centavos > 0)
+                      Tag(
+                        o.status == OrderStatus.awaitingDeposit
+                            ? 'Deposit ${o.deposit.format()} · waiting'
+                            : 'Deposit OK',
+                        background: o.status == OrderStatus.awaitingDeposit
+                            ? const Color(0xFFFEF3C7)
+                            : BColors.okBg,
+                        foreground: o.status == OrderStatus.awaitingDeposit
+                            ? const Color(0xFF92400E)
+                            : BColors.okText,
+                        size: 10,
+                      ),
+                    if (o.ifMissing == IfMissing.callMe)
+                      const Tag(
+                        'Call me if missing',
+                        background: Color(0xFFEFF6FF),
+                        foreground: Color(0xFF1D4ED8),
+                        size: 10,
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
         ),
-        subtitle: Text('$age min ago  •  ${o.itemsTotal.format()}'),
-        trailing: StatusChip(o.status),
       ),
     );
   }
+}
+
+class _SectionHead extends StatelessWidget {
+  const _SectionHead(this.title, this.count);
+
+  final String title;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(
+            title.toUpperCase(),
+            style: bText(
+              10,
+              weight: FontWeight.w800,
+              color: BColors.s500,
+              letterSpacing: 0.6,
+            ),
+          ),
+        ),
+        Tag(
+          '$count',
+          background: BColors.s100,
+          foreground: BColors.s700,
+          size: 10,
+        ),
+      ],
+    ),
+  );
+}
+
+class _Quiet extends StatelessWidget {
+  const _Quiet(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 12),
+    child: Text(
+      text,
+      textAlign: TextAlign.center,
+      style: bText(12, color: BColors.s400),
+    ),
+  );
 }
 
 /// D24: before Accept, the merchant ticks items that are not available.
@@ -273,20 +473,20 @@ class _MissingItemsPickerState extends ConsumerState<MissingItemsPicker> {
   Widget build(BuildContext context) {
     final items = widget.order.items.where((i) => i.isAvailable).toList();
     if (items.isEmpty) return const SizedBox.shrink();
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(BSpace.md),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: BCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text(
+            Text(
               'Any item not available?',
-              style: TextStyle(fontWeight: FontWeight.w800),
+              style: bText(14, weight: FontWeight.w800),
             ),
             if (widget.order.ifMissing == IfMissing.callMe)
-              const Text(
+              Text(
                 'The customer asked you to call first.',
-                style: TextStyle(color: BColors.orangeText),
+                style: bText(12, color: BColors.orangeText),
               ),
             for (final i in items)
               CheckboxListTile(

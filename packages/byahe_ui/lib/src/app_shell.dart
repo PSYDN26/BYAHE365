@@ -275,3 +275,292 @@ class SectionHead extends StatelessWidget {
     ),
   );
 }
+
+/// One item of the web side menu.
+@immutable
+class SideNavItem {
+  const SideNavItem(this.icon, this.label);
+
+  final FaIconData icon;
+  final String label;
+}
+
+/// A small icon button in the side menu footer (account, log out).
+@immutable
+class SideAction {
+  const SideAction(this.icon, this.label, this.onTap);
+
+  final FaIconData icon;
+  final String label;
+  final VoidCallback onTap;
+}
+
+/// Approved web shell: white 256 px side menu (brand, mode badge, items
+/// with a mint active row, person footer). Under 900 px the menu moves
+/// into a drawer behind a white app bar.
+class DesktopShell extends StatelessWidget {
+  const DesktopShell({
+    required this.items,
+    required this.index,
+    required this.onSelect,
+    required this.child,
+    required this.name,
+    this.subtitle,
+    this.badge,
+    this.badgeColor = BColors.orangeText,
+    this.actions = const [],
+    super.key,
+  });
+
+  final List<SideNavItem> items;
+  final int index;
+  final ValueChanged<int> onSelect;
+  final Widget child;
+  final String name;
+  final String? subtitle;
+  final String? badge;
+  final Color badgeColor;
+  final List<SideAction> actions;
+
+  @override
+  Widget build(BuildContext context) {
+    final wide = MediaQuery.sizeOf(context).width >= 900;
+    final side = _SideMenu(shell: this, inDrawer: !wide);
+    if (wide) {
+      return Scaffold(
+        backgroundColor: BColors.bg,
+        body: Row(
+          children: [
+            side,
+            Expanded(child: child),
+          ],
+        ),
+      );
+    }
+    return Scaffold(
+      backgroundColor: BColors.bg,
+      appBar: AppBar(
+        title: const BrandLockup(size: 30),
+        actions: [
+          for (final a in actions)
+            IconButton(
+              tooltip: a.label,
+              onPressed: a.onTap,
+              icon: FaIcon(a.icon, size: 16, color: BColors.s600),
+            ),
+        ],
+      ),
+      drawer: items.length < 2 ? null : Drawer(child: side),
+      body: child,
+    );
+  }
+}
+
+class _SideMenu extends StatelessWidget {
+  const _SideMenu({required this.shell, required this.inDrawer});
+
+  final DesktopShell shell;
+  final bool inDrawer;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = shell;
+    return Container(
+      width: 256,
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(right: BorderSide(color: BColors.s200)),
+      ),
+      child: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.fromLTRB(20, 28, 20, 20),
+              decoration: const BoxDecoration(
+                border: Border(bottom: BorderSide(color: BColors.s100)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const BrandLockup(size: 36),
+                  if (s.badge != null) ...[
+                    const SizedBox(height: 10),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: s.badgeColor.withValues(alpha: 0.15),
+                        border: Border.all(
+                          color: s.badgeColor.withValues(alpha: 0.31),
+                        ),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 6,
+                            height: 6,
+                            decoration: BoxDecoration(
+                              color: s.badgeColor,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            s.badge!.toUpperCase(),
+                            style: bText(
+                              11,
+                              weight: FontWeight.w700,
+                              color: s.badgeColor,
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(12, 20, 12, 20),
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 0, 8, 10),
+                    child: Text(
+                      'MENU',
+                      style: bText(
+                        10,
+                        weight: FontWeight.w700,
+                        color: BColors.s400,
+                        letterSpacing: 1.2,
+                      ),
+                    ),
+                  ),
+                  for (var i = 0; i < s.items.length; i++)
+                    _SideRow(
+                      item: s.items[i],
+                      on: i == s.index,
+                      onTap: () {
+                        s.onSelect(i);
+                        if (inDrawer) Navigator.maybePop(context);
+                      },
+                    ),
+                ],
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.fromLTRB(20, 16, 12, 24),
+              decoration: const BoxDecoration(
+                border: Border(top: BorderSide(color: BColors.s100)),
+              ),
+              child: Row(
+                children: [
+                  InitialsAvatar(s.name, color: BColors.orange),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          s.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: bText(13, weight: FontWeight.w800),
+                        ),
+                        if (s.subtitle != null)
+                          Text(
+                            s.subtitle!,
+                            style: bText(11, color: BColors.s500),
+                          ),
+                      ],
+                    ),
+                  ),
+                  if (!inDrawer)
+                    for (final a in s.actions)
+                      IconButton(
+                        tooltip: a.label,
+                        onPressed: a.onTap,
+                        icon: FaIcon(a.icon, size: 14, color: BColors.s500),
+                      ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SideRow extends StatelessWidget {
+  const _SideRow({required this.item, required this.on, required this.onTap});
+
+  final SideNavItem item;
+  final bool on;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 4),
+    child: Semantics(
+      selected: on,
+      button: true,
+      child: Material(
+        color: on ? BColors.mint : Colors.transparent,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            child: Row(
+              children: [
+                Container(
+                  width: 34,
+                  height: 34,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: on ? BColors.green : Colors.transparent,
+                    borderRadius: BorderRadius.circular(9),
+                  ),
+                  child: FaIcon(
+                    item.icon,
+                    size: 15,
+                    color: on ? Colors.white : BColors.s500,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    item.label,
+                    style: bText(
+                      13,
+                      weight: on ? FontWeight.w700 : FontWeight.w500,
+                      color: on ? BColors.greenDark : BColors.s700,
+                    ),
+                  ),
+                ),
+                if (on)
+                  Container(
+                    width: 6,
+                    height: 6,
+                    decoration: const BoxDecoration(
+                      color: BColors.orange,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
