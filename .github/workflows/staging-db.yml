@@ -10,7 +10,10 @@ name: Staging database and functions
 #                   versions (supabase/README.md table). History rows only; no SQL runs.
 #   dry-run         db push --dry-run: shows what would be applied
 #   push            db push: applies the pending migrations
-#   functions       deploys all Edge Functions
+#   functions       deploys the Edge Functions that call no outside service
+#   functions-external  sms-send (Semaphore), notify-send (FCM), ops-watch
+#                   (Semaphore credit). Only after Sherwin says go: sms-send
+#                   makes real OTP texts once the Auth Send SMS hook uses it.
 
 on:
   # The push trigger only registers this workflow on the branch (the job is
@@ -24,7 +27,7 @@ on:
         description: What to do
         required: true
         type: choice
-        options: [status, repair-history, dry-run, push, functions]
+        options: [status, repair-history, dry-run, push, functions, functions-external]
 
 concurrency:
   group: staging-db
@@ -89,8 +92,14 @@ jobs:
         run: |
           set -euo pipefail
           for f in account-delete staff-mfa-prepare quote-create order-place order-move rider-grab order-items-unavailable; do
-            supabase functions deploy "$f" --remote="$PROJECT_REF" --use-api --log-level info
+            supabase functions deploy "$f" --remote="$PROJECT_REF" --use-api --yes --log-level info
           done
-          for f in sms-send notify-send otp-ticket ops-watch; do
-            supabase functions deploy "$f" --remote="$PROJECT_REF" --use-api --log-level info --no-verify-jwt
+          supabase functions deploy otp-ticket --remote="$PROJECT_REF" --use-api --yes --log-level info --no-verify-jwt
+
+      - name: Deploy Edge Functions that call outside services
+        if: inputs.step == 'functions-external'
+        run: |
+          set -euo pipefail
+          for f in sms-send notify-send ops-watch; do
+            supabase functions deploy "$f" --remote="$PROJECT_REF" --use-api --yes --log-level info --no-verify-jwt
           done
