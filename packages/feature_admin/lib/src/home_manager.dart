@@ -39,24 +39,34 @@ class HomeManager extends ConsumerWidget {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('New banner'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: Image.memory(photo.bytes, height: 120, fit: BoxFit.cover),
-            ),
-            TextField(
-              controller: title,
-              maxLength: 80,
-              decoration: const InputDecoration(labelText: 'Title'),
-            ),
-            TextField(
-              controller: sub,
-              maxLength: 140,
-              decoration: const InputDecoration(labelText: 'Subtitle'),
-            ),
-          ],
+        content: SizedBox(
+          width: 400,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: Image.memory(
+                  photo.bytes,
+                  height: 140,
+                  fit: BoxFit.cover,
+                ),
+              ),
+              const SizedBox(height: BSpace.md),
+              TextField(
+                controller: title,
+                maxLength: 80,
+                decoration: const InputDecoration(labelText: 'Title'),
+              ),
+              const SizedBox(height: BSpace.sm),
+              TextField(
+                controller: sub,
+                maxLength: 140,
+                decoration: const InputDecoration(labelText: 'Subtitle'),
+              ),
+            ],
+          ),
         ),
         actions: [
           TextButton(
@@ -103,88 +113,218 @@ class HomeManager extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.all(BSpace.lg),
       children: [
-        Row(
-          children: [
-            const Expanded(
-              child: Text(
-                'Hero banners',
-                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
-              ),
-            ),
-            FilledButton.icon(
-              onPressed: () => unawaited(
-                _addBanner(context, ref, banners.value?.length ?? 0),
-              ),
-              icon: const Icon(Icons.add_photo_alternate_rounded),
-              label: const Text('Add banner'),
-            ),
-          ],
-        ),
-        banners.when(
-          loading: () => const LinearProgressIndicator(),
-          error: (e, _) => Text(failureText(e, 'Could not load banners.')),
-          data: (list) => Column(
+        BCard(
+          padding: const EdgeInsets.all(18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (list.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.all(BSpace.lg),
-                  child: Text('No banners yet.'),
-                ),
-              for (final b in list)
-                ListTile(
-                  leading: Photo(b.photoUrl, size: 56),
-                  title: Text(b.title),
-                  subtitle: Text(b.subtitle ?? ''),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Switch(
-                        value: b.isActive,
-                        onChanged: (v) => _guard(context, () async {
-                          await repo.setBannerActive(b.id, active: v);
-                          ref.invalidate(_bannersProvider);
-                        }),
-                      ),
-                      IconButton(
-                        tooltip: 'Delete',
-                        icon: const Icon(Icons.delete_outline_rounded),
-                        onPressed: () => _guard(context, () async {
-                          await repo.deleteBanner(b.id);
-                          ref.invalidate(_bannersProvider);
-                        }),
-                      ),
-                    ],
+              Row(
+                children: [
+                  const IconTile(FA.images, size: 38, iconSize: 15),
+                  const SizedBox(width: BSpace.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Hero banners',
+                          style: bText(15, weight: FontWeight.w800),
+                        ),
+                        Text(
+                          'Shown at the top of the customer home screen.',
+                          style: bText(12, color: BColors.s500),
+                        ),
+                      ],
+                    ),
                   ),
+                  const SizedBox(width: BSpace.md),
+                  ActionButton(
+                    label: 'Add banner',
+                    expand: false,
+                    icon: Icons.add_photo_alternate_rounded,
+                    onPressed: () =>
+                        _addBanner(context, ref, banners.value?.length ?? 0),
+                  ),
+                ],
+              ),
+              const SizedBox(height: BSpace.md),
+              banners.when(
+                loading: () =>
+                    const LinearProgressIndicator(color: BColors.green),
+                error: (e, _) => Text(
+                  failureText(e, 'Could not load banners.'),
+                  style: bText(13, color: BColors.danger),
                 ),
+                data: (list) => Column(
+                  children: [
+                    if (list.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          vertical: BSpace.lg,
+                        ),
+                        child: Text(
+                          'No banners yet. Tap Add banner to upload a hero photo.',
+                          style: bText(13, color: BColors.s500),
+                        ),
+                      ),
+                    for (final b in list)
+                      Container(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        decoration: const BoxDecoration(
+                          border: Border(top: BorderSide(color: BColors.s100)),
+                        ),
+                        child: Row(
+                          children: [
+                            Opacity(
+                              opacity: b.isActive ? 1 : 0.45,
+                              child: Photo(b.photoUrl, size: 60),
+                            ),
+                            const SizedBox(width: BSpace.md),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Flexible(
+                                        child: Text(
+                                          b.title,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: bText(
+                                            14,
+                                            weight: FontWeight.w800,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: BSpace.sm),
+                                      Tag(
+                                        b.isActive ? 'Active' : 'Hidden',
+                                        background: b.isActive
+                                            ? BColors.okBg
+                                            : BColors.s100,
+                                        foreground: b.isActive
+                                            ? BColors.okText
+                                            : BColors.s500,
+                                        size: 10,
+                                      ),
+                                    ],
+                                  ),
+                                  if (b.subtitle != null &&
+                                      b.subtitle!.trim().isNotEmpty) ...[
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      b.subtitle!,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: bText(12, color: BColors.s500),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: BSpace.sm),
+                            Switch(
+                              value: b.isActive,
+                              onChanged: (v) => _guard(context, () async {
+                                await repo.setBannerActive(b.id, active: v);
+                                ref.invalidate(_bannersProvider);
+                              }),
+                            ),
+                            IconButton(
+                              tooltip: 'Delete',
+                              icon: const FaIcon(
+                                FA.trashCan,
+                                size: 15,
+                                color: BColors.danger,
+                              ),
+                              onPressed: () => _guard(context, () async {
+                                await repo.deleteBanner(b.id);
+                                ref.invalidate(_bannersProvider);
+                              }),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
             ],
           ),
         ),
-        const Divider(height: BSpace.xxl),
-        const Text(
-          'Featured stores',
-          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
-        ),
-        const Text(
-          'Tick the stores to show on the customer home, in this order. '
-          'With none ticked, the app shows the best-rated stores.',
-          style: TextStyle(color: BColors.muted),
-        ),
-        for (final s in stores)
-          CheckboxListTile(
-            value: picked.contains(s.id),
-            title: Text(s.name),
-            subtitle: Text(
-              s.kind == StoreKind.pasalubong ? 'Pasalubong' : 'Food',
-            ),
-            onChanged: (v) => _guard(context, () async {
-              final next = [...picked];
-              (v ?? false) ? next.add(s.id) : next.remove(s.id);
-              await repo.saveFeatured(next);
-              ref
-                ..invalidate(_featuredProvider)
-                ..invalidate(homeContentProvider);
-            }),
+        const SizedBox(height: BSpace.lg),
+        BCard(
+          padding: const EdgeInsets.all(18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  const IconTile(FA.star, size: 38, iconSize: 15),
+                  const SizedBox(width: BSpace.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Featured stores',
+                          style: bText(15, weight: FontWeight.w800),
+                        ),
+                        Text(
+                          'Tick the stores to show on the customer home, in this order. '
+                          'With none ticked, the app shows the best-rated stores.',
+                          style: bText(12, color: BColors.s500, height: 1.4),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: BSpace.md),
+              if (stores.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: BSpace.lg),
+                  child: Center(
+                    child: Text(
+                      'No live stores yet.',
+                      style: bText(13, color: BColors.s500),
+                    ),
+                  ),
+                )
+              else
+                for (final s in stores)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: BSpace.sm),
+                    child: Builder(
+                      builder: (context) {
+                        final orderIndex = picked.indexOf(s.id);
+                        final selected = orderIndex >= 0;
+                        return ChoiceBox(
+                          selected: selected,
+                          title: s.name,
+                          subtitle: s.kind == StoreKind.pasalubong
+                              ? 'Pasalubong'
+                              : 'Food',
+                          trailing: selected
+                              ? Tag('#${orderIndex + 1}', size: 10)
+                              : null,
+                          onTap: () => unawaited(
+                            _guard(context, () async {
+                              final next = [...picked];
+                              selected ? next.remove(s.id) : next.add(s.id);
+                              await repo.saveFeatured(next);
+                              ref
+                                ..invalidate(_featuredProvider)
+                                ..invalidate(homeContentProvider);
+                            }),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+            ],
           ),
+        ),
       ],
     );
   }

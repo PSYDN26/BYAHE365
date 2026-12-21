@@ -70,13 +70,55 @@ class AdminDashboard extends ConsumerWidget {
       ),
       data: (c) {
         final tiles = [
-          ('Partners waiting', c['partners_pending'], Icons.badge_rounded),
-          ('Documents to check', c['kyc_pending'], Icons.description_rounded),
-          ('Stores waiting', c['stores_pending'], Icons.storefront_rounded),
-          ('Open reports', c['reports_open'], Icons.flag_rounded),
-          ('Active orders', c['orders_active'], Icons.receipt_long_rounded),
-          ('Orders today', c['orders_today'], Icons.today_rounded),
-          ('Delivered today', c['delivered_today'], Icons.check_circle_rounded),
+          (
+            'Partners waiting',
+            c['partners_pending'],
+            FA.idCard,
+            BColors.orangeText,
+            BColors.cream,
+          ),
+          (
+            'Documents to check',
+            c['kyc_pending'],
+            FA.fileLines,
+            BColors.orangeText,
+            BColors.cream,
+          ),
+          (
+            'Stores waiting',
+            c['stores_pending'],
+            FA.store,
+            BColors.orangeText,
+            BColors.cream,
+          ),
+          (
+            'Open reports',
+            c['reports_open'],
+            FA.flag,
+            BColors.danger,
+            const Color(0xFFFEE4E2),
+          ),
+          (
+            'Active orders',
+            c['orders_active'],
+            FA.receipt,
+            BColors.green,
+            BColors.mint,
+          ),
+          (
+            'Orders today',
+            c['orders_today'],
+            FA.calendarDay,
+            BColors.green,
+            BColors.mint,
+          ),
+          (
+            'Delivered today',
+            c['delivered_today'],
+            FA.circleCheck,
+            BColors.okText,
+            BColors.okBg,
+          ),
         ];
         final alerts = ref.watch(opsAlertsProvider).value ?? const [];
         return RefreshIndicator(
@@ -88,74 +130,109 @@ class AdminDashboard extends ConsumerWidget {
           child: ListView(
             padding: const EdgeInsets.all(BSpace.lg),
             children: [
-              for (final a in alerts)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: BSpace.md),
-                  child: BCard(
-                    color: BColors.cream,
-                    border: BColors.orange,
-                    child: Row(
-                      children: [
-                        const FaIcon(
-                          FA.triangleExclamation,
-                          color: BColors.orangeText,
-                        ),
-                        const SizedBox(width: BSpace.md),
-                        Expanded(
-                          child: Text(
-                            a.text,
-                            style: bText(14, weight: FontWeight.w700),
+              if (alerts.isNotEmpty) ...[
+                const Eyebrow('Active alerts'),
+                const SizedBox(height: BSpace.sm),
+                for (final a in alerts)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: BSpace.md),
+                    child: BCard(
+                      color: BColors.cream,
+                      border: BColors.orange,
+                      child: Row(
+                        children: [
+                          const IconTile(
+                            FA.triangleExclamation,
+                            color: BColors.orangeText,
+                            background: Colors.white,
+                            size: 40,
+                            iconSize: 16,
                           ),
-                        ),
-                        ActionButton(
-                          label: 'Resolve',
-                          expand: false,
-                          variant: ActionButtonVariant.outline,
-                          onPressed: () async {
-                            await ref
-                                .read(adminRepositoryProvider)
-                                .resolveAlert(a.id);
-                            ref.invalidate(opsAlertsProvider);
-                          },
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              GridView.extent(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                maxCrossAxisExtent: 260,
-                childAspectRatio: 1.8,
-                mainAxisSpacing: BSpace.md,
-                crossAxisSpacing: BSpace.md,
-                children: [
-                  for (final (label, n, icon) in tiles)
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(BSpace.lg),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(icon, color: BColors.green),
-                            const SizedBox(height: BSpace.sm),
-                            Text(
-                              '${n ?? 0}',
-                              style: const TextStyle(
-                                fontSize: 26,
-                                fontWeight: FontWeight.w800,
-                              ),
+                          const SizedBox(width: BSpace.md),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  a.text,
+                                  style: bText(14, weight: FontWeight.w800),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  _ago(a.at),
+                                  style: bText(11, color: BColors.s600),
+                                ),
+                              ],
                             ),
-                            Text(
-                              label,
-                              style: const TextStyle(color: BColors.muted),
-                            ),
-                          ],
-                        ),
+                          ),
+                          const SizedBox(width: BSpace.sm),
+                          ActionButton(
+                            label: 'Resolve',
+                            expand: false,
+                            variant: ActionButtonVariant.outline,
+                            onPressed: () async {
+                              await ref
+                                  .read(adminRepositoryProvider)
+                                  .resolveAlert(a.id);
+                              ref.invalidate(opsAlertsProvider);
+                            },
+                          ),
+                        ],
                       ),
                     ),
-                ],
+                  ),
+                const SizedBox(height: BSpace.sm),
+              ],
+              const Eyebrow('Overview'),
+              const SizedBox(height: BSpace.sm),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  const spacing = BSpace.md;
+                  final cols = (constraints.maxWidth / 210).floor().clamp(1, 4);
+                  final width =
+                      (constraints.maxWidth - spacing * (cols - 1)) / cols;
+                  return Wrap(
+                    spacing: spacing,
+                    runSpacing: spacing,
+                    children: [
+                      for (final (label, n, icon, fg, bg) in tiles)
+                        SizedBox(
+                          width: width,
+                          child: BCard(
+                            border: BColors.s200,
+                            padding: const EdgeInsets.all(18),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                IconTile(
+                                  icon,
+                                  color: fg,
+                                  background: bg,
+                                  size: 40,
+                                  iconSize: 16,
+                                  radius: 12,
+                                ),
+                                const SizedBox(height: BSpace.md),
+                                Text(
+                                  '${n ?? 0}',
+                                  style: bText(28, weight: FontWeight.w900),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  label,
+                                  style: bText(
+                                    12,
+                                    weight: FontWeight.w700,
+                                    color: BColors.s500,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                    ],
+                  );
+                },
               ),
             ],
           ),
@@ -176,6 +253,12 @@ final _kycProvider = FutureProvider.family<List<KycRow>, String>(
   (ref, id) => ref.watch(adminRepositoryProvider).kyc(id),
 );
 
+const List<AccountStatus> _partnerStatuses = [
+  AccountStatus.pendingReview,
+  AccountStatus.active,
+  AccountStatus.suspended,
+];
+
 class PartnersReview extends ConsumerStatefulWidget {
   const PartnersReview({super.key});
 
@@ -191,92 +274,146 @@ class _PartnersReviewState extends ConsumerState<PartnersReview> {
   Widget build(BuildContext context) {
     final list = ref.watch(_partnersProvider(_status));
     final open = _open;
-    return Row(
+    final tabIndex = _partnerStatuses.indexOf(_status);
+    final count = list.value?.length ?? 0;
+
+    final listPane = Column(
       children: [
-        SizedBox(
-          width: 380,
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.all(BSpace.md),
-                child: SegmentedButton<AccountStatus>(
-                  segments: const [
-                    ButtonSegment(
-                      value: AccountStatus.pendingReview,
-                      label: Text('Waiting'),
-                    ),
-                    ButtonSegment(
-                      value: AccountStatus.active,
-                      label: Text('Active'),
-                    ),
-                    ButtonSegment(
-                      value: AccountStatus.suspended,
-                      label: Text('Suspended'),
-                    ),
-                  ],
-                  selected: {_status},
-                  onSelectionChanged: (s) => setState(() {
-                    _status = s.first;
-                    _open = null;
-                  }),
-                ),
-              ),
-              Expanded(
-                child: list.when(
-                  loading: () => const LoadingView(),
-                  error: (e, _) => ErrorView(
-                    message: failureText(e, 'Could not load partners.'),
-                    onRetry: () async =>
-                        ref.invalidate(_partnersProvider(_status)),
-                  ),
-                  data: (rows) => rows.isEmpty
-                      ? const EmptyView(
-                          icon: Icons.badge_rounded,
-                          title: 'Nobody here',
-                        )
-                      : ListView(
+        UnderTabs(
+          const ['Waiting', 'Active', 'Suspended'],
+          tabIndex,
+          (i) => setState(() {
+            _status = _partnerStatuses[i];
+            _open = null;
+          }),
+          counts: count > 0 ? {tabIndex: count} : const {},
+        ),
+        Expanded(
+          child: list.when(
+            loading: () => const LoadingView(),
+            error: (e, _) => ErrorView(
+              message: failureText(e, 'Could not load partners.'),
+              onRetry: () async => ref.invalidate(_partnersProvider(_status)),
+            ),
+            data: (rows) => rows.isEmpty
+                ? const EmptyView(
+                    icon: Icons.badge_rounded,
+                    title: 'Nobody here',
+                  )
+                : ListView.separated(
+                    padding: const EdgeInsets.all(BSpace.md),
+                    itemCount: rows.length,
+                    separatorBuilder: (_, _) =>
+                        const SizedBox(height: BSpace.sm),
+                    itemBuilder: (context, index) {
+                      final p = rows[index];
+                      final selected = p.id == open?.id;
+                      final merchant = p.role == AppRole.merchant;
+                      return BCard(
+                        padding: const EdgeInsets.all(12),
+                        color: selected ? BColors.mint : Colors.white,
+                        border: selected ? BColors.green : BColors.s100,
+                        onTap: () => setState(() => _open = p),
+                        child: Row(
                           children: [
-                            for (final p in rows)
-                              ListTile(
-                                selected: p.id == open?.id,
-                                selectedTileColor: BColors.mint,
-                                leading: Icon(
-                                  p.role == AppRole.merchant
-                                      ? Icons.storefront_rounded
-                                      : Icons.two_wheeler_rounded,
-                                ),
-                                title: Text(p.name ?? p.publicId),
-                                subtitle: Text(
-                                  '${p.publicId}  •  ${p.phone ?? ''}  •  ${_ago(p.createdAt)}',
-                                ),
-                                onTap: () => setState(() => _open = p),
+                            IconTile(
+                              merchant ? FA.store : FA.motorcycle,
+                              color: selected ? Colors.white : BColors.green,
+                              background: selected
+                                  ? BColors.green
+                                  : BColors.mint,
+                              size: 38,
+                              iconSize: 15,
+                            ),
+                            const SizedBox(width: BSpace.md),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          p.name ?? p.publicId,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: bText(
+                                            13,
+                                            weight: FontWeight.w800,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Tag(
+                                        merchant ? 'Merchant' : 'Rider',
+                                        size: 9,
+                                        background: selected
+                                            ? Colors.white
+                                            : BColors.s100,
+                                        foreground: BColors.s700,
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    '${p.publicId} · ${p.phone ?? 'no phone'} · ${_ago(p.createdAt)}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: bText(11, color: BColors.s500),
+                                  ),
+                                ],
                               ),
+                            ),
                           ],
                         ),
-                ),
-              ),
-            ],
+                      );
+                    },
+                  ),
           ),
         ),
-        const VerticalDivider(width: 1),
-        Expanded(
-          child: open == null
-              ? const EmptyView(
-                  icon: Icons.touch_app_rounded,
-                  title: 'Pick a partner',
-                )
-              : _PartnerDetail(
-                  key: ValueKey(open.id),
-                  partner: open,
-                  onChanged: () {
-                    ref
-                      ..invalidate(_partnersProvider(_status))
-                      ..invalidate(adminCountsProvider);
-                    setState(() => _open = null);
-                  },
-                ),
-        ),
       ],
+    );
+
+    final detailPane = open == null
+        ? const EmptyView(
+            icon: Icons.touch_app_rounded,
+            title: 'Pick a partner',
+            message: 'Select a rider or merchant to inspect their documents.',
+          )
+        : _PartnerDetail(
+            key: ValueKey(open.id),
+            partner: open,
+            onChanged: () {
+              ref
+                ..invalidate(_partnersProvider(_status))
+                ..invalidate(adminCountsProvider);
+              setState(() => _open = null);
+            },
+          );
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 720) {
+          if (open == null) return listPane;
+          return Column(
+            children: [
+              PageHead(
+                open.name ?? open.publicId,
+                subtitle: open.publicId,
+                onBack: () => setState(() => _open = null),
+              ),
+              Expanded(child: detailPane),
+            ],
+          );
+        }
+        return Row(
+          children: [
+            SizedBox(width: 360, child: listPane),
+            const VerticalDivider(width: 1),
+            Expanded(child: detailPane),
+          ],
+        );
+      },
     );
   }
 }
@@ -296,18 +433,83 @@ class _PartnerDetail extends ConsumerWidget {
     final docs = ref.watch(_kycProvider(partner.id));
     final repo = ref.read(adminRepositoryProvider);
     final needed = KycDocType.requiredFor(partner.role);
+    final merchant = partner.role == AppRole.merchant;
+    final (statusLabel, statusBg, statusFg) = switch (partner.status) {
+      AccountStatus.active => ('Active', BColors.okBg, BColors.okText),
+      AccountStatus.suspended => (
+        'Suspended',
+        const Color(0xFFFEE4E2),
+        BColors.danger,
+      ),
+      AccountStatus.pendingReview => (
+        'Waiting review',
+        BColors.cream,
+        BColors.orangeText,
+      ),
+      AccountStatus.deleted => ('Deleted', BColors.s100, BColors.s600),
+    };
     return ListView(
       padding: const EdgeInsets.all(BSpace.lg),
       children: [
-        Text(
-          '${partner.name ?? partner.publicId}  (${partner.role == AppRole.merchant ? 'Merchant' : 'Rider'})',
-          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
+        BCard(
+          border: BColors.s200,
+          child: Row(
+            children: [
+              InitialsAvatar(
+                partner.name ?? partner.publicId,
+                size: 48,
+                color: merchant ? BColors.orange : BColors.green,
+              ),
+              const SizedBox(width: BSpace.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                      spacing: BSpace.sm,
+                      runSpacing: BSpace.xs,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          partner.name ?? partner.publicId,
+                          style: bText(17, weight: FontWeight.w800),
+                        ),
+                        Tag(
+                          merchant ? 'Merchant' : 'Rider',
+                          background: BColors.s100,
+                          foreground: BColors.s700,
+                        ),
+                        Tag(
+                          statusLabel,
+                          background: statusBg,
+                          foreground: statusFg,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${partner.publicId} · ${partner.phone ?? 'no phone'} · joined ${_ago(partner.createdAt)}',
+                      style: bText(12, color: BColors.s500),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
-        Text('${partner.publicId}  •  ${partner.phone ?? 'no phone'}'),
         const SizedBox(height: BSpace.lg),
+        const Eyebrow('Required documents'),
+        const SizedBox(height: BSpace.sm),
         docs.when(
-          loading: () => const LinearProgressIndicator(),
-          error: (e, _) => Text(failureText(e, 'Could not load documents.')),
+          loading: () => const LinearProgressIndicator(color: BColors.green),
+          error: (e, _) => BCard(
+            color: const Color(0xFFFEF2F2),
+            border: const Color(0xFFFECACA),
+            child: Text(
+              failureText(e, 'Could not load documents.'),
+              style: bText(13, color: BColors.danger),
+            ),
+          ),
           data: (list) => Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -315,15 +517,73 @@ class _PartnerDetail extends ConsumerWidget {
                 Builder(
                   builder: (context) {
                     final d = list.where((k) => k.type == t.wire).lastOrNull;
-                    return Card(
-                      child: ListTile(
-                        title: Text(t.text),
-                        subtitle: Text(
-                          d == null
-                              ? 'Not sent yet'
-                              : d.note == null
-                              ? d.status
-                              : '${d.status}: ${d.note}',
+                    final (icon, fg, bg, label) = switch (d?.status) {
+                      'approved' => (
+                        FA.circleCheck,
+                        BColors.okText,
+                        BColors.okBg,
+                        'Approved',
+                      ),
+                      'submitted' => (
+                        FA.clock,
+                        BColors.orangeText,
+                        BColors.cream,
+                        'Submitted',
+                      ),
+                      'rejected' => (
+                        FA.circleExclamation,
+                        BColors.danger,
+                        const Color(0xFFFEE4E2),
+                        'Rejected',
+                      ),
+                      null => (
+                        FA.fileArrowUp,
+                        BColors.s500,
+                        BColors.s100,
+                        'Not sent yet',
+                      ),
+                      final other => (
+                        FA.fileLines,
+                        BColors.s600,
+                        BColors.s100,
+                        other,
+                      ),
+                    };
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: BSpace.sm),
+                      child: BCard(
+                        padding: const EdgeInsets.all(14),
+                        child: Row(
+                          children: [
+                            IconTile(
+                              icon,
+                              color: fg,
+                              background: bg,
+                              size: 36,
+                              iconSize: 14,
+                            ),
+                            const SizedBox(width: BSpace.md),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    t.text,
+                                    style: bText(13, weight: FontWeight.w800),
+                                  ),
+                                  if (d?.note != null &&
+                                      d!.note!.trim().isNotEmpty) ...[
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      d.note!,
+                                      style: bText(12, color: BColors.s600),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                            Tag(label, background: bg, foreground: fg),
+                          ],
                         ),
                       ),
                     );
@@ -333,10 +593,23 @@ class _PartnerDetail extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: BSpace.sm),
-        const Text(
-          'Documents are checked in Identity reviews by a manager with MFA. '
-          'The account goes live when every document is approved.',
-          style: TextStyle(color: BColors.muted),
+        BCard(
+          color: BColors.s50,
+          border: BColors.s200,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const IconTile(FA.userShield, size: 36, iconSize: 14),
+              const SizedBox(width: BSpace.md),
+              Expanded(
+                child: Text(
+                  'Documents are checked in Identity reviews by a manager with MFA. '
+                  'The account goes live when every document is approved.',
+                  style: bText(12, color: BColors.s600, height: 1.5),
+                ),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: BSpace.lg),
         if (partner.status == AccountStatus.suspended)
@@ -347,11 +620,10 @@ class _PartnerDetail extends ConsumerWidget {
               onChanged();
             }),
           ),
-        const SizedBox(height: BSpace.sm),
         if (partner.status != AccountStatus.suspended)
           ActionButton(
             label: 'Suspend account',
-            variant: ActionButtonVariant.outline,
+            variant: ActionButtonVariant.danger,
             onPressed: () => _run(context, () async {
               final note = await askText(context, 'Why suspend?');
               if (note == null || note.isEmpty) return;
@@ -375,6 +647,8 @@ final _storesProvider =
       (ref, s) => ref.watch(adminRepositoryProvider).stores(s),
     );
 
+const _storeStatuses = ['pending_review', 'live', 'paused'];
+
 class StoresReview extends ConsumerStatefulWidget {
   const StoresReview({super.key});
 
@@ -389,6 +663,8 @@ class _StoresReviewState extends ConsumerState<StoresReview> {
   Widget build(BuildContext context) {
     final list = ref.watch(_storesProvider(_status));
     final repo = ref.read(adminRepositoryProvider);
+    final tabIndex = _storeStatuses.indexOf(_status);
+    final count = list.value?.length ?? 0;
     void refresh() {
       ref
         ..invalidate(_storesProvider(_status))
@@ -397,17 +673,11 @@ class _StoresReviewState extends ConsumerState<StoresReview> {
 
     return Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.all(BSpace.md),
-          child: SegmentedButton<String>(
-            segments: const [
-              ButtonSegment(value: 'pending_review', label: Text('Waiting')),
-              ButtonSegment(value: 'live', label: Text('Live')),
-              ButtonSegment(value: 'paused', label: Text('Paused')),
-            ],
-            selected: {_status},
-            onSelectionChanged: (s) => setState(() => _status = s.first),
-          ),
+        UnderTabs(
+          const ['Waiting', 'Live', 'Paused'],
+          tabIndex,
+          (i) => setState(() => _status = _storeStatuses[i]),
+          counts: count > 0 ? {tabIndex: count} : const {},
         ),
         Expanded(
           child: list.when(
@@ -421,52 +691,102 @@ class _StoresReviewState extends ConsumerState<StoresReview> {
                     icon: Icons.storefront_rounded,
                     title: 'No stores here',
                   )
-                : ListView(
-                    padding: const EdgeInsets.all(BSpace.md),
-                    children: [
-                      for (final s in rows)
-                        Card(
-                          child: ListTile(
-                            title: Text(s['name'] as String),
-                            subtitle: Text(
-                              '${s['kind']}  •  ${s['street']}  •  ${s['phone'] ?? 'no phone'}',
-                            ),
-                            trailing: Wrap(
-                              spacing: BSpace.sm,
-                              children: [
-                                if (_status != 'live')
-                                  FilledButton(
-                                    onPressed: () => _run(context, () async {
-                                      await repo.setStoreStatus(
-                                        s['id'] as String,
-                                        'live',
-                                      );
-                                      refresh();
-                                    }),
-                                    child: const Text('Make live'),
-                                  ),
-                                if (_status != 'paused')
-                                  OutlinedButton(
-                                    onPressed: () => _run(context, () async {
-                                      final note = await askText(
-                                        context,
-                                        'Why pause this store?',
-                                      );
-                                      if (note == null || note.isEmpty) return;
-                                      await repo.setStoreStatus(
-                                        s['id'] as String,
-                                        'paused',
-                                        note: note,
-                                      );
-                                      refresh();
-                                    }),
-                                    child: const Text('Pause'),
-                                  ),
-                              ],
-                            ),
+                : RefreshIndicator(
+                    onRefresh: () async => refresh(),
+                    child: ListView.separated(
+                      padding: const EdgeInsets.all(BSpace.lg),
+                      itemCount: rows.length,
+                      separatorBuilder: (_, _) =>
+                          const SizedBox(height: BSpace.sm),
+                      itemBuilder: (context, index) {
+                        final s = rows[index];
+                        final pasalubong = s['kind'] == 'pasalubong';
+                        return BCard(
+                          child: Row(
+                            children: [
+                              IconTile(
+                                pasalubong ? FA.gift : FA.store,
+                                size: 42,
+                                iconSize: 16,
+                                radius: 12,
+                              ),
+                              const SizedBox(width: BSpace.md),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Wrap(
+                                      spacing: BSpace.sm,
+                                      runSpacing: BSpace.xs,
+                                      crossAxisAlignment:
+                                          WrapCrossAlignment.center,
+                                      children: [
+                                        Text(
+                                          s['name'] as String,
+                                          style: bText(
+                                            14,
+                                            weight: FontWeight.w800,
+                                          ),
+                                        ),
+                                        Tag(
+                                          pasalubong ? 'Pasalubong' : 'Food',
+                                          size: 10,
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      '${s['street']} · ${s['phone'] ?? 'no phone'}',
+                                      style: bText(12, color: BColors.s500),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: BSpace.md),
+                              Wrap(
+                                spacing: BSpace.sm,
+                                runSpacing: BSpace.xs,
+                                children: [
+                                  if (_status != 'live')
+                                    ActionButton(
+                                      label: 'Make live',
+                                      expand: false,
+                                      onPressed: () => _run(context, () async {
+                                        await repo.setStoreStatus(
+                                          s['id'] as String,
+                                          'live',
+                                        );
+                                        refresh();
+                                      }),
+                                    ),
+                                  if (_status != 'paused')
+                                    ActionButton(
+                                      label: 'Pause',
+                                      expand: false,
+                                      variant: ActionButtonVariant.outline,
+                                      onPressed: () => _run(context, () async {
+                                        final note = await askText(
+                                          context,
+                                          'Why pause this store?',
+                                        );
+                                        if (note == null || note.isEmpty) {
+                                          return;
+                                        }
+                                        await repo.setStoreStatus(
+                                          s['id'] as String,
+                                          'paused',
+                                          note: note,
+                                        );
+                                        refresh();
+                                      }),
+                                    ),
+                                ],
+                              ),
+                            ],
                           ),
-                        ),
-                    ],
+                        );
+                      },
+                    ),
                   ),
           ),
         ),
@@ -490,7 +810,16 @@ class OrdersSupport extends ConsumerStatefulWidget {
 }
 
 class _OrdersSupportState extends ConsumerState<OrdersSupport> {
+  final _controller = TextEditingController();
   String _code = '';
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _search() => setState(() => _code = _controller.text.trim());
 
   @override
   Widget build(BuildContext context) {
@@ -498,13 +827,44 @@ class _OrdersSupportState extends ConsumerState<OrdersSupport> {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.all(BSpace.md),
-          child: TextField(
-            decoration: const InputDecoration(
-              prefixIcon: Icon(Icons.search_rounded),
-              labelText: 'Order code (e.g. BY-000123). Empty = active orders',
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+          child: BCard(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _controller,
+                    decoration: InputDecoration(
+                      prefixIcon: const Padding(
+                        padding: EdgeInsets.all(14),
+                        child: FaIcon(
+                          FA.magnifyingGlass,
+                          size: 14,
+                          color: BColors.s400,
+                        ),
+                      ),
+                      prefixIconConstraints: const BoxConstraints(),
+                      labelText:
+                          'Order code (e.g. BY-000123). Empty = active orders',
+                      suffixIcon: _code.isEmpty
+                          ? null
+                          : IconButton(
+                              tooltip: 'Clear',
+                              icon: const FaIcon(FA.xmark, size: 14),
+                              onPressed: () {
+                                _controller.clear();
+                                setState(() => _code = '');
+                              },
+                            ),
+                    ),
+                    onSubmitted: (_) => _search(),
+                  ),
+                ),
+                const SizedBox(width: BSpace.sm),
+                FilledButton(onPressed: _search, child: const Text('Search')),
+              ],
             ),
-            onSubmitted: (v) => setState(() => _code = v),
           ),
         ),
         Expanded(
@@ -514,24 +874,92 @@ class _OrdersSupportState extends ConsumerState<OrdersSupport> {
               message: failureText(e, 'Could not load orders.'),
               onRetry: () async => ref.invalidate(_ordersProvider(_code)),
             ),
-            data: (rows) => ListView(
-              children: [
-                for (final o in rows)
-                  ListTile(
-                    title: Text('${o['code']}  •  ${o['service']}'),
-                    subtitle: Text(
-                      '${Money(o['cash_due_centavos'] as int).format()}  •  '
-                      '${_ago(DateTime.parse(o['placed_at'] as String))}',
-                    ),
-                    trailing: StatusChip(
-                      OrderStatus.fromWire(o['status'] as String),
-                    ),
-                    onTap: () => unawaited(
-                      context.push(OrderPaths.order(o['id'] as String)),
+            data: (rows) => rows.isEmpty
+                ? EmptyView(
+                    icon: Icons.receipt_long_rounded,
+                    title: _code.isEmpty
+                        ? 'No active orders'
+                        : 'No matching orders',
+                  )
+                : RefreshIndicator(
+                    onRefresh: () async =>
+                        ref.invalidate(_ordersProvider(_code)),
+                    child: ListView.separated(
+                      padding: const EdgeInsets.all(BSpace.lg),
+                      itemCount: rows.length,
+                      separatorBuilder: (_, _) =>
+                          const SizedBox(height: BSpace.sm),
+                      itemBuilder: (context, index) {
+                        final o = rows[index];
+                        final service = o['service'] as String;
+                        final (icon, label) = switch (service) {
+                          'express' => (FA.boxOpen, 'Express'),
+                          'pasalubong' => (FA.gift, 'Pasalubong'),
+                          _ => (FA.utensils, 'Food'),
+                        };
+                        return BCard(
+                          padding: const EdgeInsets.all(14),
+                          onTap: () => unawaited(
+                            context.push(OrderPaths.order(o['id'] as String)),
+                          ),
+                          child: Row(
+                            children: [
+                              IconTile(icon, size: 40, iconSize: 16),
+                              const SizedBox(width: BSpace.md),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Text(
+                                          o['code'] as String,
+                                          style: bText(
+                                            14,
+                                            weight: FontWeight.w800,
+                                          ),
+                                        ),
+                                        const SizedBox(width: BSpace.sm),
+                                        Tag(label, size: 10),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 3),
+                                    Row(
+                                      children: [
+                                        Text(
+                                          Money(
+                                            o['cash_due_centavos'] as int,
+                                          ).format(),
+                                          style: bText(
+                                            13,
+                                            weight: FontWeight.w800,
+                                            color: BColors.green,
+                                          ),
+                                        ),
+                                        Text(
+                                          ' · ${_ago(DateTime.parse(o['placed_at'] as String))}',
+                                          style: bText(12, color: BColors.s500),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              StatusChip(
+                                OrderStatus.fromWire(o['status'] as String),
+                              ),
+                              const SizedBox(width: BSpace.sm),
+                              const FaIcon(
+                                FA.chevronRight,
+                                size: 12,
+                                color: BColors.s400,
+                              ),
+                            ],
+                          ),
+                        );
+                      },
                     ),
                   ),
-              ],
-            ),
           ),
         ),
       ],
@@ -562,40 +990,95 @@ class ReportsReview extends ConsumerWidget {
           ? const EmptyView(
               icon: Icons.flag_rounded,
               title: 'No open reports',
+              message: 'Reported chat threads from orders will appear here.',
             )
-          : ListView(
-              padding: const EdgeInsets.all(BSpace.md),
-              children: [
-                for (final r in rows)
-                  Card(
-                    child: ListTile(
-                      title: Text(r.reason),
-                      subtitle: Text(
-                        'Order ${r.orderCode ?? r.orderId}  •  ${_ago(r.createdAt)}',
-                      ),
-                      trailing: Wrap(
-                        spacing: BSpace.sm,
-                        children: [
-                          OutlinedButton(
-                            onPressed: () => unawaited(
-                              context.push(OrderPaths.chat(r.orderId)),
+          : RefreshIndicator(
+              onRefresh: () async => ref.invalidate(_reportsProvider('open')),
+              child: ListView(
+                padding: const EdgeInsets.all(BSpace.lg),
+                children: [
+                  for (final r in rows)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: BSpace.sm),
+                      child: BCard(
+                        child: Row(
+                          children: [
+                            const IconTile(
+                              FA.flag,
+                              color: BColors.danger,
+                              background: Color(0xFFFEE4E2),
+                              size: 40,
+                              iconSize: 15,
                             ),
-                            child: const Text('Read chat'),
-                          ),
-                          FilledButton(
-                            onPressed: () => _run(context, () async {
-                              await repo.closeReport(r.id, 'closed');
-                              ref
-                                ..invalidate(_reportsProvider('open'))
-                                ..invalidate(adminCountsProvider);
-                            }),
-                            child: const Text('Close'),
-                          ),
-                        ],
+                            const SizedBox(width: BSpace.md),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Wrap(
+                                    spacing: BSpace.sm,
+                                    runSpacing: BSpace.xs,
+                                    crossAxisAlignment:
+                                        WrapCrossAlignment.center,
+                                    children: [
+                                      Text(
+                                        r.reason,
+                                        style: bText(
+                                          14,
+                                          weight: FontWeight.w800,
+                                        ),
+                                      ),
+                                      const Tag(
+                                        'OPEN',
+                                        background: BColors.cream,
+                                        foreground: BColors.orangeText,
+                                        size: 10,
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    'Order ${r.orderCode ?? r.orderId} · ${_ago(r.createdAt)}',
+                                    style: bText(12, color: BColors.s500),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: BSpace.md),
+                            Wrap(
+                              spacing: BSpace.sm,
+                              runSpacing: BSpace.xs,
+                              children: [
+                                OutlinedButton.icon(
+                                  icon: const FaIcon(FA.comments, size: 13),
+                                  onPressed: () => unawaited(
+                                    context.push(OrderPaths.chat(r.orderId)),
+                                  ),
+                                  label: const Text('Read chat'),
+                                ),
+                                ActionButton(
+                                  label: 'Close',
+                                  expand: false,
+                                  onPressed: () => _run(context, () async {
+                                    await repo.closeReport(r.id, 'closed');
+                                    ref
+                                      ..invalidate(_reportsProvider('open'))
+                                      ..invalidate(adminCountsProvider);
+                                  }),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
                     ),
+                  const SizedBox(height: BSpace.sm),
+                  Text(
+                    'Admin can read the full thread of a reported order; other threads stay private.',
+                    style: bText(12, color: BColors.s500, height: 1.5),
                   ),
-              ],
+                ],
+              ),
             ),
     );
   }
@@ -622,60 +1105,136 @@ class StoreCategoriesAdmin extends ConsumerWidget {
       data: (rows) => ListView(
         padding: const EdgeInsets.all(BSpace.lg),
         children: [
-          const Text(
-            'Store categories (a store picks up to 3)',
-            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
-          ),
-          for (final c in rows)
-            SwitchListTile(
-              title: Text(c['name'] as String),
-              value: c['is_active'] as bool,
-              secondary: IconButton(
-                tooltip: 'Rename',
-                icon: const Icon(Icons.edit_rounded),
-                onPressed: () => _run(context, () async {
-                  final name = await askText(
-                    context,
-                    'Rename',
-                    label: 'Name',
-                    initial: c['name'] as String,
-                  );
-                  if (name == null || name.length < 2) return;
-                  await repo.saveStoreCategory(
-                    id: c['id'] as int,
-                    name: name,
-                    sort: c['sort'] as int,
-                    active: c['is_active'] as bool,
-                  );
-                  ref.invalidate(_storeCategoriesProvider);
-                }),
-              ),
-              onChanged: (v) => _run(context, () async {
-                await repo.saveStoreCategory(
-                  id: c['id'] as int,
-                  name: c['name'] as String,
-                  sort: c['sort'] as int,
-                  active: v,
-                );
-                ref.invalidate(_storeCategoriesProvider);
-              }),
-            ),
-          const SizedBox(height: BSpace.md),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: FilledButton.icon(
-              icon: const Icon(Icons.add_rounded),
-              label: const Text('Add category'),
-              onPressed: () => _run(context, () async {
-                final name = await askText(
-                  context,
-                  'New category',
-                  label: 'Name',
-                );
-                if (name == null || name.length < 2) return;
-                await repo.saveStoreCategory(name: name, sort: rows.length);
-                ref.invalidate(_storeCategoriesProvider);
-              }),
+          BCard(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    const IconTile(FA.tags, size: 38, iconSize: 15),
+                    const SizedBox(width: BSpace.md),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Store categories',
+                            style: bText(15, weight: FontWeight.w800),
+                          ),
+                          Text(
+                            'Customers filter stores with these chips. A store picks up to 3.',
+                            style: bText(12, color: BColors.s500),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: BSpace.md),
+                    ActionButton(
+                      label: 'Add category',
+                      expand: false,
+                      icon: Icons.add_rounded,
+                      onPressed: () => _run(context, () async {
+                        final name = await askText(
+                          context,
+                          'New category',
+                          label: 'Name',
+                        );
+                        if (name == null || name.length < 2) return;
+                        await repo.saveStoreCategory(
+                          name: name,
+                          sort: rows.length,
+                        );
+                        ref.invalidate(_storeCategoriesProvider);
+                      }),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: BSpace.md),
+                if (rows.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: BSpace.lg),
+                    child: Center(
+                      child: Text(
+                        'No categories yet.',
+                        style: bText(13, color: BColors.s500),
+                      ),
+                    ),
+                  )
+                else
+                  for (var i = 0; i < rows.length; i++)
+                    Container(
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      decoration: const BoxDecoration(
+                        border: Border(top: BorderSide(color: BColors.s100)),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    rows[i]['name'] as String,
+                                    style: bText(14, weight: FontWeight.w700),
+                                  ),
+                                ),
+                                const SizedBox(width: BSpace.sm),
+                                Tag(
+                                  (rows[i]['is_active'] as bool)
+                                      ? 'Active'
+                                      : 'Hidden',
+                                  background: (rows[i]['is_active'] as bool)
+                                      ? BColors.mint
+                                      : BColors.s100,
+                                  foreground: (rows[i]['is_active'] as bool)
+                                      ? BColors.greenDark
+                                      : BColors.s500,
+                                  size: 10,
+                                ),
+                              ],
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'Rename',
+                            icon: const FaIcon(
+                              FA.pen,
+                              size: 14,
+                              color: BColors.s500,
+                            ),
+                            onPressed: () => _run(context, () async {
+                              final name = await askText(
+                                context,
+                                'Rename',
+                                label: 'Name',
+                                initial: rows[i]['name'] as String,
+                              );
+                              if (name == null || name.length < 2) return;
+                              await repo.saveStoreCategory(
+                                id: rows[i]['id'] as int,
+                                name: name,
+                                sort: rows[i]['sort'] as int,
+                                active: rows[i]['is_active'] as bool,
+                              );
+                              ref.invalidate(_storeCategoriesProvider);
+                            }),
+                          ),
+                          Switch(
+                            value: rows[i]['is_active'] as bool,
+                            onChanged: (v) => _run(context, () async {
+                              await repo.saveStoreCategory(
+                                id: rows[i]['id'] as int,
+                                name: rows[i]['name'] as String,
+                                sort: rows[i]['sort'] as int,
+                                active: v,
+                              );
+                              ref.invalidate(_storeCategoriesProvider);
+                            }),
+                          ),
+                        ],
+                      ),
+                    ),
+              ],
             ),
           ),
         ],
@@ -693,7 +1252,30 @@ class StaffRoles extends ConsumerStatefulWidget {
 }
 
 class _StaffRolesState extends ConsumerState<StaffRoles> {
+  final _query = TextEditingController();
   List<PartnerRow> _found = const [];
+  bool _searched = false;
+
+  @override
+  void dispose() {
+    _query.dispose();
+    super.dispose();
+  }
+
+  Future<void> _search() async {
+    final text = _query.text.trim();
+    if (text.isEmpty) return;
+    final repo = ref.read(adminRepositoryProvider);
+    await _run(context, () async {
+      final rows = await repo.findPeople(text);
+      if (mounted) {
+        setState(() {
+          _found = rows;
+          _searched = true;
+        });
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -701,37 +1283,124 @@ class _StaffRolesState extends ConsumerState<StaffRoles> {
     return ListView(
       padding: const EdgeInsets.all(BSpace.lg),
       children: [
-        const Text(
-          'Find a person by mobile number or BYAHE id, then set the role. '
-          'Only super admins can do this. Every change is logged.',
+        BCard(
+          color: BColors.s50,
+          border: BColors.s200,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const IconTile(FA.shieldHalved, size: 38, iconSize: 15),
+              const SizedBox(width: BSpace.md),
+              Expanded(
+                child: Text(
+                  'Find a person by mobile number or BYAHE id, then set the role. '
+                  'Only super admins can do this. Every change is logged.',
+                  style: bText(13, color: BColors.s600, height: 1.5),
+                ),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: BSpace.md),
-        TextField(
-          decoration: const InputDecoration(
-            prefixIcon: Icon(Icons.search_rounded),
-            labelText: '09xx xxx xxxx or BYAHE-XXXXXX',
+        BCard(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _query,
+                  decoration: const InputDecoration(
+                    prefixIcon: Padding(
+                      padding: EdgeInsets.all(14),
+                      child: FaIcon(
+                        FA.magnifyingGlass,
+                        size: 14,
+                        color: BColors.s400,
+                      ),
+                    ),
+                    prefixIconConstraints: BoxConstraints(),
+                    labelText: '09xx xxx xxxx or BYAHE-XXXXXX',
+                  ),
+                  onSubmitted: (_) => unawaited(_search()),
+                ),
+              ),
+              const SizedBox(width: BSpace.sm),
+              ActionButton(label: 'Search', expand: false, onPressed: _search),
+            ],
           ),
-          onSubmitted: (v) => _run(context, () async {
-            final rows = await repo.findPeople(v);
-            if (mounted) setState(() => _found = rows);
-          }),
         ),
+        const SizedBox(height: BSpace.md),
+        if (_searched && _found.isEmpty)
+          const EmptyView(
+            icon: Icons.person_search_rounded,
+            title: 'No matching account',
+            message: 'Check the mobile number or exact BYAHE ID.',
+          ),
         for (final p in _found)
-          ListTile(
-            title: Text(p.name ?? p.publicId),
-            subtitle: Text('${p.publicId}  •  ${p.phone ?? ''}'),
-            trailing: DropdownButton<AppRole>(
-              value: p.role,
-              items: [
-                for (final r in AppRole.values)
-                  DropdownMenuItem(value: r, child: Text(r.wire)),
-              ],
-              onChanged: (r) => _run(context, () async {
-                if (r == null || r == p.role) return;
-                await repo.setRole(p.id, r);
-                final rows = await repo.findPeople(p.publicId);
-                if (mounted) setState(() => _found = rows);
-              }),
+          Padding(
+            padding: const EdgeInsets.only(bottom: BSpace.sm),
+            child: BCard(
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                children: [
+                  InitialsAvatar(p.name ?? p.publicId, size: 42),
+                  const SizedBox(width: BSpace.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                p.name ?? p.publicId,
+                                style: bText(14, weight: FontWeight.w800),
+                              ),
+                            ),
+                            const SizedBox(width: BSpace.sm),
+                            Tag(p.role.label, size: 10),
+                          ],
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '${p.publicId} · ${p.phone ?? 'no phone'}',
+                          style: bText(12, color: BColors.s500),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: BSpace.md),
+                  DropdownButtonHideUnderline(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      decoration: BoxDecoration(
+                        color: BColors.s50,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: BColors.s200),
+                      ),
+                      child: DropdownButton<AppRole>(
+                        value: p.role,
+                        items: [
+                          for (final r in AppRole.values)
+                            DropdownMenuItem(
+                              value: r,
+                              child: Text(
+                                r.label,
+                                style: bText(13, weight: FontWeight.w600),
+                              ),
+                            ),
+                        ],
+                        onChanged: (r) => _run(context, () async {
+                          if (r == null || r == p.role) return;
+                          await repo.setRole(p.id, r);
+                          final rows = await repo.findPeople(p.publicId);
+                          if (mounted) setState(() => _found = rows);
+                        }),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
       ],

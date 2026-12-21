@@ -159,4 +159,67 @@ void main() {
     expect(find.text('Not sent yet'), findsNWidgets(3));
     expect(find.text('Replace'), findsOneWidget);
   });
+
+  testWidgets('customer documents page shows COD eligibility status', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          kycRepositoryProvider.overrideWithValue(_Kyc()),
+          myCodEligibleProvider.overrideWith((_) async => false),
+          authSessionProvider.overrideWithValue(
+            const AsyncData(
+              AuthSession(
+                userId: 'c1',
+                role: AppRole.customer,
+                status: AccountStatus.active,
+              ),
+            ),
+          ),
+        ],
+        child: MaterialApp(theme: buildByaheTheme(), home: const KycScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('COD not yet enabled'), findsOneWidget);
+    expect(find.text('Valid government ID'), findsOneWidget);
+    expect(find.text('Selfie holding the ID'), findsOneWidget);
+  });
+
+  testWidgets('saved addresses list shows default badge and landmark', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          myAddressesProvider.overrideWith(
+            (_) async => const [
+              SavedAddress(
+                id: 'a1',
+                label: AddressLabel.home,
+                barangayCode: '1705205002',
+                barangayName: 'Balite',
+                cityName: 'City of Calapan',
+                street: '12 Rizal St',
+                landmark: 'Near blue gate',
+                isDefault: true,
+                lat: 13.41,
+                lng: 121.18,
+              ),
+            ],
+          ),
+        ],
+        child: MaterialApp(
+          theme: buildByaheTheme(),
+          home: const AddressListScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Home'), findsOneWidget);
+    expect(find.text('DEFAULT'), findsOneWidget);
+    expect(find.text('Near blue gate'), findsOneWidget);
+    expect(find.text('Add address'), findsOneWidget);
+  });
 }

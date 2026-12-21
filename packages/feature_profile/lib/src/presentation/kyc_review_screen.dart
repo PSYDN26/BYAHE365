@@ -21,36 +21,40 @@ class KycReviewScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Identity reviews'),
-        actions: [
-          IconButton(
-            tooltip: 'Refresh',
-            onPressed: () => ref.invalidate(_queue),
-            icon: const Icon(Icons.refresh_rounded),
-          ),
-        ],
+    return WebPage(
+      title: 'Identity reviews',
+      subtitle: 'Verify submitted IDs and selfies with MFA (AAL2)',
+      trailing: OutlinedButton.icon(
+        onPressed: () => ref.invalidate(_queue),
+        icon: const FaIcon(FA.arrowsRotate, size: 13),
+        label: const Text('Refresh'),
       ),
-      body: ref
+      child: ref
           .watch(_queue)
           .when(
             loading: () => const LoadingView(),
-            error: (_, _) => const Center(
-              child: Text('An active KYC reviewer with MFA is required.'),
+            error: (_, _) => const EmptyView(
+              icon: Icons.verified_user_rounded,
+              title: 'An active KYC reviewer with MFA is required.',
             ),
             data: (cases) => cases.isEmpty
-                ? const Center(
-                    child: Text('No complete submissions to review.'),
+                ? const EmptyView(
+                    icon: Icons.verified_user_rounded,
+                    title: 'No complete submissions to review.',
                   )
-                : ListView.builder(
+                : ListView.separated(
+                    padding: const EdgeInsets.all(BSpace.lg),
                     itemCount: cases.length,
+                    separatorBuilder: (_, _) =>
+                        const SizedBox(height: BSpace.sm),
                     itemBuilder: (context, index) {
                       final item = cases[index];
-                      return ListTile(
-                        title: Text(item['public_id'] as String),
-                        subtitle: Text(item['role'] as String),
-                        trailing: const Icon(Icons.chevron_right_rounded),
+                      final roleWire = item['role'] as String;
+                      final roleLabel =
+                          AppRole.fromWire(roleWire)?.label ?? roleWire;
+                      final docs = (item['documents'] as List<dynamic>).length;
+                      return BCard(
+                        padding: const EdgeInsets.all(14),
                         onTap: () async {
                           await showDialog<void>(
                             context: context,
@@ -58,6 +62,52 @@ class KycReviewScreen extends ConsumerWidget {
                           );
                           ref.invalidate(_queue);
                         },
+                        child: Row(
+                          children: [
+                            const IconTile(
+                              FA.solidIdCard,
+                              size: 40,
+                              iconSize: 16,
+                            ),
+                            const SizedBox(width: BSpace.md),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Text(
+                                        item['public_id'] as String,
+                                        style: bText(
+                                          14,
+                                          weight: FontWeight.w800,
+                                        ),
+                                      ),
+                                      const SizedBox(width: BSpace.sm),
+                                      Tag(roleLabel, size: 10),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    '$docs document${docs == 1 ? '' : 's'} submitted',
+                                    style: bText(12, color: BColors.s500),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const Tag(
+                              'Review',
+                              background: BColors.cream,
+                              foreground: BColors.orangeText,
+                            ),
+                            const SizedBox(width: BSpace.sm),
+                            const FaIcon(
+                              FA.chevronRight,
+                              size: 12,
+                              color: BColors.s400,
+                            ),
+                          ],
+                        ),
                       );
                     },
                   ),
@@ -135,13 +185,32 @@ class _CaseDialogState extends ConsumerState<_CaseDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final roleWire = widget.item['role'] as String;
+    final roleLabel = AppRole.fromWire(roleWire)?.label ?? roleWire;
     return FutureBuilder<List<Uint8List>>(
       future: _photos,
       builder: (context, snap) {
         final photos = snap.data;
         final ready = photos != null && photos.length == _docs.length;
         return AlertDialog(
-          title: Text('Review ${widget.item['public_id']}'),
+          title: Row(
+            children: [
+              const IconTile(FA.userShield, size: 36, iconSize: 15),
+              const SizedBox(width: BSpace.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Review ${widget.item['public_id']}',
+                      style: bText(17, weight: FontWeight.w800),
+                    ),
+                    Text(roleLabel, style: bText(12, color: BColors.s500)),
+                  ],
+                ),
+              ),
+            ],
+          ),
           content: SizedBox(
             width: 680,
             child: SingleChildScrollView(
@@ -149,18 +218,51 @@ class _CaseDialogState extends ConsumerState<_CaseDialog> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   if (snap.hasError)
-                    const Text('Evidence could not be loaded. Refresh first.'),
-                  if (!snap.hasError && !ready) const LinearProgressIndicator(),
+                    BCard(
+                      color: const Color(0xFFFEF2F2),
+                      border: const Color(0xFFFECACA),
+                      child: Text(
+                        'Evidence could not be loaded. Refresh first.',
+                        style: bText(
+                          13,
+                          weight: FontWeight.w600,
+                          color: BColors.danger,
+                        ),
+                      ),
+                    ),
+                  if (!snap.hasError && !ready)
+                    const LinearProgressIndicator(color: BColors.green),
                   if (photos != null)
                     for (var i = 0; i < photos.length; i++) ...[
-                      Text(
-                        KycDocType.fromWire(_docs[i]['type'])?.text ??
-                            'Document',
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: BSpace.md),
+                        child: BCard(
+                          padding: const EdgeInsets.all(12),
+                          border: BColors.s200,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Eyebrow(
+                                KycDocType.fromWire(_docs[i]['type'])?.text ??
+                                    'Document',
+                              ),
+                              const SizedBox(height: BSpace.sm),
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(10),
+                                child: Image.memory(
+                                  photos[i],
+                                  fit: BoxFit.contain,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
-                      Image.memory(photos[i], fit: BoxFit.contain),
-                      const Divider(),
                     ],
+                  const Eyebrow('Reviewer attestations'),
+                  const SizedBox(height: BSpace.xs),
                   CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
                     value: _documentChecked,
                     title: const Text('I checked the required documents'),
                     onChanged: ready && !_busy
@@ -169,6 +271,7 @@ class _CaseDialogState extends ConsumerState<_CaseDialog> {
                   ),
                   if (!_merchant) ...[
                     CheckboxListTile(
+                      contentPadding: EdgeInsets.zero,
                       value: _faceChecked,
                       title: const Text('I manually compared ID and selfie'),
                       onChanged: ready && !_busy
@@ -176,6 +279,7 @@ class _CaseDialogState extends ConsumerState<_CaseDialog> {
                           : null,
                     ),
                     CheckboxListTile(
+                      contentPadding: EdgeInsets.zero,
                       value: _liveChecked,
                       title: const Text(
                         'I independently confirmed the live applicant',
@@ -188,6 +292,7 @@ class _CaseDialogState extends ConsumerState<_CaseDialog> {
                           : null,
                     ),
                   ],
+                  const SizedBox(height: BSpace.sm),
                   TextField(
                     controller: _reason,
                     maxLength: 300,
@@ -206,6 +311,7 @@ class _CaseDialogState extends ConsumerState<_CaseDialog> {
               child: const Text('Cancel'),
             ),
             TextButton(
+              style: TextButton.styleFrom(foregroundColor: BColors.danger),
               onPressed: !_busy && ready && _reason.text.trim().isNotEmpty
                   ? () => unawaited(_review(false))
                   : null,
