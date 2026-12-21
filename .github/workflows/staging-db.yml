@@ -57,7 +57,7 @@ jobs:
         run: supabase link --project-ref "$PROJECT_REF" --log-level info
 
       - name: Migration status
-        run: supabase migration list --remote --password="$SUPABASE_DB_PASSWORD" --log-level info
+        run: supabase migration list --remote --password="$SUPABASE_DB_PASSWORD" --output-format json
 
       - name: Repair bootstrap history
         if: inputs.step == 'repair-history'
@@ -72,7 +72,7 @@ jobs:
             supabase migration repair --status reverted "$remote" --remote --password="$SUPABASE_DB_PASSWORD" --log-level info
             supabase migration repair --status applied "$repo" --remote --password="$SUPABASE_DB_PASSWORD" --log-level info
           done
-          supabase migration list --remote --password="$SUPABASE_DB_PASSWORD" --log-level info
+          supabase migration list --remote --password="$SUPABASE_DB_PASSWORD" --output-format json
 
       - name: Dry run
         if: inputs.step == 'dry-run' || inputs.step == 'push'
@@ -82,7 +82,7 @@ jobs:
         if: inputs.step == 'push'
         run: |
           supabase db push --remote --password="$SUPABASE_DB_PASSWORD" --log-level info
-          supabase migration list --remote --password="$SUPABASE_DB_PASSWORD" --log-level info
+          supabase migration list --remote --password="$SUPABASE_DB_PASSWORD" --output-format json
 
       - name: Deploy Edge Functions
         if: inputs.step == 'functions'
