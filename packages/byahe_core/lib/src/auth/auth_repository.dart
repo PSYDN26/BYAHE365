@@ -79,6 +79,10 @@ abstract interface class AuthRepository {
 
   Future<void> signOut();
 
+  /// Gets a new access token so role and status claims are current
+  /// (after sign-up, or after an admin approves the account).
+  Future<void> refreshSession();
+
   /// Deletes the account on the server, then signs out.
   Future<void> deleteAccount();
 }
@@ -134,9 +138,13 @@ class SupabaseAuthRepository implements AuthRepository {
     required PhoneNumber phone,
     required String code,
     required OtpPurpose purpose,
-  }) => _guard(
-    () => _auth.verifyOTP(phone: phone.e164, token: code, type: OtpType.sms),
-  );
+  }) => _guard(() async {
+    await _auth.verifyOTP(phone: phone.e164, token: code, type: OtpType.sms);
+    // The profile row is made when the user is created. If the first token
+    // came without our claims, get one more token right away.
+    if (current?.role == null) await _auth.refreshSession();
+    return null;
+  });
 
   @override
   Future<void> resendOtp({
@@ -171,6 +179,12 @@ class SupabaseAuthRepository implements AuthRepository {
 
   @override
   Future<void> signOut() => _guard(() => _auth.signOut());
+
+  @override
+  Future<void> refreshSession() => _guard(() async {
+    if (_auth.currentSession == null) return null;
+    return _auth.refreshSession();
+  });
 
   @override
   Future<void> deleteAccount() => _guard(() async {

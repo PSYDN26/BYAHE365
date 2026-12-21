@@ -486,11 +486,54 @@ class WrongAppScreen extends ConsumerWidget {
   }
 }
 
-class PendingScreen extends ConsumerWidget {
+/// Shown while the account cannot use the app yet.
+///
+/// The access token carries role and status. It is refreshed when this page
+/// opens and when the app comes back to the front, so a new customer or a
+/// newly approved partner goes on without logging out.
+class PendingScreen extends ConsumerStatefulWidget {
   const PendingScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<PendingScreen> createState() => _PendingScreenState();
+}
+
+class _PendingScreenState extends ConsumerState<PendingScreen>
+    with WidgetsBindingObserver {
+  bool _checking = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_check()));
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) unawaited(_check());
+  }
+
+  Future<void> _check() async {
+    if (_checking || !mounted) return;
+    setState(() => _checking = true);
+    try {
+      await ref.read(authRepositoryProvider).refreshSession();
+    } on Object {
+      // Offline or token revoked: the page stays and the user can retry.
+    } finally {
+      if (mounted) setState(() => _checking = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final session = ref.watch(authSessionProvider).value;
     final (title, message) = switch (session?.status) {
       AccountStatus.suspended => (
@@ -501,7 +544,10 @@ class PendingScreen extends ConsumerWidget {
         'We are checking your application',
         'We will send you a message when your account is approved.',
       ),
-      _ => ('Almost ready', 'Please log out and log in again.'),
+      _ => (
+        'Setting up your account',
+        'This takes a few seconds. Tap Check again if it stays here.',
+      ),
     };
     return AuthScaffold(
       title: title,
@@ -521,10 +567,19 @@ class PendingScreen extends ConsumerWidget {
           ),
           const SizedBox(height: BSpace.md),
         ],
-        ActionButton(
-          label: 'Log out',
-          variant: ActionButtonVariant.outline,
+        if (session?.status != AccountStatus.suspended) ...[
+          ActionButton(
+            key: const Key('pending-check-again'),
+            label: 'Check again',
+            icon: Icons.refresh_rounded,
+            variant: ActionButtonVariant.outline,
+            onPressed: _checking ? null : _check,
+          ),
+          const SizedBox(height: BSpace.md),
+        ],
+        TextButton(
           onPressed: () => ref.read(authRepositoryProvider).signOut(),
+          child: const Text('Log out'),
         ),
       ],
     );
