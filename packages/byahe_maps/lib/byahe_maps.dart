@@ -5,5 +5,6 @@ export 'package:latlong2/latlong.dart' show LatLng;
 
 export 'src/byahe_map.dart';
 export 'src/geo.dart';
+export 'src/my_location.dart';
 export 'src/pin_picker.dart';
 export 'src/polyline.dart';

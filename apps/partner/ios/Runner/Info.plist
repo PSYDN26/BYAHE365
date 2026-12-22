@@ -66,6 +66,8 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Byahe365 uses your location only when you tap "Use my current location", to pin pick-up and drop-off points.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Byahe365 uses the camera to take photos of your ID, documents, receipts and items.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

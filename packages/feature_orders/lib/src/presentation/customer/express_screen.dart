@@ -15,7 +15,13 @@ import 'package:material_ui/material_ui.dart';
 
 /// Express parcel booking: pins, size add-on, payer, recipient (cash only).
 class ExpressScreen extends ConsumerStatefulWidget {
-  const ExpressScreen({super.key});
+  const ExpressScreen({
+    this.locationSource = const DeviceLocationSource(),
+    super.key,
+  });
+
+  /// Device location for "Use my current location". Tests pass a fake.
+  final LocationSource locationSource;
 
   @override
   ConsumerState<ExpressScreen> createState() => _ExpressScreenState();
@@ -98,10 +104,11 @@ class _ExpressScreenState extends ConsumerState<ExpressScreen> {
       for (final a in all)
         if (a.hasPin) a,
     ];
-    // null = pin on the map; an address = use it.
+    // (null, false) = pin on the map; (null, true) = start at my location;
+    // an address = use it.
     final choice = saved.isEmpty
         ? null
-        : await showModalBottomSheet<(SavedAddress?,)>(
+        : await showModalBottomSheet<(SavedAddress?, bool)>(
             context: context,
             backgroundColor: Colors.white,
             showDragHandle: true,
@@ -127,9 +134,22 @@ class _ExpressScreenState extends ConsumerState<ExpressScreen> {
                           size: 14,
                           color: BColors.green,
                         ),
-                        onTap: () => Navigator.pop(sheet, (a,)),
+                        onTap: () => Navigator.pop(sheet, (a, false)),
                       ),
                     ),
+                  ChoiceBox(
+                    key: const Key('express-my-location'),
+                    selected: false,
+                    title: 'Use my current location',
+                    subtitle: 'We find you, then you check the pin.',
+                    leading: const Icon(
+                      Icons.my_location_rounded,
+                      size: 16,
+                      color: BColors.green,
+                    ),
+                    onTap: () => Navigator.pop(sheet, (null, true)),
+                  ),
+                  const SizedBox(height: 8),
                   ChoiceBox(
                     key: const Key('express-pin-on-map'),
                     selected: false,
@@ -140,7 +160,7 @@ class _ExpressScreenState extends ConsumerState<ExpressScreen> {
                       size: 14,
                       color: BColors.orangeText,
                     ),
-                    onTap: () => Navigator.pop(sheet, (null,)),
+                    onTap: () => Navigator.pop(sheet, (null, false)),
                   ),
                 ],
               ),
@@ -158,6 +178,9 @@ class _ExpressScreenState extends ConsumerState<ExpressScreen> {
       at = await PinPickerScreen.open(
         context,
         initial: pickup ? _pickup : _dropoff,
+        title: pickup ? 'Pin the pick-up point' : 'Pin the drop-off point',
+        startWithMyLocation: choice?.$2 ?? false,
+        locationSource: widget.locationSource,
       );
     }
     if (at == null || !mounted) return;

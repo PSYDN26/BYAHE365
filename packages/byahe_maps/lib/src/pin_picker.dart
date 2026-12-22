@@ -1,33 +1,134 @@
 import 'package:byahe_maps/src/byahe_map.dart';
 import 'package:byahe_maps/src/geo.dart';
+import 'package:byahe_maps/src/my_location.dart';
 import 'package:byahe_ui/byahe_ui.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Full-screen "move the map under the pin" picker. Pops with a [LatLng].
+///
+/// "Use my current location" moves the map to the device position. The user
+/// still checks the pin and taps "Use this spot" (GPS can be off by 10-100 m).
 class PinPickerScreen extends StatefulWidget {
   const PinPickerScreen({
     this.initial,
     this.title = 'Pin the exact spot',
+    this.startWithMyLocation = false,
+    this.locationSource = const DeviceLocationSource(),
     super.key,
   });
 
   final LatLng? initial;
   final String title;
 
+  /// Ask for the device location as soon as the screen opens.
+  final bool startWithMyLocation;
+  final LocationSource locationSource;
+
   /// Opens the picker and returns the chosen point, or null.
-  static Future<LatLng?> open(BuildContext context, {LatLng? initial}) =>
-      Navigator.of(context).push<LatLng>(
-        MaterialPageRoute(builder: (_) => PinPickerScreen(initial: initial)),
-      );
+  static Future<LatLng?> open(
+    BuildContext context, {
+    LatLng? initial,
+    String title = 'Pin the exact spot',
+    bool startWithMyLocation = false,
+    LocationSource locationSource = const DeviceLocationSource(),
+  }) => Navigator.of(context).push<LatLng>(
+    MaterialPageRoute(
+      builder: (_) => PinPickerScreen(
+        initial: initial,
+        title: title,
+        startWithMyLocation: startWithMyLocation,
+        locationSource: locationSource,
+      ),
+    ),
+  );
 
   @override
   State<PinPickerScreen> createState() => _PinPickerScreenState();
 }
 
 class _PinPickerScreenState extends State<PinPickerScreen> {
+  final _map = MapController();
   late LatLng _center = widget.initial ?? kCalapanCenter;
+  bool _locating = false;
+  LocationResult? _last;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.startWithMyLocation) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _useMyLocation());
+    }
+  }
+
+  @override
+  void dispose() {
+    _map.dispose();
+    super.dispose();
+  }
+
+  Future<void> _useMyLocation() async {
+    if (_locating) return;
+    setState(() {
+      _locating = true;
+      _last = null;
+    });
+    final result = await widget.locationSource.current();
+    if (!mounted) return;
+    if (result case LocationFix(:final point)) {
+      _center = point;
+      try {
+        _map.move(point, 17);
+      } on Object {
+        // Map not laid out yet; the next build starts at _center.
+      }
+    }
+    setState(() {
+      _locating = false;
+      _last = result;
+    });
+  }
+
+  Widget _note(BuildContext context) {
+    final text = Theme.of(context).textTheme.bodySmall;
+    final last = _last;
+    return switch (last) {
+      LocationProblem() => Column(
+        key: const Key('pin-location-problem'),
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(last.message, style: text),
+          if (last.needsSettings)
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                key: const Key('pin-open-settings'),
+                onPressed: () => widget.locationSource.openSettings(last.kind),
+                child: const Text('Open settings'),
+              ),
+            ),
+        ],
+      ),
+      LocationFix(:final accuracyM) when last.isRough => Text(
+        'Your location is approximate (about ${accuracyM.round()} m). '
+        'Move the map so the pin is on the exact gate or door.',
+        key: const Key('pin-location-rough'),
+        style: text,
+      ),
+      LocationFix() => Text(
+        'We moved the pin to your location. Check that it is on your gate '
+        'or door, then tap "Use this spot".',
+        key: const Key('pin-location-found'),
+        style: text,
+      ),
+      null => Text(
+        'Move the map so the pin is on your gate or door. Riders use this spot.',
+        style: text,
+      ),
+    };
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -35,6 +136,7 @@ class _PinPickerScreenState extends State<PinPickerScreen> {
     body: Stack(
       children: [
         ByaheMap(
+          controller: _map,
           center: _center,
           zoom: widget.initial == null ? 14 : 17,
           onPositionChanged: (camera, _) => _center = camera.center,
@@ -58,10 +160,7 @@ class _PinPickerScreenState extends State<PinPickerScreen> {
           child: Card(
             child: Padding(
               padding: const EdgeInsets.all(BSpace.md),
-              child: Text(
-                'Move the map so the pin is on your gate or door. Riders use this spot.',
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
+              child: _note(context),
             ),
           ),
         ),
@@ -70,9 +169,33 @@ class _PinPickerScreenState extends State<PinPickerScreen> {
           right: BSpace.lg,
           bottom: BSpace.xl,
           child: SafeArea(
-            child: ActionButton(
-              label: 'Use this spot',
-              onPressed: () async => Navigator.of(context).pop(_center),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                OutlinedButton.icon(
+                  key: const Key('pin-my-location'),
+                  style: OutlinedButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    minimumSize: const Size.fromHeight(48),
+                  ),
+                  onPressed: _locating ? null : _useMyLocation,
+                  icon: _locating
+                      ? const SizedBox.square(
+                          dimension: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.my_location_rounded),
+                  label: Text(
+                    _locating ? 'Finding you…' : 'Use my current location',
+                  ),
+                ),
+                const SizedBox(height: BSpace.sm),
+                ActionButton(
+                  label: 'Use this spot',
+                  onPressed: () async => Navigator.of(context).pop(_center),
+                ),
+              ],
             ),
           ),
         ),
