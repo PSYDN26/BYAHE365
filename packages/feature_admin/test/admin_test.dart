@@ -265,6 +265,7 @@ class _FakeAdminRepo implements AdminRepository {
       'status': status,
       'street': 'J.P. Rizal St',
       'phone': '+639179990000',
+      'owner_status': 'pending_review',
     },
   ];
 
@@ -450,6 +451,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Calapan Grill'), findsOneWidget);
     expect(find.text('Make live'), findsOneWidget);
+    // Store approval is separate from the owner's identity review.
+    expect(find.byKey(const Key('store-owner-pending')), findsOneWidget);
 
     await tester.pumpWidget(_wrap(const ReportsReview()));
     await tester.pumpAndSettle();

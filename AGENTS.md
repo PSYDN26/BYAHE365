@@ -132,6 +132,8 @@ Cloudflare Turnstile site key + secret · staging Auth settings confirmation (Ph
 
 ## 8. Change log (newest first, one line each)
 
+- 2026-12-22 Claude: waiting page re-checks approval every 30 s; admin Stores shows "Owner not approved yet" (store approval and identity review are separate; Sherwin mixed them up); merchant sees "store waiting for approval".
+
 - 2026-12-22 Claude: free KYC checks as staff hints (Sherwin approved): photo sharp/bright (all platforms), face + ID text via ML Kit on Android only (iOS needs Xcode setup: -ObjC linker flags + LatinOCRResources.bundle), name/18+/expiry, duplicate ID number via keyed HMAC (kyc_private.doc_checks; only last 4 kept). Staff can type the number on the review screen. Consent kyc-v2 + privacy policy line. Migration 20261222013000.
 
 - 2026-12-22 Claude: release-builds refuses a prod build without the Play upload key (the staging debug keystore in tools/android is public).

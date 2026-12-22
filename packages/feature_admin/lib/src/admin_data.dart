@@ -272,14 +272,29 @@ class AdminRepository {
     ),
   );
 
-  Future<List<Map<String, dynamic>>> stores(String status) => _guard(
-    () => _food
+  /// Stores with `owner_status`: the owner's merchant approval (identity
+  /// review), which is separate from the store approval.
+  Future<List<Map<String, dynamic>>> stores(String status) => _guard(() async {
+    final rows = await _food
         .from('stores')
         .select('id, name, kind, status, street, phone, owner_id, created_at')
         .eq('status', status)
         .order('created_at', ascending: true)
-        .limit(200),
-  );
+        .limit(200);
+    final owners = {for (final r in rows) r['owner_id'] as String};
+    if (owners.isEmpty) return rows;
+    final roles = await _core
+        .from('account_roles')
+        .select('user_id, status')
+        .eq('role', 'merchant')
+        .inFilter('user_id', owners.toList());
+    final byOwner = {
+      for (final r in roles) r['user_id'] as String: r['status'] as String,
+    };
+    return [
+      for (final r in rows) {...r, 'owner_status': byOwner[r['owner_id']]},
+    ];
+  });
 
   Future<void> setStoreStatus(String id, String status, {String? note}) =>
       _guard(

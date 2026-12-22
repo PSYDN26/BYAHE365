@@ -393,7 +393,7 @@ class _StoreSettingsState extends ConsumerState<StoreSettings> {
                   child: Text(
                     s.status == StoreStatus.paused
                         ? 'Your store is paused by our team.'
-                        : 'Your store is under review. You can set it up now.',
+                        : 'Your store is waiting for approval. You can set it up now.',
                     style: bText(
                       12,
                       weight: FontWeight.w600,

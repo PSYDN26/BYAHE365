@@ -745,6 +745,19 @@ class _StoresReviewState extends ConsumerState<StoresReview> {
                                       '${s['street']} · ${s['phone'] ?? 'no phone'}',
                                       style: bText(12, color: BColors.s500),
                                     ),
+                                    if (s['owner_status'] != 'active') ...[
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        'Owner not approved yet. Approve their '
+                                        'documents in Identity reviews too.',
+                                        key: const Key('store-owner-pending'),
+                                        style: bText(
+                                          12,
+                                          weight: FontWeight.w700,
+                                          color: BColors.orangeText,
+                                        ),
+                                      ),
+                                    ],
                                   ],
                                 ),
                               ),

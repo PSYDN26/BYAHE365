@@ -51,8 +51,12 @@ class _LiveOrdersViewState extends ConsumerState<LiveOrdersView> {
             icon: Icons.hourglass_top_rounded,
             title: s.status == StoreStatus.paused
                 ? 'Your store is paused'
-                : 'Your store is under review',
-            message: 'You can add your menu now. Orders start when the store is live.',
+                : 'Your store is waiting for approval',
+            message: s.status == StoreStatus.paused
+                ? 'You can edit your menu. Orders start when the store is live.'
+                : 'Your merchant account is approved. Byahe365 still checks '
+                      'your store name and location before it goes live. '
+                      'Add your menu now.',
             actionLabel: 'Edit menu',
             onAction: () async => context.push(OrderPaths.menuEditor),
           );

@@ -766,6 +766,9 @@ class _PendingScreenState extends ConsumerState<PendingScreen>
     with WidgetsBindingObserver {
   bool _checking = false;
 
+  /// Looks again every 30 s, so an approval shows without signing out.
+  Timer? _poll;
+
   @override
   void initState() {
     super.initState();
@@ -774,6 +777,10 @@ class _PendingScreenState extends ConsumerState<PendingScreen>
       unawaited(_check());
       unawaited(_resumeUpload());
     });
+    _poll = Timer.periodic(
+      const Duration(seconds: 30),
+      (_) => unawaited(_check()),
+    );
   }
 
   /// Android closed the app while the camera was open for a document: go
@@ -786,6 +793,7 @@ class _PendingScreenState extends ConsumerState<PendingScreen>
 
   @override
   void dispose() {
+    _poll?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
