@@ -4,3 +4,4 @@ library;
 export 'src/admin_data.dart';
 export 'src/admin_screens.dart';
 export 'src/home_manager.dart';
+export 'src/service_areas_admin.dart';

@@ -1,6 +1,7 @@
 import 'package:byahe_maps/src/byahe_map.dart';
 import 'package:byahe_maps/src/geo.dart';
 import 'package:byahe_maps/src/my_location.dart';
+import 'package:byahe_maps/src/service_area.dart';
 import 'package:byahe_ui/byahe_ui.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -16,10 +17,15 @@ class PinPickerScreen extends StatefulWidget {
     this.title = 'Pin the exact spot',
     this.startWithMyLocation = false,
     this.locationSource = const DeviceLocationSource(),
+    this.serviceArea,
     super.key,
   });
 
   final LatLng? initial;
+
+  /// When given, a pin outside these areas cannot be used (the server checks
+  /// again). Null = no early check (shapes not loaded).
+  final ServiceAreaMap? serviceArea;
   final String title;
 
   /// Ask for the device location as soon as the screen opens.
@@ -33,6 +39,7 @@ class PinPickerScreen extends StatefulWidget {
     String title = 'Pin the exact spot',
     bool startWithMyLocation = false,
     LocationSource locationSource = const DeviceLocationSource(),
+    ServiceAreaMap? serviceArea,
   }) => Navigator.of(context).push<LatLng>(
     MaterialPageRoute(
       builder: (_) => PinPickerScreen(
@@ -40,6 +47,7 @@ class PinPickerScreen extends StatefulWidget {
         title: title,
         startWithMyLocation: startWithMyLocation,
         locationSource: locationSource,
+        serviceArea: serviceArea,
       ),
     ),
   );
@@ -53,6 +61,18 @@ class _PinPickerScreenState extends State<PinPickerScreen> {
   late LatLng _center = widget.initial ?? kCalapanCenter;
   bool _locating = false;
   LocationResult? _last;
+  late bool _inside = _isInside(_center);
+
+  bool _isInside(LatLng p) {
+    final area = widget.serviceArea;
+    return area == null || area.isEmpty || area.contains(p);
+  }
+
+  void _moved(LatLng center) {
+    _center = center;
+    final inside = _isInside(center);
+    if (inside != _inside) setState(() => _inside = inside);
+  }
 
   @override
   void initState() {
@@ -78,6 +98,7 @@ class _PinPickerScreenState extends State<PinPickerScreen> {
     if (!mounted) return;
     if (result case LocationFix(:final point)) {
       _center = point;
+      _inside = _isInside(point);
       try {
         _map.move(point, 17);
       } on Object {
@@ -92,6 +113,17 @@ class _PinPickerScreenState extends State<PinPickerScreen> {
 
   Widget _note(BuildContext context) {
     final text = Theme.of(context).textTheme.bodySmall;
+    if (!_inside) {
+      return Text(
+        'This spot is outside our service area. Move the pin inside the '
+        'shaded area we serve.',
+        key: const Key('pin-outside-area'),
+        style: text?.copyWith(
+          color: BColors.orangeText,
+          fontWeight: FontWeight.w700,
+        ),
+      );
+    }
     final last = _last;
     return switch (last) {
       LocationProblem() => Column(
@@ -139,7 +171,22 @@ class _PinPickerScreenState extends State<PinPickerScreen> {
           controller: _map,
           center: _center,
           zoom: widget.initial == null ? 14 : 17,
-          onPositionChanged: (camera, _) => _center = camera.center,
+          onPositionChanged: (camera, _) => _moved(camera.center),
+          children: [
+            if (widget.serviceArea case final area? when !area.isEmpty)
+              PolygonLayer(
+                polygons: [
+                  for (final p in area.polygons)
+                    Polygon(
+                      points: p.outer,
+                      holePointsList: p.holes,
+                      color: BColors.green.withValues(alpha: 0.06),
+                      borderColor: BColors.green,
+                      borderStrokeWidth: 2,
+                    ),
+                ],
+              ),
+          ],
         ),
         const IgnorePointer(
           child: Center(
@@ -192,8 +239,11 @@ class _PinPickerScreenState extends State<PinPickerScreen> {
                 ),
                 const SizedBox(height: BSpace.sm),
                 ActionButton(
-                  label: 'Use this spot',
-                  onPressed: () async => Navigator.of(context).pop(_center),
+                  key: const Key('pin-use-spot'),
+                  label: _inside ? 'Use this spot' : 'Outside service area',
+                  onPressed: _inside
+                      ? () async => Navigator.of(context).pop(_center)
+                      : null,
                 ),
               ],
             ),

@@ -32,6 +32,7 @@ Future<void> _openPicker(
   WidgetTester tester,
   _FakeSource source, {
   bool start = false,
+  ServiceAreaMap? area,
 }) async {
   await tester.pumpWidget(
     MaterialApp(
@@ -42,6 +43,7 @@ Future<void> _openPicker(
               context,
               startWithMyLocation: start,
               locationSource: source,
+              serviceArea: area,
             ),
             child: const Text('open'),
           ),
@@ -148,6 +150,34 @@ void main() {
     await tester.pump();
     expect(find.byKey(const Key('pin-location-problem')), findsOneWidget);
     expect(find.byKey(const Key('pin-open-settings')), findsNothing);
+  });
+
+  testWidgets('a location outside the service area cannot be used', (
+    tester,
+  ) async {
+    const area = ServiceAreaMap([
+      (
+        outer: [
+          LatLng(13.3, 121.1),
+          LatLng(13.3, 121.3),
+          LatLng(13.5, 121.3),
+          LatLng(13.5, 121.1),
+          LatLng(13.3, 121.1),
+        ],
+        holes: <List<LatLng>>[],
+      ),
+    ]);
+    final source = _FakeSource(
+      const LocationFix(LatLng(14.5995, 120.9842), accuracyM: 10),
+    );
+    await _openPicker(tester, source, area: area);
+    // Starts at Calapan: inside.
+    expect(find.text('Use this spot'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('pin-my-location')));
+    await tester.pump();
+    await tester.pump();
+    expect(find.byKey(const Key('pin-outside-area')), findsOneWidget);
+    expect(find.text('Outside service area'), findsOneWidget);
   });
 
   test('problem messages never claim a location', () {

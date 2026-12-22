@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:byahe_core/byahe_core.dart';
+import 'package:byahe_maps/byahe_maps.dart';
 import 'package:byahe_ui/byahe_ui.dart';
 import 'package:feature_admin/feature_admin.dart';
 import 'package:feature_orders/feature_orders.dart';
@@ -9,6 +10,56 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 class _FakeAdminRepo implements AdminRepository {
+  final savedAreas = <({String name, int points, int? id})>[];
+  final toggled = <(int, bool)>[];
+
+  @override
+  Future<List<ServiceAreaRow>> serviceAreas() async => const [
+    ServiceAreaRow(
+      id: 1,
+      name: 'Oriental Mindoro',
+      isActive: true,
+      areaKm2: 4238.5,
+      geojson: {
+        'type': 'MultiPolygon',
+        'coordinates': [
+          [
+            [
+              [121.0, 13.3],
+              [121.3, 13.3],
+              [121.3, 13.5],
+              [121.0, 13.5],
+              [121.0, 13.3],
+            ],
+          ],
+        ],
+      },
+    ),
+    ServiceAreaRow(
+      id: 2,
+      name: 'Puerto Galera',
+      isActive: false,
+      areaKm2: 72.3,
+      geojson: {},
+    ),
+  ];
+
+  @override
+  Future<int> saveServiceArea({
+    required String name,
+    required List<({double lat, double lng})> ring,
+    int? id,
+    bool active = true,
+  }) async {
+    savedAreas.add((name: name, points: ring.length, id: id));
+    return id ?? 3;
+  }
+
+  @override
+  Future<void> setServiceAreaActive(int id, {required bool active}) async {
+    toggled.add((id, active));
+  }
+
   @override
   Future<Map<String, int>> counts() async => const {
     'partners_pending': 3,
@@ -182,17 +233,20 @@ class _FakeHomeRepo implements HomeRepository {
   Future<void> setBannerActive(String id, {required bool active}) async {}
 }
 
-Widget _wrap(Widget child, {List<dynamic> extraOverrides = const []}) =>
-    ProviderScope(
-      overrides: [
-        adminRepositoryProvider.overrideWithValue(_FakeAdminRepo()),
-        ...extraOverrides.cast(),
-      ],
-      child: MaterialApp(
-        theme: buildByaheTheme(),
-        home: Scaffold(body: child),
-      ),
-    );
+Widget _wrap(
+  Widget child, {
+  List<dynamic> extraOverrides = const [],
+  _FakeAdminRepo? repo,
+}) => ProviderScope(
+  overrides: [
+    adminRepositoryProvider.overrideWithValue(repo ?? _FakeAdminRepo()),
+    ...extraOverrides.cast(),
+  ],
+  child: MaterialApp(
+    theme: buildByaheTheme(),
+    home: Scaffold(body: child),
+  ),
+);
 
 void main() {
   test('staff levels match core.staff_level()', () {
@@ -327,5 +381,50 @@ void main() {
     expect(find.text('Mindoro Pasalubong'), findsOneWidget);
     expect(find.text('Calapan Grill'), findsOneWidget);
     expect(find.text('#1'), findsOneWidget);
+  });
+
+  testWidgets('ServiceAreasAdmin lists areas and toggles one', (tester) async {
+    tester.view.physicalSize = const Size(1280, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final repo = _FakeAdminRepo();
+    await tester.pumpWidget(_wrap(const ServiceAreasAdmin(), repo: repo));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Oriental Mindoro'), findsOneWidget);
+    expect(find.textContaining('Off'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('area-active-2')));
+    await tester.pump();
+    expect(repo.toggled, [(2, true)]);
+  });
+
+  testWidgets('ServiceAreaEditor needs 3 corners, then saves', (tester) async {
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final repo = _FakeAdminRepo();
+    await tester.pumpWidget(_wrap(const ServiceAreaEditor(), repo: repo));
+    await tester.pump();
+    await tester.enterText(find.byKey(const Key('area-name')), 'Naujan');
+    final map = find.byType(ByaheMap);
+    final c = tester.getCenter(map);
+    await tester.tapAt(c);
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tapAt(c + const Offset(80, 0));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.textContaining('2 corners'), findsOneWidget);
+    await tester.tapAt(c + const Offset(40, 70));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.textContaining('3 corners'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('area-undo')));
+    await tester.pump();
+    expect(find.textContaining('2 corners'), findsOneWidget);
+    await tester.tapAt(c + const Offset(40, 70));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.byKey(const Key('area-save')));
+    await tester.pump();
+    expect(repo.savedAreas, hasLength(1));
+    expect(repo.savedAreas.single.name, 'Naujan');
+    expect(repo.savedAreas.single.points, 3);
   });
 }

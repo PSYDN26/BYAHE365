@@ -24,6 +24,7 @@ class ByaheMap extends StatelessWidget {
     this.zoom = 16,
     this.controller,
     this.onPositionChanged,
+    this.onTap,
     this.children = const [],
     super.key,
   });
@@ -32,6 +33,9 @@ class ByaheMap extends StatelessWidget {
   final double zoom;
   final MapController? controller;
   final void Function(MapCamera camera, bool hasGesture)? onPositionChanged;
+
+  /// Called with the map point that was tapped.
+  final void Function(LatLng point)? onTap;
   final List<Widget> children;
 
   @override
@@ -46,6 +50,7 @@ class ByaheMap extends StatelessWidget {
         flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
       ),
       onPositionChanged: onPositionChanged,
+      onTap: onTap == null ? null : (_, point) => onTap!(point),
     ),
     children: [
       TileLayer(

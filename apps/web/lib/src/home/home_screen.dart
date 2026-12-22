@@ -88,6 +88,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           subtitle: 'The list merchants pick from (up to 3 each)',
         ),
         _Item(
+          FA.mapLocationDot,
+          'Service areas',
+          ServiceAreasAdmin(),
+          subtitle: 'Where we pick up and deliver',
+        ),
+        _Item(
           FA.house,
           'Homepage',
           HomeManager(),

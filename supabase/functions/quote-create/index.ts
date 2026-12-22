@@ -11,6 +11,10 @@ import { osrmRoute, type Route, RoutingNotConfigured } from "../_shared/routing.
 const SERVICES = new Set(["food", "pasalubong", "express"]);
 const SIZES = new Set(["small", "medium", "large"]);
 const PROFILE = "moto-cheapest";
+const OUTSIDE = {
+  pickup: "The pick-up point is outside our service area. Move the pin inside the area we serve.",
+  dropoff: "The drop-off point is outside our service area. Move the pin inside the area we serve.",
+};
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -39,6 +43,11 @@ Deno.serve(async (req) => {
 
   try {
     const sql = db();
+    // Service-area check first (ENH-002): cheap, and names the point that is outside.
+    const [areas] = await sql`select core.service_area_at(${pickup.lat}, ${pickup.lng}) as pickup,
+      core.service_area_at(${dropoff.lat}, ${dropoff.lng}) as dropoff`;
+    if (!areas.pickup) return fail(422, "pickup_outside_service_area", OUTSIDE.pickup);
+    if (!areas.dropoff) return fail(422, "dropoff_outside_service_area", OUTSIDE.dropoff);
     const key = routeCacheKey(pickup, dropoff, PROFILE);
     let route: Route | null = null;
     const [cached] = await sql`select distance_m, duration_s, polyline6 from core.route_cache where cache_key = ${key} and created_at > now() - interval '24 hours'`;
@@ -72,6 +81,8 @@ Deno.serve(async (req) => {
       return fail(503, "routing_not_configured", "Delivery fees are not available yet. Road maps are still being set up.");
     }
     const msg = (e as Error).message ?? "";
+    if (msg.includes("pickup_outside_service_area")) return fail(422, "pickup_outside_service_area", OUTSIDE.pickup);
+    if (msg.includes("dropoff_outside_service_area")) return fail(422, "dropoff_outside_service_area", OUTSIDE.dropoff);
     if (msg.includes("outside_service_area")) return fail(422, "outside_service_area", "We do not deliver there yet.");
     if (msg.includes("distance_out_of_range")) return fail(422, "too_far", "This trip is too far for delivery.");
     console.error(`quote-create failed: ${msg}`);

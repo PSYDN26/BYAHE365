@@ -27,6 +27,13 @@ class SupabaseStoreRepository implements StoreRepository {
         '42501' => const RejectedFailure('You cannot change this store.'),
         '23514' => const RejectedFailure('Please check the details.'),
         '23505' => const RejectedFailure('You already have a store.'),
+        '22023' when e.message.contains('outside_service_area') =>
+          const RejectedFailure(
+            'Your store pin is outside our service area. Move the pin inside '
+            'the area we serve.',
+            code: 'outside_service_area',
+          ),
+        '22023' => const RejectedFailure('Please check the store pin.'),
         'PGRST301' || 'PGRST302' => const AuthFailure(),
         _ => const NetworkFailure(),
       };

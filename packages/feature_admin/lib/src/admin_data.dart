@@ -113,6 +113,24 @@ class AdminRepository {
           'Approve the merchant account first.',
         ),
         'note_needed' => const RejectedFailure('Please write the reason.'),
+        'bad_name' => const RejectedFailure(
+          'Give the area a name (2 to 80 letters).',
+        ),
+        'bad_shape' => const RejectedFailure(
+          'The outline is not valid. Use at least 3 points and do not let '
+          'the lines cross.',
+        ),
+        'bad_location' => const RejectedFailure(
+          'The area must be inside the Philippines.',
+        ),
+        'area_too_large' => const RejectedFailure(
+          'The area is too large (over 25,000 km²). Draw a smaller one.',
+        ),
+        'last_active_area' => const RejectedFailure(
+          'This is the only active area. Turn on another area first, or '
+          'deliveries would stop everywhere.',
+        ),
+        'not_found' => const RejectedFailure('This item no longer exists.'),
         _ => const NetworkFailure(),
       };
     } on Exception catch (_) {
@@ -268,6 +286,77 @@ class AdminRepository {
       await _food.from('store_categories').update(row).eq('id', id);
     }
   });
+
+  Future<List<ServiceAreaRow>> serviceAreas() => _guard(() async {
+    final rows = await _core.rpc<List<dynamic>>('admin_service_areas');
+    return [
+      for (final r in rows.whereType<Map<String, dynamic>>())
+        ServiceAreaRow.fromRow(r),
+    ];
+  });
+
+  /// [ring] is the outline as (lat, lng) points, closed or not.
+  Future<int> saveServiceArea({
+    required String name,
+    required List<({double lat, double lng})> ring,
+    int? id,
+    bool active = true,
+  }) => _guard(() async {
+    final coords = [
+      for (final p in ring) [p.lng, p.lat],
+    ];
+    if (coords.isNotEmpty &&
+        (coords.first[0] != coords.last[0] ||
+            coords.first[1] != coords.last[1])) {
+      coords.add(coords.first);
+    }
+    final saved = await _core.rpc<int>(
+      'admin_save_service_area',
+      params: {
+        'p_id': id,
+        'p_name': name.trim(),
+        'p_geojson': {
+          'type': 'Polygon',
+          'coordinates': [coords],
+        },
+        'p_is_active': active,
+      },
+    );
+    return saved;
+  });
+
+  Future<void> setServiceAreaActive(int id, {required bool active}) => _guard(
+    () => _core.rpc<void>(
+      'admin_set_service_area_active',
+      params: {'p_id': id, 'p_is_active': active},
+    ),
+  );
+}
+
+/// A delivery area for the admin screen (ENH-002).
+@immutable
+class ServiceAreaRow {
+  const ServiceAreaRow({
+    required this.id,
+    required this.name,
+    required this.isActive,
+    required this.geojson,
+    required this.areaKm2,
+  });
+
+  factory ServiceAreaRow.fromRow(Map<String, dynamic> r) => ServiceAreaRow(
+    id: (r['id'] as num).toInt(),
+    name: r['name'] as String,
+    isActive: r['is_active'] as bool? ?? false,
+    geojson: (r['geojson'] as Map?)?.cast<String, dynamic>() ?? const {},
+    areaKm2: (r['area_km2'] as num?)?.toDouble() ?? 0,
+  );
+
+  final int id;
+  final String name;
+  final bool isActive;
+  final Map<String, dynamic> geojson;
+  final double areaKm2;
 }
 
 final adminRepositoryProvider = Provider<AdminRepository>(

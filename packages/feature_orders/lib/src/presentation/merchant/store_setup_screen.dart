@@ -178,7 +178,14 @@ class _CreateStoreState extends ConsumerState<_CreateStore> {
             ),
             title: Text(_pin == null ? 'Pin your store on the map' : 'Pinned'),
             onTap: () async {
-              final at = await PinPickerScreen.open(context, initial: _pin);
+              final area = await ref.read(serviceAreaProvider.future);
+              if (!context.mounted) return;
+              final at = await PinPickerScreen.open(
+                context,
+                initial: _pin,
+                title: 'Pin your store',
+                serviceArea: area,
+              );
               if (at != null && mounted) setState(() => _pin = at);
             },
           ),

@@ -168,10 +168,24 @@ class _ExpressScreenState extends ConsumerState<ExpressScreen> {
           );
     if (!mounted) return;
     if (saved.isNotEmpty && choice == null) return; // sheet dismissed
+    final area = await ref.read(serviceAreaProvider.future);
+    if (!mounted) return;
     final address = choice?.$1;
     LatLng? at;
     if (address != null) {
       at = LatLng(address.lat!, address.lng!);
+      if (area != null && !area.contains(at)) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            key: const Key('express-address-outside'),
+            content: Text(
+              '"${address.label.text}" is outside our service area. '
+              'Pick another address or pin a spot on the map.',
+            ),
+          ),
+        );
+        return;
+      }
       (pickup ? _pickupText : _dropoffText).text = address.oneLine;
       if (!pickup) _landmark.text = address.landmark ?? '';
     } else {
@@ -181,6 +195,7 @@ class _ExpressScreenState extends ConsumerState<ExpressScreen> {
         title: pickup ? 'Pin the pick-up point' : 'Pin the drop-off point',
         startWithMyLocation: choice?.$2 ?? false,
         locationSource: widget.locationSource,
+        serviceArea: area,
       );
     }
     if (at == null || !mounted) return;

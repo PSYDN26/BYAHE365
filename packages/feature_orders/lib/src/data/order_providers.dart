@@ -1,4 +1,5 @@
 import 'package:byahe_core/byahe_core.dart';
+import 'package:byahe_maps/byahe_maps.dart';
 import 'package:feature_orders/src/data/supabase_order_repository.dart';
 import 'package:feature_orders/src/data/supabase_store_repository.dart';
 import 'package:feature_orders/src/domain/models.dart';
@@ -113,3 +114,21 @@ class CartNotifier extends Notifier<Cart> {
 }
 
 final cartProvider = NotifierProvider<CartNotifier, Cart>(CartNotifier.new);
+
+/// Active delivery areas for early pin checks (ENH-002). Null when they cannot
+/// be loaded: the app then skips the early check and the server still refuses
+/// points outside the area.
+final serviceAreaProvider = FutureProvider<ServiceAreaMap?>((ref) async {
+  try {
+    final rows = await ref
+        .watch(supabaseClientProvider)
+        .schema('core')
+        .rpc<List<dynamic>>('service_area_shapes');
+    final map = ServiceAreaMap.fromRows(
+      rows.whereType<Map<String, dynamic>>().toList(),
+    );
+    return map.isEmpty ? null : map;
+  } on Object {
+    return null;
+  }
+});
