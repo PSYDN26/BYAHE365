@@ -131,6 +131,7 @@ _Last updated: 2026-12-22 Manila by Claude (multi-role accounts). Earlier: ChatG
 Cloudflare Turnstile site key + secret · staging Auth settings confirmation (Phone, access-token hook, TOTP, rate limits; publishable key already verified) · Apple ad hoc signing (cert + profile) for sideload · Google Play $25 · Firebase project · Sentry · Supabase Pro for production · Semaphore key into Supabase secrets + go for live SMS · company legal details + lawyer review of `docs/legal` · support phone/email · final app IDs OK.
 
 ## 8. Change log (newest first, one line each)
+- 2026-12-22 Claude: checkout loop on build 376200d answers `quote_expired (ref: quote_not_found)`: the app sends a quote id the server cannot find for that user. New read-only `staging-db.yml` step `diagnose-quotes` (counts and ages only, no ids) to see why.
 
 - 2026-12-22 Claude: test builds show "vX · build N · commit" bottom-left (BuildInfo; CI passes APP_VERSION/APP_BUILD and --build-number = minutes since 2026, so every new APK installs over the old). place_order quote errors now carry `reason` (quote_not_found/too_old/used, store_moved/address_moved/address_not_found + metres off); the app shows it as "(ref: …)". Checkout still looped for Sherwin after 82b3b11; waiting for the ref to find the cause.
 

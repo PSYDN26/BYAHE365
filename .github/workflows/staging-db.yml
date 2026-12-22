@@ -18,6 +18,8 @@ name: Staging database and functions
 #   functions-external  sms-send (Semaphore), notify-send (FCM), ops-watch
 #                   (Semaphore credit). Only after Sherwin says go: sms-send
 #                   makes real OTP texts once the Auth Send SMS hook uses it.
+#   diagnose-quotes read only: counts and ages for recent fee quotes and
+#                   quote errors. Prints no ids, phones or names (logs are public).
 
 on:
   # The push trigger only registers this workflow on the branch (the job is
@@ -31,7 +33,7 @@ on:
         description: What to do
         required: true
         type: choice
-        options: [status, repair-history, dry-run, push, functions, functions-external, staff-invite]
+        options: [status, repair-history, dry-run, push, functions, functions-external, staff-invite, diagnose-quotes]
       staff_email:
         description: staff-invite only - work email of the new staff member
         required: false
@@ -186,3 +188,25 @@ jobs:
           echo "Encrypted set-up code ($STAFF_ROLE):"
           printf '%s' "$code" | openssl pkeyutl -encrypt -pubin -inkey pub.pem -pkeyopt rsa_padding_mode:oaep | base64 -w0
           echo
+
+      - name: Diagnose fee quotes (read only, counts only)
+        if: inputs.step == 'diagnose-quotes'
+        run: |
+          set -euo pipefail
+          q() {
+            body=$(jq -n --arg q "$1" '{query: $q}')
+            curl -fsS -X POST "https://api.supabase.com/v1/projects/$PROJECT_REF/database/query" \
+              -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" -d "$body" | jq -c '.[]'
+          }
+          echo "== quotes made in the last 6 h"
+          q "select count(*) as quotes, count(distinct user_id) as users, max(created_at) as newest from core.fee_quotes where created_at > now() - interval '6 hours'"
+          echo "== order-place answers in the last 6 h, by code and reason"
+          q "select response->>'code' as code, response->>'reason' as reason, http_status, count(*) from core.idempotency_keys where endpoint like '%order%' and created_at > now() - interval '6 hours' group by 1,2,3 order by 4 desc"
+          echo "== for each quote_not_found: quotes the SAME user made in the 15 min before it (any age), and seconds since their newest"
+          q "select k.created_at as failed_at, (select count(*) from core.fee_quotes f where f.user_id = k.user_id and f.created_at between k.created_at - interval '15 minutes' and k.created_at) as quotes_before, (select extract(epoch from k.created_at - max(f.created_at))::int from core.fee_quotes f where f.user_id = k.user_id and f.created_at <= k.created_at) as secs_since_newest, (select count(*) from core.fee_quotes f where f.created_at between k.created_at - interval '15 minutes' and k.created_at) as quotes_all_users from core.idempotency_keys k where k.response->>'reason' = 'quote_not_found' order by k.created_at desc limit 10"
+          echo "== create_fee_quote overloads, triggers and rules on fee_quotes"
+          q "select p.oid::regprocedure::text as fn, position('insert into core.fee_quotes' in p.prosrc) > 0 as inserts from pg_proc p where p.proname = 'create_fee_quote'"
+          q "select tgname from pg_trigger where tgrelid = 'core.fee_quotes'::regclass and not tgisinternal"
+          q "select rulename from pg_rules where schemaname = 'core' and tablename = 'fee_quotes'"
+          echo "== endpoints stored for idempotency rows (names only)"
+          q "select endpoint, count(*) from core.idempotency_keys where created_at > now() - interval '6 hours' group by 1"
