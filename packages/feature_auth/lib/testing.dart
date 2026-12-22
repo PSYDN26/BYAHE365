@@ -104,7 +104,16 @@ class FakeAuthRepository implements AuthRepository {
   Future<void> signOut() => _step('signOut', () => emit(null));
 
   @override
-  Future<void> refreshSession() => _step('refreshSession');
+  Future<void> refreshSession() => _step('refreshSession', () {
+    final next = nextRefresh;
+    if (next != null) {
+      nextRefresh = null;
+      emit(next);
+    }
+  });
+
+  /// The session the next [refreshSession] brings (e.g. just approved).
+  AuthSession? nextRefresh;
 
   @override
   Future<void> deleteAccount() => _step('deleteAccount', () => emit(null));

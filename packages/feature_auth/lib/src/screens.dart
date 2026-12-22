@@ -806,8 +806,34 @@ class _PendingScreenState extends ConsumerState<PendingScreen>
   Future<void> _check() async {
     if (_checking || !mounted) return;
     setState(() => _checking = true);
+    // The app-wide messenger outlives this page, so the welcome note stays
+    // on screen after the router moves on to home.
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final before = ref.read(authSessionProvider).value;
     try {
       await ref.read(authRepositoryProvider).refreshSession();
+      final app = ref.read(authConfigProvider).app;
+      final after = ref.read(authRepositoryProvider).current?.forApp(app);
+      if (before?.status == AccountStatus.pendingReview &&
+          after != null &&
+          after.isActive &&
+          after.role != null) {
+        messenger?.showSnackBar(
+          SnackBar(
+            key: const Key('approved-note'),
+            duration: const Duration(seconds: 8),
+            content: Text(
+              'You are approved as ${after.role!.label.toLowerCase()}. '
+              'Welcome to Byahe365!',
+            ),
+          ),
+        );
+      }
+      final role = before?.role;
+      if (mounted && role != null && before?.status == after?.status) {
+        // Still waiting: show any new review notes on the application.
+        refreshApplication(ref, role);
+      }
     } on Object {
       // Offline or token revoked: the page stays and the user can retry.
     } finally {

@@ -39,6 +39,33 @@ class _Addresses implements AddressRepository {
   Future<void> update(String id, AddressDraft draft) async {}
 }
 
+class _Waiting implements KycRepository {
+  KycStatus status = KycStatus.submitted;
+
+  @override
+  Future<List<KycDocument>> mine() async => [
+    KycDocument(
+      type: KycDocType.governmentId,
+      status: status,
+      createdAt: DateTime(2026),
+    ),
+  ];
+
+  @override
+  Future<String> submit(
+    KycDocType type,
+    Uint8List bytes, {
+    required String mimeType,
+  }) async => 'doc';
+
+  @override
+  Future<void> saveChecks(
+    String docId,
+    Map<String, Object?> hints, {
+    String? idNumber,
+  }) async {}
+}
+
 class _Kyc implements KycRepository {
   final List<KycDocType> sent = [];
 
@@ -227,6 +254,39 @@ void main() {
     expect(kyc.hints.single.containsKey('idNumber'), isFalse);
     expect(kyc.hints.single.toString(), isNot(contains('N0123456789')));
     expect(kyc.numbers.single, 'N0123456789');
+  });
+
+  testWidgets('documents page shows an approval without a manual refresh', (
+    tester,
+  ) async {
+    final kyc = _Waiting();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          kycRepositoryProvider.overrideWithValue(kyc),
+          myCodEligibleProvider.overrideWith((_) async => false),
+          authSessionProvider.overrideWithValue(
+            const AsyncData(
+              AuthSession(
+                userId: 'c1',
+                role: AppRole.customer,
+                status: AccountStatus.active,
+              ),
+            ),
+          ),
+        ],
+        child: MaterialApp(
+          theme: buildByaheTheme(),
+          home: KycScreen(recoverLost: () async => null),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    kyc.status = KycStatus.approved;
+    await tester.pump(const Duration(seconds: 31));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Valid government ID approved.'), findsOneWidget);
   });
 
   testWidgets('customer documents page shows COD eligibility status', (

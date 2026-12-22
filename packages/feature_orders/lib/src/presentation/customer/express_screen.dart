@@ -242,7 +242,11 @@ class _ExpressScreenState extends ConsumerState<ExpressScreen> {
     } on RejectedFailure catch (e) {
       if (!mounted) return;
       showFailure(context, e);
-      if (e.code == 'quote_expired') await _requote();
+      // The fee or route changed on the server: get a fresh quote (new
+      // key), so the next tap places the order with the new fee.
+      if (e.code == 'quote_expired' || e.code == 'quote_mismatch') {
+        await _requote();
+      }
     } on AppFailure catch (e) {
       if (mounted) showFailure(context, e);
     }

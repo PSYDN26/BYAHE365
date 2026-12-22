@@ -71,10 +71,29 @@ Future<LostKycPhoto?> recoverLostKycPhoto() async {
 }
 
 class _KycScreenState extends ConsumerState<KycScreen> {
+  /// While documents wait for review, look again every 30 s so approvals
+  /// and requests for a new copy show without a manual refresh.
+  Timer? _poll;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_recover()));
+    _poll = Timer.periodic(const Duration(seconds: 30), (_) {
+      final docs = ref.read(myKycProvider).value;
+      if (!mounted || docs == null) return;
+      if (docs.any((d) => d.status == KycStatus.submitted)) {
+        ref
+          ..invalidate(myKycProvider)
+          ..invalidate(myCodEligibleProvider);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _poll?.cancel();
+    super.dispose();
   }
 
   Future<void> _recover() async {
@@ -212,6 +231,26 @@ class _KycScreenState extends ConsumerState<KycScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(myKycProvider, (prev, next) {
+      final before = prev?.value;
+      final now = next.value;
+      if (before == null || now == null) return;
+      for (final d in now) {
+        final was = before.where((b) => b.type == d.type).firstOrNull;
+        if (was?.status != KycStatus.submitted || d.status == was?.status) {
+          continue;
+        }
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              d.status == KycStatus.approved
+                  ? '${d.type.text} approved.'
+                  : '${d.type.text}: please send a new copy.',
+            ),
+          ),
+        );
+      }
+    });
     final role = ref.watch(authSessionProvider).value?.role;
     final docs = ref.watch(myKycProvider);
     final needed = role == null

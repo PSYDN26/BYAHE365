@@ -19,11 +19,34 @@ final _queue = FutureProvider<List<Map<String, dynamic>>>((ref) async {
 });
 
 /// Restricted reviewer portal; PostgreSQL checks active role and AAL2 again.
-class KycReviewScreen extends ConsumerWidget {
+/// New submissions appear by themselves (checked every 20 s).
+class KycReviewScreen extends ConsumerStatefulWidget {
   const KycReviewScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<KycReviewScreen> createState() => _KycReviewScreenState();
+}
+
+class _KycReviewScreenState extends ConsumerState<KycReviewScreen> {
+  Timer? _poll;
+
+  @override
+  void initState() {
+    super.initState();
+    _poll = Timer.periodic(const Duration(seconds: 20), (_) {
+      // Keep the list as it is while a case is open or a load is running.
+      if (mounted && !ref.read(_queue).isLoading) ref.invalidate(_queue);
+    });
+  }
+
+  @override
+  void dispose() {
+    _poll?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return WebPage(
       title: 'Identity reviews',
       subtitle: 'Verify submitted IDs and selfies with MFA (AAL2)',

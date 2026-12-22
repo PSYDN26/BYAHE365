@@ -162,6 +162,10 @@ final _applicationProvider = FutureProvider.autoDispose
       (ref, role) => ref.watch(waitingRepositoryProvider).application(role),
     );
 
+/// Loads the application card again (document statuses and review notes).
+void refreshApplication(WidgetRef ref, AppRole role) =>
+    ref.invalidate(_applicationProvider(role));
+
 // ignore: specify_nonobvious_property_types, Riverpod 3 has no public family type name.
 final _promosProvider = FutureProvider.autoDispose.family<List<Promo>, AppRole>(
   (ref, role) => ref.watch(waitingRepositoryProvider).promos(role),

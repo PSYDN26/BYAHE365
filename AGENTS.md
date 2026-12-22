@@ -132,6 +132,8 @@ Cloudflare Turnstile site key + secret · staging Auth settings confirmation (Ph
 
 ## 8. Change log (newest first, one line each)
 
+- 2026-12-22 Claude: checkout loop fix (Sherwin: "fee changed" every time): the phone keeps a quote 9 min from when it ARRIVED (a wrong phone clock made every quote look expired) and requotes on quote_mismatch too (it used to reuse the key, so the server replayed the same 409). Identity reviews list refreshes every 20 s; the documents page every 30 s while waiting, with a note when approved or a new copy is needed; the pending page shows "You are approved" by itself.
+
 - 2026-12-22 Claude: waiting page re-checks approval every 30 s; admin Stores shows "Owner not approved yet" (store approval and identity review are separate; Sherwin mixed them up); merchant sees "store waiting for approval".
 
 - 2026-12-22 Claude: free KYC checks as staff hints (Sherwin approved): photo sharp/bright (all platforms), face + ID text via ML Kit on Android only (iOS needs Xcode setup: -ObjC linker flags + LatinOCRResources.bundle), name/18+/expiry, duplicate ID number via keyed HMAC (kyc_private.doc_checks; only last 4 kept). Staff can type the number on the review screen. Consent kyc-v2 + privacy policy line. Migration 20261222013000.
