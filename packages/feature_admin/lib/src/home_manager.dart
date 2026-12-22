@@ -253,6 +253,8 @@ class HomeManager extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: BSpace.lg),
+        const FeaturedModeCard(),
+        const SizedBox(height: BSpace.lg),
         BCard(
           padding: const EdgeInsets.all(18),
           child: Column(
@@ -271,8 +273,8 @@ class HomeManager extends ConsumerWidget {
                           style: bText(15, weight: FontWeight.w800),
                         ),
                         Text(
-                          'Tick the stores to show on the customer home, in this order. '
-                          'With none ticked, the app shows the best-rated stores.',
+                          'Manual mode: tick the stores to show on the customer home, in '
+                          'this order. With none ticked, the app shows the best-rated stores.',
                           style: bText(12, color: BColors.s500, height: 1.4),
                         ),
                       ],
@@ -326,6 +328,168 @@ class HomeManager extends ConsumerWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+final homeSettingsProvider = FutureProvider<HomeSettings>(
+  (ref) => ref.watch(homeRepositoryProvider).settings(),
+);
+
+/// Featured food mode (D21): Manual picks or Automatic score with weights.
+class FeaturedModeCard extends ConsumerStatefulWidget {
+  const FeaturedModeCard({super.key});
+
+  @override
+  ConsumerState<FeaturedModeCard> createState() => _FeaturedModeCardState();
+}
+
+class _FeaturedModeCardState extends ConsumerState<FeaturedModeCard> {
+  HomeSettings? _draft;
+
+  Widget _weight(String label, String help, int value, ValueChanged<int> on) =>
+      Row(
+        children: [
+          SizedBox(
+            width: 150,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: bText(13, weight: FontWeight.w700)),
+                Text(help, style: bText(11, color: BColors.s500)),
+              ],
+            ),
+          ),
+          Expanded(
+            child: Slider(
+              key: Key('home-weight-$label'),
+              value: value.toDouble(),
+              max: 100,
+              divisions: 20,
+              label: '$value',
+              onChanged: (v) => on(v.round()),
+            ),
+          ),
+          SizedBox(
+            width: 40,
+            child: Text('$value', style: bText(13, weight: FontWeight.w700)),
+          ),
+        ],
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final saved = ref.watch(homeSettingsProvider);
+    return saved.when(
+      loading: () => const SizedBox(height: 80, child: LoadingView()),
+      error: (e, _) => ErrorView(
+        message: failureText(e, 'Could not load featured settings.'),
+        onRetry: () async => ref.invalidate(homeSettingsProvider),
+      ),
+      data: (server) {
+        final d = _draft ?? server;
+        void set(HomeSettings next) => setState(() => _draft = next);
+        return BCard(
+          key: const Key('featured-mode-card'),
+          padding: const EdgeInsets.all(18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('Featured food', style: bText(15, weight: FontWeight.w800)),
+              Text(
+                'Manual: the stores you tick below. Automatic: each customer '
+                'gets their own list (past orders, distance, reviews). Closed '
+                'stores are skipped.',
+                style: bText(12, color: BColors.s500, height: 1.4),
+              ),
+              const SizedBox(height: BSpace.md),
+              Wrap(
+                spacing: BSpace.md,
+                runSpacing: BSpace.sm,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  SegmentedButton<bool>(
+                    key: const Key('featured-mode'),
+                    segments: const [
+                      ButtonSegment(value: false, label: Text('Manual')),
+                      ButtonSegment(value: true, label: Text('Automatic')),
+                    ],
+                    selected: {d.automatic},
+                    onSelectionChanged: (v) =>
+                        set(d.copyWith(automatic: v.first)),
+                  ),
+                  DropdownButton<int>(
+                    key: const Key('featured-count'),
+                    value: d.count,
+                    items: [
+                      for (final n in const [3, 4, 5])
+                        DropdownMenuItem(value: n, child: Text('Show $n')),
+                    ],
+                    onChanged: (n) => set(d.copyWith(count: n)),
+                  ),
+                ],
+              ),
+              if (d.automatic) ...[
+                const SizedBox(height: BSpace.md),
+                _weight(
+                  'Past orders',
+                  'Stores this customer ordered from',
+                  d.wOrders,
+                  (v) => set(d.copyWith(wOrders: v)),
+                ),
+                _weight(
+                  'Recommendations',
+                  'Not collected yet, so not counted',
+                  d.wRecommend,
+                  (v) => set(d.copyWith(wRecommend: v)),
+                ),
+                _weight(
+                  'Distance',
+                  'Closer stores rank higher',
+                  d.wDistance,
+                  (v) => set(d.copyWith(wDistance: v)),
+                ),
+                _weight(
+                  'Reviews',
+                  'Star rating, fair to new stores',
+                  d.wReviews,
+                  (v) => set(d.copyWith(wReviews: v)),
+                ),
+                if (!d.valid)
+                  Text(
+                    'Give at least one weight a value above 0.',
+                    key: const Key('featured-weights-invalid'),
+                    style: bText(12, color: BColors.orangeText),
+                  ),
+              ],
+              const SizedBox(height: BSpace.md),
+              Align(
+                alignment: Alignment.centerRight,
+                child: ActionButton(
+                  key: const Key('featured-save'),
+                  label: 'Save',
+                  expand: false,
+                  onPressed: _draft == null || !d.valid
+                      ? null
+                      : () async {
+                          try {
+                            await ref
+                                .read(homeRepositoryProvider)
+                                .saveSettings(d);
+                            setState(() => _draft = null);
+                            ref
+                              ..invalidate(homeSettingsProvider)
+                              ..invalidate(homeContentProvider);
+                          } on AppFailure catch (e) {
+                            if (context.mounted) showFailure(context, e);
+                          }
+                        },
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:byahe_core/byahe_core.dart';
 import 'package:feature_orders/src/domain/models.dart';
+import 'package:feature_profile/feature_profile.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:meta/meta.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -35,10 +36,68 @@ class HomeBanner {
 /// best-rated live stores when the admin picked none.
 @immutable
 class HomeContent {
-  const HomeContent({required this.banners, required this.featured});
+  const HomeContent({
+    required this.banners,
+    required this.featured,
+    this.reasons = const {},
+  });
 
   final List<HomeBanner> banners;
   final List<Store> featured;
+
+  /// Automatic mode (D21): up to 2 short reasons per store id,
+  /// e.g. "You ordered 3x", "Near you".
+  final Map<String, List<String>> reasons;
+}
+
+/// Featured food settings (D21). Weights are 0 to 100.
+@immutable
+class HomeSettings {
+  const HomeSettings({
+    this.automatic = false,
+    this.count = 5,
+    this.wOrders = 35,
+    this.wRecommend = 20,
+    this.wDistance = 25,
+    this.wReviews = 20,
+  });
+
+  factory HomeSettings.fromRow(Map<String, dynamic> r) => HomeSettings(
+    automatic: r['featured_mode'] == 'auto',
+    count: (r['featured_count'] as num).toInt(),
+    wOrders: (r['w_orders'] as num).toInt(),
+    wRecommend: (r['w_recommend'] as num).toInt(),
+    wDistance: (r['w_distance'] as num).toInt(),
+    wReviews: (r['w_reviews'] as num).toInt(),
+  );
+
+  final bool automatic;
+  final int count;
+  final int wOrders;
+  final int wRecommend;
+  final int wDistance;
+  final int wReviews;
+
+  bool get valid =>
+      count >= 3 &&
+      count <= 5 &&
+      wOrders + wRecommend + wDistance + wReviews > 0;
+
+  HomeSettings copyWith({
+    bool? automatic,
+    int? count,
+    int? wOrders,
+    int? wRecommend,
+    int? wDistance,
+    int? wReviews,
+  }) => HomeSettings(
+    automatic: automatic ?? this.automatic,
+    count: count ?? this.count,
+    wOrders: wOrders ?? this.wOrders,
+    wRecommend: wRecommend ?? this.wRecommend,
+    wDistance: wDistance ?? this.wDistance,
+    wReviews: wReviews ?? this.wReviews,
+  );
 }
 
 class HomeRepository {
@@ -82,12 +141,49 @@ class HomeRepository {
       'deposit_threshold_centavos, deposit_kind, deposit_value, '
       'rating_avg, rating_count';
 
-  Future<HomeContent> load() => _guard(() async {
+  /// [lat]/[lng] = the customer's delivery point, for the distance factor.
+  Future<HomeContent> load({double? lat, double? lng}) => _guard(() async {
     final banners = await _client
         .schema('core')
         .from('home_banners')
         .select()
         .order('sort', ascending: true);
+    // D21: the server picks (manual list or automatic score). An empty answer
+    // or an error falls back to the older client-side list below.
+    try {
+      final rows = await _client
+          .schema('food')
+          .rpc<List<dynamic>>(
+            'home_suggestions',
+            params: {'p_kind': 'restaurant', 'p_lat': lat, 'p_lng': lng},
+          );
+      final picked = rows.whereType<Map<String, dynamic>>().toList();
+      if (picked.isNotEmpty) {
+        final ids = [for (final r in picked) r['store_id'] as String];
+        final stores = [
+          for (final r
+              in await _client
+                  .schema('food')
+                  .from('stores')
+                  .select(_storeCols)
+                  .eq('status', 'live')
+                  .inFilter('id', ids))
+            Store.fromRow(r, url: _url),
+        ]..sort((a, b) => ids.indexOf(a.id).compareTo(ids.indexOf(b.id)));
+        return HomeContent(
+          banners: [for (final b in banners) _banner(b)],
+          featured: stores,
+          reasons: {
+            for (final r in picked)
+              r['store_id'] as String: [
+                for (final x in (r['reasons'] as List?) ?? const []) '$x',
+              ],
+          },
+        );
+      }
+    } on PostgrestException catch (_) {
+      // Fall back below.
+    }
     final picks = await _client
         .schema('core')
         .from('home_featured')
@@ -163,6 +259,31 @@ class HomeRepository {
     () => _client.schema('core').from('home_banners').delete().eq('id', id),
   );
 
+  Future<HomeSettings> settings() => _guard(() async {
+    final row = await _client
+        .schema('core')
+        .from('home_settings')
+        .select()
+        .maybeSingle();
+    return row == null ? const HomeSettings() : HomeSettings.fromRow(row);
+  });
+
+  Future<void> saveSettings(HomeSettings s) => _guard(
+    () => _client
+        .schema('core')
+        .rpc<void>(
+          'admin_save_home_settings',
+          params: {
+            'p_mode': s.automatic ? 'auto' : 'manual',
+            'p_count': s.count,
+            'p_w_orders': s.wOrders,
+            'p_w_recommend': s.wRecommend,
+            'p_w_distance': s.wDistance,
+            'p_w_reviews': s.wReviews,
+          },
+        ),
+  );
+
   Future<List<String>> featuredIds() => _guard(() async {
     final rows = await _client
         .schema('core')
@@ -187,6 +308,15 @@ final homeRepositoryProvider = Provider<HomeRepository>(
   (ref) => HomeRepository(ref.watch(supabaseClientProvider)),
 );
 
-final homeContentProvider = FutureProvider<HomeContent>(
-  (ref) => ref.watch(homeRepositoryProvider).load(),
-);
+final homeContentProvider = FutureProvider<HomeContent>((ref) async {
+  // Distance factor uses the default saved address (or the first one).
+  ({double lat, double lng})? at;
+  try {
+    final list = await ref.watch(myAddressesProvider.future);
+    final a = list.where((x) => x.isDefault).firstOrNull ?? list.firstOrNull;
+    if (a?.lat != null && a?.lng != null) at = (lat: a!.lat!, lng: a.lng!);
+  } on Object catch (_) {
+    // Guest or offline: no distance factor.
+  }
+  return ref.watch(homeRepositoryProvider).load(lat: at?.lat, lng: at?.lng);
+});

@@ -218,6 +218,7 @@ class _Home extends ConsumerWidget {
                 separatorBuilder: (_, _) => const SizedBox(width: BSpace.md),
                 itemBuilder: (_, i) => _StoreCard(
                   home.featured[i],
+                  reasons: home.reasons[home.featured[i].id] ?? const [],
                   onTap: () => unawaited(
                     context.push(OrderPaths.store(home.featured[i].id)),
                   ),
@@ -682,10 +683,18 @@ class _PromoCard extends StatelessWidget {
 }
 
 class _StoreCard extends StatelessWidget {
-  const _StoreCard(this.store, {required this.onTap});
+  const _StoreCard(
+    this.store, {
+    required this.onTap,
+    this.reasons = const [],
+  });
 
   final Store store;
   final VoidCallback onTap;
+
+  /// Why the store is suggested (automatic mode), shown instead of the
+  /// description.
+  final List<String> reasons;
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -730,7 +739,21 @@ class _StoreCard extends StatelessWidget {
             child: Row(
               children: [
                 if (store.ratingAvg != null) _Rating(store.ratingAvg!),
-                if (store.description != null) ...[
+                if (reasons.isNotEmpty) ...[
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      reasons.join(' · '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: bText(
+                        11,
+                        color: BColors.green,
+                        weight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ] else if (store.description != null) ...[
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(

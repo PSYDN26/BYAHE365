@@ -209,8 +209,20 @@ class _FakeHomeRepo implements HomeRepository {
   Future<List<String>> featuredIds() async => const ['s1'];
 
   @override
-  Future<HomeContent> load() async =>
+  Future<HomeContent> load({double? lat, double? lng}) async =>
       const HomeContent(banners: [], featured: []);
+
+  HomeSettings stored = const HomeSettings();
+  final savedSettings = <HomeSettings>[];
+
+  @override
+  Future<HomeSettings> settings() async => stored;
+
+  @override
+  Future<void> saveSettings(HomeSettings s) async {
+    savedSettings.add(s);
+    stored = s;
+  }
 
   @override
   Future<void> addBanner({
@@ -426,5 +438,42 @@ void main() {
     expect(repo.savedAreas, hasLength(1));
     expect(repo.savedAreas.single.name, 'Naujan');
     expect(repo.savedAreas.single.points, 3);
+  });
+
+  testWidgets('Featured mode: switch to Automatic and save', (tester) async {
+    tester.view.physicalSize = const Size(1280, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final home = _FakeHomeRepo();
+    await tester.pumpWidget(
+      _wrap(
+        const FeaturedModeCard(),
+        extraOverrides: [homeRepositoryProvider.overrideWithValue(home)],
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Manual'), findsOneWidget);
+    expect(find.byKey(const Key('home-weight-Distance')), findsNothing);
+    await tester.tap(find.text('Automatic'));
+    await tester.pump();
+    expect(find.byKey(const Key('home-weight-Distance')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('featured-save')));
+    await tester.pump();
+    await tester.pump();
+    expect(home.savedSettings.single.automatic, isTrue);
+    expect(home.savedSettings.single.wDistance, 25);
+  });
+
+  test('home settings need a weight above 0', () {
+    const zero = HomeSettings(
+      wOrders: 0,
+      wRecommend: 0,
+      wDistance: 0,
+      wReviews: 0,
+    );
+    expect(zero.valid, isFalse);
+    expect(const HomeSettings().valid, isTrue);
+    expect(const HomeSettings(count: 6).valid, isFalse);
   });
 }
