@@ -1,6 +1,7 @@
 import 'package:byahe_maps/src/byahe_map.dart';
 import 'package:byahe_maps/src/geo.dart';
 import 'package:byahe_maps/src/my_location.dart';
+import 'package:byahe_maps/src/place_search.dart';
 import 'package:byahe_maps/src/service_area.dart';
 import 'package:byahe_ui/byahe_ui.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -18,10 +19,14 @@ class PinPickerScreen extends StatefulWidget {
     this.startWithMyLocation = false,
     this.locationSource = const DeviceLocationSource(),
     this.serviceArea,
+    this.placeSearch,
     super.key,
   });
 
   final LatLng? initial;
+
+  /// When given, a search field finds landmarks and moves the map (ENH-003).
+  final PlaceSearcher? placeSearch;
 
   /// When given, a pin outside these areas cannot be used (the server checks
   /// again). Null = no early check (shapes not loaded).
@@ -40,6 +45,7 @@ class PinPickerScreen extends StatefulWidget {
     bool startWithMyLocation = false,
     LocationSource locationSource = const DeviceLocationSource(),
     ServiceAreaMap? serviceArea,
+    PlaceSearcher? placeSearch,
   }) => Navigator.of(context).push<LatLng>(
     MaterialPageRoute(
       builder: (_) => PinPickerScreen(
@@ -48,6 +54,7 @@ class PinPickerScreen extends StatefulWidget {
         startWithMyLocation: startWithMyLocation,
         locationSource: locationSource,
         serviceArea: serviceArea,
+        placeSearch: placeSearch,
       ),
     ),
   );
@@ -61,6 +68,7 @@ class _PinPickerScreenState extends State<PinPickerScreen> {
   late LatLng _center = widget.initial ?? kCalapanCenter;
   bool _locating = false;
   LocationResult? _last;
+  PlaceHit? _picked;
   late bool _inside = _isInside(_center);
 
   bool _isInside(LatLng p) {
@@ -70,6 +78,9 @@ class _PinPickerScreenState extends State<PinPickerScreen> {
 
   void _moved(LatLng center) {
     _center = center;
+    if (_picked != null && _distance(center, _picked!.point) > 30) {
+      setState(() => _picked = null);
+    }
     final inside = _isInside(center);
     if (inside != _inside) setState(() => _inside = inside);
   }
@@ -88,11 +99,28 @@ class _PinPickerScreenState extends State<PinPickerScreen> {
     super.dispose();
   }
 
+  static const _distance = Distance();
+
+  void _goTo(PlaceHit hit) {
+    _center = hit.point;
+    _inside = _isInside(hit.point);
+    try {
+      _map.move(hit.point, 18);
+    } on Object {
+      // Map not laid out yet; the next build starts at _center.
+    }
+    setState(() {
+      _picked = hit;
+      _last = null;
+    });
+  }
+
   Future<void> _useMyLocation() async {
     if (_locating) return;
     setState(() {
       _locating = true;
       _last = null;
+      _picked = null;
     });
     final result = await widget.locationSource.current();
     if (!mounted) return;
@@ -122,6 +150,14 @@ class _PinPickerScreenState extends State<PinPickerScreen> {
           color: BColors.orangeText,
           fontWeight: FontWeight.w700,
         ),
+      );
+    }
+    if (_picked case final hit?) {
+      return Text(
+        'Moved to ${hit.name}. Move the map so the pin is on the exact gate '
+        'or door, then tap "Use this spot".',
+        key: const Key('pin-place-picked'),
+        style: text,
       );
     }
     final last = _last;
@@ -207,7 +243,21 @@ class _PinPickerScreenState extends State<PinPickerScreen> {
           child: Card(
             child: Padding(
               padding: const EdgeInsets.all(BSpace.md),
-              child: _note(context),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (widget.placeSearch case final search?) ...[
+                    PlaceSearchBox(
+                      search: search,
+                      near: () => _center,
+                      onPicked: _goTo,
+                    ),
+                    const SizedBox(height: BSpace.sm),
+                  ],
+                  _note(context),
+                ],
+              ),
             ),
           ),
         ),

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:byahe_core/byahe_core.dart';
 import 'package:byahe_maps/byahe_maps.dart';
 import 'package:byahe_ui/byahe_ui.dart';
+import 'package:feature_profile/src/data/place_search.dart';
 import 'package:feature_profile/src/data/profile_providers.dart';
 import 'package:feature_profile/src/domain/models.dart';
 import 'package:feature_profile/src/presentation/profile_routes.dart';
@@ -365,6 +366,7 @@ class _AddressFormScreenState extends ConsumerState<AddressFormScreen> {
                         final p = await PinPickerScreen.open(
                           context,
                           initial: _pin,
+                          placeSearch: ref.read(placeSearchProvider),
                         );
                         if (p != null) setState(() => _pin = p);
                       },

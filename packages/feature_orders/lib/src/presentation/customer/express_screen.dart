@@ -197,6 +197,7 @@ class _ExpressScreenState extends ConsumerState<ExpressScreen> {
         startWithMyLocation: choice?.$2 ?? false,
         locationSource: widget.locationSource,
         serviceArea: area,
+        placeSearch: ref.read(placeSearchProvider),
       );
     }
     if (at == null || !mounted) return;

@@ -1,0 +1,56 @@
+# ENH-003 place search: monthly import of named places in Mindoro from
+# OpenStreetMap (Geofabrik Philippines extract) into staging core.osm_places.
+# Data: (c) OpenStreetMap contributors, ODbL. Staging only.
+# The schedule only runs from the default branch; use "Run workflow" on
+# feat/free-kyc-cod until then.
+name: Places import (staging)
+
+on:
+  push:
+    branches: [feat/free-kyc-cod]
+    paths: ['.github/workflows/places-import.yml']
+  workflow_dispatch:
+  schedule:
+    - cron: '0 19 1 * *' # 1st of the month, 3 AM Manila
+
+concurrency:
+  group: places-import
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  import:
+    # The push trigger only registers the workflow on the branch.
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PROJECT_REF: jpvzoqzzxdulxlvomofe
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools
+        run: sudo apt-get update -q && sudo apt-get install -y -q osmium-tool
+      - name: Unit tests for the converter
+        run: cd tools/places && python3 -m unittest -v
+      - name: Download and cut Mindoro
+        run: |
+          set -euo pipefail
+          curl -fsSL -o ph.osm.pbf https://download.geofabrik.de/asia/philippines-latest.osm.pbf
+          # Same box as the routing server (infra/routing/Dockerfile).
+          osmium extract --bbox 120.25,12.15,121.65,13.65 --strategy smart -o mindoro.osm.pbf ph.osm.pbf
+          rm ph.osm.pbf
+          osmium tags-filter mindoro.osm.pbf \
+            nwr/amenity nwr/shop nwr/tourism nwr/leisure nwr/office nwr/healthcare \
+            nwr/public_transport nwr/aeroway nwr/historic nwr/place \
+            nwr/building=church,cathedral,chapel,mosque,school,university,hospital,civic,government,public,commercial,retail,hotel,train_station,transportation \
+            -o named.osm.pbf
+          osmium export named.osm.pbf -f geojsonseq -u type_id -o places.geojsonseq
+          python3 tools/places/osm_to_places.py places.geojsonseq > places.json
+          python3 -c "import json; r=json.load(open('places.json')); print(len(r), 'places')"
+      - name: Load into staging and swap
+        run: |
+          test -n "$SUPABASE_ACCESS_TOKEN" || { echo "::error::SUPABASE_ACCESS_TOKEN is not set"; exit 1; }
+          python3 tools/places/load_places.py places.json
