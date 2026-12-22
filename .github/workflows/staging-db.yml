@@ -11,6 +11,10 @@ name: Staging database and functions
 #   dry-run         db push --dry-run: shows what would be applied
 #   push            db push: applies the pending migrations
 #   functions       deploys the Edge Functions that call no outside service
+#   staff-invite    one-time staff set-up code (24 h, single use) for staff_email.
+#                   The log shows the code ONLY encrypted with code_public_key,
+#                   so whoever holds the private key reads it. Later staff are
+#                   added by a super admin in User management instead.
 #   functions-external  sms-send (Semaphore), notify-send (FCM), ops-watch
 #                   (Semaphore credit). Only after Sherwin says go: sms-send
 #                   makes real OTP texts once the Auth Send SMS hook uses it.
@@ -27,7 +31,21 @@ on:
         description: What to do
         required: true
         type: choice
-        options: [status, repair-history, dry-run, push, functions, functions-external]
+        options: [status, repair-history, dry-run, push, functions, functions-external, staff-invite]
+      staff_email:
+        description: staff-invite only - work email of the new staff member
+        required: false
+        type: string
+      staff_role:
+        description: staff-invite only - role
+        required: false
+        default: super_admin
+        type: choice
+        options: [super_admin, admin_manager, admin_executive, csr]
+      code_public_key:
+        description: staff-invite only - base64 RSA public key (PEM); the code is printed only encrypted with it
+        required: false
+        type: string
 
 concurrency:
   group: staging-db
@@ -145,3 +163,26 @@ jobs:
           for f in sms-send notify-send ops-watch; do
             supabase functions deploy "$f" --remote="$PROJECT_REF" --use-api --yes --log-level info --no-verify-jwt
           done
+
+      - name: Make a staff set-up code (printed encrypted only)
+        if: inputs.step == 'staff-invite'
+        env:
+          STAFF_EMAIL: ${{ inputs.staff_email }}
+          STAFF_ROLE: ${{ inputs.staff_role }}
+          CODE_PUBLIC_KEY: ${{ inputs.code_public_key }}
+        run: |
+          set -euo pipefail
+          email=$(printf '%s' "$STAFF_EMAIL" | tr '[:upper:]' '[:lower:]' | tr -d '[:space:]')
+          [[ "$email" =~ ^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$ ]] || { echo "::error::bad staff_email"; exit 1; }
+          [[ "$STAFF_ROLE" =~ ^(super_admin|admin_manager|admin_executive|csr)$ ]] || { echo "::error::bad staff_role"; exit 1; }
+          printf '%s' "$CODE_PUBLIC_KEY" | base64 -d > pub.pem
+          openssl pkey -pubin -in pub.pem -noout || { echo "::error::bad code_public_key"; exit 1; }
+          body=$(jq -n --arg q "select core.create_staff_invite('$email', '$STAFF_ROLE') as code" '{query: $q}')
+          out=$(curl -fsS -X POST "https://api.supabase.com/v1/projects/$PROJECT_REF/database/query" \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" -d "$body")
+          code=$(printf '%s' "$out" | jq -r '.[0].code')
+          echo "::add-mask::$code"
+          [[ "$code" =~ ^[A-Z0-9]{5}-[A-Z0-9]{5}$ ]] || { echo "::error::no code returned"; exit 1; }
+          echo "Encrypted set-up code for $email ($STAFF_ROLE):"
+          printf '%s' "$code" | openssl pkeyutl -encrypt -pubin -inkey pub.pem -pkeyopt rsa_padding_mode:oaep | base64 -w0
+          echo
