@@ -67,6 +67,20 @@ jobs:
           curl -fsS -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
             "https://api.supabase.com/v1/projects/$PROJECT_REF/postgrest" | jq '{db_schema, db_extra_search_path, max_rows}'
 
+      - name: Auth settings (selected, no secrets)
+        run: |
+          curl -fsS -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            "https://api.supabase.com/v1/projects/$PROJECT_REF/config/auth" | jq '{
+              site_url, uri_allow_list, disable_signup,
+              external_phone_enabled, sms_autoconfirm, sms_otp_exp, sms_otp_length, sms_provider,
+              sms_max_frequency, rate_limit_sms_sent, rate_limit_otp, rate_limit_verify,
+              hook_custom_access_token_enabled, hook_custom_access_token_uri,
+              hook_send_sms_enabled, hook_send_sms_uri,
+              mfa_totp_enroll_enabled, mfa_totp_verify_enabled, mfa_max_enrolled_factors,
+              external_email_enabled, mailer_autoconfirm,
+              jwt_exp, refresh_token_rotation_enabled, security_refresh_token_reuse_interval,
+              sessions_timebox, sessions_inactivity_timeout}'
+
       - name: Edge Function secret names (values never shown)
         run: supabase secrets list --remote="$PROJECT_REF" --output-format json | jq -r '.. | .name? // empty' | sort
 
