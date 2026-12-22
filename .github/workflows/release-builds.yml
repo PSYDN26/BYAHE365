@@ -67,7 +67,11 @@ jobs:
           KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
         run: |
-          if [ -z "$KEYSTORE_B64" ]; then echo "No upload key: debug-signed builds."; exit 0; fi
+          if [ -z "$KEYSTORE_B64" ]; then
+            # The staging debug key is public in tools/android: never ship prod with it.
+            if [ "${{ inputs.stage }}" = "prod" ]; then echo "::error::prod needs the Play upload key (ANDROID_UPLOAD_* secrets)"; exit 1; fi
+            echo "No upload key: debug-signed staging builds."; exit 0
+          fi
           for app in customer partner; do
             echo "$KEYSTORE_B64" | base64 -d > apps/$app/android/upload.jks
             printf 'storeFile=upload.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \

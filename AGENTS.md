@@ -131,6 +131,7 @@ Cloudflare Turnstile site key + secret · staging Auth settings confirmation (Ph
 
 ## 8. Change log (newest first, one line each)
 
+- 2026-12-22 Claude: release-builds refuses a prod build without the Play upload key (the staging debug keystore in tools/android is public).
 - 2026-12-22 Claude: pre-public check (gitleaks on all history, PRs, deploy logs): no secrets; test phone numbers only. staff-invite no longer prints the email (the run's input box still shows it).
 
 - 2026-12-22 Claude: GitHub Actions blocked (free $12/month used up). MVP CI now skips draft PRs (manual run per batch).
