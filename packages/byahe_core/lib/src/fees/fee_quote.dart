@@ -78,7 +78,10 @@ class SupabaseQuoteRepository implements QuoteRepository {
       final error = details is Map ? details['error'] : null;
       final message = error is Map ? error['message'] : null;
       final code = error is Map ? error['code'] : null;
-      if (message is String && e.status < 500) {
+      if (message is String &&
+          (e.status < 500 || code == 'routing_not_configured')) {
+        // routing_not_configured: road maps (OSRM) are not live yet. Say so
+        // plainly; never guess a fare from straight-line distance.
         throw RejectedFailure(message, code: code is String ? code : null);
       }
       throw const NetworkFailure(

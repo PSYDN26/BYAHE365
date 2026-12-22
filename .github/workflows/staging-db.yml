@@ -67,6 +67,9 @@ jobs:
           curl -fsS -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
             "https://api.supabase.com/v1/projects/$PROJECT_REF/postgrest" | jq '{db_schema, db_extra_search_path, max_rows}'
 
+      - name: Edge Function secret names (values never shown)
+        run: supabase secrets list --remote="$PROJECT_REF" --output-format json | jq -r '.. | .name? // empty' | sort
+
       - name: Repair bootstrap history
         if: inputs.step == 'repair-history'
         run: |
