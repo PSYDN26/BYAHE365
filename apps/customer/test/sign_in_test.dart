@@ -76,7 +76,8 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Log in'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Use the other app'), findsOneWidget);
-    expect(find.textContaining('Byahe365 Partner app'), findsOneWidget);
+    // One number, several roles: offer to add the customer role.
+    expect(find.text('Use this number as a customer?'), findsOneWidget);
+    expect(find.byKey(const Key('add-role')), findsOneWidget);
   });
 }

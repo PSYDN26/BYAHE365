@@ -64,4 +64,43 @@ void main() {
     expect(go(AuthPaths.documents), isNull);
     expect(go('/profile/addresses'), AuthPaths.pending);
   });
+
+  test('account with roles but none for this app goes to wrong-app', () {
+    const rider = AuthSession(
+      userId: 'u',
+      role: null,
+      status: AccountStatus.active,
+      roles: {AppRole.deliveryRider: AccountStatus.active},
+    );
+    expect(_go('/home', rider), AuthPaths.wrongApp);
+    expect(_go(AuthPaths.wrongApp, rider), isNull);
+    final both = const AuthSession(
+      userId: 'u',
+      role: AppRole.customer,
+      status: AccountStatus.active,
+      roles: {
+        AppRole.deliveryRider: AccountStatus.active,
+        AppRole.customer: AccountStatus.active,
+      },
+    ).forApp(ByaheApp.customer);
+    expect(_go('/home', both), isNull);
+  });
+
+  test('staff email account on its first password must change it', () {
+    const staff = AuthSession(
+      userId: 'u',
+      role: AppRole.superAdmin,
+      status: AccountStatus.active,
+      mustChangePassword: true,
+    );
+    const web = AuthConfig(app: ByaheApp.web, tagline: 't');
+    String? go(String at) => authRedirect(
+      location: at,
+      session: staff,
+      config: web,
+      backendReady: true,
+    );
+    expect(go('/home'), AuthPaths.newPassword);
+    expect(go(AuthPaths.newPassword), isNull);
+  });
 }

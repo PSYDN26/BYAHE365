@@ -35,6 +35,7 @@ export const RULE_ERRORS: Record<string, [number, string]> = {
   service_not_offered: [422, "This service is not available in this area yet."],
   area_closed: [409, "Delivery in this area is closed right now. Please try again during service hours."],
   outside_service_area: [422, "We do not deliver there yet."],
+  own_store_order: [403, "You cannot order from your own store."],
 };
 
 /** Maps a raised SQL rule error to a clear response, or null. */

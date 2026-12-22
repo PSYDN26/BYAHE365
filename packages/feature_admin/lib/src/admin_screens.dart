@@ -604,7 +604,8 @@ class _PartnerDetail extends ConsumerWidget {
               Expanded(
                 child: Text(
                   'Documents are checked in Identity reviews by a manager with MFA. '
-                  'The account goes live when every document is approved.',
+                  'This role goes live when every document is approved. '
+                  'Other roles of the same number are not changed.',
                   style: bText(12, color: BColors.s600, height: 1.5),
                 ),
               ),
@@ -614,15 +615,19 @@ class _PartnerDetail extends ConsumerWidget {
         const SizedBox(height: BSpace.lg),
         if (partner.status == AccountStatus.suspended)
           ActionButton(
-            label: 'Reactivate account',
+            label: 'Reactivate as ${partner.role.label.toLowerCase()}',
             onPressed: () => _run(context, () async {
-              await repo.setStatus(partner.id, AccountStatus.active);
+              await repo.setStatus(
+                partner.id,
+                AccountStatus.active,
+                role: partner.role,
+              );
               onChanged();
             }),
           ),
         if (partner.status != AccountStatus.suspended)
           ActionButton(
-            label: 'Suspend account',
+            label: 'Suspend as ${partner.role.label.toLowerCase()}',
             variant: ActionButtonVariant.danger,
             onPressed: () => _run(context, () async {
               final note = await askText(context, 'Why suspend?');
@@ -631,6 +636,7 @@ class _PartnerDetail extends ConsumerWidget {
                 partner.id,
                 AccountStatus.suspended,
                 note: note,
+                role: partner.role,
               );
               onChanged();
             }),

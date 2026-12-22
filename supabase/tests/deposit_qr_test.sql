@@ -12,7 +12,7 @@ insert into auth.users (id, phone, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000000008a3', '639173360003', '{"signup_as":"merchant"}'),  -- other merchant
   ('00000000-0000-0000-0000-0000000008a4', '639173360004', '{}'),                        -- manager
   ('00000000-0000-0000-0000-0000000008a5', '639173360005', '{}');                        -- other customer
-update core.profiles set status = 'active' where id in ('00000000-0000-0000-0000-0000000008a2', '00000000-0000-0000-0000-0000000008a3');
+update core.account_roles set status = 'active' where user_id in ('00000000-0000-0000-0000-0000000008a2', '00000000-0000-0000-0000-0000000008a3');
 update core.profiles set role = 'admin_manager' where id = '00000000-0000-0000-0000-0000000008a4';
 insert into food.stores (id, owner_id, status, name, barangay_code, street, location) values
   ('00000000-0000-0000-0000-0000000008c1', '00000000-0000-0000-0000-0000000008a2', 'live', 'QR Store',

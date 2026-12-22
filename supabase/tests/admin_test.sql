@@ -26,21 +26,21 @@ values ('00000000-0000-0000-0000-00000000c0a9', '00000000-0000-0000-0000-0000000
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000b9","role":"authenticated"}';
 select is(core.staff_level(), 1, 'csr is level 1');
-select throws_ok($$select core.admin_set_account_status('00000000-0000-0000-0000-0000000000c9', 'active')$$,
+select throws_ok($$select core.admin_set_role_status('00000000-0000-0000-0000-0000000000c9', 'delivery_rider', 'active')$$,
   '42501', 'not_allowed', 'csr cannot approve partners');
 select is((select count(*)::int from food.stores where id = '00000000-0000-0000-0000-00000000c0a9'), 1, 'csr can see pending stores');
 
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000a9","role":"authenticated"}';
-select throws_ok($$select core.admin_set_account_status('00000000-0000-0000-0000-0000000000c9', 'active')$$,
+select throws_ok($$select core.admin_set_role_status('00000000-0000-0000-0000-0000000000c9', 'delivery_rider', 'active')$$,
   '23514', 'documents_missing', 'rider needs approved documents');
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000a9","role":"authenticated","aal":"aal2"}';
-select throws_ok($$select core.review_kyc_case('00000000-0000-0000-0000-0000000000c9',
+select throws_ok($$select core.review_kyc_case('00000000-0000-0000-0000-0000000000c9', 'delivery_rider',
   array(select id from core.kyc_documents where user_id = '00000000-0000-0000-0000-0000000000c9'), false, true, true, true, '')$$,
   '23514', 'kyc_reason_required', 'rejecting needs a reason');
-select lives_ok($$select core.review_kyc_case('00000000-0000-0000-0000-0000000000c9',
+select lives_ok($$select core.review_kyc_case('00000000-0000-0000-0000-0000000000c9', 'delivery_rider',
   array(select id from core.kyc_documents where user_id = '00000000-0000-0000-0000-0000000000c9'), true, true, true, true, null)$$,
   'MFA manager approves the rider case');
-select is((select status::text from core.profiles where id = '00000000-0000-0000-0000-0000000000c9'), 'active', 'rider is active after review');
+select is((select status::text from core.account_roles where user_id = '00000000-0000-0000-0000-0000000000c9' and role = 'delivery_rider'), 'active', 'rider is active after review');
 select throws_ok($$select food.admin_set_store_status('00000000-0000-0000-0000-00000000c0a9', 'live')$$,
   '23514', 'owner_not_active', 'store needs an active owner');
 select throws_ok($$select core.admin_set_role('00000000-0000-0000-0000-0000000000b9', 'super_admin')$$,

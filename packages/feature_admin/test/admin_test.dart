@@ -250,6 +250,7 @@ class _FakeAdminRepo implements AdminRepository {
     String userId,
     AccountStatus status, {
     String? note,
+    AppRole? role,
   }) async {}
 
   @override
@@ -435,7 +436,7 @@ void main() {
     expect(find.text('Valid government ID'), findsOneWidget);
     expect(find.text('Approved'), findsOneWidget);
     expect(find.text('Submitted'), findsOneWidget);
-    expect(find.text('Suspend account'), findsOneWidget);
+    expect(find.textContaining('Suspend as'), findsOneWidget);
   });
 
   testWidgets('StoresReview, ReportsReview, StoreCategoriesAdmin render', (

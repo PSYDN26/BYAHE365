@@ -136,6 +136,12 @@ class _CaseDialogState extends ConsumerState<_CaseDialog> {
 
   bool get _merchant => widget.item['role'] == 'merchant';
 
+  /// Face and live checks only when a new ID or selfie is in the case (an
+  /// ID approved for another role of the same number is not shown again).
+  bool get _skipFace =>
+      _merchant ||
+      !_docs.any((d) => d['type'] == 'government_id' || d['type'] == 'selfie');
+
   @override
   void initState() {
     super.initState();
@@ -163,11 +169,12 @@ class _CaseDialogState extends ConsumerState<_CaseDialog> {
             'review_kyc_case',
             params: {
               'p_user': widget.item['user_id'],
+              'p_role': widget.item['role'],
               'p_documents': _docs.map((d) => d['id'] as String).toList(),
               'p_approve': approve,
               'p_document_checked': _documentChecked,
-              'p_face_checked': !_merchant && _faceChecked,
-              'p_live_checked': !_merchant && _liveChecked,
+              'p_face_checked': !_skipFace && _faceChecked,
+              'p_live_checked': !_skipFace && _liveChecked,
               'p_note': _reason.text.trim(),
             },
           );
@@ -269,7 +276,7 @@ class _CaseDialogState extends ConsumerState<_CaseDialog> {
                         ? (v) => setState(() => _documentChecked = v ?? false)
                         : null,
                   ),
-                  if (!_merchant) ...[
+                  if (!_skipFace) ...[
                     CheckboxListTile(
                       contentPadding: EdgeInsets.zero,
                       value: _faceChecked,
@@ -322,7 +329,7 @@ class _CaseDialogState extends ConsumerState<_CaseDialog> {
                   !_busy &&
                       ready &&
                       _documentChecked &&
-                      (_merchant || (_faceChecked && _liveChecked))
+                      (_skipFace || (_faceChecked && _liveChecked))
                   ? () => unawaited(_review(true))
                   : null,
               child: const Text('Approve'),

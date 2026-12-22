@@ -12,7 +12,7 @@ insert into auth.users (id, phone, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000000007a3', '639173350003', '{"signup_as":"merchant"}'),
   ('00000000-0000-0000-0000-0000000007a4', '639173350004', '{"signup_as":"merchant"}'),
   ('00000000-0000-0000-0000-0000000007a5', '639173350005', '{}');                        -- manager
-update core.profiles set status = 'active' where id in (
+update core.account_roles set status = 'active' where user_id in (
   '00000000-0000-0000-0000-0000000007a2', '00000000-0000-0000-0000-0000000007a3', '00000000-0000-0000-0000-0000000007a4');
 update core.profiles set role = 'admin_manager' where id = '00000000-0000-0000-0000-0000000007a5';
 

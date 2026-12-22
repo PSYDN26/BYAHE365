@@ -4,7 +4,7 @@ import 'dart:convert';
 import 'package:byahe_core/src/auth/app_role.dart';
 import 'package:byahe_core/src/auth/phone_number.dart';
 import 'package:byahe_core/src/errors/app_failure.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb, mapEquals;
 import 'package:meta/meta.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -19,6 +19,8 @@ class AuthSession {
     required this.role,
     required this.status,
     this.publicId,
+    this.roles = const {},
+    this.mustChangePassword = false,
   });
 
   final String userId;
@@ -28,7 +30,49 @@ class AuthSession {
   final AccountStatus status;
   final String? publicId;
 
+  /// Every role of the account with its own status (one number, several
+  /// roles). Empty for tokens from before the `app_roles` claim.
+  final Map<AppRole, AccountStatus> roles;
+
+  /// Staff email account still on the first password given to it: the app
+  /// sends it to the new-password page first. A nudge only, never used to
+  /// allow anything (the claim comes from user metadata).
+  final bool mustChangePassword;
+
   bool get isActive => status == AccountStatus.active;
+
+  /// The same account seen from one app: [role] becomes the account's role
+  /// for that app (staff first on web), or null when it has none there.
+  /// Old tokens without [roles] are returned unchanged.
+  AuthSession forApp(ByaheApp app) {
+    if (roles.isEmpty) return this;
+    AppRole? chosen;
+    for (final r in app.roles) {
+      final st = roles[r];
+      if (st == null) continue;
+      if (r.isStaff) {
+        chosen = r;
+        break;
+      }
+      if (chosen == null ||
+          (st == AccountStatus.active &&
+              roles[chosen] != AccountStatus.active)) {
+        chosen = r;
+      }
+    }
+    return AuthSession(
+      userId: userId,
+      role: chosen,
+      status: chosen == null ? AccountStatus.active : roles[chosen]!,
+      publicId: publicId,
+      roles: roles,
+      mustChangePassword: mustChangePassword,
+    );
+  }
+
+  /// True when the account has roles, but none for [app].
+  bool missingRoleFor(ByaheApp app) =>
+      roles.isNotEmpty && !roles.keys.any(app.roles.contains);
 
   @override
   bool operator ==(Object other) =>
@@ -36,10 +80,19 @@ class AuthSession {
       other.userId == userId &&
       other.role == role &&
       other.status == status &&
-      other.publicId == publicId;
+      other.publicId == publicId &&
+      mapEquals(other.roles, roles) &&
+      other.mustChangePassword == mustChangePassword;
 
   @override
-  int get hashCode => Object.hash(userId, role, status, publicId);
+  int get hashCode => Object.hash(
+    userId,
+    role,
+    status,
+    publicId,
+    mustChangePassword,
+    Object.hashAllUnordered(roles.entries.map((e) => (e.key, e.value))),
+  );
 }
 
 /// What kind of OTP the user is typing.
@@ -76,6 +129,13 @@ abstract interface class AuthRepository {
 
   Future<void> signIn({required PhoneNumber phone, required String password});
 
+  /// Staff sign-in with email and password (web only). Staff accounts made
+  /// in the Supabase dashboard have an email and no phone.
+  Future<void> signInWithEmail({
+    required String email,
+    required String password,
+  });
+
   /// Sends a code; after [verifyOtp] the user is signed in and can call
   /// [setNewPassword].
   ///
@@ -93,6 +153,11 @@ abstract interface class AuthRepository {
 
   /// Deletes the account on the server, then signs out.
   Future<void> deleteAccount();
+
+  /// Adds a role to the signed-in account (no SMS code: the user signed in
+  /// with their password). Customer is active at once; rider and merchant
+  /// wait for review. Refreshes the token so the new role shows.
+  Future<AccountStatus> addRole(AppRole role);
 }
 
 /// Password rule shown on sign-up: 8+ characters with a letter and a number.
@@ -212,8 +277,22 @@ class SupabaseAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<void> setNewPassword(String password) =>
-      _guard(() => _auth.updateUser(UserAttributes(password: password)));
+  Future<void> setNewPassword(String password) => _guard(() async {
+    await _auth.updateUser(
+      UserAttributes(password: password, data: {'pw_changed': true}),
+    );
+    // New token so the first-password nudge goes away.
+    await _auth.refreshSession();
+    return null;
+  });
+
+  @override
+  Future<void> signInWithEmail({
+    required String email,
+    required String password,
+  }) => _guard(
+    () => _auth.signInWithPassword(email: email.trim(), password: password),
+  );
 
   @override
   Future<void> signOut() => _guard(() => _auth.signOut());
@@ -230,6 +309,24 @@ class SupabaseAuthRepository implements AuthRepository {
     await _auth.signOut();
     return null;
   });
+
+  @override
+  Future<AccountStatus> addRole(AppRole role) async {
+    late AccountStatus status;
+    await _guard(() async {
+      try {
+        final r = await _client
+            .schema('core')
+            .rpc<String>('add_my_role', params: {'p_role': role.wire});
+        status = AccountStatus.fromWire(r);
+      } on PostgrestException catch (e) {
+        throw addRoleFailure(e.message);
+      }
+      await _auth.refreshSession();
+      return null;
+    });
+    return status;
+  }
 
   Future<void> _guard(Future<Object?> Function() action) async {
     try {
@@ -257,7 +354,8 @@ class SupabaseAuthRepository implements AuthRepository {
 /// Sign-up with a number that already has a confirmed account.
 const numberInUse = RejectedFailure(
   'This number already has a Byahe365 account. Sign in with your password '
-  'instead. Forgot it? Use "Forgot password".',
+  'to use it here (one number works for customer, rider and merchant). '
+  'Forgot it? Use "Forgot password".',
   code: 'number_in_use',
 );
 
@@ -350,6 +448,36 @@ AppFailure mapAuthError(String? status, String? code, String message) {
   return const UnexpectedFailure();
 }
 
+/// Clear message for a refused [AuthRepository.addRole].
+AppFailure addRoleFailure(String message) {
+  if (message.contains('staff_account')) {
+    return const RejectedFailure(
+      'Staff numbers cannot be used for customer, rider or merchant '
+      'accounts. Please use another number.',
+      code: 'staff_account',
+    );
+  }
+  if (message.contains('account_inactive')) {
+    return const RejectedFailure(
+      'This account is on hold. Please contact Byahe365 support.',
+      code: 'account_inactive',
+    );
+  }
+  return const UnexpectedFailure('We could not add that. Please try again.');
+}
+
+/// Email-only account (no phone) that never changed its first password.
+bool _firstStaffPassword(Map<String, dynamic> payload) {
+  final email = payload['email'];
+  final phone = payload['phone'];
+  final meta = payload['user_metadata'];
+  final changed = meta is Map && meta['pw_changed'] == true;
+  return email is String &&
+      email.isNotEmpty &&
+      (phone is! String || phone.isEmpty) &&
+      !changed;
+}
+
 /// Reads our claims from a JWT without verifying it (the server verifies).
 AuthSession? sessionFromJwt(String? jwt) {
   if (jwt == null) return null;
@@ -362,11 +490,19 @@ AuthSession? sessionFromJwt(String? jwt) {
     final userId = payload['sub'];
     if (userId is! String) return null;
     final publicId = payload['public_id'];
+    final rawRoles = payload['app_roles'];
+    final roles = <AppRole, AccountStatus>{
+      if (rawRoles is Map)
+        for (final e in rawRoles.entries)
+          ?AppRole.fromWire(e.key): AccountStatus.fromWire(e.value),
+    };
     return AuthSession(
       userId: userId,
       role: AppRole.fromWire(payload['app_role']),
       status: AccountStatus.fromWire(payload['app_status'] ?? 'active'),
       publicId: publicId is String ? publicId : null,
+      roles: roles,
+      mustChangePassword: _firstStaffPassword(payload),
     );
   } on FormatException {
     return null;

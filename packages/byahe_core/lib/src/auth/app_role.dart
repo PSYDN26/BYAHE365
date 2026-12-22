@@ -63,7 +63,8 @@ enum AccountStatus {
   };
 }
 
-/// Which app a role belongs to (D15: one role per account, own app).
+/// Which app a role belongs to. One number can hold several roles
+/// (Dec 22 2026); the app opened decides which role is used.
 enum ByaheApp {
   customer({AppRole.customer}),
   partner({AppRole.deliveryRider}),

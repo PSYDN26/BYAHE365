@@ -25,23 +25,37 @@ class SignInScreen extends ConsumerStatefulWidget {
 class _SignInScreenState extends ConsumerState<SignInScreen> {
   final _form = GlobalKey<FormState>();
   final _phone = TextEditingController();
+  final _email = TextEditingController();
   final _password = TextEditingController();
+
+  /// Web only: staff accounts sign in with email.
+  bool _staffEmail = false;
 
   @override
   void dispose() {
     _phone.dispose();
+    _email.dispose();
     _password.dispose();
     super.dispose();
   }
 
   Future<void> _submit() async {
     if (!_form.currentState!.validate()) return;
+    final repo = ref.read(authRepositoryProvider);
+    if (_staffEmail) {
+      await runWithMessage(
+        context,
+        () => repo.signInWithEmail(
+          email: _email.text,
+          password: _password.text,
+        ),
+      );
+      return;
+    }
     final phone = PhoneNumber.tryParse(_phone.text)!;
     await runWithMessage(
       context,
-      () => ref
-          .read(authRepositoryProvider)
-          .signIn(phone: phone, password: _password.text),
+      () => repo.signIn(phone: phone, password: _password.text),
     );
   }
 
@@ -56,7 +70,22 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           key: _form,
           child: Column(
             children: [
-              PhoneField(controller: _phone),
+              if (_staffEmail)
+                TextFormField(
+                  key: const Key('staff-email'),
+                  controller: _email,
+                  keyboardType: TextInputType.emailAddress,
+                  autofillHints: const [AutofillHints.email],
+                  decoration: const InputDecoration(labelText: 'Staff email'),
+                  validator: (v) =>
+                      RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(
+                        (v ?? '').trim(),
+                      )
+                      ? null
+                      : 'Enter your staff email.',
+                )
+              else
+                PhoneField(controller: _phone),
               const SizedBox(height: BSpace.md),
               PasswordField(controller: _password, onSubmitted: _submit),
             ],
@@ -71,6 +100,18 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
         ),
         const SizedBox(height: BSpace.sm),
         ActionButton(label: 'Log in', onPressed: _submit),
+        if (config.app == ByaheApp.web)
+          Center(
+            child: TextButton(
+              key: const Key('staff-email-toggle'),
+              onPressed: () => setState(() => _staffEmail = !_staffEmail),
+              child: Text(
+                _staffEmail
+                    ? 'Log in with mobile number'
+                    : 'Staff? Log in with email',
+              ),
+            ),
+          ),
         if (config.allowSignUp)
           AuthSwitchLink(
             question: "Don't have an account?",
@@ -487,20 +528,90 @@ class _NewPasswordScreenState extends ConsumerState<NewPasswordScreen> {
 
 // ---------------------------------------------------------------- Wrong app / pending
 
-class WrongAppScreen extends ConsumerWidget {
+/// The account has no role for this app yet. Offers to add it: customer at
+/// once, rider or merchant as an application (one number, several roles).
+class WrongAppScreen extends ConsumerStatefulWidget {
   const WrongAppScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final role = ref.watch(authSessionProvider).value?.role;
-    final target = role == null ? null : ByaheApp.forRole(role);
+  ConsumerState<WrongAppScreen> createState() => _WrongAppScreenState();
+}
+
+class _WrongAppScreenState extends ConsumerState<WrongAppScreen> {
+  bool _busy = false;
+  String? _error;
+
+  Future<void> _add(AppRole role) async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await ref.read(authRepositoryProvider).addRole(role);
+    } on AppFailure catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } on Object {
+      if (mounted) setState(() => _error = const UnexpectedFailure().message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final session = ref.watch(authSessionProvider).value;
+    final app = ref.watch(authConfigProvider).app;
+    final staff = session?.roles.keys.any((r) => r.isStaff) ?? false;
+    final addable = staff ? null : addableRoleFor(app);
+    final (title, subtitle, label) = switch (addable) {
+      AppRole.customer => (
+        'Use this number as a customer?',
+        'This number already has a Byahe365 account. Add the customer role '
+            'to order with the same number and password. No code needed.',
+        'Add customer account',
+      ),
+      AppRole.deliveryRider => (
+        'Apply as a rider?',
+        'This number already has a Byahe365 account. Apply as a rider with '
+            'the same number and password. We check your documents first.',
+        'Apply as rider',
+      ),
+      AppRole.merchant => (
+        'Apply as a merchant?',
+        'This number already has a Byahe365 account. Apply as a merchant '
+            'with the same number and password. We check your documents first.',
+        'Apply as merchant',
+      ),
+      _ => (
+        'Use the other app',
+        staff
+            ? 'Staff numbers cannot be used for customer, rider or merchant '
+                  'accounts. Please use another number.'
+            : 'This account cannot use this app.',
+        null,
+      ),
+    };
     return AuthScaffold(
-      title: 'Use the other app',
-      subtitle: target == null
-          ? 'This account cannot use this app.'
-          : 'This account is for the ${target.displayName}. Please log in there.',
+      title: title,
+      subtitle: subtitle,
       showBack: false,
       children: [
+        if (_error != null) ...[
+          Text(
+            _error!,
+            key: const Key('wrong-app-error'),
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
+          const SizedBox(height: BSpace.md),
+        ],
+        if (addable != null && label != null) ...[
+          ActionButton(
+            key: const Key('add-role'),
+            label: label,
+            onPressed: _busy ? null : () => _add(addable),
+          ),
+          const SizedBox(height: BSpace.md),
+        ],
         ActionButton(
           label: 'Log out',
           variant: ActionButtonVariant.outline,
@@ -510,6 +621,14 @@ class WrongAppScreen extends ConsumerWidget {
     );
   }
 }
+
+/// The role a person may add from [app] (web adds merchant; staff are
+/// made by a super admin).
+AppRole addableRoleFor(ByaheApp app) => switch (app) {
+  ByaheApp.customer => AppRole.customer,
+  ByaheApp.partner => AppRole.deliveryRider,
+  ByaheApp.web => AppRole.merchant,
+};
 
 /// Shown while the account cannot use the app yet.
 ///

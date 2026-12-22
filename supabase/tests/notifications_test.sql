@@ -10,7 +10,7 @@ insert into auth.users (id, phone, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000000000e1', '639174440001', '{}'),
   ('00000000-0000-0000-0000-0000000000e2', '639174440002', '{"signup_as":"merchant"}'),
   ('00000000-0000-0000-0000-0000000000e3', '639174440003', '{"signup_as":"delivery_rider"}');
-update core.profiles set status = 'active' where id in (
+update core.account_roles set status = 'active' where user_id in (
   '00000000-0000-0000-0000-0000000000e2', '00000000-0000-0000-0000-0000000000e3');
 insert into food.stores (id, owner_id, status, name, barangay_code, street, location)
 values ('00000000-0000-0000-0000-00000000c0e1', '00000000-0000-0000-0000-0000000000e2', 'live', 'Store E',

@@ -12,7 +12,7 @@ insert into auth.users (id, phone, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000000006c4', '639176661104', '{"signup_as":"delivery_rider"}'),   -- rider far
   ('00000000-0000-0000-0000-0000000006c5', '639176661105', '{}'),                               -- manager
   ('00000000-0000-0000-0000-0000000006c6', '639176661106', '{}');                               -- csr
-update core.profiles set status = 'active' where id in (
+update core.account_roles set status = 'active' where user_id in (
   '00000000-0000-0000-0000-0000000006c2', '00000000-0000-0000-0000-0000000006c3', '00000000-0000-0000-0000-0000000006c4');
 update core.profiles set role = 'admin_manager' where id = '00000000-0000-0000-0000-0000000006c5';
 update core.profiles set role = 'csr' where id = '00000000-0000-0000-0000-0000000006c6';

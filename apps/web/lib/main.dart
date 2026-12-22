@@ -15,6 +15,7 @@ Future<void> main() async {
         appEnvProvider.overrideWithValue(env),
         backendStatusProvider.overrideWithValue(status),
         pushAppProvider.overrideWithValue(PushApp.web),
+        currentAppProvider.overrideWithValue(ByaheApp.web),
         authConfigProvider.overrideWithValue(
           const AuthConfig(
             app: ByaheApp.web,

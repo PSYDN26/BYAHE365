@@ -61,6 +61,68 @@ void main() {
     });
   });
 
+  group('one number, several roles', () {
+    final s = sessionFromJwt(
+      _jwt({
+        'sub': 'u1',
+        'app_role': 'customer',
+        'app_status': 'active',
+        'app_roles': {
+          'customer': 'active',
+          'merchant': 'pending_review',
+          'unknown_role': 'active',
+        },
+      }),
+    )!;
+
+    test('reads every role with its status', () {
+      expect(s.roles, {
+        AppRole.customer: AccountStatus.active,
+        AppRole.merchant: AccountStatus.pendingReview,
+      });
+    });
+
+    test('the app decides the role', () {
+      expect(s.forApp(ByaheApp.customer).role, AppRole.customer);
+      final web = s.forApp(ByaheApp.web);
+      expect(web.role, AppRole.merchant);
+      expect(web.status, AccountStatus.pendingReview);
+      final rider = s.forApp(ByaheApp.partner);
+      expect(rider.role, isNull);
+      expect(rider.missingRoleFor(ByaheApp.partner), isTrue);
+      expect(s.missingRoleFor(ByaheApp.customer), isFalse);
+    });
+
+    test('old tokens without roles stay as they are', () {
+      final old = sessionFromJwt(
+        _jwt({'sub': 'u1', 'app_role': 'customer', 'app_status': 'active'}),
+      )!;
+      expect(old.roles, isEmpty);
+      expect(old.forApp(ByaheApp.partner), old);
+      expect(old.missingRoleFor(ByaheApp.partner), isFalse);
+    });
+  });
+
+  test('email-only account on its first password is flagged', () {
+    bool flag(Map<String, dynamic> extra) =>
+        sessionFromJwt(_jwt({'sub': 'u1', ...extra}))!.mustChangePassword;
+    expect(flag({'email': 'admin@x.test', 'phone': ''}), isTrue);
+    expect(
+      flag({
+        'email': 'admin@x.test',
+        'user_metadata': {'pw_changed': true},
+      }),
+      isFalse,
+    );
+    expect(flag({'email': 'a@x.test', 'phone': '639171234567'}), isFalse);
+    expect(flag({'phone': '639171234567'}), isFalse);
+  });
+
+  test('staff_account refusal has a clear message', () {
+    expect(addRoleFailure('staff_account').message, contains('Staff numbers'));
+    expect(addRoleFailure('x'), isA<UnexpectedFailure>());
+  });
+
   test('every role belongs to exactly one app', () {
     for (final role in AppRole.values) {
       expect(

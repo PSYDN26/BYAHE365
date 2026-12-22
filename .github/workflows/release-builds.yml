@@ -25,6 +25,12 @@ on:
         default: all
         type: choice
         options: [all, android, ios]
+      ios_runner:
+        description: macOS runner (try macos-15-intel or macos-14 when arm64 runners are busy)
+        required: false
+        default: macos-15
+        type: choice
+        options: [macos-15, macos-15-intel, macos-14]
 
 permissions:
   contents: read
@@ -84,7 +90,7 @@ jobs:
   ios:
     name: iOS (unsigned archive + IPA)
     if: github.event_name == 'workflow_dispatch' && inputs.platform != 'android'
-    runs-on: macos-15
+    runs-on: ${{ inputs.ios_runner || 'macos-15' }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4

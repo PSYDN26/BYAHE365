@@ -38,8 +38,16 @@ String? authRedirect({
     return isPublic ? null : AuthPaths.signIn;
   }
 
+  // Staff email account on its first password: change it before anything.
+  if (session.mustChangePassword) {
+    return path == AuthPaths.newPassword ? null : AuthPaths.newPassword;
+  }
+
   final role = session.role;
-  if (role != null && !config.app.roles.contains(role)) {
+  // One number, several roles: no role for this app yet -> the wrong-app
+  // page, which offers to add it.
+  if (session.missingRoleFor(config.app) ||
+      (role != null && !config.app.roles.contains(role))) {
     return path == AuthPaths.wrongApp ? null : AuthPaths.wrongApp;
   }
   if (role == null || !session.isActive) {

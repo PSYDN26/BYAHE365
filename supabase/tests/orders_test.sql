@@ -13,7 +13,7 @@ insert into auth.users (id, phone, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000000000a2', '639171110002', '{"signup_as":"merchant"}'),         -- merchant
   ('00000000-0000-0000-0000-0000000000a3', '639171110003', '{"signup_as":"delivery_rider"}'),   -- rider 1
   ('00000000-0000-0000-0000-0000000000a4', '639171110004', '{"signup_as":"delivery_rider"}');   -- rider 2
-update core.profiles set status = 'active' where id in (
+update core.account_roles set status = 'active' where user_id in (
   '00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000a3', '00000000-0000-0000-0000-0000000000a4');
 
 -- Store open all week, with a deposit rule: items total >= 1000 pesos -> 50%

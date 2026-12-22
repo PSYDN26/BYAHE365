@@ -12,7 +12,7 @@ insert into auth.users (id, phone, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000000006a3', '639173340003', '{"signup_as":"delivery_rider"}'),
   ('00000000-0000-0000-0000-0000000006a4', '639173340004', '{"signup_as":"delivery_rider"}'),     -- other rider
   ('00000000-0000-0000-0000-0000000006a5', '639173340005', '{}');                                 -- stranger
-update core.profiles set status = 'active' where id in (
+update core.account_roles set status = 'active' where user_id in (
   '00000000-0000-0000-0000-0000000006a2', '00000000-0000-0000-0000-0000000006a3', '00000000-0000-0000-0000-0000000006a4');
 insert into food.stores (id, owner_id, status, name, barangay_code, street, location)
 values ('00000000-0000-0000-0000-0000000006c1', '00000000-0000-0000-0000-0000000006a2', 'live', 'Store L',

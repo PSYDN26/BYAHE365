@@ -12,7 +12,7 @@ insert into auth.users (id, phone, raw_user_meta_data) values
 
 select is((select role::text || '/' || status::text from core.profiles where id = '00000000-0000-0000-0000-0000000000c1'), 'customer/active', 'plain sign-up is an active customer');
 select is((select display_name from core.profiles where id = '00000000-0000-0000-0000-0000000000c1'), 'Ana', 'display name kept');
-select is((select role::text || '/' || status::text from core.profiles where id = '00000000-0000-0000-0000-0000000000c2'), 'delivery_rider/pending_review', 'rider sign-up waits for review');
+select is((select role::text || '/' || status::text from core.account_roles where user_id = '00000000-0000-0000-0000-0000000000c2'), 'delivery_rider/pending_review', 'rider sign-up waits for review');
 select is((select role::text from core.profiles where id = '00000000-0000-0000-0000-0000000000c3'), 'customer', 'staff role cannot be self-assigned');
 
 -- Access token hook

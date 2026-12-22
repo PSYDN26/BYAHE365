@@ -34,6 +34,22 @@ class PartnerRow {
     createdAt: DateTime.parse(r['created_at'] as String),
   );
 
+  /// A row of `core.account_roles` with its profile embedded. A held
+  /// account shows as suspended whatever the role status is.
+  factory PartnerRow.fromRoleRow(Map<String, dynamic> r) {
+    final p = r['profiles'] as Map<String, dynamic>;
+    final held = p['status'] == 'suspended' || p['status'] == 'deleted';
+    return PartnerRow(
+      id: p['id'] as String,
+      publicId: p['public_id'] as String,
+      role: AppRole.fromWire(r['role'] as String) ?? AppRole.customer,
+      status: AccountStatus.fromWire(held ? p['status'] : r['status']),
+      name: p['display_name'] as String?,
+      phone: p['phone'] as String?,
+      createdAt: DateTime.parse(r['created_at'] as String),
+    );
+  }
+
   final String id;
   final String publicId;
   final AppRole role;
@@ -175,18 +191,21 @@ class AdminRepository {
     () => _core.rpc<void>('admin_resolve_alert', params: {'p_id': id}),
   );
 
+  /// Rider and merchant roles in one status (one number can hold several
+  /// roles, so a person can be listed once per role).
   Future<List<PartnerRow>> partners({required AccountStatus status}) =>
       _guard(() async {
         final rows = await _core
-            .from('profiles')
+            .from('account_roles')
             .select(
-              'id, public_id, role, status, display_name, phone, created_at',
+              'role, status, created_at, '
+              'profiles!inner(id, public_id, display_name, phone, status)',
             )
             .inFilter('role', ['delivery_rider', 'merchant'])
             .eq('status', status.wire)
             .order('created_at', ascending: true)
             .limit(200);
-        return [for (final r in rows) PartnerRow.fromRow(r)];
+        return [for (final r in rows) PartnerRow.fromRoleRow(r)];
       });
 
   Future<List<PartnerRow>> findPeople(String text) => _guard(() async {
@@ -211,17 +230,33 @@ class AdminRepository {
     return [for (final r in rows) KycRow.fromRow(r)];
   });
 
-  Future<void> setStatus(String userId, AccountStatus status, {String? note}) =>
-      _guard(
-        () => _core.rpc<void>(
-          'admin_set_account_status',
-          params: {
-            'p_user_id': userId,
-            'p_status': status.wire,
-            'p_note': note,
-          },
-        ),
-      );
+  /// With [role]: that role only (rider/merchant approval or hold).
+  /// Without: the whole account (every role).
+  Future<void> setStatus(
+    String userId,
+    AccountStatus status, {
+    String? note,
+    AppRole? role,
+  }) => _guard(
+    () => role == null
+        ? _core.rpc<void>(
+            'admin_set_account_status',
+            params: {
+              'p_user_id': userId,
+              'p_status': status.wire,
+              'p_note': note,
+            },
+          )
+        : _core.rpc<void>(
+            'admin_set_role_status',
+            params: {
+              'p_user_id': userId,
+              'p_role': role.wire,
+              'p_status': status.wire,
+              'p_note': note,
+            },
+          ),
+  );
 
   Future<void> setRole(String userId, AppRole role) => _guard(
     () => _core.rpc<void>(

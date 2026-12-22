@@ -25,7 +25,7 @@ select throws_ok($$select food.create_my_store('Far', 'restaurant', '1705205001'
 -- Pending merchant does not own the store for edits yet.
 select is(food.owns_media_path((select id from s1)::text || '/logo.webp'), false, 'pending merchant cannot upload yet');
 reset role;
-update core.profiles set status = 'active' where id = '00000000-0000-0000-0000-0000000000b1';
+update core.account_roles set status = 'active' where user_id = '00000000-0000-0000-0000-0000000000b1';
 set local role authenticated;
 select is(food.owns_media_path((select id from s1)::text || '/logo.webp'), true, 'active owner can upload');
 select is(food.owns_media_path('not-a-uuid/logo.webp'), false, 'bad path refused');

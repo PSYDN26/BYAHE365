@@ -13,7 +13,7 @@ insert into auth.users (id, phone, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000000005a2', '639174440002', '{"signup_as":"delivery_rider"}'),
   ('00000000-0000-0000-0000-0000000005a3', '639174440003', '{}'),
   ('00000000-0000-0000-0000-0000000005a4', '639174440004', '{"signup_as":"merchant"}');
-update core.profiles set status = 'active' where id = '00000000-0000-0000-0000-0000000005a4';
+update core.account_roles set status = 'active' where user_id = '00000000-0000-0000-0000-0000000005a4';
 insert into food.stores (id, owner_id, status, name, barangay_code, street, location)
 values ('00000000-0000-0000-0000-0000000005c1', '00000000-0000-0000-0000-0000000005a4', 'live', 'Store S',
   '1705205001', 'Rizal St.', 'SRID=4326;POINT(121.18 13.41)');

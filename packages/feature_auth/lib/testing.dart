@@ -79,6 +79,12 @@ class FakeAuthRepository implements AuthRepository {
       _step('signIn:${phone.e164}', () => emit(_session(roleOnSignIn)));
 
   @override
+  Future<void> signInWithEmail({
+    required String email,
+    required String password,
+  }) => _step('signInWithEmail:$email', () => emit(_session(roleOnSignIn)));
+
+  @override
   Future<void> requestPasswordReset(
     PhoneNumber phone, {
     String? captchaToken,
@@ -95,4 +101,25 @@ class FakeAuthRepository implements AuthRepository {
 
   @override
   Future<void> deleteAccount() => _step('deleteAccount', () => emit(null));
+
+  @override
+  Future<AccountStatus> addRole(AppRole role) async {
+    final status = role == AppRole.customer
+        ? AccountStatus.active
+        : AccountStatus.pendingReview;
+    await _step('addRole:${role.wire}', () {
+      final now = _current;
+      if (now == null) return;
+      emit(
+        AuthSession(
+          userId: now.userId,
+          role: now.role,
+          status: now.status,
+          publicId: now.publicId,
+          roles: {...now.roles, role: status},
+        ),
+      );
+    });
+    return status;
+  }
 }
