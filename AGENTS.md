@@ -131,6 +131,8 @@ Cloudflare Turnstile site key + secret · staging Auth settings confirmation (Ph
 
 ## 8. Change log (newest first, one line each)
 
+- 2026-12-22 Claude: pre-public check (gitleaks on all history, PRs, deploy logs): no secrets; test phone numbers only. staff-invite no longer prints the email (the run's input box still shows it).
+
 - 2026-12-22 Claude: GitHub Actions blocked (free $12/month used up). MVP CI now skips draft PRs (manual run per batch).
 
 - 2026-12-22 Claude: fix "UPDATE requires a WHERE clause" on Riders and dispatch / home settings saves (migration 20261222012000); router reads multi-role tokens per app (customer who applied as rider no longer stuck); KYC upload survives Android closing the app during camera (Sherwin: rider license upload went back to the documents button).

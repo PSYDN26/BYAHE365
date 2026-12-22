@@ -183,6 +183,6 @@ jobs:
           code=$(printf '%s' "$out" | jq -r '.[0].code')
           echo "::add-mask::$code"
           [[ "$code" =~ ^[A-Z0-9]{5}-[A-Z0-9]{5}$ ]] || { echo "::error::no code returned"; exit 1; }
-          echo "Encrypted set-up code for $email ($STAFF_ROLE):"
+          echo "Encrypted set-up code ($STAFF_ROLE):"
           printf '%s' "$code" | openssl pkeyutl -encrypt -pubin -inkey pub.pem -pkeyopt rsa_padding_mode:oaep | base64 -w0
           echo
