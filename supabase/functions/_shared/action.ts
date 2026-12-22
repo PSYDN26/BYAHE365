@@ -28,6 +28,23 @@ export async function sha256Hex(text: string): Promise<string> {
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+/** Rule errors raised inside SQL (smart service areas), shown to the person as is. */
+export const RULE_ERRORS: Record<string, [number, string]> = {
+  beyond_store_limit: [422, "This store does not deliver that far. Choose a store nearer to you."],
+  no_riders_online: [409, "No riders are online near you right now. Please try again in a few minutes."],
+  service_not_offered: [422, "This service is not available in this area yet."],
+  area_closed: [409, "Delivery in this area is closed right now. Please try again during service hours."],
+  outside_service_area: [422, "We do not deliver there yet."],
+};
+
+/** Maps a raised SQL rule error to a clear response, or null. */
+export function ruleError(message: string): Response | null {
+  for (const [code, [status, text]] of Object.entries(RULE_ERRORS)) {
+    if (message.includes(code)) return fail(status, code, text);
+  }
+  return null;
+}
+
 export function action(handler: (ctx: ActionContext) => Promise<Response>): (req: Request) => Promise<Response> {
   return async (req) => {
     if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -58,6 +75,8 @@ export function action(handler: (ctx: ActionContext) => Promise<Response>): (req
     try {
       return await handler({ userId, key: key.toLowerCase(), body: body as Record<string, unknown>, raw });
     } catch (e) {
+      const known = ruleError(e instanceof Error ? e.message : String(e));
+      if (known) return known;
       console.error(e instanceof Error ? e.message : e);
       return fail(500, "server_error", "Something went wrong. Please try again.");
     }

@@ -1,5 +1,7 @@
 -- pgTAP: merchant store setup, media path rule, deposit timeout.
 begin;
+-- Smart service areas: these tests are about other rules, so orders do not wait for an online rider.
+update core.dispatch_settings set pause_without_riders = false;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 select plan(8);

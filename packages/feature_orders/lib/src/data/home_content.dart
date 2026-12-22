@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:byahe_core/byahe_core.dart';
+import 'package:feature_orders/src/data/order_providers.dart';
 import 'package:feature_orders/src/domain/models.dart';
 import 'package:feature_profile/feature_profile.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -137,7 +138,7 @@ class HomeRepository {
 
   static const _storeCols =
       'id, kind, status, name, description, phone, street, lat, lng, '
-      'logo_path, cover_path, accepting_orders, prep_minutes, '
+      'logo_path, cover_path, accepting_orders, prep_minutes, delivery_limit_m, '
       'deposit_threshold_centavos, deposit_kind, deposit_value, '
       'rating_avg, rating_count';
 
@@ -308,15 +309,40 @@ final homeRepositoryProvider = Provider<HomeRepository>(
   (ref) => HomeRepository(ref.watch(supabaseClientProvider)),
 );
 
-final homeContentProvider = FutureProvider<HomeContent>((ref) async {
-  // Distance factor uses the default saved address (or the first one).
-  ({double lat, double lng})? at;
+/// The customer's delivery point: default saved address (or the first one).
+/// Null for guests, when offline, or when no address has a pin.
+final deliveryPointProvider = FutureProvider<({double lat, double lng})?>((
+  ref,
+) async {
   try {
     final list = await ref.watch(myAddressesProvider.future);
     final a = list.where((x) => x.isDefault).firstOrNull ?? list.firstOrNull;
-    if (a?.lat != null && a?.lng != null) at = (lat: a!.lat!, lng: a.lng!);
+    if (a?.lat != null && a?.lng != null) return (lat: a!.lat!, lng: a.lng!);
   } on Object catch (_) {
-    // Guest or offline: no distance factor.
+    // Guest or offline.
   }
+  return null;
+});
+
+final homeContentProvider = FutureProvider<HomeContent>((ref) async {
+  // Distance factor uses the delivery point, when there is one.
+  final at = await ref.watch(deliveryPointProvider.future);
   return ref.watch(homeRepositoryProvider).load(lat: at?.lat, lng: at?.lng);
+});
+
+/// Live stores for the customer, without stores that surely cannot deliver
+/// to the delivery point (smart service areas). The server still checks the
+/// real road distance when the order is placed.
+// ignore: specify_nonobvious_property_types, Riverpod 3 has no public family type name.
+final nearbyStoresProvider = FutureProvider.family<List<Store>, StoreKind>((
+  ref,
+  kind,
+) async {
+  final all = await ref.watch(liveStoresProvider(kind).future);
+  final at = await ref.watch(deliveryPointProvider.future);
+  if (at == null) return all;
+  return [
+    for (final s in all)
+      if (!s.surelyTooFar(at.lat, at.lng)) s,
+  ];
 });

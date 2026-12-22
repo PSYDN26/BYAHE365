@@ -106,6 +106,22 @@ abstract interface class OrderRepository {
     double? heading,
   });
 
+  /// Rider: I am online here (send about every 60 s while online).
+  Future<void> riderHeartbeat({required double lat, required double lng});
+
+  /// Rider: stop getting jobs.
+  Future<void> riderGoOffline();
+
+  /// Rider: is my last heartbeat fresh?
+  Future<bool> riderIsOnline();
+
+  /// Can [service] run at this point right now (area, hours, riders)?
+  Future<ServiceStatus> serviceStatus(
+    ServiceKind service, {
+    required double lat,
+    required double lng,
+  });
+
   /// Live list for the signed-in person (RLS decides which orders).
   Stream<List<Order>> watchMine();
 

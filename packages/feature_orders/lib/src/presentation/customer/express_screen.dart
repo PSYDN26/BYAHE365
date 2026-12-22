@@ -7,6 +7,7 @@ import 'package:feature_orders/src/data/order_providers.dart';
 import 'package:feature_orders/src/domain/models.dart';
 import 'package:feature_orders/src/presentation/customer/cod_gate.dart';
 import 'package:feature_orders/src/presentation/order_routes.dart';
+import 'package:feature_orders/src/presentation/service_status.dart';
 import 'package:feature_orders/src/presentation/widgets.dart';
 import 'package:feature_profile/feature_profile.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -308,6 +309,12 @@ class _ExpressScreenState extends ConsumerState<ExpressScreen> {
               child: ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
+                  if (_pickup case final p?)
+                    ServiceStatusNote(
+                      service: ServiceKind.express,
+                      lat: p.latitude,
+                      lng: p.longitude,
+                    ),
                   BCard(
                     child: Column(
                       children: [

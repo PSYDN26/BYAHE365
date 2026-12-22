@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:byahe_ui/byahe_ui.dart';
+import 'package:feature_orders/src/data/home_content.dart';
 import 'package:feature_orders/src/data/order_providers.dart';
 import 'package:feature_orders/src/domain/models.dart';
 import 'package:feature_orders/src/presentation/order_routes.dart';
@@ -33,12 +34,12 @@ class _StoreListState extends ConsumerState<StoreList> {
 
   Future<void> _reload() async {
     ref.invalidate(liveStoresProvider(widget.kind));
-    await ref.read(liveStoresProvider(widget.kind).future);
+    await ref.read(nearbyStoresProvider(widget.kind).future);
   }
 
   @override
   Widget build(BuildContext context) {
-    final stores = ref.watch(liveStoresProvider(widget.kind));
+    final stores = ref.watch(nearbyStoresProvider(widget.kind));
     final count = ref.watch(cartProvider.select((c) => c.count));
     return Column(
       children: [

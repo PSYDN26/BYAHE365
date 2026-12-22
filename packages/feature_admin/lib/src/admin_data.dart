@@ -131,6 +131,11 @@ class AdminRepository {
           'This is the only active area. Turn on another area first, or '
           'deliveries would stop everywhere.',
         ),
+        'bad_rules' => const RejectedFailure(
+          'Pick at least one service. Opening and closing times must both '
+          'be set and be different, or both left empty for all day.',
+        ),
+        'bad_settings' => const RejectedFailure('Please check the settings.'),
         'not_found' => const RejectedFailure('This item no longer exists.'),
         _ => const NetworkFailure(),
       };
@@ -354,6 +359,46 @@ class AdminRepository {
     return saved;
   });
 
+  /// Services and hours of one area. [opensAt]/[closesAt] 'HH:MM' or both
+  /// null for all day.
+  Future<void> setServiceAreaRules(
+    int id, {
+    required Set<String> services,
+    String? opensAt,
+    String? closesAt,
+  }) => _guard(
+    () => _core.rpc<void>(
+      'admin_set_service_area_rules',
+      params: {
+        'p_id': id,
+        'p_services': services.toList(),
+        'p_opens_at': opensAt,
+        'p_closes_at': closesAt,
+      },
+    ),
+  );
+
+  Future<DispatchSettings> dispatchSettings() => _guard(() async {
+    final row = await _core
+        .from('dispatch_settings')
+        .select('pause_without_riders, rider_job_radius_m')
+        .single();
+    return DispatchSettings.fromRow(row);
+  });
+
+  Future<void> saveDispatchSettings({
+    required bool pauseWithoutRiders,
+    required int riderJobRadiusM,
+  }) => _guard(
+    () => _core.rpc<void>(
+      'admin_save_dispatch_settings',
+      params: {
+        'p_pause_without_riders': pauseWithoutRiders,
+        'p_rider_job_radius_m': riderJobRadiusM,
+      },
+    ),
+  );
+
   Future<void> setServiceAreaActive(int id, {required bool active}) => _guard(
     () => _core.rpc<void>(
       'admin_set_service_area_active',
@@ -371,6 +416,10 @@ class ServiceAreaRow {
     required this.isActive,
     required this.geojson,
     required this.areaKm2,
+    this.services = const {'food', 'pasalubong', 'express'},
+    this.opensAt,
+    this.closesAt,
+    this.ridersOnline = 0,
   });
 
   factory ServiceAreaRow.fromRow(Map<String, dynamic> r) => ServiceAreaRow(
@@ -379,13 +428,50 @@ class ServiceAreaRow {
     isActive: r['is_active'] as bool? ?? false,
     geojson: (r['geojson'] as Map?)?.cast<String, dynamic>() ?? const {},
     areaKm2: (r['area_km2'] as num?)?.toDouble() ?? 0,
+    services: {
+      if (r['services'] case final List<dynamic> l) ...l.whereType<String>(),
+    },
+    opensAt: _hhmm(r['opens_at']),
+    closesAt: _hhmm(r['closes_at']),
+    ridersOnline: (r['riders_online'] as num?)?.toInt() ?? 0,
   );
+
+  static String? _hhmm(Object? v) =>
+      v is String && v.length >= 5 ? v.substring(0, 5) : null;
 
   final int id;
   final String name;
   final bool isActive;
   final Map<String, dynamic> geojson;
   final double areaKm2;
+
+  /// Wire names: food, pasalubong, express.
+  final Set<String> services;
+
+  /// 'HH:MM' Manila time; both null = open all day.
+  final String? opensAt;
+  final String? closesAt;
+  final int ridersOnline;
+
+  String get hoursText =>
+      opensAt == null ? 'Open all day' : 'Open $opensAt to $closesAt';
+}
+
+/// Dispatch rules (smart service areas).
+@immutable
+class DispatchSettings {
+  const DispatchSettings({
+    required this.pauseWithoutRiders,
+    required this.riderJobRadiusM,
+  });
+
+  factory DispatchSettings.fromRow(Map<String, dynamic> r) => DispatchSettings(
+    pauseWithoutRiders: r['pause_without_riders'] as bool? ?? true,
+    riderJobRadiusM: (r['rider_job_radius_m'] as num?)?.toInt() ?? 5000,
+  );
+
+  final bool pauseWithoutRiders;
+  final int riderJobRadiusM;
 }
 
 final adminRepositoryProvider = Provider<AdminRepository>(

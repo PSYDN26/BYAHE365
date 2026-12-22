@@ -208,12 +208,20 @@ class StoreSettings extends ConsumerStatefulWidget {
   ConsumerState<StoreSettings> createState() => _StoreSettingsState();
 }
 
+String _km(int meters) {
+  final km = meters / 1000;
+  return km == km.roundToDouble() ? '${km.round()}' : km.toStringAsFixed(1);
+}
+
 const _days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 class _StoreSettingsState extends ConsumerState<StoreSettings> {
   late final _desc = TextEditingController(text: widget.store.description);
   late final _prep = TextEditingController(
     text: '${widget.store.prepMinutes}',
+  );
+  late final _limitKm = TextEditingController(
+    text: _km(widget.store.deliveryLimitM),
   );
   late final _threshold = TextEditingController(
     text: widget.store.depositThreshold == null
@@ -236,6 +244,7 @@ class _StoreSettingsState extends ConsumerState<StoreSettings> {
   void dispose() {
     _desc.dispose();
     _prep.dispose();
+    _limitKm.dispose();
     _threshold.dispose();
     _depositValue.dispose();
     super.dispose();
@@ -262,12 +271,20 @@ class _StoreSettingsState extends ConsumerState<StoreSettings> {
 
   Future<void> _save() async {
     final prep = int.tryParse(_prep.text);
+    final limitKm = double.tryParse(_limitKm.text.trim());
     final threshold = int.tryParse(_threshold.text);
     final value = int.tryParse(_depositValue.text);
     if (prep == null || prep < 5 || prep > 120) {
       showFailure(
         context,
         const RejectedFailure('Preparing time must be 5 to 120 minutes.'),
+      );
+      return;
+    }
+    if (limitKm == null || limitKm < 1 || limitKm > 20) {
+      showFailure(
+        context,
+        const RejectedFailure('Delivery limit must be 1 to 20 km.'),
       );
       return;
     }
@@ -289,6 +306,7 @@ class _StoreSettingsState extends ConsumerState<StoreSettings> {
         'description': _desc.text.trim().isEmpty ? null : _desc.text.trim(),
         'accepting_orders': _accepting,
         'prep_minutes': prep,
+        'delivery_limit_m': (limitKm * 1000).round(),
         'deposit_threshold_centavos': _deposit ? threshold! * 100 : null,
         'deposit_kind': _deposit ? (_percent ? 'percent' : 'fixed') : null,
         'deposit_value': _deposit ? (_percent ? value : value! * 100) : null,
@@ -467,6 +485,21 @@ class _StoreSettingsState extends ConsumerState<StoreSettings> {
                   keyboardType: TextInputType.number,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                   decoration: const InputDecoration(hintText: '20'),
+                ),
+              ),
+              FieldLabel(
+                'Delivery limit by road (km)',
+                child: TextField(
+                  key: const Key('store-delivery-limit'),
+                  controller: _limitKm,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  decoration: const InputDecoration(
+                    hintText: '7',
+                    helperText:
+                        'Customers farther than this by road cannot order.',
+                  ),
                 ),
               ),
             ],

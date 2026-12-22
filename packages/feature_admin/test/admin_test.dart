@@ -36,6 +36,26 @@ class _FakeAdminRepo implements AdminRepository {
   Future<String> depositQrUrl(String path) async =>
       'https://example.test/$path';
   final toggled = <(int, bool)>[];
+  final rules = <(int, Set<String>, String?, String?)>[];
+  final dispatch = <(bool, int)>[];
+
+  @override
+  Future<void> setServiceAreaRules(
+    int id, {
+    required Set<String> services,
+    String? opensAt,
+    String? closesAt,
+  }) async => rules.add((id, services, opensAt, closesAt));
+
+  @override
+  Future<DispatchSettings> dispatchSettings() async =>
+      const DispatchSettings(pauseWithoutRiders: true, riderJobRadiusM: 5000);
+
+  @override
+  Future<void> saveDispatchSettings({
+    required bool pauseWithoutRiders,
+    required int riderJobRadiusM,
+  }) async => dispatch.add((pauseWithoutRiders, riderJobRadiusM));
 
   @override
   Future<List<ServiceAreaRow>> serviceAreas() async => const [
@@ -44,6 +64,7 @@ class _FakeAdminRepo implements AdminRepository {
       name: 'Oriental Mindoro',
       isActive: true,
       areaKm2: 4238.5,
+      ridersOnline: 2,
       geojson: {
         'type': 'MultiPolygon',
         'coordinates': [
@@ -432,6 +453,52 @@ void main() {
     await tester.tap(find.byKey(const Key('area-active-2')));
     await tester.pump();
     expect(repo.toggled, [(2, true)]);
+  });
+
+  testWidgets('Area rules: Express off, evening hours, saved', (tester) async {
+    tester.view.physicalSize = const Size(1280, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final repo = _FakeAdminRepo();
+    await tester.pumpWidget(_wrap(const ServiceAreasAdmin(), repo: repo));
+    await tester.pump();
+    await tester.pump();
+    expect(find.textContaining('2 riders online'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('area-edit-rules-1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('rules-service-express')));
+    await tester.tap(find.byKey(const Key('rules-all-day')));
+    await tester.pump();
+    await tester.enterText(find.byKey(const Key('rules-opens')), '25:00');
+    await tester.tap(find.byKey(const Key('rules-save')));
+    await tester.pump();
+    expect(repo.rules, isEmpty, reason: 'bad time is refused in the app');
+    await tester.enterText(find.byKey(const Key('rules-opens')), '18:00');
+    await tester.enterText(find.byKey(const Key('rules-closes')), '02:00');
+    await tester.tap(find.byKey(const Key('rules-save')));
+    await tester.pumpAndSettle();
+    expect(repo.rules.single.$1, 1);
+    expect(repo.rules.single.$2, {'food', 'pasalubong'});
+    expect(repo.rules.single.$3, '18:00');
+    expect(repo.rules.single.$4, '02:00');
+  });
+
+  testWidgets('Dispatch rules: turn off pause and save', (tester) async {
+    tester.view.physicalSize = const Size(1280, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final repo = _FakeAdminRepo();
+    await tester.pumpWidget(_wrap(const ServiceAreasAdmin(), repo: repo));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Riders see jobs within 5 km of them'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('dispatch-pause')));
+    await tester.tap(find.byKey(const Key('dispatch-pause')));
+    await tester.pump();
+    await tester.ensureVisible(find.byKey(const Key('dispatch-save')));
+    await tester.tap(find.byKey(const Key('dispatch-save')));
+    await tester.pump();
+    expect(repo.dispatch, [(false, 5000)]);
   });
 
   testWidgets('ServiceAreaEditor needs 3 corners, then saves', (tester) async {

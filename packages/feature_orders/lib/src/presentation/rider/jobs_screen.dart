@@ -5,6 +5,7 @@ import 'package:byahe_ui/byahe_ui.dart';
 import 'package:feature_orders/src/data/order_providers.dart';
 import 'package:feature_orders/src/domain/models.dart';
 import 'package:feature_orders/src/presentation/order_routes.dart';
+import 'package:feature_orders/src/presentation/service_status.dart';
 import 'package:feature_orders/src/presentation/tracking.dart';
 import 'package:feature_orders/src/presentation/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -90,6 +91,10 @@ class _JobsViewState extends ConsumerState<JobsView> {
               ),
             const SizedBox(height: 16),
           ],
+          RiderOnlineSwitch(
+            onChanged: () => ref.invalidate(riderPoolProvider),
+          ),
+          const SizedBox(height: 16),
           Row(
             children: [
               Expanded(
@@ -118,7 +123,8 @@ class _JobsViewState extends ConsumerState<JobsView> {
           ),
           Text(
             active == null
-                ? 'Take one job at a time. The list refreshes every 15 s.'
+                ? 'Jobs near you while you are online. Take one at a time. '
+                      'The list refreshes every 15 s.'
                 : 'Finish your active job to take a new one.',
             style: bText(12, color: BColors.s500),
           ),

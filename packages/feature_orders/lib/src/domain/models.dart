@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:byahe_core/byahe_core.dart';
 import 'package:meta/meta.dart';
 
@@ -33,6 +35,7 @@ class Store {
     required this.lng,
     required this.acceptingOrders,
     required this.prepMinutes,
+    this.deliveryLimitM = 7000,
     this.description,
     this.phone,
     this.logoUrl,
@@ -65,6 +68,7 @@ class Store {
       lng: (r['lng'] as num).toDouble(),
       acceptingOrders: r['accepting_orders'] as bool? ?? true,
       prepMinutes: r['prep_minutes'] as int? ?? 20,
+      deliveryLimitM: r['delivery_limit_m'] as int? ?? 7000,
       logoUrl: link(r['logo_path']),
       coverUrl: link(r['cover_path']),
       ratingAvg: (r['rating_avg'] as num?)?.toDouble(),
@@ -107,6 +111,16 @@ class Store {
   final double lng;
   final bool acceptingOrders;
   final int prepMinutes;
+
+  /// Farthest delivery by ROAD distance, in meters (smart service areas).
+  final int deliveryLimitM;
+
+  /// True when [lat]/[lng] is surely beyond the delivery limit. Straight-line
+  /// distance is never longer than the road, so this only hides stores that
+  /// are certainly too far; the server checks the real road distance.
+  bool surelyTooFar(double lat, double lng) =>
+      straightLineMeters(this.lat, this.lng, lat, lng) > deliveryLimitM;
+
   final String? logoUrl;
   final String? coverUrl;
   final double? ratingAvg;
@@ -595,4 +609,77 @@ class DepositQr {
 
   /// Filled in admin lists only.
   final String? storeName;
+}
+
+/// Great-circle distance in meters. For filters only (who sees what), never
+/// for fees or rider pay, which use the road route.
+double straightLineMeters(double lat1, double lng1, double lat2, double lng2) {
+  const r = 6371000.0;
+  double rad(double d) => d * math.pi / 180;
+  final dLat = rad(lat2 - lat1);
+  final dLng = rad(lng2 - lng1);
+  final a =
+      math.pow(math.sin(dLat / 2), 2) +
+      math.cos(rad(lat1)) *
+          math.cos(rad(lat2)) *
+          math.pow(math.sin(dLng / 2), 2);
+  return 2 * r * math.asin(math.sqrt(a));
+}
+
+/// Why a service can or cannot run at a point now (`core.service_status`).
+enum ServiceStatusCode {
+  ok,
+  outsideServiceArea,
+  serviceNotOffered,
+  areaClosed,
+  noRiders;
+
+  static ServiceStatusCode fromWire(String? v) => switch (v) {
+    'ok' => ok,
+    'service_not_offered' => serviceNotOffered,
+    'area_closed' => areaClosed,
+    'no_riders' => noRiders,
+    _ => outsideServiceArea,
+  };
+}
+
+@immutable
+class ServiceStatus {
+  const ServiceStatus({
+    required this.code,
+    this.area,
+    this.opensAt,
+    this.closesAt,
+    this.ridersOnline,
+  });
+
+  factory ServiceStatus.fromJson(Map<String, dynamic> j) => ServiceStatus(
+    code: ServiceStatusCode.fromWire(j['code'] as String?),
+    area: j['area'] as String?,
+    opensAt: j['opens_at'] as String?,
+    closesAt: j['closes_at'] as String?,
+    ridersOnline: j['riders_online'] as int?,
+  );
+
+  final ServiceStatusCode code;
+  final String? area;
+  final String? opensAt;
+  final String? closesAt;
+  final int? ridersOnline;
+
+  bool get ok => code == ServiceStatusCode.ok;
+
+  /// What to tell the customer, or null when all is fine.
+  String? get message => switch (code) {
+    ServiceStatusCode.ok => null,
+    ServiceStatusCode.outsideServiceArea => 'We do not deliver there yet.',
+    ServiceStatusCode.serviceNotOffered =>
+      'This service is not available in ${area ?? 'this area'} yet.',
+    ServiceStatusCode.areaClosed =>
+      'Delivery in ${area ?? 'this area'} is open $opensAt to $closesAt '
+          'only. Please order during those hours.',
+    ServiceStatusCode.noRiders =>
+      'No riders are online near you right now. Please try again in a few '
+          'minutes.',
+  };
 }

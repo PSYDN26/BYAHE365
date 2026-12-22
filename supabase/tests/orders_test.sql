@@ -1,6 +1,8 @@
 -- pgTAP: place order (server prices, quote checks, deposit), state machine,
 -- no double actions, rider pool and grab race, item not available.
 begin;
+-- Smart service areas: these tests are about other rules, so orders do not wait for an online rider.
+update core.dispatch_settings set pause_without_riders = false;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 select plan(26);
@@ -88,7 +90,9 @@ select is((food.order_move('00000000-0000-0000-0000-0000000000a2', '018f0000-000
 select is((food.order_move('00000000-0000-0000-0000-0000000000a2', '018f0000-0000-7000-8000-00000000bb03', (select id from o1), 'placed', 'accepted') -> 'body' ->> 'code'), 'already_moved', 'second accept with new key: already moved');
 select is((select count(*)::int from food.order_events where order_id = (select id from o1) and to_status = 'accepted'), 1, 'one accepted event only');
 
--- 6) Rider pool and grab race
+-- 6) Rider pool and grab race (the rider is online next to the store)
+insert into food.rider_presence (rider_id, position)
+select '00000000-0000-0000-0000-0000000000a3', pickup from food.orders where id = (select id from o1);
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000a3","role":"authenticated"}';
 select is((select count(*)::int from food.rider_pool()), 1, 'rider sees the accepted order in the pool');

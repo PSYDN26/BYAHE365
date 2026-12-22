@@ -5,6 +5,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { db } from "../_shared/db.ts";
 import { decodePolyline, isLatLng, routeCacheKey, routeCells } from "../_shared/geo.ts";
+import { ruleError } from "../_shared/action.ts";
 import { corsHeaders, fail, json } from "../_shared/http.ts";
 import { osrmRoute, type Route, RoutingNotConfigured } from "../_shared/routing.ts";
 
@@ -83,7 +84,8 @@ Deno.serve(async (req) => {
     const msg = (e as Error).message ?? "";
     if (msg.includes("pickup_outside_service_area")) return fail(422, "pickup_outside_service_area", OUTSIDE.pickup);
     if (msg.includes("dropoff_outside_service_area")) return fail(422, "dropoff_outside_service_area", OUTSIDE.dropoff);
-    if (msg.includes("outside_service_area")) return fail(422, "outside_service_area", "We do not deliver there yet.");
+    const known = ruleError(msg);
+    if (known) return known;
     if (msg.includes("distance_out_of_range")) return fail(422, "too_far", "This trip is too far for delivery.");
     console.error(`quote-create failed: ${msg}`);
     return fail(503, "routing_busy", "Delivery fee check is busy. Try again in a minute.");

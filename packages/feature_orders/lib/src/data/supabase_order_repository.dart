@@ -174,6 +174,70 @@ class SupabaseOrderRepository implements OrderRepository {
   }
 
   @override
+  Future<void> riderHeartbeat({
+    required double lat,
+    required double lng,
+  }) async {
+    try {
+      await _food.rpc<void>(
+        'rider_heartbeat',
+        params: {'p_lat': lat, 'p_lng': lng},
+      );
+    } on PostgrestException catch (e) {
+      throw switch (e.message) {
+        'not_rider' => const RejectedFailure(
+          'Only active rider accounts can go online.',
+          code: 'not_rider',
+        ),
+        'bad_location' => const RejectedFailure(
+          'Your location looks wrong. Check your GPS and try again.',
+          code: 'bad_location',
+        ),
+        _ => const NetworkFailure(),
+      };
+    } on Exception catch (_) {
+      throw const NetworkFailure();
+    }
+  }
+
+  @override
+  Future<void> riderGoOffline() async {
+    try {
+      await _food.rpc<void>('rider_go_offline');
+    } on Exception catch (_) {
+      throw const NetworkFailure();
+    }
+  }
+
+  @override
+  Future<bool> riderIsOnline() async {
+    try {
+      return await _food.rpc<bool>('rider_is_online');
+    } on Exception catch (_) {
+      throw const NetworkFailure();
+    }
+  }
+
+  @override
+  Future<ServiceStatus> serviceStatus(
+    ServiceKind service, {
+    required double lat,
+    required double lng,
+  }) async {
+    try {
+      final r = await _client
+          .schema('core')
+          .rpc<Map<String, dynamic>>(
+            'service_status',
+            params: {'p_service': service.name, 'p_lat': lat, 'p_lng': lng},
+          );
+      return ServiceStatus.fromJson(r);
+    } on Exception catch (_) {
+      throw const NetworkFailure();
+    }
+  }
+
+  @override
   Future<bool> sendRiderPing({
     required String orderId,
     required double lat,
