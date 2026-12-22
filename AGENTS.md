@@ -119,6 +119,7 @@ _Last updated: 2026-12-22 Manila by Claude (multi-role accounts). Earlier: ChatG
 - Realtime may be down. Streams use `liveOrPoll` (`feature_orders/lib/src/data/live.dart`) so screens never spin forever.
 - GoTrue TOTP enroll fails for phone-only users ("AccountName must be set"). `staff-mfa-prepare` fixes it for reviewers.
 - Supabase CLI 3.7: remote commands need `--remote`, hosted changes need `--yes`, and the password must be passed as `--password="$VAR"` (a value that starts with `-` is read as a flag). `migration list` prints an empty table without a TTY, so use `--output-format json`.
+- GitHub Free = $12 of Actions a month (Linux $0.006/min, macOS $0.062/min). MVP CI skips draft PRs: run it by hand once per batch. Run the iOS build only when Sherwin asks. Run checks locally first.
 - Staging runs pg-safeupdate on Data API calls: every `update`/`delete` in an RPC needs a `where`, even on a one-row settings table (`where id`). Local Postgres does not load it, so local tests do not catch this.
 - The token's `app_role` is the account's FIRST role. Always look at a session through `forApp(app)` (authRedirect and authSessionProvider do).
 - Android can close the app while the camera is open. Uploads set `PhotoPickMarker` first; KycScreen recovers the picture with `retrieveLostData`, and PendingScreen reopens the documents page.
@@ -129,6 +130,8 @@ _Last updated: 2026-12-22 Manila by Claude (multi-role accounts). Earlier: ChatG
 Cloudflare Turnstile site key + secret · staging Auth settings confirmation (Phone, access-token hook, TOTP, rate limits; publishable key already verified) · Apple ad hoc signing (cert + profile) for sideload · Google Play $25 · Firebase project · Sentry · Supabase Pro for production · Semaphore key into Supabase secrets + go for live SMS · company legal details + lawyer review of `docs/legal` · support phone/email · final app IDs OK.
 
 ## 8. Change log (newest first, one line each)
+
+- 2026-12-22 Claude: GitHub Actions blocked (free $12/month used up). MVP CI now skips draft PRs (manual run per batch).
 
 - 2026-12-22 Claude: fix "UPDATE requires a WHERE clause" on Riders and dispatch / home settings saves (migration 20261222012000); router reads multi-role tokens per app (customer who applied as rider no longer stuck); KYC upload survives Android closing the app during camera (Sherwin: rider license upload went back to the documents button).
 

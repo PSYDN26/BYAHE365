@@ -3,7 +3,11 @@ name: MVP CI
 on:
   push:
     branches: [mvp, 'mvp/**']
+  # Draft PRs (PR #3) skip CI to save GitHub's free build minutes: run it
+  # by hand (workflow_dispatch) once per batch, and it runs again when the
+  # PR is marked ready for review.
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - 'apps/customer/**'
       - 'apps/partner/**'
@@ -29,6 +33,7 @@ env:
 jobs:
   flutter:
     name: Flutter checks and builds
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -110,6 +115,7 @@ jobs:
 
   database:
     name: Database migrations and pgTAP
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
