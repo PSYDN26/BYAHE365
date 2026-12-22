@@ -136,6 +136,7 @@ jobs:
             supabase functions deploy "$f" --remote="$PROJECT_REF" --use-api --yes --log-level info
           done
           supabase functions deploy otp-ticket --remote="$PROJECT_REF" --use-api --yes --log-level info --no-verify-jwt
+          supabase functions deploy staff-setup --remote="$PROJECT_REF" --use-api --yes --log-level info --no-verify-jwt
 
       - name: Deploy Edge Functions that call outside services
         if: inputs.step == 'functions-external'

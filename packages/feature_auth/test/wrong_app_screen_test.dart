@@ -132,4 +132,55 @@ void main() {
     await tester.pumpAndSettle();
     expect(auth.calls, ['signInWithEmail:admin@example.test']);
   });
+
+  testWidgets('staff set-up checks the code and matching passwords', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1080, 2600);
+    addTearDown(tester.view.reset);
+    final auth = FakeAuthRepository(roleOnSignIn: AppRole.superAdmin);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [authRepositoryProvider.overrideWithValue(auth)],
+        child: MaterialApp(
+          theme: buildByaheTheme(),
+          home: const StaffSetupScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('setup-email')),
+      'admin@example.test',
+    );
+    await tester.enterText(find.byKey(const Key('setup-code')), 'ABC');
+    await tester.enterText(
+      find.descendant(
+        of: find.byKey(const Key('setup-password')),
+        matching: find.byType(TextFormField),
+      ),
+      'newpass123',
+    );
+    await tester.enterText(find.byKey(const Key('setup-again')), 'other123');
+    await tester.ensureVisible(find.byKey(const Key('setup-submit')));
+    await tester.tap(find.byKey(const Key('setup-submit')));
+    await tester.pumpAndSettle();
+    expect(find.text('The code has 10 letters and numbers.'), findsOneWidget);
+    expect(find.text('The passwords do not match.'), findsOneWidget);
+    expect(auth.calls, isEmpty);
+
+    await tester.enterText(find.byKey(const Key('setup-code')), 'abcde-fgh23');
+    await tester.enterText(find.byKey(const Key('setup-again')), 'newpass123');
+    await tester.tap(find.byKey(const Key('setup-submit')));
+    await tester.pumpAndSettle();
+    expect(auth.calls, ['setUpStaff:admin@example.test:abcde-fgh23']);
+  });
+
+  test('staff set-up errors show the server message', () {
+    final f = staffSetupFailure({
+      'error': {'code': 'wrong_code', 'message': 'That code is not right.'},
+    });
+    expect(f.message, 'That code is not right.');
+    expect(staffSetupFailure(null), isA<UnexpectedFailure>());
+  });
 }

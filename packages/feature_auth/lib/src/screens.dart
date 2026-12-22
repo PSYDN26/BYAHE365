@@ -5,6 +5,7 @@ import 'package:byahe_ui/byahe_ui.dart';
 import 'package:feature_auth/src/auth_config.dart';
 import 'package:feature_auth/src/auth_redirect.dart';
 import 'package:feature_auth/src/turnstile/turnstile.dart';
+import 'package:feature_auth/src/waiting_room.dart';
 import 'package:feature_auth/src/widgets.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
@@ -100,6 +101,14 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
         ),
         const SizedBox(height: BSpace.sm),
         ActionButton(label: 'Log in', onPressed: _submit),
+        if (config.app == ByaheApp.web)
+          Center(
+            child: TextButton(
+              key: const Key('staff-setup-link'),
+              onPressed: () => context.push(AuthPaths.staffSetup),
+              child: const Text('First time as staff? Set up your account'),
+            ),
+          ),
         if (config.app == ByaheApp.web)
           Center(
             child: TextButton(
@@ -418,6 +427,117 @@ class _OtpScreenState extends ConsumerState<OtpScreen>
   );
 }
 
+// ---------------------------------------------------------------- Staff set-up
+
+/// First staff sign-in (web): email + one-time set-up code from a super
+/// admin, then the person chooses their own password here.
+class StaffSetupScreen extends ConsumerStatefulWidget {
+  const StaffSetupScreen({super.key});
+
+  @override
+  ConsumerState<StaffSetupScreen> createState() => _StaffSetupScreenState();
+}
+
+class _StaffSetupScreenState extends ConsumerState<StaffSetupScreen> {
+  final _form = GlobalKey<FormState>();
+  final _email = TextEditingController();
+  final _code = TextEditingController();
+  final _password = TextEditingController();
+  final _again = TextEditingController();
+
+  @override
+  void dispose() {
+    _email.dispose();
+    _code.dispose();
+    _password.dispose();
+    _again.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (!_form.currentState!.validate()) return;
+    await runWithMessage(
+      context,
+      () => ref
+          .read(authRepositoryProvider)
+          .setUpStaff(
+            email: _email.text,
+            code: _code.text,
+            password: _password.text,
+          ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => AuthScaffold(
+    title: 'Set up your staff account',
+    subtitle:
+        'Enter your work email and the one-time code from your super admin, '
+        'then choose your password.',
+    children: [
+      Form(
+        key: _form,
+        child: Column(
+          children: [
+            TextFormField(
+              key: const Key('setup-email'),
+              controller: _email,
+              keyboardType: TextInputType.emailAddress,
+              autofillHints: const [AutofillHints.email],
+              decoration: const InputDecoration(labelText: 'Work email'),
+              validator: (v) =>
+                  RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(
+                    (v ?? '').trim(),
+                  )
+                  ? null
+                  : 'Enter your work email.',
+            ),
+            const SizedBox(height: BSpace.md),
+            TextFormField(
+              key: const Key('setup-code'),
+              controller: _code,
+              textCapitalization: TextCapitalization.characters,
+              decoration: const InputDecoration(
+                labelText: 'Set-up code',
+                hintText: 'ABCDE-FGHJK',
+              ),
+              validator: (v) =>
+                  (v ?? '').replaceAll(RegExp('[^A-Za-z0-9]'), '').length == 10
+                  ? null
+                  : 'The code has 10 letters and numbers.',
+            ),
+            const SizedBox(height: BSpace.md),
+            PasswordField(
+              key: const Key('setup-password'),
+              controller: _password,
+              label: 'New password',
+              isNew: true,
+            ),
+            const SizedBox(height: BSpace.md),
+            TextFormField(
+              key: const Key('setup-again'),
+              controller: _again,
+              obscureText: true,
+              decoration: const InputDecoration(
+                labelText: 'New password again',
+              ),
+              validator: (v) =>
+                  v == _password.text ? null : 'The passwords do not match.',
+              onFieldSubmitted: (_) => unawaited(_submit()),
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: BSpace.xl),
+      ActionButton(
+        key: const Key('setup-submit'),
+        label: 'Save password and log in',
+        onPressed: _submit,
+      ),
+    ],
+  );
+}
+
 // ---------------------------------------------------------------- Forgot
 
 class ForgotPasswordScreen extends ConsumerStatefulWidget {
@@ -703,6 +823,12 @@ class _PendingScreenState extends ConsumerState<PendingScreen>
             child: Chip(label: Text('Your ID: ${session!.publicId}')),
           ),
         const SizedBox(height: BSpace.lg),
+        if (session?.status == AccountStatus.pendingReview &&
+            (session?.role == AppRole.deliveryRider ||
+                session?.role == AppRole.merchant)) ...[
+          WaitingRoom(role: session!.role!),
+          const SizedBox(height: BSpace.lg),
+        ],
         if (session?.status == AccountStatus.pendingReview) ...[
           ActionButton(
             label: 'Send my documents',

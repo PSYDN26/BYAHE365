@@ -6,4 +6,6 @@ export 'src/admin_screens.dart';
 export 'src/deposit_qr_review.dart';
 export 'src/home_manager.dart';
 export 'src/place_review.dart';
+export 'src/promo_admin.dart';
 export 'src/service_areas_admin.dart';
+export 'src/user_admin.dart';

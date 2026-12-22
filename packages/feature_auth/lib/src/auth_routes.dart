@@ -27,6 +27,10 @@ List<RouteBase> authRoutes() => [
     ),
   ),
   GoRoute(
+    path: AuthPaths.staffSetup,
+    builder: (context, state) => const StaffSetupScreen(),
+  ),
+  GoRoute(
     path: AuthPaths.forgot,
     builder: (context, state) => const ForgotPasswordScreen(),
   ),

@@ -85,6 +85,13 @@ class FakeAuthRepository implements AuthRepository {
   }) => _step('signInWithEmail:$email', () => emit(_session(roleOnSignIn)));
 
   @override
+  Future<void> setUpStaff({
+    required String email,
+    required String code,
+    required String password,
+  }) => _step('setUpStaff:$email:$code', () => emit(_session(roleOnSignIn)));
+
+  @override
   Future<void> requestPasswordReset(
     PhoneNumber phone, {
     String? captchaToken,

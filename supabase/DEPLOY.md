@@ -23,6 +23,7 @@ supabase functions deploy account-delete               # called by signed-in use
 supabase functions deploy staff-mfa-prepare            # KYC reviewers: internal email so TOTP can enroll
 supabase functions deploy quote-create                 # server delivery fee
 supabase functions deploy otp-ticket --no-verify-jwt   # before every SMS code: Turnstile (web), IP + device limits
+supabase functions deploy staff-setup --no-verify-jwt  # staff first sign-in: email + one-time code + own password (5 tries per code)
 supabase functions deploy ops-watch --no-verify-jwt    # hourly cron: Semaphore credit check (x-cron-secret)
 ```
 Deploy `otp-ticket` together with migration `20261221007000_otp_guard_and_ops_alerts.sql`

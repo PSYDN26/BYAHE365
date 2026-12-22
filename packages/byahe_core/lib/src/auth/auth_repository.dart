@@ -136,6 +136,14 @@ abstract interface class AuthRepository {
     required String password,
   });
 
+  /// First staff sign-in: email + one-time set-up code from a super admin;
+  /// the person chooses [password]. Then signs in.
+  Future<void> setUpStaff({
+    required String email,
+    required String code,
+    required String password,
+  });
+
   /// Sends a code; after [verifyOtp] the user is signed in and can call
   /// [setNewPassword].
   ///
@@ -285,6 +293,33 @@ class SupabaseAuthRepository implements AuthRepository {
     await _auth.refreshSession();
     return null;
   });
+
+  @override
+  Future<void> setUpStaff({
+    required String email,
+    required String code,
+    required String password,
+  }) async {
+    try {
+      await _client.functions.invoke(
+        'staff-setup',
+        body: {
+          'email': email.trim(),
+          'code': code.trim(),
+          'password': password,
+        },
+      );
+    } on FunctionException catch (e) {
+      throw staffSetupFailure(e.details);
+    } on Exception catch (e) {
+      if (e.toString().contains('SocketException') ||
+          e.toString().contains('ClientException')) {
+        throw const NetworkFailure();
+      }
+      rethrow;
+    }
+    await signInWithEmail(email: email, password: password);
+  }
 
   @override
   Future<void> signInWithEmail({
@@ -446,6 +481,22 @@ AppFailure mapAuthError(String? status, String? code, String message) {
     );
   }
   return const UnexpectedFailure();
+}
+
+/// The server's message for a refused staff set-up.
+AppFailure staffSetupFailure(Object? details) {
+  if (details is Map) {
+    final error = details['error'];
+    if (error is Map && error['message'] is String) {
+      return RejectedFailure(
+        error['message'] as String,
+        code: error['code'] as String?,
+      );
+    }
+  }
+  return const UnexpectedFailure(
+    'We could not finish the set-up. Please try again.',
+  );
 }
 
 /// Clear message for a refused [AuthRepository.addRole].

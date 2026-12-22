@@ -61,6 +61,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         ReportsReview(),
         subtitle: 'Chat reports from customers and riders',
       ),
+      if (level >= 2)
+        const _Item(
+          FA.bullhorn,
+          'Ads & infomercials',
+          PromoAdmin(),
+          subtitle: 'Shown to riders and merchants waiting for approval',
+        ),
       const _Item(
         FA.mapPin,
         'Place suggestions',
@@ -115,9 +122,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       if (level >= 4)
         const _Item(
           FA.usersGear,
-          'Staff',
-          StaffRoles(),
-          subtitle: 'Who can do what',
+          'User management',
+          UserManagement(),
+          subtitle: 'Find anyone, staff roles, set-up codes, holds, activity',
         ),
     ];
   }

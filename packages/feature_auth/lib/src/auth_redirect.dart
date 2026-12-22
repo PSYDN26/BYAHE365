@@ -12,12 +12,20 @@ abstract final class AuthPaths {
   static const wrongApp = '/wrong-app';
   static const pending = '/pending';
   static const home = '/home';
+  static const staffSetup = '/staff-setup';
 
   /// Partner documents page; pending partners may open it.
   static const documents = '/profile/documents';
 
   /// Pages a signed-out user may open.
-  static const Set<String> public = {start, signIn, signUp, otp, forgot};
+  static const Set<String> public = {
+    start,
+    signIn,
+    signUp,
+    otp,
+    forgot,
+    staffSetup,
+  };
 }
 
 /// Decides where a user may go. Pure, so it is easy to test.
