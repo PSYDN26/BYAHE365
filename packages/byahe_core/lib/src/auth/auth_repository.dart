@@ -132,7 +132,7 @@ class SupabaseAuthRepository implements AuthRepository {
     String? captchaToken,
   }) => _guard(() async {
     await _otpTicket(phone, captchaToken);
-    return _auth.signUp(
+    final res = await _auth.signUp(
       phone: phone.e164,
       password: password,
       data: {
@@ -141,6 +141,11 @@ class SupabaseAuthRepository implements AuthRepository {
           'signup_as': signUpAs!.wire,
       },
     );
+    // A number that is already registered and confirmed gets NO SMS: Supabase
+    // answers with a placeholder user that has no identities. Say so plainly
+    // (Sherwin, 2026-12-22) instead of opening an empty code screen.
+    if (signUpHitExistingAccount(res.user)) throw numberInUse;
+    return res;
   });
 
   @override
@@ -248,6 +253,19 @@ class SupabaseAuthRepository implements AuthRepository {
     }
   }
 }
+
+/// Sign-up with a number that already has a confirmed account.
+const numberInUse = RejectedFailure(
+  'This number already has a Byahe365 account. Sign in with your password '
+  'instead. Forgot it? Use "Forgot password".',
+  code: 'number_in_use',
+);
+
+/// True when Supabase answered a sign-up for an existing, confirmed number
+/// (no SMS is sent then).
+@visibleForTesting
+bool signUpHitExistingAccount(User? user) =>
+    user != null && (user.identities?.isEmpty ?? false);
 
 /// Maps an otp-ticket refusal to a user-safe message.
 @visibleForTesting

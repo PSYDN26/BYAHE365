@@ -121,6 +121,7 @@ Cloudflare Turnstile site key + secret · staging Auth settings confirmation (Ph
 
 ## 8. Change log (newest first, one line each)
 
+- 2026-12-22 Claude: sign-up with an already registered number now says so (Supabase sends no SMS then; detected by empty `identities`), instead of an empty code screen.
 - 2026-12-22 Claude: ENH-004 Phase B community places (suggest, free checks incl. Overture, staff review, reports, search v2).
 - 2026-12-22 Claude: ENH-003 Phase A place search (OSM import workflow, search function, pin picker search).
 - 2026-12-22 Claude: smart service areas (per-area services + hours, store road limit, rider online + nearby jobs, pause with no riders, admin rules); sms-send redeployed on Sherwin's go; ENH-003/004 approved.

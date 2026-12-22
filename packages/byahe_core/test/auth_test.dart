@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:byahe_core/byahe_core.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show User, UserIdentity;
 
 String _jwt(Map<String, Object?> claims) {
   String part(Object o) =>
@@ -86,6 +87,38 @@ void main() {
       mapAuthError('500', null, 'secret detail'),
       isA<UnexpectedFailure>(),
     );
+  });
+
+  test('sign-up with a used number is detected (no SMS is sent)', () {
+    User user({required List<UserIdentity> identities}) => User(
+      id: 'u1',
+      appMetadata: const {},
+      userMetadata: const {},
+      aud: 'authenticated',
+      createdAt: '2026-12-22T00:00:00Z',
+      identities: identities,
+    );
+    expect(signUpHitExistingAccount(user(identities: const [])), isTrue);
+    expect(
+      signUpHitExistingAccount(
+        user(
+          identities: [
+            const UserIdentity(
+              id: 'i1',
+              userId: 'u1',
+              identityData: {},
+              identityId: 'i1',
+              provider: 'phone',
+              createdAt: '2026-12-22T00:00:00Z',
+              lastSignInAt: '2026-12-22T00:00:00Z',
+            ),
+          ],
+        ),
+      ),
+      isFalse,
+    );
+    expect(signUpHitExistingAccount(null), isFalse);
+    expect(numberInUse.code, 'number_in_use');
   });
 
   test('otp-ticket refusals show the server message', () {
