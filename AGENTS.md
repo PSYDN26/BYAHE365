@@ -127,6 +127,7 @@ Cloudflare Turnstile site key + secret · staging Auth settings confirmation (Ph
 
 ## 8. Change log (newest first, one line each)
 
+- 2026-12-22 Claude: admin errors show the server reason (and "name already used") instead of "No connection" (Sherwin: saving a service area said no connection).
 - 2026-12-22 Claude: staff set-up link also on the web welcome page.
 - 2026-12-22 Claude: waiting page with ads/infomercial links + admin page; staff set-up by one-time code; super admin User management.
 

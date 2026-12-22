@@ -162,7 +162,14 @@ class AdminRepository {
           'That place no longer exists. Refresh the list.',
         ),
         'not_found' => const RejectedFailure('This item no longer exists.'),
-        _ => const NetworkFailure(),
+        _ when e.code == '23505' => const RejectedFailure(
+          'That name is already used. Choose another name.',
+        ),
+        // Staff screens: show the server's reason instead of "No connection",
+        // so a refused save is never mistaken for a network problem.
+        _ => UnexpectedFailure(
+          'The server refused this (${e.code ?? 'error'}: ${e.message}).',
+        ),
       };
     } on StorageException catch (_) {
       throw const NetworkFailure();
