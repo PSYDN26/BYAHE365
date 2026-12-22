@@ -38,6 +38,10 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+      - name: Build number (minutes since 2026, same scale in every workflow)
+        run: |
+          echo "BUILD_NO=$(( ($(date +%s) - 1767225600) / 60 ))" >> "$GITHUB_ENV"
+          echo "APP_VERSION=$(grep -m1 '^version:' apps/customer/pubspec.yaml | sed 's/version: //; s/+.*//')" >> "$GITHUB_ENV"
 
       - uses: subosito/flutter-action@v2
         with:
@@ -73,19 +77,19 @@ jobs:
 
       - name: Build customer web (staging)
         working-directory: apps/customer
-        run: flutter build web --release --dart-define-from-file=../../env/staging.json
+        run: flutter build web --release --build-number=$BUILD_NO --dart-define=APP_BUILD=$BUILD_NO-$GITHUB_SHA --dart-define=APP_VERSION=$APP_VERSION --dart-define-from-file=../../env/staging.json
 
       - name: Build partners web (staging)
         working-directory: apps/web
-        run: flutter build web --release --dart-define-from-file=../../env/staging.json
+        run: flutter build web --release --build-number=$BUILD_NO --dart-define=APP_BUILD=$BUILD_NO-$GITHUB_SHA --dart-define=APP_VERSION=$APP_VERSION --dart-define-from-file=../../env/staging.json
 
       - name: Build customer Android (staging)
         working-directory: apps/customer
-        run: flutter build apk --release --dart-define-from-file=../../env/staging.json
+        run: flutter build apk --release --build-number=$BUILD_NO --dart-define=APP_BUILD=$BUILD_NO-$GITHUB_SHA --dart-define=APP_VERSION=$APP_VERSION --dart-define-from-file=../../env/staging.json
 
       - name: Build partner Android (staging)
         working-directory: apps/partner
-        run: flutter build apk --release --dart-define-from-file=../../env/staging.json
+        run: flutter build apk --release --build-number=$BUILD_NO --dart-define=APP_BUILD=$BUILD_NO-$GITHUB_SHA --dart-define=APP_VERSION=$APP_VERSION --dart-define-from-file=../../env/staging.json
 
       - name: Verify release APK network permission
         shell: bash
@@ -154,6 +158,10 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - name: Build number (minutes since 2026, same scale in every workflow)
+        run: |
+          echo "BUILD_NO=$(( ($(date +%s) - 1767225600) / 60 ))" >> "$GITHUB_ENV"
+          echo "APP_VERSION=$(grep -m1 '^version:' apps/customer/pubspec.yaml | sed 's/version: //; s/+.*//')" >> "$GITHUB_ENV"
       - uses: supabase/setup-cli@v1
         with:
           version: 3.7.0

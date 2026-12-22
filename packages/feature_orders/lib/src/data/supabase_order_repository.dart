@@ -49,8 +49,14 @@ class SupabaseOrderRepository implements OrderRepository {
       final err = d is Map && d['error'] is Map ? d['error'] as Map : d;
       final message = err is Map ? err['message'] : null;
       final code = err is Map ? err['code'] : null;
+      // A reason (e.g. which quote check failed) is shown as a short ref,
+      // so a screenshot tells us what went wrong.
+      final reason = err is Map ? err['reason'] : null;
       if (message is String && e.status < 500) {
-        throw RejectedFailure(message, code: code is String ? code : null);
+        throw RejectedFailure(
+          reason is String ? '$message (ref: $reason)' : message,
+          code: code is String ? code : null,
+        );
       }
       throw const NetworkFailure(
         'The server is busy. Please try again in a moment.',

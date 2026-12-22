@@ -50,6 +50,10 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+      - name: Build number (minutes since 2026, same scale in every workflow)
+        run: |
+          echo "BUILD_NO=$(( ($(date +%s) - 1767225600) / 60 ))" >> "$GITHUB_ENV"
+          echo "APP_VERSION=$(grep -m1 '^version:' apps/customer/pubspec.yaml | sed 's/version: //; s/+.*//')" >> "$GITHUB_ENV"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -80,8 +84,8 @@ jobs:
       - name: Build
         run: |
           for app in customer partner; do
-            (cd apps/$app && flutter build appbundle --release --dart-define-from-file=../../env/${{ inputs.stage }}.json \
-              && flutter build apk --release --dart-define-from-file=../../env/${{ inputs.stage }}.json)
+            (cd apps/$app && flutter build appbundle --release --build-number=$BUILD_NO --dart-define=APP_BUILD=$BUILD_NO-$GITHUB_SHA --dart-define=APP_VERSION=$APP_VERSION --dart-define-from-file=../../env/${{ inputs.stage }}.json \
+              && flutter build apk --release --build-number=$BUILD_NO --dart-define=APP_BUILD=$BUILD_NO-$GITHUB_SHA --dart-define=APP_VERSION=$APP_VERSION --dart-define-from-file=../../env/${{ inputs.stage }}.json)
           done
       - uses: actions/upload-artifact@v4
         with:
@@ -98,6 +102,10 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+      - name: Build number (minutes since 2026, same scale in every workflow)
+        run: |
+          echo "BUILD_NO=$(( ($(date +%s) - 1767225600) / 60 ))" >> "$GITHUB_ENV"
+          echo "APP_VERSION=$(grep -m1 '^version:' apps/customer/pubspec.yaml | sed 's/version: //; s/+.*//')" >> "$GITHUB_ENV"
       # firebase-ios-sdk 13 needs Swift tools 6.2 (Xcode 26); App Store also
       # needs the Xcode 26 SDK. Pick the newest Xcode 26 on the runner.
       - name: Select Xcode 26
@@ -115,7 +123,7 @@ jobs:
       - name: Build
         run: |
           for app in customer partner; do
-            (cd apps/$app && flutter build ipa --release --no-codesign \
+            (cd apps/$app && flutter build ipa --release --no-codesign --build-number=$BUILD_NO --dart-define=APP_BUILD=$BUILD_NO-$GITHUB_SHA --dart-define=APP_VERSION=$APP_VERSION \
               --dart-define-from-file=../../env/${{ inputs.stage }}.json)
           done
       # Unsigned .ipa (Payload/Runner.app zipped). Not installable as is:

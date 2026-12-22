@@ -28,6 +28,7 @@ class PartnerApp extends ConsumerWidget {
         mark: BrandMark.rider,
         child: StageBanner(
           label: env.isProd ? null : env.stage.name,
+          buildLabel: BuildInfo.label(),
           child: PushHandler(
             messengerKey: messengerKey,
             onOpen: (m) {

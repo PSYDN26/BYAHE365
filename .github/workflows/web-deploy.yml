@@ -33,6 +33,10 @@ jobs:
           test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::CLOUDFLARE_API_TOKEN is not set"; exit 1; }
           test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "::error::CLOUDFLARE_ACCOUNT_ID is not set"; exit 1; }
       - uses: actions/checkout@v4
+      - name: Build number (minutes since 2026, same scale in every workflow)
+        run: |
+          echo "BUILD_NO=$(( ($(date +%s) - 1767225600) / 60 ))" >> "$GITHUB_ENV"
+          echo "APP_VERSION=$(grep -m1 '^version:' apps/customer/pubspec.yaml | sed 's/version: //; s/+.*//')" >> "$GITHUB_ENV"
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.50.3'
@@ -41,10 +45,10 @@ jobs:
       - run: dart pub get
       - name: Build customer web
         working-directory: apps/customer
-        run: flutter build web --release --dart-define-from-file=../../env/staging.json
+        run: flutter build web --release --build-number=$BUILD_NO --dart-define=APP_BUILD=$BUILD_NO-$GITHUB_SHA --dart-define=APP_VERSION=$APP_VERSION --dart-define-from-file=../../env/staging.json
       - name: Build merchant/admin web
         working-directory: apps/web
-        run: flutter build web --release --dart-define-from-file=../../env/staging.json
+        run: flutter build web --release --build-number=$BUILD_NO --dart-define=APP_BUILD=$BUILD_NO-$GITHUB_SHA --dart-define=APP_VERSION=$APP_VERSION --dart-define-from-file=../../env/staging.json
       - name: SPA fallback and no indexing
         run: |
           for d in apps/customer/build/web apps/web/build/web; do

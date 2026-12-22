@@ -132,6 +132,8 @@ Cloudflare Turnstile site key + secret · staging Auth settings confirmation (Ph
 
 ## 8. Change log (newest first, one line each)
 
+- 2026-12-22 Claude: test builds show "vX · build N · commit" bottom-left (BuildInfo; CI passes APP_VERSION/APP_BUILD and --build-number = minutes since 2026, so every new APK installs over the old). place_order quote errors now carry `reason` (quote_not_found/too_old/used, store_moved/address_moved/address_not_found + metres off); the app shows it as "(ref: …)". Checkout still looped for Sherwin after 82b3b11; waiting for the ref to find the cause.
+
 - 2026-12-22 Claude: hand-run MVP CI also publishes the staging APKs to the `staging-latest` pre-release (fixed links, no sign-in; Sherwin asked for direct links).
 
 - 2026-12-22 Claude: Android release needs app/proguard-rules.pro (-dontwarn for ML Kit's unused CJK/Devanagari text models) or R8 fails. CI 51059694622 green; iOS build with ML Kit plugin green (51054490224).
