@@ -136,8 +136,9 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          cp out/apps/customer/build/app/outputs/flutter-apk/app-release.apk byahe365-customer-staging.apk
-          cp out/apps/partner/build/app/outputs/flutter-apk/app-release.apk byahe365-rider-staging.apk
+          # upload-artifact drops the shared "apps/" prefix, so look the files up.
+          cp "$(find out -path '*customer/build/app/outputs/flutter-apk/app-release.apk')" byahe365-customer-staging.apk
+          cp "$(find out -path '*partner/build/app/outputs/flutter-apk/app-release.apk')" byahe365-rider-staging.apk
           notes="Staging test build of ${GITHUB_SHA::7} ($(date -u +%Y-%m-%dT%H:%MZ)). Test key and staging backend only, not for the Play Store."
           if gh release view staging-latest >/dev/null 2>&1; then
             gh release edit staging-latest --target "$GITHUB_SHA" --notes "$notes" --prerelease
