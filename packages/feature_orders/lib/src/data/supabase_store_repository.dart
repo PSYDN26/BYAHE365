@@ -33,6 +33,9 @@ class SupabaseStoreRepository implements StoreRepository {
             'the area we serve.',
             code: 'outside_service_area',
           ),
+        '22023' when e.message == 'bad_name' => const RejectedFailure(
+          'Write the account name (2 to 80 letters).',
+        ),
         '22023' => const RejectedFailure('Please check the store pin.'),
         'PGRST301' || 'PGRST302' => const AuthFailure(),
         _ => const NetworkFailure(),
@@ -236,4 +239,45 @@ class SupabaseStoreRepository implements StoreRepository {
         );
     return path;
   });
+
+  @override
+  Future<DepositQr?> depositQr(String storeId) => _guard(() async {
+    final row = await _food
+        .from('deposit_qrs')
+        .select()
+        .eq('store_id', storeId)
+        .maybeSingle();
+    return row == null ? null : DepositQr.fromRow(row);
+  });
+
+  @override
+  Future<void> submitDepositQr(
+    String storeId,
+    List<int> bytes, {
+    required String contentType,
+    required String accountName,
+  }) => _guard(() async {
+    final ext = contentType == 'image/webp' ? 'webp' : 'jpg';
+    final path = '$storeId/qr-${IdempotencyKey.generate().value}.$ext';
+    await _client.storage
+        .from('deposit-qr')
+        .uploadBinary(
+          path,
+          Uint8List.fromList(bytes),
+          fileOptions: FileOptions(contentType: contentType),
+        );
+    await _food.rpc<void>(
+      'submit_deposit_qr',
+      params: {
+        'p_store_id': storeId,
+        'p_photo_path': path,
+        'p_account_name': accountName.trim(),
+      },
+    );
+  });
+
+  @override
+  Future<String> depositQrUrl(String path) => _guard(
+    () => _client.storage.from('deposit-qr').createSignedUrl(path, 600),
+  );
 }

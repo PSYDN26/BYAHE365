@@ -148,3 +148,18 @@ final orderTrackingProvider = StreamProvider.autoDispose
         }
       }
     });
+
+/// The approved deposit QR for an order waiting for a deposit (D27).
+// ignore: specify_nonobvious_property_types, Riverpod 3 has no public family type name.
+final depositQrForOrderProvider = FutureProvider.autoDispose
+    .family<({String accountName, String url})?, String>(
+      (ref, orderId) =>
+          ref.watch(orderRepositoryProvider).depositQrForOrder(orderId),
+    );
+
+/// The signed-in merchant's deposit QR for a store.
+// ignore: specify_nonobvious_property_types, Riverpod 3 has no public family type name.
+final myDepositQrProvider = FutureProvider.autoDispose
+    .family<DepositQr?, String>(
+      (ref, storeId) => ref.watch(storeRepositoryProvider).depositQr(storeId),
+    );

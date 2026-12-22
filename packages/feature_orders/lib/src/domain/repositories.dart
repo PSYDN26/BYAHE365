@@ -35,6 +35,21 @@ abstract interface class StoreRepository {
     List<int> bytes, {
     required String contentType,
   });
+
+  /// The store's deposit QR (D27), or null if none yet.
+  Future<DepositQr?> depositQr(String storeId);
+
+  /// Uploads the QR picture (private bucket) and sends it for review with
+  /// [accountName]. A change always goes back to "waiting for review".
+  Future<void> submitDepositQr(
+    String storeId,
+    List<int> bytes, {
+    required String contentType,
+    required String accountName,
+  });
+
+  /// Short-lived link to a QR picture the caller may see.
+  Future<String> depositQrUrl(String path);
 }
 
 abstract interface class OrderRepository {
@@ -72,6 +87,12 @@ abstract interface class OrderRepository {
   Future<void> grab({required IdempotencyKey key, required String orderId});
 
   Future<List<PoolJob>> riderPool();
+
+  /// The store's approved deposit QR for my order waiting for a deposit, with
+  /// a short-lived picture link. Null when there is none to show.
+  Future<({String accountName, String url})?> depositQrForOrder(
+    String orderId,
+  );
 
   /// Pick-up, drop-off and the rider's last point for one order.
   Future<OrderTracking> tracking(String orderId);

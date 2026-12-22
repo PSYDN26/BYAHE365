@@ -82,6 +82,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           subtitle: 'New, live and paused stores',
         ),
         _Item(
+          FA.qrcode,
+          'Deposit QR',
+          DepositQrReview(),
+          subtitle: 'Check store payment QRs before customers see them',
+        ),
+        _Item(
           FA.tags,
           'Store categories',
           StoreCategoriesAdmin(),

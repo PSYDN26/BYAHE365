@@ -1,4 +1,5 @@
 import 'package:byahe_core/byahe_core.dart';
+import 'package:feature_orders/feature_orders.dart' show DepositQr, QrStatus;
 import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -133,6 +134,8 @@ class AdminRepository {
         'not_found' => const RejectedFailure('This item no longer exists.'),
         _ => const NetworkFailure(),
       };
+    } on StorageException catch (_) {
+      throw const NetworkFailure();
     } on Exception catch (_) {
       throw const NetworkFailure();
     }
@@ -286,6 +289,32 @@ class AdminRepository {
       await _food.from('store_categories').update(row).eq('id', id);
     }
   });
+
+  /// Deposit QRs (D27) by status, newest first, with the store name.
+  Future<List<DepositQr>> depositQrs(QrStatus status) => _guard(() async {
+    final rows = await _food
+        .from('deposit_qrs')
+        .select('*, stores(name)')
+        .eq('status', status.name)
+        .order('submitted_at', ascending: false)
+        .limit(100);
+    return [for (final r in rows) DepositQr.fromRow(r)];
+  });
+
+  Future<void> reviewDepositQr(
+    String storeId, {
+    required bool approve,
+    String? note,
+  }) => _guard(
+    () => _food.rpc<void>(
+      'admin_review_deposit_qr',
+      params: {'p_store_id': storeId, 'p_approve': approve, 'p_note': note},
+    ),
+  );
+
+  Future<String> depositQrUrl(String path) => _guard(
+    () => _client.storage.from('deposit-qr').createSignedUrl(path, 600),
+  );
 
   Future<List<ServiceAreaRow>> serviceAreas() => _guard(() async {
     final rows = await _core.rpc<List<dynamic>>('admin_service_areas');

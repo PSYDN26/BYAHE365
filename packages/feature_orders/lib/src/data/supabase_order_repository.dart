@@ -133,6 +133,28 @@ class SupabaseOrderRepository implements OrderRepository {
   }) => _write('rider-grab', key, {'order_id': orderId});
 
   @override
+  Future<({String accountName, String url})?> depositQrForOrder(
+    String orderId,
+  ) async {
+    try {
+      final rows = await _food.rpc<List<dynamic>>(
+        'deposit_qr_for_order',
+        params: {'p_order_id': orderId},
+      );
+      if (rows.isEmpty) return null;
+      final r = Map<String, dynamic>.from(rows.first as Map);
+      final url = await _client.storage
+          .from('deposit-qr')
+          .createSignedUrl(r['photo_path'] as String, 600);
+      return (accountName: r['account_name'] as String, url: url);
+    } on PostgrestException catch (_) {
+      throw const NetworkFailure();
+    } on StorageException catch (_) {
+      throw const NetworkFailure();
+    }
+  }
+
+  @override
   Future<OrderTracking> tracking(String orderId) async {
     try {
       final rows = await _food.rpc<List<dynamic>>(

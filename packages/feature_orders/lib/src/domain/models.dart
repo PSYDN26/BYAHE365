@@ -563,3 +563,36 @@ class OrderTracking {
   final double? riderAccuracyM;
   final DateTime? riderUpdatedAt;
 }
+
+enum QrStatus { pending, approved, rejected }
+
+/// A store's deposit QR (D27). Customers see it only when approved.
+@immutable
+class DepositQr {
+  const DepositQr({
+    required this.storeId,
+    required this.photoPath,
+    required this.accountName,
+    required this.status,
+    this.reviewNote,
+    this.storeName,
+  });
+
+  factory DepositQr.fromRow(Map<String, dynamic> r) => DepositQr(
+    storeId: r['store_id'] as String,
+    photoPath: r['photo_path'] as String,
+    accountName: r['account_name'] as String,
+    status: QrStatus.values.byName(r['status'] as String),
+    reviewNote: r['review_note'] as String?,
+    storeName: (r['stores'] as Map?)?['name'] as String?,
+  );
+
+  final String storeId;
+  final String photoPath;
+  final String accountName;
+  final QrStatus status;
+  final String? reviewNote;
+
+  /// Filled in admin lists only.
+  final String? storeName;
+}

@@ -11,6 +11,30 @@ import 'package:material_ui/material_ui.dart';
 
 class _FakeAdminRepo implements AdminRepository {
   final savedAreas = <({String name, int points, int? id})>[];
+  final qrReviews = <(String, bool, String?)>[];
+
+  @override
+  Future<List<DepositQr>> depositQrs(QrStatus status) async => [
+    if (status == QrStatus.pending)
+      const DepositQr(
+        storeId: 's1',
+        photoPath: 's1/qr-1.webp',
+        accountName: 'Juan Dela Cruz',
+        status: QrStatus.pending,
+        storeName: 'Calapan Grill',
+      ),
+  ];
+
+  @override
+  Future<void> reviewDepositQr(
+    String storeId, {
+    required bool approve,
+    String? note,
+  }) async => qrReviews.add((storeId, approve, note));
+
+  @override
+  Future<String> depositQrUrl(String path) async =>
+      'https://example.test/$path';
   final toggled = <(int, bool)>[];
 
   @override
@@ -475,5 +499,20 @@ void main() {
     expect(zero.valid, isFalse);
     expect(const HomeSettings().valid, isTrue);
     expect(const HomeSettings(count: 6).valid, isFalse);
+  });
+
+  testWidgets('Deposit QR review approves a waiting QR', (tester) async {
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final repo = _FakeAdminRepo();
+    await tester.pumpWidget(_wrap(const DepositQrReview(), repo: repo));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Calapan Grill'), findsOneWidget);
+    expect(find.text('Account name: Juan Dela Cruz'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('qr-approve-s1')));
+    await tester.pump();
+    expect(repo.qrReviews, [('s1', true, null)]);
   });
 }

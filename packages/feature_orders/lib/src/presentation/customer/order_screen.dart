@@ -4,6 +4,7 @@ import 'package:byahe_core/byahe_core.dart';
 import 'package:byahe_ui/byahe_ui.dart';
 import 'package:feature_orders/src/data/order_providers.dart';
 import 'package:feature_orders/src/domain/models.dart';
+import 'package:feature_orders/src/presentation/deposit_qr.dart';
 import 'package:feature_orders/src/presentation/merchant/live_orders_screen.dart';
 import 'package:feature_orders/src/presentation/order_routes.dart';
 import 'package:feature_orders/src/presentation/tracking.dart';
@@ -102,6 +103,8 @@ class OrderDetail extends ConsumerWidget {
                 'The store checks it, then starts your order. Without a '
                 'deposit the order is cancelled after 30 minutes.',
           ),
+        if (o.status == OrderStatus.awaitingDeposit && !worker)
+          DepositQrCard(orderId: o.id),
         if (missing.isNotEmpty)
           _Banner(
             background: warmBg,
