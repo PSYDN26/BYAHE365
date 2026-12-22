@@ -19,6 +19,11 @@ Deno.serve(action(async ({ userId, key, body, raw }) => {
     return fail(400, "bad_request", "Bad request.");
   }
   const hash = await sha256Hex(raw);
-  const [row] = await db()`select food.place_order(${userId}::uuid, ${key}::uuid, ${hash}, ${JSON.stringify(body)}::jsonb) as r`;
+  const sql = db();
+  // sql.json, never JSON.stringify(...)::jsonb: postgres.js encodes a string
+  // sent to a jsonb parameter AGAIN, so SQL got a JSON string, not an object,
+  // every quote_id read as null and each order failed with "fee changed"
+  // (Sherwin's checkout loop, Dec 22).
+  const [row] = await sql`select food.place_order(${userId}::uuid, ${key}::uuid, ${hash}, ${sql.json(body as never)}) as r`;
   return fromSql(row.r);
 }));
