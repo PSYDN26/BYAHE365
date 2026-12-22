@@ -85,6 +85,17 @@ class Store {
             name,
   ];
 
+  /// Search match for the customer search: name, categories, street and
+  /// description, case-insensitive. An empty query matches everything.
+  bool matches(String query) {
+    final q = query.trim().toLowerCase();
+    if (q.isEmpty) return true;
+    return name.toLowerCase().contains(q) ||
+        street.toLowerCase().contains(q) ||
+        (description?.toLowerCase().contains(q) ?? false) ||
+        categories.any((c) => c.toLowerCase().contains(q));
+  }
+
   final String id;
   final StoreKind kind;
   final StoreStatus status;

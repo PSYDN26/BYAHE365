@@ -173,7 +173,9 @@ class _Home extends ConsumerWidget {
                 left: 14,
                 right: 14,
                 bottom: -22,
-                child: _SearchBar(onTap: () => onOpen(1)),
+                child: _SearchBar(
+                  onTap: () => unawaited(context.push(OrderPaths.search)),
+                ),
               ),
             ],
           ),

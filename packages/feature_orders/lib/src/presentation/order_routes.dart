@@ -12,6 +12,7 @@ import 'package:go_router/go_router.dart';
 abstract final class OrderPaths {
   static const food = '/stores/restaurant';
   static const pasalubong = '/stores/pasalubong';
+  static const search = '/search';
   static String store(String id) => '/store/$id';
   static const checkout = '/checkout';
   static const express = '/express';
@@ -28,6 +29,11 @@ List<RouteBase> customerOrderRoutes() => [
     builder: (context, state) => StoreListScreen(
       kind: StoreKind.fromWire(state.pathParameters['kind']!),
     ),
+  ),
+  GoRoute(
+    path: OrderPaths.search,
+    builder: (context, state) =>
+        StoreSearchScreen(initial: state.uri.queryParameters['q'] ?? ''),
   ),
   GoRoute(
     path: '/store/:id',

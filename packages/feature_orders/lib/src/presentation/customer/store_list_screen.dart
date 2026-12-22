@@ -69,8 +69,7 @@ class _StoreListState extends ConsumerState<StoreList> {
     final cat = _cat < cats.length ? _cat : 0;
     final list = [
       for (final s in all)
-        if ((cat == 0 || s.categories.contains(cats[cat])) &&
-            s.name.toLowerCase().contains(_query))
+        if ((cat == 0 || s.categories.contains(cats[cat])) && s.matches(_query))
           s,
     ];
     return RefreshIndicator(
@@ -428,4 +427,176 @@ class StoreListScreen extends StatelessWidget {
     ),
     body: StoreList(kind: kind),
   );
+}
+
+/// One search for food and pasalubong (BUG-004). Results stay grouped by
+/// service, so a pasalubong shop never opens as Food Delivery.
+class StoreSearchScreen extends ConsumerStatefulWidget {
+  const StoreSearchScreen({this.initial = '', super.key});
+
+  final String initial;
+
+  @override
+  ConsumerState<StoreSearchScreen> createState() => _StoreSearchScreenState();
+}
+
+class _StoreSearchScreenState extends ConsumerState<StoreSearchScreen> {
+  late final _text = TextEditingController(text: widget.initial);
+  int _filter = 0; // 0 all, 1 food, 2 pasalubong
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  Future<void> _reload() async {
+    ref
+      ..invalidate(liveStoresProvider(StoreKind.restaurant))
+      ..invalidate(liveStoresProvider(StoreKind.pasalubong));
+    await Future.wait([
+      ref.read(liveStoresProvider(StoreKind.restaurant).future),
+      ref.read(liveStoresProvider(StoreKind.pasalubong).future),
+    ]);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final food = ref.watch(liveStoresProvider(StoreKind.restaurant));
+    final pasa = ref.watch(liveStoresProvider(StoreKind.pasalubong));
+    final q = _text.text;
+    Widget body;
+    if (food.hasError && pasa.hasError) {
+      body = ErrorView(
+        message: failureText(food.error!, 'Could not load stores.'),
+        onRetry: _reload,
+      );
+    } else if (!food.hasValue && !pasa.hasValue) {
+      body = const LoadingView();
+    } else {
+      final sections = <(String, FaIconData, StoreKind, List<Store>)>[
+        if (_filter != 2)
+          (
+            'Food Delivery',
+            FontAwesomeIcons.utensils,
+            StoreKind.restaurant,
+            [...?food.value?.where((s) => s.matches(q))],
+          ),
+        if (_filter != 1)
+          (
+            'Pasalubong',
+            FontAwesomeIcons.gift,
+            StoreKind.pasalubong,
+            [...?pasa.value?.where((s) => s.matches(q))],
+          ),
+      ];
+      final total = sections.fold<int>(0, (n, s) => n + s.$4.length);
+      body = RefreshIndicator(
+        onRefresh: _reload,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 40),
+          children: [
+            if (total == 0)
+              _NoStores(
+                icon: FontAwesomeIcons.magnifyingGlass,
+                title: q.trim().isEmpty ? 'No stores yet' : 'Nothing found',
+                message: q.trim().isEmpty
+                    ? 'Stores in your area will show here soon.'
+                    : 'Try another name, food or category.',
+              ),
+            for (final (title, icon, kind, list) in sections)
+              if (list.isNotEmpty) ...[
+                Padding(
+                  padding: const EdgeInsets.only(top: 12, bottom: 8),
+                  child: Row(
+                    children: [
+                      FaIcon(icon, size: 13, color: BColors.green),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          '$title (${list.length})',
+                          style: bText(14, weight: FontWeight.w800),
+                        ),
+                      ),
+                      TextButton(
+                        key: Key('search-see-all-${kind.name}'),
+                        onPressed: () => unawaited(
+                          context.push(
+                            kind == StoreKind.pasalubong
+                                ? OrderPaths.pasalubong
+                                : OrderPaths.food,
+                          ),
+                        ),
+                        child: const Text('See all'),
+                      ),
+                    ],
+                  ),
+                ),
+                LayoutBuilder(
+                  builder: (context, box) => GridView.count(
+                    crossAxisCount: box.maxWidth >= 720
+                        ? 4
+                        : box.maxWidth >= 520
+                        ? 3
+                        : 2,
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    crossAxisSpacing: 12,
+                    mainAxisSpacing: 12,
+                    childAspectRatio: 0.86,
+                    padding: EdgeInsets.zero,
+                    children: [
+                      for (final s in list) _StoreCard(s, icon: icon),
+                    ],
+                  ),
+                ),
+              ],
+          ],
+        ),
+      );
+    }
+    return Scaffold(
+      appBar: AppBar(
+        titleSpacing: 0,
+        title: TextField(
+          key: const Key('store-search-field'),
+          controller: _text,
+          autofocus: true,
+          textInputAction: TextInputAction.search,
+          onChanged: (_) => setState(() {}),
+          decoration: InputDecoration(
+            hintText: 'Search food and pasalubong…',
+            isDense: true,
+            prefixIcon: const Padding(
+              padding: EdgeInsets.only(left: 12, right: 8),
+              child: FaIcon(
+                FontAwesomeIcons.magnifyingGlass,
+                size: 14,
+                color: BColors.s400,
+              ),
+            ),
+            prefixIconConstraints: const BoxConstraints(minWidth: 34),
+            suffixIcon: q.isEmpty
+                ? null
+                : IconButton(
+                    tooltip: 'Clear',
+                    icon: const Icon(Icons.close_rounded, size: 18),
+                    onPressed: () => setState(_text.clear),
+                  ),
+          ),
+        ),
+        actions: const [SizedBox(width: 12)],
+      ),
+      body: Column(
+        children: [
+          ChipRow(
+            const ['All', 'Food', 'Pasalubong'],
+            _filter,
+            (i) => setState(() => _filter = i),
+          ),
+          Expanded(child: body),
+        ],
+      ),
+    );
+  }
 }
