@@ -132,6 +132,8 @@ Cloudflare Turnstile site key + secret · staging Auth settings confirmation (Ph
 
 ## 8. Change log (newest first, one line each)
 
+- 2026-12-22 Claude: Android release needs app/proguard-rules.pro (-dontwarn for ML Kit's unused CJK/Devanagari text models) or R8 fails. CI 51059694622 green; iOS build with ML Kit plugin green (51054490224).
+
 - 2026-12-22 Claude: checkout loop fix (Sherwin: "fee changed" every time): the phone keeps a quote 9 min from when it ARRIVED (a wrong phone clock made every quote look expired) and requotes on quote_mismatch too (it used to reuse the key, so the server replayed the same 409). Identity reviews list refreshes every 20 s; the documents page every 30 s while waiting, with a note when approved or a new copy is needed; the pending page shows "You are approved" by itself.
 
 - 2026-12-22 Claude: waiting page re-checks approval every 30 s; admin Stores shows "Owner not approved yet" (store approval and identity review are separate; Sherwin mixed them up); merchant sees "store waiting for approval".
