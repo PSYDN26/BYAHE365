@@ -81,6 +81,11 @@ jobs:
               jwt_exp, refresh_token_rotation_enabled, security_refresh_token_reuse_interval,
               sessions_timebox, sessions_inactivity_timeout}'
 
+      - name: Deployed Edge Functions
+        run: |
+          curl -fsS -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            "https://api.supabase.com/v1/projects/$PROJECT_REF/functions" | jq -r '.[] | "\(.slug) v\(.version) \(.status) verify_jwt=\(.verify_jwt)"'
+
       - name: Edge Function secret names (values never shown)
         run: supabase secrets list --remote="$PROJECT_REF" --output-format json | jq -r '.. | .name? // empty' | sort
 
