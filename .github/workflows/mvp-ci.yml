@@ -113,6 +113,39 @@ jobs:
             apps/customer/build/app/outputs/flutter-apk/app-release.apk
             apps/partner/build/app/outputs/flutter-apk/app-release.apk
 
+  # Hand-run builds (once per batch) also update the "staging-latest"
+  # pre-release, so testers get fixed download links without signing in:
+  # https://github.com/PSYDN26/BYAHE365/releases/download/staging-latest/byahe365-customer-staging.apk
+  # https://github.com/PSYDN26/BYAHE365/releases/download/staging-latest/byahe365-rider-staging.apk
+  # Staging builds only (test key, staging backend). Never a Play build.
+  publish-apks:
+    name: Publish staging APKs
+    needs: flutter
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: mvp-builds-${{ github.sha }}
+          path: out
+      - name: Update the staging-latest pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          cp out/apps/customer/build/app/outputs/flutter-apk/app-release.apk byahe365-customer-staging.apk
+          cp out/apps/partner/build/app/outputs/flutter-apk/app-release.apk byahe365-rider-staging.apk
+          notes="Staging test build of ${GITHUB_SHA::7} ($(date -u +%Y-%m-%dT%H:%MZ)). Test key and staging backend only, not for the Play Store."
+          if gh release view staging-latest >/dev/null 2>&1; then
+            gh release edit staging-latest --target "$GITHUB_SHA" --notes "$notes" --prerelease
+          else
+            gh release create staging-latest --target "$GITHUB_SHA" --title "Staging test APKs" --notes "$notes" --prerelease
+          fi
+          gh release upload staging-latest byahe365-customer-staging.apk byahe365-rider-staging.apk --clobber
+
   database:
     name: Database migrations and pgTAP
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
