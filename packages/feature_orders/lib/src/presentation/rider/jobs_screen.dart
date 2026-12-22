@@ -5,6 +5,7 @@ import 'package:byahe_ui/byahe_ui.dart';
 import 'package:feature_orders/src/data/order_providers.dart';
 import 'package:feature_orders/src/domain/models.dart';
 import 'package:feature_orders/src/presentation/order_routes.dart';
+import 'package:feature_orders/src/presentation/tracking.dart';
 import 'package:feature_orders/src/presentation/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -82,6 +83,11 @@ class _JobsViewState extends ConsumerState<JobsView> {
         children: [
           if (active != null) ...[
             _ActiveCard(order: active),
+            if (isTrackingStatus(active.status))
+              RiderLocationSharer(
+                key: ValueKey('share-${active.id}'),
+                orderId: active.id,
+              ),
             const SizedBox(height: 16),
           ],
           Row(

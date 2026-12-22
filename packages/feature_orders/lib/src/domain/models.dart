@@ -522,3 +522,44 @@ class PoolJob {
   final int distanceMeters;
   final DateTime placedAt;
 }
+
+/// Map data for one order (from `food.order_tracking`). The rider point is
+/// there only while the job is active and the last ping is under 10 minutes.
+@immutable
+class OrderTracking {
+  const OrderTracking({
+    required this.status,
+    required this.pickup,
+    required this.dropoff,
+    this.rider,
+    this.riderAccuracyM,
+    this.riderUpdatedAt,
+  });
+
+  factory OrderTracking.fromRow(Map<String, dynamic> r) {
+    final lat = (r['rider_lat'] as num?)?.toDouble();
+    final lng = (r['rider_lng'] as num?)?.toDouble();
+    final at = r['rider_updated_at'] as String?;
+    return OrderTracking(
+      status: OrderStatus.fromWire(r['status'] as String),
+      pickup: (
+        lat: (r['pickup_lat'] as num).toDouble(),
+        lng: (r['pickup_lng'] as num).toDouble(),
+      ),
+      dropoff: (
+        lat: (r['dropoff_lat'] as num).toDouble(),
+        lng: (r['dropoff_lng'] as num).toDouble(),
+      ),
+      rider: lat == null || lng == null ? null : (lat: lat, lng: lng),
+      riderAccuracyM: (r['rider_accuracy_m'] as num?)?.toDouble(),
+      riderUpdatedAt: at == null ? null : DateTime.parse(at),
+    );
+  }
+
+  final OrderStatus status;
+  final ({double lat, double lng}) pickup;
+  final ({double lat, double lng}) dropoff;
+  final ({double lat, double lng})? rider;
+  final double? riderAccuracyM;
+  final DateTime? riderUpdatedAt;
+}

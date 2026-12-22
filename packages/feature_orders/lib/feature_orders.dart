@@ -18,4 +18,5 @@ export 'src/presentation/merchant/menu_editor_screen.dart';
 export 'src/presentation/merchant/store_setup_screen.dart';
 export 'src/presentation/order_routes.dart';
 export 'src/presentation/rider/jobs_screen.dart';
+export 'src/presentation/tracking.dart';
 export 'src/presentation/widgets.dart';

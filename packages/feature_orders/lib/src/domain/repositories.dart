@@ -73,6 +73,18 @@ abstract interface class OrderRepository {
 
   Future<List<PoolJob>> riderPool();
 
+  /// Pick-up, drop-off and the rider's last point for one order.
+  Future<OrderTracking> tracking(String orderId);
+
+  /// Rider: send my position for my active job. False = ignored (too soon).
+  Future<bool> sendRiderPing({
+    required String orderId,
+    required double lat,
+    required double lng,
+    double? accuracyM,
+    double? heading,
+  });
+
   /// Live list for the signed-in person (RLS decides which orders).
   Stream<List<Order>> watchMine();
 

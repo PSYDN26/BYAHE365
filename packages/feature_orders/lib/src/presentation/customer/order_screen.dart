@@ -6,6 +6,7 @@ import 'package:feature_orders/src/data/order_providers.dart';
 import 'package:feature_orders/src/domain/models.dart';
 import 'package:feature_orders/src/presentation/merchant/live_orders_screen.dart';
 import 'package:feature_orders/src/presentation/order_routes.dart';
+import 'package:feature_orders/src/presentation/tracking.dart';
 import 'package:feature_orders/src/presentation/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -123,6 +124,8 @@ class OrderDetail extends ConsumerWidget {
             title: 'Your rider',
             text: 'A rider has your order. Chat with them below.',
           ),
+        if (o.status.isActive && o.status != OrderStatus.awaitingDeposit)
+          OrderTrackingMap(orderId: o.id),
         Padding(
           padding: const EdgeInsets.only(bottom: 12),
           child: ActionButton(

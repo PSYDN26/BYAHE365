@@ -133,6 +133,59 @@ class SupabaseOrderRepository implements OrderRepository {
   }) => _write('rider-grab', key, {'order_id': orderId});
 
   @override
+  Future<OrderTracking> tracking(String orderId) async {
+    try {
+      final rows = await _food.rpc<List<dynamic>>(
+        'order_tracking',
+        params: {'p_order_id': orderId},
+      );
+      if (rows.isEmpty) throw const NetworkFailure();
+      return OrderTracking.fromRow(
+        Map<String, dynamic>.from(rows.first as Map),
+      );
+    } on PostgrestException catch (e) {
+      if (e.code == '42501') {
+        throw const RejectedFailure('You cannot see this order.');
+      }
+      throw const NetworkFailure();
+    }
+  }
+
+  @override
+  Future<bool> sendRiderPing({
+    required String orderId,
+    required double lat,
+    required double lng,
+    double? accuracyM,
+    double? heading,
+  }) async {
+    try {
+      return await _food.rpc<bool>(
+        'rider_ping',
+        params: {
+          'p_order_id': orderId,
+          'p_lat': lat,
+          'p_lng': lng,
+          'p_accuracy_m': accuracyM,
+          'p_heading': heading,
+        },
+      );
+    } on PostgrestException catch (e) {
+      throw switch (e.message) {
+        'job_not_active' => const RejectedFailure(
+          'This job has ended.',
+          code: 'job_not_active',
+        ),
+        'not_your_job' => const RejectedFailure(
+          'This job is not yours.',
+          code: 'not_your_job',
+        ),
+        _ => const NetworkFailure(),
+      };
+    }
+  }
+
+  @override
   Future<List<PoolJob>> riderPool() async {
     try {
       final rows = await _food.rpc<List<dynamic>>('rider_pool');

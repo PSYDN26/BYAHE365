@@ -132,3 +132,19 @@ final serviceAreaProvider = FutureProvider<ServiceAreaMap?>((ref) async {
     return null;
   }
 });
+
+/// Map data for an order, refreshed every 10 s while the screen is open.
+// ignore: specify_nonobvious_property_types, Riverpod 3 has no public family type name.
+final orderTrackingProvider = StreamProvider.autoDispose
+    .family<OrderTracking, String>((ref, orderId) async* {
+      final repo = ref.watch(orderRepositoryProvider);
+      yield await repo.tracking(orderId);
+      while (true) {
+        await Future<void>.delayed(const Duration(seconds: 10));
+        try {
+          yield await repo.tracking(orderId);
+        } on NetworkFailure {
+          // Keep the last map; try again on the next tick.
+        }
+      }
+    });
