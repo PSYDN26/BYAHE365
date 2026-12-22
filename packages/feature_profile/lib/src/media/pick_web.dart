@@ -80,3 +80,9 @@ Future<WebpPhoto?> pickWebp(
     originalBytes: file.size,
   );
 }
+
+/// Browsers keep the page open while choosing a file: nothing to recover.
+Future<WebpPhoto?> recoverLostPhoto(
+  PhotoUse use, {
+  required int quality,
+}) async => null;

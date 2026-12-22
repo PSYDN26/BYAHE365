@@ -770,7 +770,18 @@ class _PendingScreenState extends ConsumerState<PendingScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_check()));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(_check());
+      unawaited(_resumeUpload());
+    });
+  }
+
+  /// Android closed the app while the camera was open for a document: go
+  /// back to the documents page, which finishes that upload.
+  Future<void> _resumeUpload() async {
+    final tag = await PhotoPickMarker.read();
+    if (tag == null || !tag.startsWith('kyc:') || !mounted) return;
+    unawaited(context.push(AuthPaths.documents));
   }
 
   @override

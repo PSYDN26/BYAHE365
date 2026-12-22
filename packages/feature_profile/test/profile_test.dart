@@ -40,6 +40,8 @@ class _Addresses implements AddressRepository {
 }
 
 class _Kyc implements KycRepository {
+  final List<KycDocType> sent = [];
+
   @override
   Future<List<KycDocument>> mine() async => [
     KycDocument(
@@ -60,7 +62,7 @@ class _Kyc implements KycRepository {
     KycDocType type,
     Uint8List bytes, {
     required String mimeType,
-  }) async {}
+  }) async => sent.add(type);
 }
 
 void main() {
@@ -158,6 +160,44 @@ void main() {
     expect(find.text('Face not clear'), findsOneWidget);
     expect(find.text('Not sent yet'), findsNWidgets(3));
     expect(find.text('Replace'), findsOneWidget);
+  });
+
+  testWidgets('documents page finishes an upload cut off by Android', (
+    tester,
+  ) async {
+    final kyc = _Kyc();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          kycRepositoryProvider.overrideWithValue(kyc),
+          authSessionProvider.overrideWithValue(
+            const AsyncData(
+              AuthSession(
+                userId: 'u',
+                role: AppRole.deliveryRider,
+                status: AccountStatus.pendingReview,
+              ),
+            ),
+          ),
+        ],
+        child: MaterialApp(
+          theme: buildByaheTheme(),
+          home: KycScreen(
+            recoverLost: () async => (
+              type: KycDocType.driversLicense,
+              photo: WebpPhoto(
+                bytes: Uint8List(4),
+                mimeType: 'image/webp',
+                originalBytes: 4,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(kyc.sent, [KycDocType.driversLicense]);
+    expect(find.textContaining('sent for review'), findsOneWidget);
   });
 
   testWidgets('customer documents page shows COD eligibility status', (

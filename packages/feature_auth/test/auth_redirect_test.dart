@@ -103,4 +103,26 @@ void main() {
     expect(go('/home'), AuthPaths.newPassword);
     expect(go(AuthPaths.newPassword), isNull);
   });
+
+  test('rider app reads a multi-role token as the rider role', () {
+    // The token's app_role is the account's first role (customer).
+    const s = AuthSession(
+      userId: 'u',
+      role: AppRole.customer,
+      status: AccountStatus.active,
+      roles: {
+        AppRole.customer: AccountStatus.active,
+        AppRole.deliveryRider: AccountStatus.pendingReview,
+      },
+    );
+    String? go(String path) => authRedirect(
+      location: path,
+      session: s,
+      config: const AuthConfig(app: ByaheApp.partner, tagline: 't'),
+      backendReady: true,
+    );
+    expect(go(AuthPaths.home), AuthPaths.pending);
+    expect(go(AuthPaths.pending), isNull);
+    expect(go(AuthPaths.documents), isNull);
+  });
 }

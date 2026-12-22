@@ -9,15 +9,73 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Partner documents: what is needed, what was sent, what was approved.
-class KycScreen extends ConsumerWidget {
-  const KycScreen({super.key});
+/// A picture that Android kept for us after it closed the app mid-upload.
+typedef LostKycPhoto = ({KycDocType type, WebpPhoto photo});
 
-  Future<void> _upload(
-    BuildContext context,
-    WidgetRef ref,
+/// Partner documents: what is needed, what was sent, what was approved.
+class KycScreen extends ConsumerStatefulWidget {
+  const KycScreen({super.key, this.recoverLost = recoverLostKycPhoto});
+
+  /// Finds an upload that Android cut off by closing the app (tests fake it).
+  final Future<LostKycPhoto?> Function() recoverLost;
+
+  @override
+  ConsumerState<KycScreen> createState() => _KycScreenState();
+}
+
+/// Android may close the app while the camera is open. The marker set before
+/// the camera opened says which document it was; the picture itself comes
+/// back from the picker.
+Future<LostKycPhoto?> recoverLostKycPhoto() async {
+  try {
+    final tag = await PhotoPickMarker.read();
+    if (tag == null || !tag.startsWith('kyc:')) return null;
+    await PhotoPickMarker.clear();
+    final type = KycDocType.fromWire(tag.substring(4));
+    if (type == null) return null;
+    final photo = await recoverLostPhoto(
+      type == KycDocType.selfie ? PhotoUse.selfie : PhotoUse.document,
+    );
+    return photo == null ? null : (type: type, photo: photo);
+  } on Object {
+    return null;
+  }
+}
+
+class _KycScreenState extends ConsumerState<KycScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_recover()));
+  }
+
+  Future<void> _recover() async {
+    final lost = await widget.recoverLost();
+    if (lost == null || !mounted) return;
+    await _send(ScaffoldMessenger.of(context), lost.type, lost.photo);
+  }
+
+  Future<void> _send(
+    ScaffoldMessengerState messenger,
     KycDocType type,
+    WebpPhoto photo,
   ) async {
+    try {
+      await ref
+          .read(kycRepositoryProvider)
+          .submit(type, photo.bytes, mimeType: photo.mimeType);
+      ref
+        ..invalidate(myKycProvider)
+        ..invalidate(myCodEligibleProvider);
+      messenger.showSnackBar(
+        SnackBar(content: Text('${type.text} sent for review.')),
+      );
+    } on AppFailure catch (f) {
+      messenger.showSnackBar(SnackBar(content: Text(f.message)));
+    }
+  }
+
+  Future<void> _upload(KycDocType type) async {
     final messenger = ScaffoldMessenger.of(context);
     final agreed = await showDialog<bool>(
       context: context,
@@ -42,7 +100,7 @@ class KycScreen extends ConsumerWidget {
         ],
       ),
     );
-    if (agreed != true || !context.mounted) return;
+    if (agreed != true || !mounted) return;
     final selfie = type == KycDocType.selfie;
     var source = selfie ? PhotoSource.camera : PhotoSource.gallery;
     if (!kIsWeb && !selfie) {
@@ -81,28 +139,27 @@ class KycScreen extends ConsumerWidget {
       if (chosen == null) return;
       source = chosen;
     }
-    final photo = await pickWebp(
-      selfie ? PhotoUse.selfie : PhotoUse.document,
-      source: source,
-    );
-    if (photo == null) return;
+    if (!kIsWeb) await PhotoPickMarker.set(PhotoPickMarker.kyc(type.wire));
+    final WebpPhoto? photo;
     try {
-      await ref
-          .read(kycRepositoryProvider)
-          .submit(type, photo.bytes, mimeType: photo.mimeType);
-      ref
-        ..invalidate(myKycProvider)
-        ..invalidate(myCodEligibleProvider);
-      messenger.showSnackBar(
-        SnackBar(content: Text('${type.text} sent for review.')),
+      photo = await pickWebp(
+        selfie ? PhotoUse.selfie : PhotoUse.document,
+        source: source,
       );
-    } on AppFailure catch (f) {
-      messenger.showSnackBar(SnackBar(content: Text(f.message)));
+    } on Object {
+      if (!kIsWeb) await PhotoPickMarker.clear();
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Could not open the camera or photos.')),
+      );
+      return;
     }
+    if (!kIsWeb) await PhotoPickMarker.clear();
+    if (photo == null) return;
+    await _send(messenger, type, photo);
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final role = ref.watch(authSessionProvider).value?.role;
     final docs = ref.watch(myKycProvider);
     final needed = role == null
@@ -153,7 +210,7 @@ class KycScreen extends ConsumerWidget {
                     _DocTile(
                       type: type,
                       latest: sent.where((d) => d.type == type).firstOrNull,
-                      onUpload: () => _upload(context, ref, type),
+                      onUpload: () => _upload(type),
                     ),
                 ],
               ),

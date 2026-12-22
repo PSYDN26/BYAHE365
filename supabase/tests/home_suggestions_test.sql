@@ -4,7 +4,7 @@ begin;
 update core.dispatch_settings set pause_without_riders = false;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(11);
+select plan(13);
 
 insert into auth.users (id, phone, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000000007a1', '639173350001', '{}'),                        -- customer
@@ -79,6 +79,13 @@ select is((select reasons from food.home_suggestions('restaurant', 13.41, 121.18
   array['Near you'], 'order history is private to each customer');
 reset role;
 select is((select count(*)::int from core.audit_log where action = 'home.settings'), 1, 'settings change is audited');
+
+-- Staging runs pg-safeupdate on Data API calls: a settings UPDATE needs WHERE.
+reset role;
+select ok(pg_get_functiondef('core.admin_save_home_settings'::regproc) ~* 'updated_at = now\(\)\s+where id',
+  'home settings save has a WHERE (pg-safeupdate)');
+select ok(pg_get_functiondef('core.admin_save_dispatch_settings'::regproc) ~* 'updated_at = now\(\)\s+where id',
+  'dispatch settings save has a WHERE (pg-safeupdate)');
 
 select * from finish();
 rollback;

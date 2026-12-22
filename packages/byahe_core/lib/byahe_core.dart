@@ -10,4 +10,5 @@ export 'src/config/app_env.dart';
 export 'src/errors/app_failure.dart';
 export 'src/fees/fee_quote.dart';
 export 'src/idempotency/idempotency_key.dart';
+export 'src/media/photo_pick_marker.dart';
 export 'src/money/money.dart';

@@ -39,6 +39,13 @@ String? authRedirect({
   required bool backendReady,
 }) {
   if (!backendReady) return null;
+  // The token's own role is the account's first role. Look at the account
+  // from this app (one number, several roles), as authSessionProvider does.
+  final s = session?.forApp(config.app);
+  return _redirect(location, s, config);
+}
+
+String? _redirect(String location, AuthSession? session, AuthConfig config) {
   final path = Uri.parse(location).path;
   final isPublic = AuthPaths.public.contains(path);
 

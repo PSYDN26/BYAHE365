@@ -44,3 +44,8 @@ Future<WebpPhoto?> pickWebp(
   PhotoSource source = PhotoSource.gallery,
   int quality = 80,
 }) => impl.pickWebp(use, source: source, quality: quality);
+
+/// Android: the picture taken just before Android closed the app (camera on
+/// a phone low on memory). Null everywhere else or when there is none.
+Future<WebpPhoto?> recoverLostPhoto(PhotoUse use, {int quality = 80}) =>
+    impl.recoverLostPhoto(use, quality: quality);
