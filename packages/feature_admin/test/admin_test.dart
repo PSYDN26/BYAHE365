@@ -37,6 +37,85 @@ class _FakeAdminRepo implements AdminRepository {
       'https://example.test/$path';
   final toggled = <(int, bool)>[];
   final rules = <(int, Set<String>, String?, String?)>[];
+  final placeActions = <(String, String, String?, String?)>[];
+  final resolved = <(String, String, String)>[];
+
+  @override
+  Future<List<PlaceSuggestionRow>> placeSuggestions(String status) async => [
+    if (status == 'pending') ...[
+      PlaceSuggestionRow(
+        id: 'p1',
+        name: 'Kape ni Juan',
+        category: 'cafe',
+        lat: 13.402,
+        lng: 121.172,
+        status: 'pending',
+        createdAt: DateTime(2026, 12, 22),
+        landmark: 'Beside the chapel',
+        checks: const {
+          'score': 50,
+          'overture': {
+            'id': 'ov1',
+            'name': 'Kape ni Juan Coffee',
+            'distance_m': 12,
+          },
+          'barangay': {'name': 'Lalud', 'distance_m': 300},
+          'gps_distance_m': 40,
+          'other_people': 0,
+        },
+      ),
+      PlaceSuggestionRow(
+        id: 'p2',
+        name: 'Public Market',
+        category: 'market',
+        lat: 13.414,
+        lng: 121.179,
+        status: 'pending',
+        createdAt: DateTime(2026, 12, 22),
+        checks: const {
+          'score': 20,
+          'osm': {
+            'id': 'n3',
+            'name': 'Calapan Public Market',
+            'distance_m': 30,
+          },
+        },
+      ),
+    ],
+  ];
+
+  @override
+  Future<void> reviewPlaceSuggestion(
+    String id,
+    String action, {
+    String? note,
+    String? mergeInto,
+  }) async => placeActions.add((id, action, note, mergeInto));
+
+  @override
+  Future<String> placePhotoUrl(String path) async =>
+      'https://example.test/$path';
+
+  @override
+  Future<List<PlaceReportRow>> placeReports() async => const [
+    PlaceReportRow(
+      source: 'osm',
+      placeId: 'n9',
+      name: 'Old Bakery',
+      reports: 3,
+      reasons: ['closed'],
+      hidden: false,
+      lat: 13.41,
+      lng: 121.18,
+    ),
+  ];
+
+  @override
+  Future<void> resolvePlaceReports(
+    String source,
+    String placeId,
+    String action,
+  ) async => resolved.add((source, placeId, action));
   final dispatch = <(bool, int)>[];
 
   @override
@@ -499,6 +578,57 @@ void main() {
     await tester.tap(find.byKey(const Key('dispatch-save')));
     await tester.pump();
     expect(repo.dispatch, [(false, 5000)]);
+  });
+
+  testWidgets('Place suggestions: checks, Google Maps, approve, merge', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 2000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final repo = _FakeAdminRepo();
+    final opened = <Uri>[];
+    await tester.pumpWidget(
+      _wrap(PlaceReview(openLink: (u) async => opened.add(u)), repo: repo),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Score 50/100'), findsOneWidget);
+    expect(
+      find.textContaining('Overture Places has Kape ni Juan Coffee'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('near Lalud'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('place-maps-p1')));
+    await tester.pump();
+    expect(opened.single.host, 'www.google.com');
+    expect(opened.single.queryParameters['query'], '13.402000,121.172000');
+    await tester.tap(find.byKey(const Key('place-approve-p1')));
+    await tester.pump();
+    expect(repo.placeActions.first, ('p1', 'approve', null, null));
+    await tester.tap(find.byKey(const Key('place-merge-p2')));
+    await tester.pump();
+    expect(repo.placeActions.last, ('p2', 'merge', null, 'osm:n3'));
+  });
+
+  testWidgets('Place reports: keep or hide', (tester) async {
+    tester.view.physicalSize = const Size(1280, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final repo = _FakeAdminRepo();
+    await tester.pumpWidget(_wrap(const PlaceReview(), repo: repo));
+    await tester.pump();
+    await tester.tap(find.text('Reports').last);
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Old Bakery'), findsOneWidget);
+    expect(
+      find.textContaining('Hidden from search until checked'),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const Key('report-hide-n9')));
+    await tester.pump();
+    expect(repo.resolved, [('osm', 'n9', 'hide')]);
   });
 
   testWidgets('ServiceAreaEditor needs 3 corners, then saves', (tester) async {

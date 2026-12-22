@@ -118,6 +118,34 @@ void main() {
     expect(find.byKey(const Key('pin-use-spot')), findsOneWidget);
   });
 
+  testWidgets('suggest and report actions reach the app', (tester) async {
+    LatLng? suggestedAt;
+    PlaceHit? reported;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: PinPickerScreen(
+          initial: const LatLng(13.41, 121.18),
+          placeSearch: (q, near) async => q == 'none' ? const [] : [_port],
+          onSuggestPlace: (context, at) async => suggestedAt = at,
+          onReportPlace: (context, hit) async => reported = hit,
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.enterText(find.byKey(const Key('place-search')), 'calapan');
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('place-report-w4')));
+    await tester.pump();
+    expect(reported?.id, 'w4');
+    await tester.enterText(find.byKey(const Key('place-search')), 'none');
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('place-suggest')));
+    await tester.pump();
+    expect(suggestedAt?.latitude, closeTo(13.41, 0.0001));
+  });
+
   testWidgets('without a searcher there is no search field', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: PinPickerScreen()));
     await tester.pump();

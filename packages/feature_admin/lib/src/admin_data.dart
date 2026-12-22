@@ -136,6 +136,15 @@ class AdminRepository {
           'be set and be different, or both left empty for all day.',
         ),
         'bad_settings' => const RejectedFailure('Please check the settings.'),
+        'already_reviewed' => const RejectedFailure(
+          'Someone already reviewed this. Refresh the list.',
+        ),
+        'own_suggestion' => const RejectedFailure(
+          'You cannot review your own suggestion.',
+        ),
+        'bad_merge_target' => const RejectedFailure(
+          'That place no longer exists. Refresh the list.',
+        ),
         'not_found' => const RejectedFailure('This item no longer exists.'),
         _ => const NetworkFailure(),
       };
@@ -399,6 +408,66 @@ class AdminRepository {
     ),
   );
 
+  /// Community place suggestions (ENH-004) in one status, with live checks.
+  Future<List<PlaceSuggestionRow>> placeSuggestions(String status) =>
+      _guard(() async {
+        final rows = await _core.rpc<List<dynamic>>(
+          'place_suggestion_queue',
+          params: {'p_status': status},
+        );
+        return [
+          for (final r in rows.whereType<Map<String, dynamic>>())
+            PlaceSuggestionRow.fromRow(r),
+        ];
+      });
+
+  /// [action]: approve, reject (needs [note]) or merge (needs [mergeInto],
+  /// `osm:<id>` or `community:<uuid>`).
+  Future<void> reviewPlaceSuggestion(
+    String id,
+    String action, {
+    String? note,
+    String? mergeInto,
+  }) => _guard(
+    () => _core.rpc<dynamic>(
+      'review_place_suggestion',
+      params: {
+        'p_id': id,
+        'p_action': action,
+        'p_note': note,
+        'p_merge_into': mergeInto,
+      },
+    ),
+  );
+
+  Future<String> placePhotoUrl(String path) => _guard(
+    () => _client.storage.from('place-photos').createSignedUrl(path, 600),
+  );
+
+  Future<List<PlaceReportRow>> placeReports() => _guard(() async {
+    final rows = await _core.rpc<List<dynamic>>('place_report_queue');
+    return [
+      for (final r in rows.whereType<Map<String, dynamic>>())
+        PlaceReportRow.fromRow(r),
+    ];
+  });
+
+  /// [action]: keep, hide or unhide.
+  Future<void> resolvePlaceReports(
+    String source,
+    String placeId,
+    String action,
+  ) => _guard(
+    () => _core.rpc<void>(
+      'resolve_place_reports',
+      params: {
+        'p_source': source,
+        'p_place_id': placeId,
+        'p_action': action,
+      },
+    ),
+  );
+
   Future<void> setServiceAreaActive(int id, {required bool active}) => _guard(
     () => _core.rpc<void>(
       'admin_set_service_area_active',
@@ -508,3 +577,108 @@ class OpsAlert {
 final adminCountsProvider = FutureProvider<Map<String, int>>(
   (ref) => ref.watch(adminRepositoryProvider).counts(),
 );
+
+/// One community place suggestion for staff (no submitter details).
+@immutable
+class PlaceSuggestionRow {
+  const PlaceSuggestionRow({
+    required this.id,
+    required this.name,
+    required this.category,
+    required this.lat,
+    required this.lng,
+    required this.status,
+    required this.checks,
+    required this.createdAt,
+    this.landmark,
+    this.photoPath,
+    this.reviewNote,
+    this.mergedInto,
+    this.own = false,
+  });
+
+  factory PlaceSuggestionRow.fromRow(Map<String, dynamic> r) =>
+      PlaceSuggestionRow(
+        id: r['id'] as String,
+        name: r['name'] as String,
+        category: r['category'] as String,
+        lat: (r['lat'] as num).toDouble(),
+        lng: (r['lng'] as num).toDouble(),
+        landmark: r['landmark'] as String?,
+        photoPath: r['photo_path'] as String?,
+        status: r['status'] as String,
+        checks: (r['checks'] as Map?)?.cast<String, dynamic>() ?? const {},
+        reviewNote: r['review_note'] as String?,
+        mergedInto: r['merged_into'] as String?,
+        createdAt: DateTime.parse(r['created_at'] as String),
+        own: r['own'] as bool? ?? false,
+      );
+
+  final String id;
+  final String name;
+  final String category;
+  final double lat;
+  final double lng;
+  final String? landmark;
+  final String? photoPath;
+  final String status;
+  final Map<String, dynamic> checks;
+  final String? reviewNote;
+  final String? mergedInto;
+  final DateTime createdAt;
+  final bool own;
+
+  int get score => (checks['score'] as num?)?.toInt() ?? 0;
+
+  Map<String, dynamic>? _obj(String k) =>
+      (checks[k] as Map?)?.cast<String, dynamic>();
+  Map<String, dynamic>? get overture => _obj('overture');
+  Map<String, dynamic>? get osm => _obj('osm');
+  Map<String, dynamic>? get barangay => _obj('barangay');
+  Map<String, dynamic>? get duplicate => _obj('duplicate');
+  int? get gpsDistanceM => (checks['gps_distance_m'] as num?)?.toInt();
+  int get otherPeople => (checks['other_people'] as num?)?.toInt() ?? 0;
+
+  /// Free Google Maps link for a human look (Maps URLs, no API key).
+  Uri get googleMapsUrl => Uri.https('www.google.com', '/maps/search/', {
+    'api': '1',
+    'query': '${lat.toStringAsFixed(6)},${lng.toStringAsFixed(6)}',
+  });
+}
+
+/// A place with open reports.
+@immutable
+class PlaceReportRow {
+  const PlaceReportRow({
+    required this.source,
+    required this.placeId,
+    required this.name,
+    required this.reports,
+    required this.reasons,
+    required this.hidden,
+    this.lat,
+    this.lng,
+  });
+
+  factory PlaceReportRow.fromRow(Map<String, dynamic> r) => PlaceReportRow(
+    source: r['source'] as String,
+    placeId: r['place_id'] as String,
+    name: r['name'] as String? ?? 'Removed place',
+    lat: (r['lat'] as num?)?.toDouble(),
+    lng: (r['lng'] as num?)?.toDouble(),
+    reports: (r['reports'] as num?)?.toInt() ?? 0,
+    reasons: [
+      if (r['reasons'] case final List<dynamic> l) ...l.whereType<String>(),
+    ],
+    hidden: r['hidden'] as bool? ?? false,
+  );
+
+  final String source;
+  final String placeId;
+  final String name;
+  final double? lat;
+  final double? lng;
+  final int reports;
+  final List<String> reasons;
+  final bool hidden;
+}

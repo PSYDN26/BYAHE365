@@ -20,8 +20,17 @@ class PinPickerScreen extends StatefulWidget {
     this.locationSource = const DeviceLocationSource(),
     this.serviceArea,
     this.placeSearch,
+    this.onSuggestPlace,
+    this.onReportPlace,
     super.key,
   });
+
+  /// Opens the "suggest a place" form at the current pin (ENH-004).
+  final Future<void> Function(BuildContext context, LatLng at)? onSuggestPlace;
+
+  /// Opens "report a wrong place" for a search result (ENH-004).
+  final Future<void> Function(BuildContext context, PlaceHit hit)?
+  onReportPlace;
 
   final LatLng? initial;
 
@@ -46,6 +55,8 @@ class PinPickerScreen extends StatefulWidget {
     LocationSource locationSource = const DeviceLocationSource(),
     ServiceAreaMap? serviceArea,
     PlaceSearcher? placeSearch,
+    Future<void> Function(BuildContext context, LatLng at)? onSuggestPlace,
+    Future<void> Function(BuildContext context, PlaceHit hit)? onReportPlace,
   }) => Navigator.of(context).push<LatLng>(
     MaterialPageRoute(
       builder: (_) => PinPickerScreen(
@@ -55,6 +66,8 @@ class PinPickerScreen extends StatefulWidget {
         locationSource: locationSource,
         serviceArea: serviceArea,
         placeSearch: placeSearch,
+        onSuggestPlace: onSuggestPlace,
+        onReportPlace: onReportPlace,
       ),
     ),
   );
@@ -252,6 +265,12 @@ class _PinPickerScreenState extends State<PinPickerScreen> {
                       search: search,
                       near: () => _center,
                       onPicked: _goTo,
+                      onSuggest: widget.onSuggestPlace == null
+                          ? null
+                          : () => widget.onSuggestPlace!(context, _center),
+                      onReport: widget.onReportPlace == null
+                          ? null
+                          : (hit) => widget.onReportPlace!(context, hit),
                     ),
                     const SizedBox(height: BSpace.sm),
                   ],

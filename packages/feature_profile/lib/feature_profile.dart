@@ -11,3 +11,4 @@ export 'src/presentation/kyc_review_screen.dart';
 export 'src/presentation/kyc_screen.dart';
 export 'src/presentation/profile_routes.dart';
 export 'src/presentation/profile_screen.dart';
+export 'src/presentation/suggest_place.dart';

@@ -7,6 +7,7 @@ import 'package:feature_profile/src/data/place_search.dart';
 import 'package:feature_profile/src/data/profile_providers.dart';
 import 'package:feature_profile/src/domain/models.dart';
 import 'package:feature_profile/src/presentation/profile_routes.dart';
+import 'package:feature_profile/src/presentation/suggest_place.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -367,6 +368,8 @@ class _AddressFormScreenState extends ConsumerState<AddressFormScreen> {
                           context,
                           initial: _pin,
                           placeSearch: ref.read(placeSearchProvider),
+                          onSuggestPlace: openSuggestPlace,
+                          onReportPlace: openReportPlace,
                         );
                         if (p != null) setState(() => _pin = p);
                       },

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Loads place rows into staging through the Supabase Management API
 (database/query), in batches, then swaps them live in one call.
+Usage: load_places.py rows.json [osm|overture]
 Env: SUPABASE_ACCESS_TOKEN, PROJECT_REF. Never prints the token."""
 import json
 import os
@@ -35,20 +36,22 @@ def query(sql):
     sys.exit("query failed after retries")
 
 
-def main(path):
+def main(path, target="osm"):
+    if target not in ("osm", "overture"):
+        sys.exit("target must be osm or overture")
     rows = json.load(open(path, encoding="utf-8"))
     if len(rows) < 100:
         sys.exit(f"only {len(rows)} rows: refusing to load")
-    query("truncate core.osm_places_import")
+    query(f"truncate core.{target}_places_import")
     loaded = 0
     for i in range(0, len(rows), BATCH):
         chunk = json.dumps(rows[i:i + BATCH], ensure_ascii=False)
         if TAG in chunk:
             sys.exit("unexpected quote tag in data")
-        loaded += query(f"select core.osm_places_load({TAG}{chunk}{TAG}::jsonb) as n")[0]["n"]
-    live = query("select core.osm_places_swap() as n")[0]["n"]
+        loaded += query(f"select core.{target}_places_load({TAG}{chunk}{TAG}::jsonb) as n")[0]["n"]
+    live = query(f"select core.{target}_places_swap() as n")[0]["n"]
     print(f"rows read {len(rows)}, loaded {loaded}, live {live}")
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else "osm")

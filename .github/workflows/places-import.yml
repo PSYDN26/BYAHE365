@@ -1,6 +1,8 @@
 # ENH-003 place search: monthly import of named places in Mindoro from
 # OpenStreetMap (Geofabrik Philippines extract) into staging core.osm_places.
 # Data: (c) OpenStreetMap contributors, ODbL. Staging only.
+# ENH-004: also loads Overture Maps places (CDLA-Permissive-2.0) into
+# core.overture_places, used only for the staff checks on suggestions.
 # The schedule only runs from the default branch; use "Run workflow" on
 # feat/free-kyc-cod until then.
 name: Places import (staging)
@@ -53,4 +55,12 @@ jobs:
       - name: Load into staging and swap
         run: |
           test -n "$SUPABASE_ACCESS_TOKEN" || { echo "::error::SUPABASE_ACCESS_TOKEN is not set"; exit 1; }
-          python3 tools/places/load_places.py places.json
+          python3 tools/places/load_places.py places.json osm
+      - name: Overture places (staff checks only)
+        run: |
+          set -euo pipefail
+          pip install --quiet overturemaps
+          overturemaps download --bbox=120.25,12.15,121.65,13.65 -f geojsonseq --type=place -o overture.geojsonseq
+          python3 tools/places/overture_to_places.py overture.geojsonseq > overture.json
+          python3 -c "import json; r=json.load(open('overture.json')); print(len(r), 'Overture places')"
+          python3 tools/places/load_places.py overture.json overture

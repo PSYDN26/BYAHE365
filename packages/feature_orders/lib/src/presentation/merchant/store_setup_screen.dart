@@ -187,6 +187,8 @@ class _CreateStoreState extends ConsumerState<_CreateStore> {
                 title: 'Pin your store',
                 serviceArea: area,
                 placeSearch: ref.read(placeSearchProvider),
+                onSuggestPlace: openSuggestPlace,
+                onReportPlace: openReportPlace,
               );
               if (at != null && mounted) setState(() => _pin = at);
             },

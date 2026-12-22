@@ -13,6 +13,7 @@ class PlaceHit {
     required this.point,
     this.subtitle,
     this.distanceM,
+    this.source = 'osm',
   });
 
   factory PlaceHit.fromRow(Map<String, dynamic> r) => PlaceHit(
@@ -21,6 +22,7 @@ class PlaceHit {
     subtitle: r['subtitle'] as String?,
     point: LatLng((r['lat'] as num).toDouble(), (r['lng'] as num).toDouble()),
     distanceM: (r['distance_m'] as num?)?.toInt(),
+    source: r['source'] as String? ?? 'osm',
   );
 
   final String id;
@@ -28,6 +30,9 @@ class PlaceHit {
   final String? subtitle;
   final LatLng point;
   final int? distanceM;
+
+  /// `osm` (OpenStreetMap) or `community` (approved Byahe365 suggestion).
+  final String source;
 
   String? get distanceText {
     final d = distanceM;
@@ -49,9 +54,17 @@ class PlaceSearchBox extends StatefulWidget {
     required this.search,
     required this.near,
     required this.onPicked,
+    this.onSuggest,
+    this.onReport,
     this.debounce = const Duration(milliseconds: 350),
     super.key,
   });
+
+  /// "Suggest a missing place" (ENH-004). Hidden when null.
+  final VoidCallback? onSuggest;
+
+  /// "Report a wrong place" on a result. Hidden when null.
+  final ValueChanged<PlaceHit>? onReport;
 
   final PlaceSearcher search;
   final LatLng Function() near;
@@ -163,9 +176,22 @@ class _PlaceSearchBoxState extends State<PlaceSearchBox> {
           _Phase.empty => Padding(
             key: const Key('place-search-empty'),
             padding: const EdgeInsets.only(top: 8),
-            child: Text(
-              'No match. Move the map to the spot by hand.',
-              style: small,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'No match. Move the map to the spot by hand.',
+                  style: small,
+                ),
+                if (widget.onSuggest case final suggest?)
+                  TextButton.icon(
+                    key: const Key('place-suggest'),
+                    onPressed: suggest,
+                    icon: const Icon(Icons.add_location_alt_outlined, size: 18),
+                    label: const Text('Suggest this place'),
+                  ),
+              ],
             ),
           ),
           _Phase.error => Padding(
@@ -195,15 +221,40 @@ class _PlaceSearchBoxState extends State<PlaceSearchBox> {
                     ),
                     title: Text(h.name),
                     subtitle: h.subtitle == null ? null : Text(h.subtitle!),
-                    trailing: h.distanceText == null
-                        ? null
-                        : Text(h.distanceText!, style: small),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (h.distanceText case final d?) Text(d, style: small),
+                        if (widget.onReport case final report?)
+                          IconButton(
+                            key: Key('place-report-${h.id}'),
+                            tooltip: 'Report a problem',
+                            visualDensity: VisualDensity.compact,
+                            icon: const Icon(Icons.flag_outlined, size: 18),
+                            onPressed: () => report(h),
+                          ),
+                      ],
+                    ),
                     onTap: () => _pick(h),
+                  ),
+                if (widget.onSuggest case final suggest?)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      key: const Key('place-suggest'),
+                      onPressed: suggest,
+                      icon: const Icon(
+                        Icons.add_location_alt_outlined,
+                        size: 18,
+                      ),
+                      label: const Text('Missing a place? Suggest it'),
+                    ),
                   ),
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
                   child: Text(
-                    'Place data © OpenStreetMap contributors',
+                    'Place data © OpenStreetMap contributors and Byahe365 '
+                    'users',
                     style: small?.copyWith(fontSize: 10),
                   ),
                 ),

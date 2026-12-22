@@ -61,6 +61,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         ReportsReview(),
         subtitle: 'Chat reports from customers and riders',
       ),
+      const _Item(
+        FA.mapPin,
+        'Place suggestions',
+        PlaceReview(),
+        subtitle: 'New places people want in search, and place reports',
+      ),
       if (role == AppRole.adminManager || role == AppRole.superAdmin)
         const _Item(
           FA.userShield,
