@@ -127,6 +127,7 @@ Cloudflare Turnstile site key + secret · staging Auth settings confirmation (Ph
 
 ## 8. Change log (newest first, one line each)
 
+- 2026-12-22 Claude: staff set-up link also on the web welcome page.
 - 2026-12-22 Claude: waiting page with ads/infomercial links + admin page; staff set-up by one-time code; super admin User management.
 
 - 2026-12-22 Claude: one number, several roles (account_roles, add role without code, staff separate, KYC per role, conflict checks, wrong-app add-role page) + staff email sign-in with first-password change.

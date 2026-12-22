@@ -132,6 +132,18 @@ class WelcomeScreen extends ConsumerWidget {
                                       )
                                     : () async => context.go(AuthPaths.home),
                               ),
+                              if (config.app == ByaheApp.web && ready)
+                                Center(
+                                  child: TextButton(
+                                    key: const Key('welcome-staff-setup'),
+                                    onPressed: () => unawaited(
+                                      context.push(AuthPaths.staffSetup),
+                                    ),
+                                    child: const Text(
+                                      'First time as staff? Set up your account',
+                                    ),
+                                  ),
+                                ),
                             ],
                           ),
                         ),
