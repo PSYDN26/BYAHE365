@@ -59,6 +59,7 @@ android {
 
     buildTypes {
         release {
+            proguardFiles("proguard-rules.pro")
             signingConfig = if (keyProps.getProperty("storeFile") != null) {
                 signingConfigs.getByName("upload")
             } else {
