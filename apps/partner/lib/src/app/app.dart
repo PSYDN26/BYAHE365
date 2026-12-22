@@ -24,20 +24,23 @@ class PartnerApp extends ConsumerWidget {
       theme: buildByaheTheme(),
       routerConfig: router,
       scaffoldMessengerKey: messengerKey,
-      builder: (context, child) => StageBanner(
-        label: env.isProd ? null : env.stage.name,
-        child: PushHandler(
-          messengerKey: messengerKey,
-          onOpen: (m) {
-            final id = m.orderId;
-            if (id == null) return;
-            unawaited(
-              router.push(
-                m.isChat ? OrderPaths.chat(id) : OrderPaths.order(id),
-              ),
-            );
-          },
-          child: child ?? const SizedBox.shrink(),
+      builder: (context, child) => BrandScope(
+        mark: BrandMark.rider,
+        child: StageBanner(
+          label: env.isProd ? null : env.stage.name,
+          child: PushHandler(
+            messengerKey: messengerKey,
+            onOpen: (m) {
+              final id = m.orderId;
+              if (id == null) return;
+              unawaited(
+                router.push(
+                  m.isChat ? OrderPaths.chat(id) : OrderPaths.order(id),
+                ),
+              );
+            },
+            child: child ?? const SizedBox.shrink(),
+          ),
         ),
       ),
     );

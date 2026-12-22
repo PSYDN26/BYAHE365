@@ -37,7 +37,7 @@ Ignore the old React/Vite app at the root (`src/`, `index.html`, `package.json`,
 | Path | What |
 | --- | --- |
 | `apps/customer` | Customer app (Android/iOS/web), `com.byahe365.app` |
-| `apps/partner` | Rider app (Android/iOS, no web folder), `com.byahe365.partner` |
+| `apps/partner` | Rider app (Android/iOS; `web/` holds its favicon and icons, not built in CI or deployed), `com.byahe365.partner`. Own helmet B-pin icon; in-app logo set by `BrandScope(mark: BrandMark.rider)` |
 | `apps/web` | Merchant + CSR/admin web (role-aware `DesktopShell`) |
 | `apps/prototype` | Approved UI reference (mock data). Build with `--dart-define=TEAL=true` |
 | `packages/byahe_core` | AppEnv, backend init, Money, IdempotencyKey, AppRole, failures |
@@ -103,6 +103,7 @@ Cloudflare Turnstile site key + secret · staging Auth settings confirmation (Ph
 
 ## 8. Change log (newest first, one line each)
 
+- 2026-12-22 Claude: Rider app has its own icon (Sherwin's helmet B-pin, white on orange-teal gradient): Android legacy + adaptive + themed, all iOS sizes, new `apps/partner/web` favicon/manifest, and in-app logo through `BrandScope` in `byahe_ui`. Customer and web portals keep the standard mark. Local analyze, partner and byahe_ui tests, and partner web build passed. No backend changes.
 - 2026-12-21 ChatGPT: recorded Sherwin's first device QA defects (KYC/file upload, quote failure, Food/Pasalubong search, web access); supplied role-based manual QA checklist and proposed GPS pin/geofence/place search/community contribution phases. Verified iOS run 50790522428 and CI #37 artifact. No fixes, deployments, database changes, paid services or live OTPs executed.
 - 2026-12-21 Claude: iOS compiles. Release builds run 50790522428 (`46be371`, `platform=ios`, macos-15 + Xcode 26.3) green; artifact `ios-staging-46be371…` has unsigned customer/rider `.ipa` (~10 MB each) + xcarchives. Fixes: macos-latest arm64 queue timeout → macos-15; firebase-ios-sdk 13 needs Xcode 26 (select step). Not signed, so not installable until signed with Sherwin's Apple ID.
 - 2026-12-21 Claude: `Release builds` now registered from this branch (push trigger on its own file; jobs skip on push) so it can be run by hand or via `gh api .../workflows/release-builds.yml/dispatches`; new input `platform` (all/android/ios); iOS job also uploads unsigned `.ipa` files for a sideload tool to sign.
