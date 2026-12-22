@@ -86,6 +86,20 @@ jobs:
           curl -fsS -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
             "https://api.supabase.com/v1/projects/$PROJECT_REF/functions" | jq -r '.[] | "\(.slug) v\(.version) \(.status) verify_jwt=\(.verify_jwt)"'
 
+      - name: Is the deployed sms-send the repository version?
+        run: |
+          mkdir -p /tmp/dl && cd /tmp/dl && cp -r "$GITHUB_WORKSPACE/supabase" . && rm -rf supabase/functions/sms-send
+          supabase functions download sms-send --remote="$PROJECT_REF" --use-api --yes >/dev/null 2>&1 || true
+          if [ -f supabase/functions/sms-send/index.ts ]; then
+            if diff -q supabase/functions/sms-send/index.ts "$GITHUB_WORKSPACE/supabase/functions/sms-send/index.ts" >/dev/null; then
+              echo "sms-send: deployed = repository"
+            else
+              echo "sms-send: deployed DIFFERS from repository"; diff "$GITHUB_WORKSPACE/supabase/functions/sms-send/index.ts" supabase/functions/sms-send/index.ts | head -40 || true
+            fi
+          else
+            echo "sms-send: could not download"; ls -R supabase/functions | head -20
+          fi
+
       - name: Edge Function secret names (values never shown)
         run: supabase secrets list --remote="$PROJECT_REF" --output-format json | jq -r '.. | .name? // empty' | sort
 
