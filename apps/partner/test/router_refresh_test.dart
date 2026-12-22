@@ -17,10 +17,17 @@ class _NoKyc implements KycRepository {
   Future<List<KycDocument>> mine() async => const [];
 
   @override
-  Future<void> submit(
+  Future<String> submit(
     KycDocType type,
     Uint8List bytes, {
     required String mimeType,
+  }) async => 'doc';
+
+  @override
+  Future<void> saveChecks(
+    String docId,
+    Map<String, Object?> hints, {
+    String? idNumber,
   }) async {}
 }
 

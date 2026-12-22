@@ -122,6 +122,7 @@ _Last updated: 2026-12-22 Manila by Claude (multi-role accounts). Earlier: ChatG
 - GitHub Free = $12 of Actions a month (Linux $0.006/min, macOS $0.062/min). MVP CI skips draft PRs: run it by hand once per batch. Run the iOS build only when Sherwin asks. Run checks locally first.
 - Staging runs pg-safeupdate on Data API calls: every `update`/`delete` in an RPC needs a `where`, even on a one-row settings table (`where id`). Local Postgres does not load it, so local tests do not catch this.
 - The token's `app_role` is the account's FIRST role. Always look at a session through `forApp(app)` (authRedirect and authSessionProvider do).
+- KYC hints (kyc_private.doc_checks) are HINTS ONLY: a modified app can fake them. Never let them approve anything. Never commit real ID samples (public repo).
 - Android can close the app while the camera is open. Uploads set `PhotoPickMarker` first; KycScreen recovers the picture with `retrieveLostData`, and PendingScreen reopens the documents page.
 - The CLI disables phone login locally unless an SMS provider is on. `config.jsonc` uses a placeholder plus the no-op hook from `seed.sql`.
 
@@ -130,6 +131,8 @@ _Last updated: 2026-12-22 Manila by Claude (multi-role accounts). Earlier: ChatG
 Cloudflare Turnstile site key + secret · staging Auth settings confirmation (Phone, access-token hook, TOTP, rate limits; publishable key already verified) · Apple ad hoc signing (cert + profile) for sideload · Google Play $25 · Firebase project · Sentry · Supabase Pro for production · Semaphore key into Supabase secrets + go for live SMS · company legal details + lawyer review of `docs/legal` · support phone/email · final app IDs OK.
 
 ## 8. Change log (newest first, one line each)
+
+- 2026-12-22 Claude: free KYC checks as staff hints (Sherwin approved): photo sharp/bright (all platforms), face + ID text via ML Kit on Android only (iOS needs Xcode setup: -ObjC linker flags + LatinOCRResources.bundle), name/18+/expiry, duplicate ID number via keyed HMAC (kyc_private.doc_checks; only last 4 kept). Staff can type the number on the review screen. Consent kyc-v2 + privacy policy line. Migration 20261222013000.
 
 - 2026-12-22 Claude: release-builds refuses a prod build without the Play upload key (the staging debug keystore in tools/android is public).
 - 2026-12-22 Claude: pre-public check (gitleaks on all history, PRs, deploy logs): no secrets; test phone numbers only. staff-invite no longer prints the email (the run's input box still shows it).

@@ -4,8 +4,11 @@ import 'dart:typed_data';
 import 'package:byahe_core/byahe_core.dart';
 import 'package:byahe_ui/byahe_ui.dart';
 import 'package:feature_profile/src/domain/models.dart';
+import 'package:feature_profile/src/kyc_checks/kyc_hints.dart';
+import 'package:feature_profile/src/presentation/kyc_hints_view.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
 final _queue = FutureProvider<List<Map<String, dynamic>>>((ref) async {
   final data = await ref
@@ -159,6 +162,27 @@ class _CaseDialogState extends ConsumerState<_CaseDialog> {
     super.dispose();
   }
 
+  /// Reviewer typed the ID number from the photo: the server hashes it and
+  /// lists other accounts with the same number.
+  Future<Map<String, dynamic>> _checkNumber(String docId, String number) async {
+    try {
+      final r = await ref
+          .read(supabaseClientProvider)
+          .schema('core')
+          .rpc<Map<String, dynamic>>(
+            'kyc_check_id_number',
+            params: {'p_doc': docId, 'p_id_number': number},
+          );
+      return r;
+    } on PostgrestException catch (e) {
+      throw RejectedFailure(
+        e.message == 'bad_id_number'
+            ? 'Type 6 to 20 letters or digits, with at least 4 digits.'
+            : 'Could not check this number.',
+      );
+    }
+  }
+
   Future<void> _review(bool approve) async {
     setState(() => _busy = true);
     try {
@@ -260,6 +284,21 @@ class _CaseDialogState extends ConsumerState<_CaseDialog> {
                                   photos[i],
                                   fit: BoxFit.contain,
                                 ),
+                              ),
+                              const SizedBox(height: BSpace.sm),
+                              KycHintsView(
+                                checks:
+                                    _docs[i]['checks'] as Map<String, dynamic>?,
+                                onCheckNumber:
+                                    KycDocType.fromWire(
+                                          _docs[i]['type'],
+                                        )?.isPhotoId ??
+                                        false
+                                    ? (n) => _checkNumber(
+                                        _docs[i]['id'] as String,
+                                        n,
+                                      )
+                                    : null,
                               ),
                             ],
                           ),

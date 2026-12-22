@@ -103,6 +103,10 @@ class AddressDraft {
 }
 
 /// Identity and partner document types. Same names as `core.kyc_doc_type`.
+/// Consent text version saved with each KYC upload. kyc-v2 adds the free
+/// photo checks (see kycConsentText in kyc_screen.dart).
+const kycNoticeVersion = 'kyc-v2';
+
 enum KycDocType {
   governmentId('government_id', 'Valid government ID'),
   selfie('selfie', 'Selfie holding the ID'),

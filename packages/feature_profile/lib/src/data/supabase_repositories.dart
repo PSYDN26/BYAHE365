@@ -186,7 +186,7 @@ class SupabaseKycRepository implements KycRepository {
   });
 
   @override
-  Future<void> submit(
+  Future<String> submit(
     KycDocType type,
     Uint8List bytes, {
     required String mimeType,
@@ -202,10 +202,30 @@ class SupabaseKycRepository implements KycRepository {
           bytes,
           fileOptions: FileOptions(contentType: mimeType),
         );
-    await _db.schema('core').from('kyc_documents').insert({
-      'doc_type': type.wire,
-      'storage_path': path,
-      'notice_version': 'kyc-v1',
-    });
+    final row = await _db
+        .schema('core')
+        .from('kyc_documents')
+        .insert({
+          'doc_type': type.wire,
+          'storage_path': path,
+          'notice_version': kycNoticeVersion,
+        })
+        .select('id')
+        .single();
+    return row['id'] as String;
   });
+
+  @override
+  Future<void> saveChecks(
+    String docId,
+    Map<String, Object?> hints, {
+    String? idNumber,
+  }) => _guard(
+    () => _db
+        .schema('core')
+        .rpc<void>(
+          'kyc_save_checks',
+          params: {'p_doc': docId, 'p_hints': hints, 'p_id_number': idNumber},
+        ),
+  );
 }

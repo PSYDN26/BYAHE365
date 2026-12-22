@@ -4,20 +4,48 @@ import 'package:byahe_core/byahe_core.dart';
 import 'package:byahe_ui/byahe_ui.dart';
 import 'package:feature_profile/src/data/profile_providers.dart';
 import 'package:feature_profile/src/domain/models.dart';
+import 'package:feature_profile/src/domain/repositories.dart';
+import 'package:feature_profile/src/kyc_checks/kyc_analyzer.dart';
+import 'package:feature_profile/src/kyc_checks/kyc_hints.dart';
 import 'package:feature_profile/src/media/webp_photo.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+
+/// Consent shown before each upload (version [kycNoticeVersion]).
+const kycConsentText =
+    'Your ID and any selfie will be stored privately for authorized '
+    'identity reviewers. Approval enables cash on delivery or partner '
+    'registration. Your phone also checks that the photo is clear, looks '
+    'for a face, and reads the ID text to compare the name, age and expiry '
+    'with your account. The ID text stays on your phone: we keep only the '
+    'results and a protected code of the ID number to stop duplicate '
+    'accounts. A person always makes the final decision. No facial '
+    'recognition is used. Contact support for an alternative verification '
+    'method or privacy requests.';
 
 /// A picture that Android kept for us after it closed the app mid-upload.
 typedef LostKycPhoto = ({KycDocType type, WebpPhoto photo});
 
 /// Partner documents: what is needed, what was sent, what was approved.
 class KycScreen extends ConsumerStatefulWidget {
-  const KycScreen({super.key, this.recoverLost = recoverLostKycPhoto});
+  const KycScreen({
+    super.key,
+    this.recoverLost = recoverLostKycPhoto,
+    this.analyze = analyzeKycPhoto,
+  });
 
   /// Finds an upload that Android cut off by closing the app (tests fake it).
   final Future<LostKycPhoto?> Function() recoverLost;
+
+  /// The free photo checks (tests fake them).
+  final Future<KycHints> Function(
+    KycDocType type,
+    Uint8List bytes, {
+    required String? accountName,
+    DateTime? today,
+  })
+  analyze;
 
   @override
   ConsumerState<KycScreen> createState() => _KycScreenState();
@@ -60,18 +88,48 @@ class _KycScreenState extends ConsumerState<KycScreen> {
     KycDocType type,
     WebpPhoto photo,
   ) async {
+    final repo = ref.read(kycRepositoryProvider);
     try {
-      await ref
-          .read(kycRepositoryProvider)
-          .submit(type, photo.bytes, mimeType: photo.mimeType);
+      final docId = await repo.submit(
+        type,
+        photo.bytes,
+        mimeType: photo.mimeType,
+      );
       ref
         ..invalidate(myKycProvider)
         ..invalidate(myCodEligibleProvider);
       messenger.showSnackBar(
         SnackBar(content: Text('${type.text} sent for review.')),
       );
+      unawaited(_check(repo, docId, type, photo));
     } on AppFailure catch (f) {
       messenger.showSnackBar(SnackBar(content: Text(f.message)));
+    }
+  }
+
+  /// Free checks after the upload, as hints for the reviewer. Best effort:
+  /// a failure here never blocks the upload.
+  Future<void> _check(
+    KycRepository repo,
+    String docId,
+    KycDocType type,
+    WebpPhoto photo,
+  ) async {
+    try {
+      String? name;
+      try {
+        name = (await ref.read(myProfileProvider.future)).displayName;
+      } on Object {
+        name = null;
+      }
+      final hints = await widget.analyze(
+        type,
+        photo.bytes,
+        accountName: name,
+      );
+      await repo.saveChecks(docId, hints.toJson(), idNumber: hints.idNumber);
+    } on Object {
+      // Hints are optional.
     }
   }
 
@@ -81,13 +139,7 @@ class _KycScreenState extends ConsumerState<KycScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Identity verification'),
-        content: const Text(
-          'Your ID and any selfie will be stored privately for authorized '
-          'identity reviewers. Approval enables cash on delivery or '
-          'partner registration. No automated facial recognition is used. '
-          'Contact support for an alternative verification method or '
-          'privacy requests.',
-        ),
+        content: const Text(kycConsentText),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),

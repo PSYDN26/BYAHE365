@@ -57,12 +57,28 @@ class _Kyc implements KycRepository {
     ),
   ];
 
+  final List<Map<String, Object?>> hints = [];
+  final List<String?> numbers = [];
+
   @override
-  Future<void> submit(
+  Future<String> submit(
     KycDocType type,
     Uint8List bytes, {
     required String mimeType,
-  }) async => sent.add(type);
+  }) async {
+    sent.add(type);
+    return 'doc-${sent.length}';
+  }
+
+  @override
+  Future<void> saveChecks(
+    String docId,
+    Map<String, Object?> hints, {
+    String? idNumber,
+  }) async {
+    this.hints.add(hints);
+    numbers.add(idNumber);
+  }
 }
 
 void main() {
@@ -183,6 +199,12 @@ void main() {
         child: MaterialApp(
           theme: buildByaheTheme(),
           home: KycScreen(
+            analyze: (type, bytes, {required accountName, today}) async =>
+                const KycHints(
+                  sharp: true,
+                  name: NameMatch.match,
+                  idNumber: 'N0123456789',
+                ),
             recoverLost: () async => (
               type: KycDocType.driversLicense,
               photo: WebpPhoto(
@@ -198,6 +220,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(kyc.sent, [KycDocType.driversLicense]);
     expect(find.textContaining('sent for review'), findsOneWidget);
+    // The free checks follow the upload; the ID number goes only to the
+    // duplicate check, never into the stored hints.
+    expect(kyc.hints.single['sharp'], isTrue);
+    expect(kyc.hints.single['name'], 'match');
+    expect(kyc.hints.single.containsKey('idNumber'), isFalse);
+    expect(kyc.hints.single.toString(), isNot(contains('N0123456789')));
+    expect(kyc.numbers.single, 'N0123456789');
   });
 
   testWidgets('customer documents page shows COD eligibility status', (
