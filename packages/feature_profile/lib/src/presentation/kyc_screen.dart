@@ -272,6 +272,12 @@ class _KycScreenState extends ConsumerState<KycScreen> {
                     KycStatus.approved,
               )
               .length;
+          // Sent = waiting for review or approved (Dec 23: "0/4" next to
+          // four "Waiting for review" lines read as nothing sent).
+          final sentCount = needed.where((t) {
+            final st = sent.where((d) => d.type == t).firstOrNull?.status;
+            return st == KycStatus.submitted || st == KycStatus.approved;
+          }).length;
           return RefreshIndicator(
             onRefresh: () async {
               ref
@@ -294,7 +300,8 @@ class _KycScreenState extends ConsumerState<KycScreen> {
                   Eyebrow(
                     needed.isEmpty
                         ? 'Documents'
-                        : 'Required documents ($approvedCount/${needed.length})',
+                        : 'Required documents ($sentCount of '
+                              '${needed.length} sent, $approvedCount approved)',
                   ),
                   const SizedBox(height: BSpace.sm),
                   for (final type in needed)
@@ -409,7 +416,7 @@ class _StatusSummaryCard extends ConsumerWidget {
                       ),
                       if (totalCount > 0)
                         Tag(
-                          '$approvedCount/$totalCount',
+                          '$approvedCount/$totalCount approved',
                           background: allDone ? BColors.okBg : BColors.mint,
                           foreground: allDone
                               ? BColors.okText

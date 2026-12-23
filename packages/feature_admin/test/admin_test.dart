@@ -217,7 +217,7 @@ class _FakeAdminRepo implements AdminRepository {
   ];
 
   @override
-  Future<List<KycRow>> kyc(String userId) async => const [
+  Future<List<KycRow>> kyc(String userId, AppRole role) async => const [
     KycRow(
       id: 'k1',
       type: 'government_id',

@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(16);
+select plan(21);
 
 insert into auth.users (id, phone, raw_user_meta_data) values
   ('00000000-0000-0000-0000-00000000ab01', '639177770001', '{"signup_as":"delivery_rider"}'),
@@ -61,6 +61,22 @@ set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000ab03","r
 select throws_ok($$select * from core.waiting_promos('delivery_rider')$$, '42501', 'not_waiting', 'customers without an application see no promos');
 reset role;
 select is((select count(*)::int from core.audit_log where action like 'promo.%'), 4, 'every promo change is audited');
+
+-- Partners page (Dec 23): staff see document status without MFA, not the rows.
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000ab05","role":"authenticated"}';
+select is((select count(*)::int from core.kyc_documents), 0, 'CSR still cannot read KYC rows directly');
+select is(core.admin_application('00000000-0000-0000-0000-00000000ab01', 'delivery_rider') #>> '{documents,0,status}',
+  'rejected', 'CSR sees the rider''s document status');
+select ok(not (core.admin_application('00000000-0000-0000-0000-00000000ab01', 'delivery_rider')::text like '%storage_path%'
+  or core.admin_application('00000000-0000-0000-0000-00000000ab01', 'delivery_rider')::text like '%.webp%'),
+  'no file paths in the staff view');
+select throws_ok($$select core.admin_application('00000000-0000-0000-0000-00000000ab03', 'merchant')$$,
+  'P0002', 'no_application', 'no application = clear error');
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000ab03","role":"authenticated"}';
+select throws_ok($$select core.admin_application('00000000-0000-0000-0000-00000000ab01', 'delivery_rider')$$,
+  '42501', 'staff_only', 'customers cannot read others'' applications');
+reset role;
 
 select * from finish();
 rollback;

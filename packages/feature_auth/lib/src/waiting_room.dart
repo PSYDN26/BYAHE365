@@ -157,14 +157,14 @@ final waitingRepositoryProvider = Provider<WaitingRepository>(
 );
 
 // ignore: specify_nonobvious_property_types, Riverpod 3 has no public family type name.
-final _applicationProvider = FutureProvider.autoDispose
+final applicationProvider = FutureProvider.autoDispose
     .family<Application, AppRole>(
       (ref, role) => ref.watch(waitingRepositoryProvider).application(role),
     );
 
 /// Loads the application card again (document statuses and review notes).
 void refreshApplication(WidgetRef ref, AppRole role) =>
-    ref.invalidate(_applicationProvider(role));
+    ref.invalidate(applicationProvider(role));
 
 // ignore: specify_nonobvious_property_types, Riverpod 3 has no public family type name.
 final _promosProvider = FutureProvider.autoDispose.family<List<Promo>, AppRole>(
@@ -211,7 +211,7 @@ class _ApplicationCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final app = ref.watch(_applicationProvider(role));
+    final app = ref.watch(applicationProvider(role));
     return BCard(
       key: const Key('application-card'),
       child: app.when(
@@ -270,7 +270,7 @@ class _ApplicationCard extends ConsumerWidget {
         child: Text(text, style: bText(13, color: BColors.s600)),
       ),
       TextButton(
-        onPressed: () => ref.invalidate(_applicationProvider(role)),
+        onPressed: () => ref.invalidate(applicationProvider(role)),
         child: const Text('Try again'),
       ),
     ],

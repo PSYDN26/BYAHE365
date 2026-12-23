@@ -841,6 +841,14 @@ class _PendingScreenState extends ConsumerState<PendingScreen>
     }
   }
 
+  bool _allSent(AppRole? role) {
+    if (role != AppRole.deliveryRider && role != AppRole.merchant) {
+      return false;
+    }
+    final a = ref.watch(applicationProvider(role!)).value;
+    return a != null && a.allSent && !a.anyRejected;
+  }
+
   @override
   Widget build(BuildContext context) {
     final session = ref.watch(authSessionProvider).value;
@@ -875,11 +883,23 @@ class _PendingScreenState extends ConsumerState<PendingScreen>
           const SizedBox(height: BSpace.lg),
         ],
         if (session?.status == AccountStatus.pendingReview) ...[
-          ActionButton(
-            label: 'Send my documents',
-            icon: Icons.upload_file_rounded,
-            onPressed: () async => context.push(AuthPaths.documents),
-          ),
+          // All sent and none sent back: nothing to send, so only offer to
+          // look (Dec 23: "Send my documents" stayed after 4 of 4 sent).
+          if (_allSent(session?.role))
+            ActionButton(
+              key: const Key('pending-view-docs'),
+              label: 'View my documents',
+              icon: Icons.folder_open_rounded,
+              variant: ActionButtonVariant.outline,
+              onPressed: () async => context.push(AuthPaths.documents),
+            )
+          else
+            ActionButton(
+              key: const Key('pending-send-docs'),
+              label: 'Send my documents',
+              icon: Icons.upload_file_rounded,
+              onPressed: () async => context.push(AuthPaths.documents),
+            ),
           const SizedBox(height: BSpace.md),
         ],
         if (session?.status != AccountStatus.suspended) ...[

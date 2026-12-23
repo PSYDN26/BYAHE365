@@ -61,12 +61,19 @@ class PartnerRow {
 
 class KycRow {
   const KycRow({
-    required this.id,
     required this.type,
     required this.status,
-    required this.path,
+    this.id,
+    this.path,
     this.note,
   });
+
+  /// One document of `core.admin_application`: status only, no file.
+  factory KycRow.fromApplication(Map<String, dynamic> d) => KycRow(
+    type: d['type'] as String,
+    status: d['status'] as String,
+    note: d['note'] as String?,
+  );
 
   factory KycRow.fromRow(Map<String, dynamic> r) => KycRow(
     id: r['id'] as String,
@@ -76,10 +83,10 @@ class KycRow {
     note: r['review_note'] as String?,
   );
 
-  final String id;
+  final String? id;
   final String type;
   final String status;
-  final String path;
+  final String? path;
   final String? note;
 }
 
@@ -228,13 +235,19 @@ class AdminRepository {
     return [for (final r in rows) PartnerRow.fromRow(r)];
   });
 
-  Future<List<KycRow>> kyc(String userId) => _guard(() async {
-    final rows = await _core
-        .from('kyc_documents')
-        .select('id, doc_type, status, storage_path, review_note')
-        .eq('user_id', userId)
-        .order('created_at', ascending: true);
-    return [for (final r in rows) KycRow.fromRow(r)];
+  /// Latest document status per type for one role of one person.
+  /// Staff 1+ without MFA: `core.kyc_documents` rows are readable only by
+  /// MFA reviewers, so the Partners page reads statuses through
+  /// `core.admin_application` (no files; those stay in Identity reviews).
+  Future<List<KycRow>> kyc(String userId, AppRole role) => _guard(() async {
+    final r = await _core.rpc<Map<String, dynamic>>(
+      'admin_application',
+      params: {'p_user': userId, 'p_role': role.wire},
+    );
+    return [
+      for (final d in (r['documents'] as List<dynamic>? ?? const []))
+        KycRow.fromApplication(d as Map<String, dynamic>),
+    ];
   });
 
   /// With [role]: that role only (rider/merchant approval or hold).

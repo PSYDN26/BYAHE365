@@ -249,9 +249,10 @@ final _partnersProvider =
       (ref, s) => ref.watch(adminRepositoryProvider).partners(status: s),
     );
 // ignore: specify_nonobvious_property_types, Riverpod 3 has no public family type name.
-final _kycProvider = FutureProvider.family<List<KycRow>, String>(
-  (ref, id) => ref.watch(adminRepositoryProvider).kyc(id),
-);
+final _kycProvider =
+    FutureProvider.family<List<KycRow>, ({String id, AppRole role})>(
+      (ref, p) => ref.watch(adminRepositoryProvider).kyc(p.id, p.role),
+    );
 
 const List<AccountStatus> _partnerStatuses = [
   AccountStatus.pendingReview,
@@ -430,7 +431,9 @@ class _PartnerDetail extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final docs = ref.watch(_kycProvider(partner.id));
+    final docs = ref.watch(
+      _kycProvider((id: partner.id, role: partner.role)),
+    );
     final repo = ref.read(adminRepositoryProvider);
     final needed = KycDocType.requiredFor(partner.role);
     final merchant = partner.role == AppRole.merchant;

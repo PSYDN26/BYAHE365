@@ -203,6 +203,15 @@ void main() {
     expect(find.text('Face not clear'), findsOneWidget);
     expect(find.text('Not sent yet'), findsNWidgets(3));
     expect(find.text('Replace'), findsOneWidget);
+    // Sent and approved are counted apart (Dec 23: "0/4" beside four
+    // "Waiting for review" lines read as nothing sent).
+    expect(
+      find.textContaining(
+        RegExp('1 of 5 sent, 1 approved', caseSensitive: false),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('1/5 approved'), findsOneWidget);
   });
 
   testWidgets('documents page finishes an upload cut off by Android', (
