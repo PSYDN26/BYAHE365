@@ -44,6 +44,43 @@ final orderProvider = StreamProvider.family<Order, String>(
 final storeOrdersProvider = StreamProvider.family<List<Order>, String>(
   (ref, storeId) => ref.watch(orderRepositoryProvider).watchStore(storeId),
 );
+
+/// Periods on the merchant History page.
+enum HistoryRange {
+  today('Today'),
+  week('Last 7 days'),
+  month('Last 30 days');
+
+  const HistoryRange(this.label);
+  final String label;
+
+  /// Local midnight based, so "Today" matches the merchant's day.
+  ({DateTime from, DateTime to}) span(DateTime now) {
+    final start = DateTime(now.year, now.month, now.day);
+    final to = start.add(const Duration(days: 1));
+    return switch (this) {
+      HistoryRange.today => (from: start, to: to),
+      HistoryRange.week => (
+        from: start.subtract(const Duration(days: 6)),
+        to: to,
+      ),
+      HistoryRange.month => (
+        from: start.subtract(const Duration(days: 29)),
+        to: to,
+      ),
+    };
+  }
+}
+
+// ignore: specify_nonobvious_property_types, Riverpod 3 has no public family type name.
+final storeHistoryProvider = FutureProvider.autoDispose
+    .family<List<Order>, ({String storeId, HistoryRange range})>((ref, k) {
+      final s = k.range.span(DateTime.now());
+      return ref
+          .watch(orderRepositoryProvider)
+          .storeHistory(k.storeId, from: s.from, to: s.to);
+    });
+
 final riderPoolProvider = FutureProvider<List<PoolJob>>(
   (ref) => ref.watch(orderRepositoryProvider).riderPool(),
 );

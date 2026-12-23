@@ -128,6 +128,14 @@ abstract interface class OrderRepository {
   /// Live list for a store's active orders.
   Stream<List<Order>> watchStore(String storeId);
 
+  /// Finished orders of a store (delivered, cancelled, declined) placed in
+  /// [from]..[to], newest first, at most 500.
+  Future<List<Order>> storeHistory(
+    String storeId, {
+    required DateTime from,
+    required DateTime to,
+  });
+
   /// One order with its items, refreshed on every change.
   Stream<Order> watch(String orderId);
 }

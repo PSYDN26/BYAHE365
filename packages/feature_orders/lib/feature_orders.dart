@@ -14,6 +14,7 @@ export 'src/presentation/customer/order_screen.dart';
 export 'src/presentation/customer/store_list_screen.dart';
 export 'src/presentation/customer/store_screen.dart';
 export 'src/presentation/deposit_qr.dart';
+export 'src/presentation/merchant/history_screen.dart';
 export 'src/presentation/merchant/live_orders_screen.dart';
 export 'src/presentation/merchant/menu_editor_screen.dart';
 export 'src/presentation/merchant/store_setup_screen.dart';

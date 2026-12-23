@@ -46,10 +46,22 @@ class MyMenuView extends ConsumerWidget {
   }
 }
 
-class MenuEditor extends ConsumerWidget {
+class MenuEditor extends ConsumerStatefulWidget {
   const MenuEditor({required this.store, super.key});
 
   final Store store;
+
+  @override
+  ConsumerState<MenuEditor> createState() => _MenuEditorState();
+}
+
+/// Tap a category to show only its items (Sherwin, Dec 23: easier category
+/// management). Tap it again, or "All", to show everything. Rename is a
+/// button on the picked category; the chip's x deletes it.
+class _MenuEditorState extends ConsumerState<MenuEditor> {
+  String? _filter;
+
+  Store get store => widget.store;
 
   Future<String?> _askName(BuildContext context, String title, [String? old]) {
     final c = TextEditingController(text: old);
@@ -91,7 +103,7 @@ class MenuEditor extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final menu = ref.watch(menuProvider(store.id));
     final repo = ref.read(storeRepositoryProvider);
     return menu.when(
@@ -124,46 +136,7 @@ class MenuEditor extends ConsumerWidget {
                     'Add categories like "Rice meals" or "Drinks" first.',
                     style: bText(12, color: BColors.s500),
                   )
-                : Wrap(
-                    spacing: BSpace.sm,
-                    runSpacing: BSpace.sm,
-                    children: [
-                      for (final c in m.categories)
-                        InputChip(
-                          label: Text(
-                            c.name,
-                            style: bText(12, weight: FontWeight.w700),
-                          ),
-                          backgroundColor: BColors.s50,
-                          side: const BorderSide(color: BColors.s200),
-                          tooltip: 'Tap to rename',
-                          onPressed: () async {
-                            final name = await _askName(
-                              context,
-                              'Rename category',
-                              c.name,
-                            );
-                            if (name == null ||
-                                name.isEmpty ||
-                                !context.mounted) {
-                              return;
-                            }
-                            await _guard(
-                              context,
-                              ref,
-                              () => repo.renameCategory(c.id, name),
-                            );
-                          },
-                          onDeleted: () => unawaited(
-                            _guard(
-                              context,
-                              ref,
-                              () => repo.deleteCategory(c.id),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
+                : _categoryChips(context, m, repo),
           ),
           SectionCard(
             title: 'Items',
@@ -186,36 +159,148 @@ class MenuEditor extends ConsumerWidget {
                       ),
                     ),
                   )
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      for (final (title, items) in m.sections) ...[
-                        Padding(
-                          padding: const EdgeInsets.only(top: 6, bottom: 4),
-                          child: Eyebrow(title),
-                        ),
-                        for (final i in items)
-                          _ItemRow(
-                            item: i,
-                            onEdit: () => showDialog<void>(
-                              context: context,
-                              builder: (_) =>
-                                  ItemDialog(store: store, menu: m, item: i),
-                            ),
-                            onAvailable: (v) => unawaited(
-                              _guard(
-                                context,
-                                ref,
-                                () => repo.setItemAvailable(i.id, available: v),
-                              ),
-                            ),
-                          ),
-                      ],
-                    ],
-                  ),
+                : _itemList(context, m, repo),
           ),
         ],
       ),
+    );
+  }
+
+  int _count(Menu m, String categoryId) =>
+      m.items.where((i) => i.categoryId == categoryId).length;
+
+  Widget _categoryChips(BuildContext context, Menu m, StoreRepository repo) {
+    final picked = m.categories.where((c) => c.id == _filter).firstOrNull;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: BSpace.sm,
+          runSpacing: BSpace.sm,
+          children: [
+            ChoiceChip(
+              key: const Key('menu-cat-all'),
+              label: Text(
+                'All (${m.items.length})',
+                style: bText(12, weight: FontWeight.w700),
+              ),
+              selected: picked == null,
+              onSelected: (_) => setState(() => _filter = null),
+            ),
+            for (final c in m.categories)
+              InputChip(
+                key: Key('menu-cat-${c.id}'),
+                label: Text(
+                  '${c.name} (${_count(m, c.id)})',
+                  style: bText(12, weight: FontWeight.w700),
+                ),
+                selected: c.id == picked?.id,
+                showCheckmark: false,
+                selectedColor: BColors.mint,
+                backgroundColor: BColors.s50,
+                side: BorderSide(
+                  color: c.id == picked?.id ? BColors.green : BColors.s200,
+                ),
+                tooltip: 'Show only ${c.name}',
+                onPressed: () => setState(
+                  () => _filter = c.id == _filter ? null : c.id,
+                ),
+                onDeleted: () => unawaited(
+                  _guard(context, ref, () async {
+                    await repo.deleteCategory(c.id);
+                    if (mounted && _filter == c.id) {
+                      setState(() => _filter = null);
+                    }
+                  }),
+                ),
+              ),
+          ],
+        ),
+        if (picked != null)
+          Padding(
+            padding: const EdgeInsets.only(top: BSpace.sm),
+            child: TextButton.icon(
+              key: const Key('menu-rename-category'),
+              onPressed: () async {
+                final name = await _askName(
+                  context,
+                  'Rename category',
+                  picked.name,
+                );
+                if (name == null || name.isEmpty || !context.mounted) return;
+                await _guard(
+                  context,
+                  ref,
+                  () => repo.renameCategory(picked.id, name),
+                );
+              },
+              icon: const FaIcon(FA.pen, size: 12),
+              label: Text(
+                'Rename "${picked.name}"',
+                style: bText(12, weight: FontWeight.w800, color: BColors.green),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _itemRow(
+    BuildContext context,
+    Menu m,
+    StoreRepository repo,
+    MenuItem i,
+  ) => _ItemRow(
+    item: i,
+    onEdit: () => showDialog<void>(
+      context: context,
+      builder: (_) => ItemDialog(store: store, menu: m, item: i),
+    ),
+    onAvailable: (v) => unawaited(
+      _guard(
+        context,
+        ref,
+        () => repo.setItemAvailable(i.id, available: v),
+      ),
+    ),
+  );
+
+  Widget _itemList(BuildContext context, Menu m, StoreRepository repo) {
+    final picked = m.categories.where((c) => c.id == _filter).firstOrNull;
+    if (picked != null) {
+      final items = m.items.where((i) => i.categoryId == picked.id).toList();
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 6, bottom: 4),
+            child: Eyebrow('${picked.name} · ${items.length}'),
+          ),
+          if (items.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: BSpace.lg),
+              child: Center(
+                child: Text(
+                  'No items in ${picked.name} yet.',
+                  style: bText(13, color: BColors.s500),
+                ),
+              ),
+            ),
+          for (final i in items) _itemRow(context, m, repo, i),
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final (title, items) in m.sections) ...[
+          Padding(
+            padding: const EdgeInsets.only(top: 6, bottom: 4),
+            child: Eyebrow(title),
+          ),
+          for (final i in items) _itemRow(context, m, repo, i),
+        ],
+      ],
     );
   }
 }

@@ -29,6 +29,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       return const [
         _Item(FA.receipt, 'Orders', LiveOrdersView()),
         _Item(
+          FA.chartLine,
+          'History',
+          StoreHistoryView(),
+          subtitle: 'Past orders and earnings',
+        ),
+        _Item(
           FA.bookOpen,
           'Menu',
           MyMenuView(),

@@ -345,6 +345,30 @@ class SupabaseOrderRepository implements OrderRepository {
   );
 
   @override
+  Future<List<Order>> storeHistory(
+    String storeId, {
+    required DateTime from,
+    required DateTime to,
+  }) async {
+    try {
+      final rows = await _food
+          .from('orders')
+          .select(_orderCols)
+          .eq('store_id', storeId)
+          .inFilter('status', ['delivered', 'cancelled', 'declined'])
+          .gte('placed_at', from.toUtc().toIso8601String())
+          .lt('placed_at', to.toUtc().toIso8601String())
+          .order('placed_at', ascending: false)
+          .limit(500);
+      return [for (final r in rows) Order.fromRow(r)];
+    } on PostgrestException catch (_) {
+      throw const UnexpectedFailure('Could not load past orders.');
+    } on Exception catch (_) {
+      throw const NetworkFailure();
+    }
+  }
+
+  @override
   Stream<Order> watch(String orderId) => _live(
     _food.from('orders').stream(primaryKey: ['id']).eq('id', orderId),
     () => _food.from('orders').select(_orderCols).eq('id', orderId),
