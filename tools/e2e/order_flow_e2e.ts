@@ -22,7 +22,8 @@ if (!/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(API) || !/@(127\.0\.0\.
 }
 
 const ROUTING_PORT = 8765;
-const FUNCTIONS = { "quote-create": 8101, "order-place": 8102, "order-move": 8103, "rider-grab": 8104, "account-delete": 8105 } as const;
+const FUNCTIONS = { "quote-create": 8101, "order-place": 8102, "order-move": 8103, "rider-grab": 8104, "account-delete": 8105,
+  "order-items-unavailable": 8106 } as const;
 type Fn = keyof typeof FUNCTIONS;
 const fnDir = new URL("../../supabase/functions/", import.meta.url);
 const run = Date.now().toString(36);
@@ -232,6 +233,84 @@ try {
   const doc = (app.documents ?? []).find((d: { type: string }) => d.type === "government_id");
   check(doc?.status === "submitted", "Partners: CSR sees 'submitted' for a sent document", app);
   check(!JSON.stringify(app).includes(".webp"), "Partners: no file paths for staff without MFA", app);
+
+  // 4b) More order paths (Dec 24): Express parcel, large-order deposit,
+  //     missing items, decline and cancellations. Each ends finished so the
+  //     account deletion below still works.
+  const place = async (body: Record<string, unknown>) => {
+    const qq = await call("quote-create", tc, {
+      service: body.service ?? "food", size: "small", pickup: STORE, dropoff: HOME,
+    });
+    if (qq.status !== 200) return qq;
+    const { service: _s, ...rest } = body;
+    return await call("order-place", tc, { ...rest, quote_id: qq.body.quote_id });
+  };
+  const moveId = (t: string, id: string, from: string, to: string) =>
+    call("order-move", t, { order_id: id, from, to });
+  const [extra] = await sql`insert into food.menu_items (store_id, name, price_centavos)
+    values (${store_id}, 'Halo-halo', 9000) returning id`;
+
+  // Express: no store, the rider takes it from placed, cash = delivery fee.
+  const ex = await place({
+    service: "express", pickup_text: "Rizal St. office", dropoff_text: "Mabini St. 5 gate",
+    recipient_name: "E2E Recipient", recipient_phone: "+639990000001", payer: "recipient",
+    parcel_description: "Documents",
+  });
+  check(ex.status === 201 && ex.body.status === "placed", "Express parcel is placed", ex);
+  const exId = ex.body.order_id as string;
+  const [exo] = await sql`select store_id, cash_due_centavos, delivery_fee_centavos, payer::text from food.orders where id = ${exId}`;
+  check(exo?.store_id === null && exo?.cash_due_centavos === exo?.delivery_fee_centavos && exo?.payer === "recipient",
+    "Express: no store, cash due = delivery fee, recipient pays", exo);
+  check((await moveId(tm, exId, "placed", "accepted")).status >= 400, "Express: a merchant cannot move a parcel");
+  const exGrab = await call("rider-grab", tr, { order_id: exId });
+  check(exGrab.status === 200, "Express: rider takes the parcel", exGrab);
+  check((await moveId(tr, exId, "accepted", "picked_up")).status === 200, "Express: rider picked up");
+  check((await moveId(tr, exId, "picked_up", "delivered")).status === 200, "Express: rider delivered");
+
+  // Deposit: items total >= 300 pesos -> 50% deposit first.
+  await sql`update food.stores set deposit_threshold_centavos = 30000, deposit_kind = 'percent', deposit_value = 50
+    where id = ${store_id}`;
+  const dep = await place({ store_id, address_id, items: [{ menu_item_id: item_id, qty: 3 }], if_missing: "remove" });
+  check(dep.status === 201 && dep.body.status === "awaiting_deposit", "large order waits for a deposit", dep);
+  const depId = dep.body.order_id as string;
+  check(dep.body.deposit_centavos === 19350, "deposit is 50% of items (387 pesos -> 193.50)", dep.body);
+  const [depo] = await sql`select cash_due_centavos, delivery_fee_centavos from food.orders where id = ${depId}`;
+  check(depo?.cash_due_centavos === 38700 + depo?.delivery_fee_centavos - 19350, "cash due = items + fee - deposit", depo);
+  check((await moveId(tr, depId, "awaiting_deposit", "placed")).status >= 400, "rider cannot confirm a deposit");
+  check((await moveId(tm, depId, "awaiting_deposit", "placed")).status === 200, "merchant confirms the deposit");
+  check((await moveId(tc, depId, "placed", "cancelled")).status === 200, "customer cancels before the store accepts");
+  await sql`update food.stores set deposit_threshold_centavos = null, deposit_kind = null, deposit_value = null
+    where id = ${store_id}`;
+
+  // Missing items: merchant marks one item out before accepting; totals follow.
+  const mi = await place({
+    store_id, address_id, if_missing: "remove",
+    items: [{ menu_item_id: item_id, qty: 1 }, { menu_item_id: extra.id, qty: 1 }],
+  });
+  check(mi.status === 201, "order with two items is placed", mi);
+  const miId = mi.body.order_id as string;
+  const [line] = await sql`select id from food.order_items where order_id = ${miId} and menu_item_id = ${extra.id}`;
+  const outA = await call("order-items-unavailable", tm, { order_id: miId, order_item_ids: [line.id] });
+  check(outA.status === 200, "merchant marks Halo-halo as not available", outA);
+  const [mio] = await sql`select items_total_centavos, cash_due_centavos, delivery_fee_centavos from food.orders where id = ${miId}`;
+  check(mio?.items_total_centavos === 12900 && mio?.cash_due_centavos === 12900 + mio?.delivery_fee_centavos,
+    "items total and cash due drop the missing item", mio);
+  check((await moveId(tm, miId, "placed", "accepted")).status === 200, "merchant accepts the rest");
+  check((await moveId(tc, miId, "accepted", "cancelled")).status >= 400, "customer cannot cancel after the store accepts");
+  check((await moveId(tm, miId, "accepted", "cancelled")).status === 200, "merchant can cancel an accepted order");
+
+  // Decline: the store says no to a new order.
+  const dc = await place({ store_id, address_id, items: [{ menu_item_id: item_id, qty: 1 }], if_missing: "remove" });
+  const dcId = dc.body.order_id as string;
+  const [dcLine] = await sql`select id from food.order_items where order_id = ${dcId}`;
+  await call("order-items-unavailable", tm, { order_id: dcId, order_item_ids: [dcLine.id] });
+  const dcAccept = await moveId(tm, dcId, "placed", "accepted");
+  check(dcAccept.status === 409 && dcAccept.body.code === "all_items_missing", "cannot accept with every item missing", dcAccept);
+  check((await moveId(tc, dcId, "placed", "declined")).status >= 400, "customer cannot decline (merchant only)");
+  check((await moveId(tm, dcId, "placed", "declined")).status === 200, "merchant declines instead");
+  const [{ open }] = await sql`select count(*)::int as open from food.orders where customer_id = ${customer.id}
+    and status not in ('delivered', 'cancelled', 'declined')`;
+  check(open === 0, "no open orders left for the customer", open);
 
   // 5) Account deletion works for a customer who has orders (it used to fail:
   //    orders point at the auth user). Order kept, person signed out for good.
