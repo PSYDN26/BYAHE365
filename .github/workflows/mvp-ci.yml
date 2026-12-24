@@ -174,8 +174,10 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: 3.7.0
-      - name: Start local database (applies migrations)
-        run: supabase db start
+      # Database + Auth + PostgREST (the end-to-end step below needs them;
+      # `supabase start` after `db start` would not add them).
+      - name: Start local Supabase (applies migrations)
+        run: supabase start -x studio,imgproxy,logflare,vector,supavisor,mailpit,edge-runtime,realtime,postgres-meta
       - name: Run pgTAP tests
         run: supabase test db
 
@@ -192,7 +194,6 @@ jobs:
       # Functions run with Deno, and a fake routing server. Never staging.
       - name: End-to-end order flow (local Supabase, real functions)
         run: |
-          supabase start -x studio,imgproxy,logflare,vector,supavisor,mailpit,edge-runtime,realtime,postgres-meta
           eval "$(supabase status -o env)"
           export API_URL DB_URL ANON_KEY SERVICE_ROLE_KEY
           deno run -A --node-modules-dir=none tools/e2e/order_flow_e2e.ts
