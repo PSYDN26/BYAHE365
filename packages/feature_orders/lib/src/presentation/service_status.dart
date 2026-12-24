@@ -87,6 +87,12 @@ class RiderOnlineSwitch extends ConsumerStatefulWidget {
 
 class _RiderOnlineSwitchState extends ConsumerState<RiderOnlineSwitch> {
   Timer? _timer;
+
+  /// Location is read only while the app is on screen (Play's foreground-only
+  /// location rule; no background location permission). When the app is
+  /// hidden the timer stops; the server sees the old heartbeat and treats the
+  /// rider as offline. Coming back sends one at once and restarts the timer.
+  late final AppLifecycleListener _life;
   bool _online = false;
   bool _busy = false;
   String? _problem;
@@ -95,12 +101,19 @@ class _RiderOnlineSwitchState extends ConsumerState<RiderOnlineSwitch> {
   @override
   void initState() {
     super.initState();
+    _life = AppLifecycleListener(
+      onHide: () => _timer?.cancel(),
+      onShow: () {
+        if (_online && !_busy) unawaited(_goOnline());
+      },
+    );
     unawaited(_restore());
   }
 
   @override
   void dispose() {
     _timer?.cancel();
+    _life.dispose();
     super.dispose();
   }
 
@@ -207,7 +220,8 @@ class _RiderOnlineSwitchState extends ConsumerState<RiderOnlineSwitch> {
           ),
           Text(
             _online
-                ? 'You see jobs near you. Your location is sent every minute.'
+                ? 'You see jobs near you. Your location is sent every minute '
+                      'while this app is open.'
                 : 'Go online to see jobs near you.',
             style: bText(12, color: BColors.s500),
           ),

@@ -116,6 +116,34 @@ jobs:
             }
           done
 
+      # Google Play rules (checked Dec 2026): target API 36+, no background
+      # location (riders share location only while the app is open), photos
+      # through the system Photo Picker (no broad media/storage permission),
+      # and native libraries aligned for 16 KB memory pages.
+      - name: Check Play rules on release APKs
+        shell: bash
+        run: |
+          set -euo pipefail
+          BT="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          for app in customer partner; do
+            APK="apps/$app/build/app/outputs/flutter-apk/app-release.apk"
+            BADGING="$("$BT/aapt" dump badging "$APK")"
+            TARGET="$(grep -oP "targetSdkVersion:'\K[0-9]+" <<< "$BADGING")"
+            echo "$app targetSdk=$TARGET"
+            [ "$TARGET" -ge 36 ] || { echo "::error::$app targets API $TARGET; Play needs 36+"; exit 1; }
+            PERMS="$("$BT/aapt" dump permissions "$APK")"
+            for bad in ACCESS_BACKGROUND_LOCATION READ_MEDIA_IMAGES READ_MEDIA_VIDEO READ_EXTERNAL_STORAGE WRITE_EXTERNAL_STORAGE MANAGE_EXTERNAL_STORAGE QUERY_ALL_PACKAGES REQUEST_INSTALL_PACKAGES FOREGROUND_SERVICE_LOCATION READ_SMS RECEIVE_SMS READ_CONTACTS; do
+              if grep -Eq "name='android\.permission\.$bad'" <<< "$PERMS"; then
+                echo "::error::$app asks for $bad (Play restricted; not needed)"; exit 1
+              fi
+            done
+            "$BT/zipalign" -c -P 16 -v 4 "$APK" > /tmp/align-$app.txt || {
+              grep -v "(OK" /tmp/align-$app.txt | tail -20
+              echo "::error::$app APK is not 16 KB aligned"; exit 1
+            }
+            echo "$app: 16 KB aligned, no restricted permissions"
+          done
+
       - uses: actions/upload-artifact@v4
         with:
           name: mvp-builds-${{ github.sha }}

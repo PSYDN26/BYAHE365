@@ -245,4 +245,41 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets('location stops while the app is hidden, resumes on return', (
+    tester,
+  ) async {
+    final repo = _FakeRepo();
+    await tester.pumpWidget(
+      _app(
+        RiderOnlineSwitch(
+          every: const Duration(seconds: 5),
+          locationSource: _FakeSource(
+            const LocationFix(LatLng(13.41, 121.18), accuracyM: 8),
+          ),
+        ),
+        repo,
+      ),
+    );
+    await tester.tap(find.byKey(const Key('rider-online-switch')));
+    await tester.pump();
+    await tester.pump();
+    expect(repo.beats, hasLength(1));
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump(const Duration(seconds: 30));
+    expect(repo.beats, hasLength(1), reason: 'nothing sent in background');
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    await tester.pump();
+    expect(repo.beats, hasLength(2), reason: 'one at once on return');
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pump();
+    expect(repo.beats, hasLength(3), reason: 'timer running again');
+  });
 }

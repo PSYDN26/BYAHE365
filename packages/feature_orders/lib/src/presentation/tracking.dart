@@ -158,9 +158,22 @@ class _RiderLocationSharerState extends ConsumerState<RiderLocationSharer> {
   LocationProblem? _problem;
   bool _offline = false;
 
+  /// Foreground only: stop when the app is hidden, start again on return.
+  late final AppLifecycleListener _life;
+
   @override
   void initState() {
     super.initState();
+    _life = AppLifecycleListener(
+      onHide: () => _timer?.cancel(),
+      onShow: _start,
+    );
+    _start();
+  }
+
+  void _start() {
+    if (_stopped) return;
+    _timer?.cancel();
     unawaited(_tick());
     _timer = Timer.periodic(widget.every, (_) => unawaited(_tick()));
   }
@@ -168,6 +181,7 @@ class _RiderLocationSharerState extends ConsumerState<RiderLocationSharer> {
   @override
   void dispose() {
     _timer?.cancel();
+    _life.dispose();
     super.dispose();
   }
 
