@@ -11,7 +11,7 @@ Every production workflow run waits for Sherwin's approval (GitHub environment
 | 2 | GitHub → Settings → Environments → new `production`; Required reviewers = Sherwin; add secrets `PROD_PROJECT_REF`, `PROD_ACCESS_TOKEN`, `PROD_DB_PASSWORD` | Sherwin | GitHub |
 | 3 | Data API: expose schemas `core` and `food`; enable extensions as in `supabase/DEPLOY.md` §1 | Sherwin or Claude (dashboard) | `prod-db.yml` step `status` |
 | 4 | Migrations: `dry-run`, read the list, then `push` with confirm `PRODUCTION` | Claude, Sherwin approves the run | `prod-db.yml` |
-| 5 | Edge Function secrets (DEPLOY.md §3): ROUTING_*, TURNSTILE_SECRET_KEY, SEMAPHORE_*, SEND_SMS_HOOK_SECRET, CRON_SECRET, KYC_HASH_KEY (new random, never the staging one) | Sherwin | Supabase dashboard |
+| 5 | Edge Function secrets (DEPLOY.md §3): ROUTING_*, TURNSTILE_SECRET_KEY, SEMAPHORE_*, SEND_SMS_HOOK_SECRET, CRON_SECRET, FIREBASE_SERVICE_ACCOUNT (the ID-number hash key is made by the migration in each database, so production gets its own) | Sherwin | Supabase dashboard |
 | 6 | Functions: `functions`, then `functions-external` (real SMS) | Claude, Sherwin approves | `prod-db.yml` |
 | 7 | Auth settings (DEPLOY.md §4): phone on, both hooks, TOTP, site URL = production web | Sherwin or Claude | `status` runs `tools/prod/check_auth.py`, must print "Auth settings ready" |
 | 8 | Seed data: service areas, fare config, store categories. Reviewed values only, no test stores or people | Claude, Sherwin checks | SQL file reviewed in a PR |
