@@ -146,6 +146,14 @@ void main() {
     );
     expect(mapAuthError('429', null, 'x'), isA<RejectedFailure>());
     expect(
+      (mapAuthError(
+        '400',
+        null,
+        'Invalid login credentials',
+      ) as RejectedFailure).code,
+      'invalid_credentials',
+    );
+    expect(
       mapAuthError('500', null, 'secret detail'),
       isA<UnexpectedFailure>(),
     );

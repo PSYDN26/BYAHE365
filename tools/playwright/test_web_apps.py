@@ -428,7 +428,7 @@ class MockBackend:
             if password != "TestPass123":
                 self._json(
                     route,
-                    {"error": "invalid_grant", "error_description": "Invalid login credentials"},
+                    {"code": 400, "error_code": "invalid_credentials", "msg": "Invalid login credentials"},
                     status=400,
                 )
                 return
@@ -440,7 +440,7 @@ class MockBackend:
             if matched is None:
                 self._json(
                     route,
-                    {"error": "invalid_grant", "error_description": "Invalid login credentials"},
+                    {"code": 400, "error_code": "invalid_credentials", "msg": "Invalid login credentials"},
                     status=400,
                 )
                 return
@@ -1101,6 +1101,8 @@ class ByaheWebPlaywrightSuite(unittest.TestCase):
         cls.pw = sync_playwright().start()
         cls.browser = cls.pw.chromium.launch(
             headless=True,
+            # Optional: a pre-installed Chromium (e.g. a cloud sandbox).
+            executable_path=os.environ.get("PLAYWRIGHT_CHROMIUM_PATH") or None,
             args=["--no-sandbox", "--disable-dev-shm-usage"],
         )
 
@@ -1272,7 +1274,10 @@ class ByaheWebPlaywrightSuite(unittest.TestCase):
             click_semantics(page, "Log in", exact=True)
             page.wait_for_timeout(800)
             wait_for_text(page, "Welcome back")
-            # Chromium logs a console error for the intentional 400 invalid_grant response.
+            # Same body as Supabase Auth today (error_code), so the app's real
+            # message shows, not the generic "Something went wrong".
+            wait_for_text(page, "Wrong mobile number or password.")
+            # Chromium logs a console error for the intentional 400 response.
             cerrs[:] = [e for e in cerrs if "status of 400" not in e]
 
             # Valid mocked login -> lands on Customer Home.
@@ -1282,6 +1287,11 @@ class ByaheWebPlaywrightSuite(unittest.TestCase):
             wait_for_text(page, "Balite, City of Calapan")
             wait_for_text(page, "Calapan Grill")
             wait_for_text(page, "Mindoro Delights")
+            # The wrong-password note must not follow the person home.
+            page.wait_for_timeout(300)
+            assert "wrong mobile number" not in semantics_text(page).lower(), (
+                "sign-in error note lingered on Home"
+            )
 
             # No horizontal overflow on 390px mobile viewport.
             overflow = page.evaluate(

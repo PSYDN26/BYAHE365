@@ -44,20 +44,28 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     if (!_form.currentState!.validate()) return;
     final repo = ref.read(authRepositoryProvider);
     if (_staffEmail) {
-      await runWithMessage(
+      final ok = await runWithMessage(
         context,
         () => repo.signInWithEmail(
           email: _email.text,
           password: _password.text,
         ),
       );
+      _clearOldErrors(ok);
       return;
     }
     final phone = PhoneNumber.tryParse(_phone.text)!;
-    await runWithMessage(
+    final ok = await runWithMessage(
       context,
       () => repo.signIn(phone: phone, password: _password.text),
     );
+    _clearOldErrors(ok);
+  }
+
+  /// After a good sign-in, an earlier "wrong password" note must not follow
+  /// the person to the home page (Playwright report, Dec 24).
+  void _clearOldErrors(bool ok) {
+    if (ok && mounted) ScaffoldMessenger.of(context).clearSnackBars();
   }
 
   @override

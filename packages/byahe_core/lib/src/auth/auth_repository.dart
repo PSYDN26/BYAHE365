@@ -437,7 +437,13 @@ Future<String> deviceId() async {
 /// Maps Supabase Auth errors to short, user-safe messages.
 @visibleForTesting
 AppFailure mapAuthError(String? status, String? code, String message) {
-  switch (code) {
+  // Older Auth answers carry no error_code, only this text.
+  final kind =
+      code ??
+      (message.contains('Invalid login credentials')
+          ? 'invalid_credentials'
+          : null);
+  switch (kind) {
     case 'invalid_credentials':
       return const RejectedFailure(
         'Wrong mobile number or password.',

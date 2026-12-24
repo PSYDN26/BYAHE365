@@ -83,6 +83,15 @@ jobs:
         working-directory: apps/web
         run: flutter build web --release --build-number=$BUILD_NO --dart-define=APP_BUILD=$BUILD_NO-$GITHUB_SHA --dart-define=APP_VERSION=$APP_VERSION --dart-define-from-file=../../env/staging.json
 
+      # Web screens with a faked backend (no SMS, no staging writes).
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Web end-to-end screens (Playwright, mocked backend)
+        run: |
+          pip install playwright==1.65.2
+          python -m playwright install --with-deps chromium
+          python tools/playwright/test_web_apps.py
       - name: Build customer Android (staging)
         working-directory: apps/customer
         run: flutter build apk --release --build-number=$BUILD_NO --dart-define=APP_BUILD=$BUILD_NO-$GITHUB_SHA --dart-define=APP_VERSION=$APP_VERSION --dart-define-from-file=../../env/staging.json
@@ -178,3 +187,12 @@ jobs:
         run: |
           deno check sms-send/index.ts account-delete/index.ts quote-create/index.ts order-place/index.ts order-move/index.ts rider-grab/index.ts order-items-unavailable/index.ts notify-send/index.ts otp-ticket/index.ts ops-watch/index.ts staff-mfa-prepare/index.ts staff-setup/index.ts
           deno test --allow-read=. _shared/
+
+      # The real order path: local Auth + PostgREST + database, the real Edge
+      # Functions run with Deno, and a fake routing server. Never staging.
+      - name: End-to-end order flow (local Supabase, real functions)
+        run: |
+          supabase start -x studio,imgproxy,logflare,vector,supavisor,mailpit,edge-runtime,realtime,postgres-meta
+          eval "$(supabase status -o env)"
+          export API_URL DB_URL ANON_KEY SERVICE_ROLE_KEY
+          deno run -A --node-modules-dir=none tools/e2e/order_flow_e2e.ts

@@ -1,11 +1,13 @@
 import 'package:byahe_ui/src/tokens.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Corner ribbon for non-production builds ("DEV", "STAGING"), so testers
-/// never mistake a test build for the live app. Pass `null` for production.
+/// Marks non-production builds ("DEV", "STAGING"), so testers never mistake
+/// a test build for the live app. Pass `null` for production.
 ///
-/// [buildLabel] (e.g. "v0.1.0 · build 123 · 608929b") shows small in the bottom
-/// corner of test builds, so a bug report can name the build.
+/// A small pill in the bottom-left corner: the stage in orange, then
+/// [buildLabel] (e.g. "v0.1.0 · build 123 · 608929b") so a bug report can
+/// name the build. It used to be a diagonal top-right ribbon, which covered
+/// the profile picture on phones (Playwright report, Dec 24).
 class StageBanner extends StatelessWidget {
   const StageBanner({
     required this.label,
@@ -20,48 +22,58 @@ class StageBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (label == null) return child;
+    final stage = label;
+    if (stage == null) return child;
     final b = buildLabel;
-    return Banner(
-      message: label!.toUpperCase(),
-      location: BannerLocation.topEnd,
-      color: BColors.orangeDeep,
-      child: b == null
-          ? child
-          : Stack(
-              children: [
-                child,
-                Positioned(
-                  left: 6,
-                  bottom: MediaQuery.paddingOf(context).bottom + 2,
-                  child: IgnorePointer(
-                    child: Directionality(
-                      textDirection: TextDirection.ltr,
-                      child: Container(
-                        key: const Key('build-tag'),
+    const text = TextStyle(
+      fontSize: 9,
+      color: Colors.white,
+      decoration: TextDecoration.none,
+      fontWeight: FontWeight.w700,
+    );
+    return Stack(
+      children: [
+        child,
+        Positioned(
+          left: 6,
+          bottom: MediaQuery.paddingOf(context).bottom + 2,
+          child: IgnorePointer(
+            child: Directionality(
+              textDirection: TextDirection.ltr,
+              child: ClipRRect(
+                key: const Key('build-tag'),
+                borderRadius: BorderRadius.circular(6),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      key: const Key('stage-tag'),
+                      color: BColors.orangeDeep,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      child: Text(stage.toUpperCase(), style: text),
+                    ),
+                    if (b != null)
+                      Container(
+                        color: const Color(0x99061A20),
                         padding: const EdgeInsets.symmetric(
                           horizontal: 6,
                           vertical: 2,
                         ),
-                        decoration: BoxDecoration(
-                          color: const Color(0x99061A20),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
                         child: Text(
                           b,
-                          style: const TextStyle(
-                            fontSize: 9,
-                            color: Colors.white,
-                            decoration: TextDecoration.none,
-                            fontWeight: FontWeight.w600,
-                          ),
+                          style: text.copyWith(fontWeight: FontWeight.w600),
                         ),
                       ),
-                    ),
-                  ),
+                  ],
                 ),
-              ],
+              ),
             ),
+          ),
+        ),
+      ],
     );
   }
 }
