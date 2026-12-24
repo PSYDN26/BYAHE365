@@ -9,8 +9,8 @@ insert into auth.users (id, phone, raw_user_meta_data) values
   ('00000000-0000-0000-0000-00000000bb02', '639176660002', '{}'),   -- manager
   ('00000000-0000-0000-0000-00000000bb03', '639176660003', '{"display_name":"Rina Rider"}'),
   ('00000000-0000-0000-0000-00000000bb05', '639176660005', '{"signup_as":"merchant"}');
-insert into auth.users (id, email, raw_user_meta_data) values
-  ('00000000-0000-0000-0000-00000000bb04', 'csr001@example.test', '{}');
+insert into auth.users (id, email, phone, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-00000000bb04', 'csr001@example.test', '639176660004', '{}');
 delete from core.account_roles where user_id in ('00000000-0000-0000-0000-00000000bb01', '00000000-0000-0000-0000-00000000bb02');
 update core.profiles set role = 'super_admin' where id = '00000000-0000-0000-0000-00000000bb01';
 update core.profiles set role = 'admin_manager' where id = '00000000-0000-0000-0000-00000000bb02';

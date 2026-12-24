@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(13);
+select plan(15);
 
 insert into auth.users (id, phone, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000000000c1', '639170000001', '{"display_name":"Ana"}'),
@@ -31,6 +31,13 @@ select throws_ok($$update core.audit_log set action = 'x'$$, '42501', null, 'aud
 select is(core.delete_account('00000000-0000-0000-0000-0000000000c1') ->> 'ok', 'true', 'deletion succeeds');
 select is((select status::text from core.profiles where id = '00000000-0000-0000-0000-0000000000c1'), 'deleted', 'account marked deleted');
 select is((select phone from core.profiles where id = '00000000-0000-0000-0000-0000000000c1'), null, 'phone cleared');
+
+-- Public sign-up is phone only (Dec 24); trusted staff email accounts pass.
+select throws_ok($$insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000e1', 'someone@example.test')$$,
+  '42501', 'email_signup_closed', 'public email sign-up is refused');
+insert into core.staff_invites (email, role, code_hash) values ('staff@example.test', 'csr', 'x');
+select lives_ok($$insert into auth.users (id, email) values
+  ('00000000-0000-0000-0000-0000000000e2', 'staff@example.test')$$, 'email account with an open staff invite is allowed');
 
 -- OTP limits
 insert into core.otp_tickets (phone, ip, channel) select '+639170000009', '203.0.113.9', 'app' from generate_series(1, 3);

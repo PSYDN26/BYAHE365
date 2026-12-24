@@ -116,13 +116,16 @@ async function call(fn: Fn, token: string, body: unknown, key = crypto.randomUUI
 }
 
 // ---------------------------------------------------------- people
+let people = 0;
 async function makeUser(tag: string, meta: Record<string, string> = {}) {
   const email = `e2e-${tag}-${run}@example.test`;
+  // Public sign-up is phone only, so test people get a (fake) number too.
+  const phone = `6399${String(Date.now() % 1000000).padStart(6, "0")}${String(++people).padStart(2, "0")}`;
   const password = `E2e-${crypto.randomUUID()}`;
   const r = await fetch(`${API}/auth/v1/admin/users`, {
     method: "POST",
     headers: { apikey: SERVICE, Authorization: `Bearer ${SERVICE}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ email, password, email_confirm: true, user_metadata: meta }),
+    body: JSON.stringify({ email, password, email_confirm: true, phone, phone_confirm: true, user_metadata: meta }),
   });
   const u = await r.json();
   if (!u.id) throw new Error(`could not create ${tag}: ${JSON.stringify(u)}`);
