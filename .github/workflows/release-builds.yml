@@ -64,6 +64,9 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
+      - name: Production env check (prod only)
+        if: inputs.stage == 'prod'
+        run: python3 tools/prod/preflight.py env/prod.json
       - name: Write upload key (only if the secrets exist)
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
