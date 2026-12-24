@@ -26,6 +26,27 @@ void main() {
     expect(_go('/new-password', null), AuthPaths.signIn);
   });
 
+  test('deletion page: open to all; login from it comes back to it', () {
+    expect(_go('/delete-account', null), isNull);
+    expect(_go('/delete-account', _s(AppRole.customer)), isNull);
+    expect(
+      _go(
+        '/delete-account',
+        _s(AppRole.deliveryRider, AccountStatus.pendingReview),
+      ),
+      isNull,
+    );
+    expect(
+      _go('/sign-in?next=/delete-account', _s(AppRole.customer)),
+      AuthPaths.deleteAccount,
+    );
+    // Only that page: any other "next" is ignored.
+    expect(
+      _go('/sign-in?next=https://evil.test', _s(AppRole.customer)),
+      AuthPaths.home,
+    );
+  });
+
   test('right role goes home from public pages', () {
     expect(_go('/sign-in', _s(AppRole.customer)), AuthPaths.home);
     expect(_go('/home', _s(AppRole.customer)), isNull);

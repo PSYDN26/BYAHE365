@@ -14,6 +14,9 @@ abstract final class AuthPaths {
   static const home = '/home';
   static const staffSetup = '/staff-setup';
 
+  /// Public account-deletion page (Google Play wants a web link).
+  static const deleteAccount = '/delete-account';
+
   /// Partner documents page; pending partners may open it.
   static const documents = '/profile/documents';
 
@@ -25,6 +28,7 @@ abstract final class AuthPaths {
     otp,
     forgot,
     staffSetup,
+    deleteAccount,
   };
 }
 
@@ -51,6 +55,15 @@ String? _redirect(String location, AuthSession? session, AuthConfig config) {
 
   if (session == null) {
     return isPublic ? null : AuthPaths.signIn;
+  }
+
+  // Any signed-in account may open the deletion page, whatever its state.
+  if (path == AuthPaths.deleteAccount) return null;
+  // Logged in from the deletion page: back there (only that page, so the
+  // query cannot send anyone elsewhere).
+  if (path == AuthPaths.signIn &&
+      Uri.parse(location).queryParameters['next'] == AuthPaths.deleteAccount) {
+    return AuthPaths.deleteAccount;
   }
 
   // Staff email account on its first password: change it before anything.

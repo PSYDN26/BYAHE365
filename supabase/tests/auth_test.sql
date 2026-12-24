@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(12);
+select plan(13);
 
 insert into auth.users (id, phone, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000000000c1', '639170000001', '{"display_name":"Ana"}'),
@@ -28,7 +28,7 @@ insert into core.audit_log (actor_id, action) values ('00000000-0000-0000-0000-0
 select throws_ok($$update core.audit_log set action = 'x'$$, '42501', null, 'audit log cannot be changed');
 
 -- Account deletion clears personal data
-select core.delete_account('00000000-0000-0000-0000-0000000000c1');
+select is(core.delete_account('00000000-0000-0000-0000-0000000000c1') ->> 'ok', 'true', 'deletion succeeds');
 select is((select status::text from core.profiles where id = '00000000-0000-0000-0000-0000000000c1'), 'deleted', 'account marked deleted');
 select is((select phone from core.profiles where id = '00000000-0000-0000-0000-0000000000c1'), null, 'phone cleared');
 

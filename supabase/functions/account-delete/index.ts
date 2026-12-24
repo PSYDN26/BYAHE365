@@ -24,9 +24,23 @@ Deno.serve(async (req) => {
   if (userError || !userId) return fail(401, "no_session", "Please sign in again.");
 
   try {
-    // Open orders block deletion; checked here when food.orders exists (Phase 3).
-    await db()`select core.delete_account(${userId}::uuid)`;
-    const { error } = await admin.auth.admin.deleteUser(userId);
+    // Clears personal data; refuses while an order is open (see the
+    // migration 20261224001000_account_delete_soft.sql).
+    const [row] = await db()`select core.delete_account(${userId}::uuid) as r`;
+    const r = row.r as { ok: boolean; code?: string; kyc_paths?: string[] };
+    if (!r.ok && r.code === "open_orders") {
+      return fail(409, "open_orders", "Finish or cancel your open orders first, then delete your account.");
+    }
+    if (!r.ok) throw new Error(`delete_account: ${r.code}`);
+    // ID photos of customer-only accounts go now (partners: kept 1 year).
+    const paths = r.kyc_paths ?? [];
+    if (paths.length > 0) {
+      const { error: rmError } = await admin.storage.from("kyc").remove(paths);
+      if (rmError) console.error(`account-delete: could not remove ${paths.length} ID photo(s): ${rmError.message}`);
+    }
+    // Soft delete: the auth row stays so orders keep a valid customer/rider;
+    // GoTrue clears the number and email and blocks sign-in.
+    const { error } = await admin.auth.admin.deleteUser(userId, true);
     if (error) throw error;
     return json(200, { deleted: true });
   } catch (e) {

@@ -340,7 +340,12 @@ class SupabaseAuthRepository implements AuthRepository {
 
   @override
   Future<void> deleteAccount() => _guard(() async {
-    await _client.functions.invoke('account-delete');
+    try {
+      await _client.functions.invoke('account-delete');
+    } on FunctionException catch (e) {
+      // e.g. 409 open_orders: "Finish or cancel your open orders first…"
+      throw deleteAccountFailure(e.details);
+    }
     await _auth.signOut();
     return null;
   });
@@ -487,6 +492,20 @@ AppFailure mapAuthError(String? status, String? code, String message) {
     );
   }
   return const UnexpectedFailure();
+}
+
+/// The server's message for a refused account deletion.
+AppFailure deleteAccountFailure(Object? details) {
+  final error = details is Map ? details['error'] : null;
+  if (error is Map && error['message'] is String) {
+    return RejectedFailure(
+      error['message'] as String,
+      code: error['code'] as String?,
+    );
+  }
+  return const UnexpectedFailure(
+    'We could not delete the account. Please try again.',
+  );
 }
 
 /// The server's message for a refused staff set-up.

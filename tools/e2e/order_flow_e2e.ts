@@ -22,7 +22,7 @@ if (!/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(API) || !/@(127\.0\.0\.
 }
 
 const ROUTING_PORT = 8765;
-const FUNCTIONS = { "quote-create": 8101, "order-place": 8102, "order-move": 8103, "rider-grab": 8104 } as const;
+const FUNCTIONS = { "quote-create": 8101, "order-place": 8102, "order-move": 8103, "rider-grab": 8104, "account-delete": 8105 } as const;
 type Fn = keyof typeof FUNCTIONS;
 const fnDir = new URL("../../supabase/functions/", import.meta.url);
 const run = Date.now().toString(36);
@@ -229,6 +229,22 @@ try {
   const doc = (app.documents ?? []).find((d: { type: string }) => d.type === "government_id");
   check(doc?.status === "submitted", "Partners: CSR sees 'submitted' for a sent document", app);
   check(!JSON.stringify(app).includes(".webp"), "Partners: no file paths for staff without MFA", app);
+
+  // 5) Account deletion works for a customer who has orders (it used to fail:
+  //    orders point at the auth user). Order kept, person signed out for good.
+  const del = await call("account-delete", tc, {});
+  check(del.status === 200 && del.body.deleted === true, "customer with a past order can delete the account", del);
+  const [p] = await sql`select status::text, phone from core.profiles where id = ${customer.id}`;
+  check(p?.status === "deleted" && p?.phone === null, "profile marked deleted, number cleared", p);
+  const [{ n }] = await sql`select count(*)::int as n from food.orders where id = ${orderId}`;
+  check(n === 1, "the order record is kept", n);
+  const relogin = await fetch(`${API}/auth/v1/token?grant_type=password`, {
+    method: "POST",
+    headers: { apikey: ANON, "Content-Type": "application/json" },
+    body: JSON.stringify({ email: customer.email, password: customer.password }),
+  });
+  await relogin.body?.cancel();
+  check(relogin.status >= 400, "a deleted account cannot sign in again", relogin.status);
 } finally {
   await sql.end();
   for (const p of procs) {

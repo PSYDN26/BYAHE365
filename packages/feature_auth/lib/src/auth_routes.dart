@@ -1,5 +1,6 @@
 import 'package:byahe_core/byahe_core.dart';
 import 'package:feature_auth/src/auth_redirect.dart';
+import 'package:feature_auth/src/delete_account_screen.dart';
 import 'package:feature_auth/src/screens.dart';
 import 'package:go_router/go_router.dart';
 
@@ -41,6 +42,10 @@ List<RouteBase> authRoutes() => [
   GoRoute(
     path: AuthPaths.wrongApp,
     builder: (context, state) => const WrongAppScreen(),
+  ),
+  GoRoute(
+    path: AuthPaths.deleteAccount,
+    builder: (context, state) => const DeleteAccountScreen(),
   ),
   GoRoute(
     path: AuthPaths.pending,
