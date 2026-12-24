@@ -82,3 +82,14 @@ Nothing is sent until these exist. Order and chat events still queue in
    (FIREBASE_API_KEY, FIREBASE_PROJECT_ID, FIREBASE_SENDER_ID,
    FIREBASE_APP_ID_ANDROID, FIREBASE_APP_ID_IOS, FIREBASE_APP_ID_WEB,
    FIREBASE_VAPID_KEY). iOS also needs an APNs key uploaded in Firebase.
+6. Web: nothing by hand. `tools/push/write_web_sw.py` (run by MVP CI and
+   web-deploy before the web builds) writes `web/firebase-messaging-sw.js`
+   from those env values, and removes it while they are empty.
+7. Android: nothing more (the apps pass the Firebase values in code, so no
+   `google-services.json`). Channels `byahe_alert` / `byahe_default` exist.
+8. iOS (on the Mac, once): Xcode → Runner → Signing & Capabilities → add
+   "Push Notifications" (writes `aps-environment` in Runner.entitlements).
+   `remote-notification` background mode is already in Info.plist.
+9. Check: sign in on a phone, see a row in `core.device_tokens`, place a test
+   order, the merchant/rider phone rings. Until steps 1–4 are done the
+   outbox only fills up (kept 7 days); nothing is sent.

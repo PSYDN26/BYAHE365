@@ -75,6 +75,10 @@ jobs:
             echo "::endgroup::"
           done
 
+      - name: Web push service worker (removed when Firebase is not set)
+        run: |
+          python3 -m unittest tools/push/test_write_web_sw.py
+          python3 tools/push/write_web_sw.py env/staging.json apps/customer/web apps/web/web
       - name: Build customer web (staging)
         working-directory: apps/customer
         run: flutter build web --release --build-number=$BUILD_NO --dart-define=APP_BUILD=$BUILD_NO-$GITHUB_SHA --dart-define=APP_VERSION=$APP_VERSION --dart-define-from-file=../../env/staging.json
