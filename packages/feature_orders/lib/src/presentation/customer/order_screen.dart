@@ -3,10 +3,12 @@ import 'dart:async';
 import 'package:byahe_core/byahe_core.dart';
 import 'package:byahe_ui/byahe_ui.dart';
 import 'package:feature_orders/src/data/order_providers.dart';
+import 'package:feature_orders/src/data/support.dart';
 import 'package:feature_orders/src/domain/models.dart';
 import 'package:feature_orders/src/presentation/deposit_qr.dart';
 import 'package:feature_orders/src/presentation/merchant/live_orders_screen.dart';
 import 'package:feature_orders/src/presentation/order_routes.dart';
+import 'package:feature_orders/src/presentation/support_screens.dart';
 import 'package:feature_orders/src/presentation/tracking.dart';
 import 'package:feature_orders/src/presentation/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -138,6 +140,27 @@ class OrderDetail extends ConsumerWidget {
             onPressed: () async => context.push(OrderPaths.chat(o.id)),
           ),
         ),
+        if (!worker)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: ActionButton(
+              key: const Key('order-help'),
+              label: o.status == OrderStatus.cancelled && o.deposit.centavos > 0
+                  ? 'Ask for your deposit back'
+                  : 'Get help with this order',
+              variant: ActionButtonVariant.outline,
+              onPressed: () async => context.push(
+                SupportPaths.newForOrder(
+                  o.id,
+                  topic:
+                      o.status == OrderStatus.cancelled &&
+                          o.deposit.centavos > 0
+                      ? SupportTopic.depositRefund
+                      : null,
+                ),
+              ),
+            ),
+          ),
         BCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

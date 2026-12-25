@@ -4,21 +4,39 @@
   "type": "feature",
   "feature": "F-15",
   "priority": "P1",
-  "blocked": "",
+  "blocked": "Sherwin to run M-44 on staging",
   "description": "D29: a store may cancel after a deposit, and the customer then files a ticket that a CSR closes. Listed in the MVP scope. A search of the code on 2026-12-25 found that it is not built.",
   "acceptance": [
     "A customer files a ticket from an order",
     "A CSR sees, answers and closes it"
   ],
-  "phase": "backlog",
+  "phase": "test",
   "history": [
     {
       "phase": "backlog",
       "harness": "claude-code",
       "at": "2026-12-25T01:05:33.251Z",
       "note": "Added from AGENTS.md when the board was set up."
+    },
+    {
+      "phase": "build",
+      "harness": "claude-code",
+      "at": "2026-12-25T01:13:32.197Z",
+      "note": "Started: tickets table, RPCs, customer form on the order page, CSR queue"
+    },
+    {
+      "phase": "review",
+      "harness": "claude-code",
+      "at": "2026-12-25T01:21:55.099Z",
+      "note": "Built: migration 20261225001000 (food.support_tickets/messages, open/reply/close RPCs, row security, notifications, audit), customer Get help on the order page (deposit refund pre-picked after a cancelled deposit order), Profile > Support, CSR queue on the staff site"
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-25T01:21:55.147Z",
+      "note": "Checks run: pgTAP support_tickets_test 14/14 (all 395 pass), widget support_test 4/4 (feature_orders 39 pass), order E2E +5 support checks (all pass locally), analyze clean. Manual M-44 waits for Sherwin on staging."
     }
   ],
   "created": "2026-12-25T01:05:33.251Z",
-  "updated": "2026-12-25T01:13:05.048Z"
+  "updated": "2026-12-25T01:21:55.195Z"
 }

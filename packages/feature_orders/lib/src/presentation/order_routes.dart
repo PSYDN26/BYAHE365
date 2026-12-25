@@ -1,3 +1,4 @@
+import 'package:feature_orders/src/data/support.dart';
 import 'package:feature_orders/src/domain/models.dart';
 import 'package:feature_orders/src/presentation/chat_screen.dart';
 import 'package:feature_orders/src/presentation/customer/checkout_screen.dart';
@@ -7,6 +8,7 @@ import 'package:feature_orders/src/presentation/customer/store_list_screen.dart'
 import 'package:feature_orders/src/presentation/customer/store_screen.dart';
 import 'package:feature_orders/src/presentation/merchant/menu_editor_screen.dart';
 import 'package:feature_orders/src/presentation/merchant/store_setup_screen.dart';
+import 'package:feature_orders/src/presentation/support_screens.dart';
 import 'package:go_router/go_router.dart';
 
 abstract final class OrderPaths {
@@ -48,7 +50,18 @@ List<RouteBase> customerOrderRoutes() => [
     path: OrderPaths.express,
     builder: (context, state) => const ExpressScreen(),
   ),
-  ..._orderDetail(),
+  GoRoute(
+    path: SupportPaths.list,
+    builder: (context, state) => const MyTicketsScreen(),
+    routes: [
+      GoRoute(
+        path: ':ticket',
+        builder: (context, state) =>
+            TicketScreen(ticketId: state.pathParameters['ticket']!),
+      ),
+    ],
+  ),
+  ..._orderDetail(help: true),
 ];
 
 /// Rider routes (Partner app).
@@ -67,7 +80,7 @@ List<RouteBase> merchantOrderRoutes() => [
   ..._orderDetail(),
 ];
 
-List<RouteBase> _orderDetail() => [
+List<RouteBase> _orderDetail({bool help = false}) => [
   GoRoute(
     path: '/orders/:id',
     builder: (context, state) =>
@@ -78,6 +91,16 @@ List<RouteBase> _orderDetail() => [
         builder: (context, state) =>
             ChatScreen(orderId: state.pathParameters['id']!),
       ),
+      if (help)
+        GoRoute(
+          path: 'help',
+          builder: (context, state) => NewTicketScreen(
+            orderId: state.pathParameters['id'],
+            topic: state.uri.queryParameters['topic'] == null
+                ? null
+                : SupportTopic.fromWire(state.uri.queryParameters['topic']),
+          ),
+        ),
     ],
   ),
 ];

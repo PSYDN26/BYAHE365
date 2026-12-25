@@ -12,9 +12,16 @@ import 'package:material_ui/material_ui.dart';
 
 /// Profile tab body: name, number, id, addresses/documents, log out, delete.
 class ProfileView extends ConsumerWidget {
-  const ProfileView({this.showAddresses = true, super.key});
+  const ProfileView({
+    this.showAddresses = true,
+    this.extra = const [],
+    super.key,
+  });
 
   final bool showAddresses;
+
+  /// App-specific rows shown above the account actions (e.g. Support).
+  final List<Widget> extra;
 
   Future<void> _editName(BuildContext context, WidgetRef ref, Profile p) async {
     final controller = TextEditingController(text: p.displayName ?? '');
@@ -135,13 +142,14 @@ class ProfileView extends ConsumerWidget {
                             unawaited(context.push(ProfilePaths.documents)),
                       )
                     else if (needsKyc)
-                      _LinkRow(
+                      ProfileLinkRow(
                         icon: FontAwesomeIcons.solidIdCard,
                         title: 'My documents',
                         subtitle: 'ID and selfie checked for cash on delivery',
                         onTap: () =>
                             unawaited(context.push(ProfilePaths.documents)),
                       ),
+                    ...extra,
                     const SizedBox(height: 16),
                     const AccountActions(),
                   ],
@@ -420,12 +428,14 @@ class _VerifyCard extends StatelessWidget {
   );
 }
 
-class _LinkRow extends StatelessWidget {
-  const _LinkRow({
+/// A tappable row on the profile page (icon, title, one line).
+class ProfileLinkRow extends StatelessWidget {
+  const ProfileLinkRow({
     required this.icon,
     required this.title,
     required this.subtitle,
     required this.onTap,
+    super.key,
   });
 
   final FaIconData icon;

@@ -62,6 +62,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         subtitle: 'Find an order and help the customer',
       ),
       const _Item(
+        FA.headset,
+        'Support',
+        SupportQueue(),
+        subtitle: 'Customer help tickets: answer and close',
+      ),
+      const _Item(
         FA.flag,
         'Reports',
         ReportsReview(),

@@ -308,6 +308,22 @@ try {
   check(dcAccept.status === 409 && dcAccept.body.code === "all_items_missing", "cannot accept with every item missing", dcAccept);
   check((await moveId(tc, dcId, "placed", "declined")).status >= 400, "customer cannot decline (merchant only)");
   check((await moveId(tm, dcId, "placed", "declined")).status === 200, "merchant declines instead");
+  // Support ticket (B365-027): customer asks about the cancelled deposit
+  // order; the CSR answers and closes it, through PostgREST and row security.
+  const rpc = (t: string, fn: string, body: unknown) =>
+    fetch(`${API}/rest/v1/rpc/${fn}`, {
+      method: "POST",
+      headers: { apikey: ANON, Authorization: `Bearer ${t}`, "Content-Profile": "food", "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }).then(async (r) => ({ status: r.status, body: await r.json().catch(() => null) }));
+  const tk = await rpc(tc, "open_support_ticket", { p_order_id: depId, p_topic: "deposit_refund", p_message: "Store cancelled, refund my deposit" });
+  check(tk.status === 200 && typeof tk.body === "string", "customer files a support ticket from the order", tk);
+  check((await rpc(tm, "close_support_ticket", { p_ticket: tk.body, p_note: null })).status >= 400, "a merchant cannot close support tickets");
+  check((await rpc(ts, "reply_support_ticket", { p_ticket: tk.body, p_body: "Checking with the store." })).status < 300, "CSR answers the ticket");
+  check((await rpc(ts, "close_support_ticket", { p_ticket: tk.body, p_note: "Deposit returned." })).status < 300, "CSR closes the ticket");
+  const [tkRow] = await sql`select status from food.support_tickets where id = ${tk.body}`;
+  check(tkRow?.status === "closed", "ticket is closed", tkRow);
+
   const [{ open }] = await sql`select count(*)::int as open from food.orders where customer_id = ${customer.id}
     and status not in ('delivered', 'cancelled', 'declined')`;
   check(open === 0, "no open orders left for the customer", open);

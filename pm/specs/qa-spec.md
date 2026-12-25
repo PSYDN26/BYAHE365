@@ -1,8 +1,8 @@
 ---
 title: QA spec
-version: 0.2.0
+version: 0.3.0
 updated: 2026-12-25
-checksum: fd6bbc362429
+checksum: 2d6786707a3b
 ---
 # QA spec
 
@@ -28,7 +28,7 @@ Add a row when a feature is added to the project spec, before anyone builds it. 
 | F-12: Alerts and notifications | M-36 and M-43, need Firebase | pgTAP for the queue |
 | F-13: Large-order deposits | M-37 | Order E2E, pgTAP |
 | F-14: Homepage and ads | M-38 | pgTAP, widget tests |
-| F-15: Support and ratings | Not built | Not built |
+| F-15: Support and ratings | M-44 for support tickets. Ratings are not built | pgTAP (support_tickets_test), widget tests (support_test), order E2E |
 | F-16: Launch | M-40, M-41 | CI checks Play rules on every Android build |
 | F-17: Legal and privacy | M-13, M-42 | pgTAP for deletion |
 
@@ -89,6 +89,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 | M-40 | Run `status` in the production workflow | The auth check prints "Auth settings ready" |
 | M-41 | Install the Play internal test build on a clean phone | Sign-up and one real order work on production |
 | M-42 | Open the Privacy Policy, Terms and delete-account links signed out | Each page opens |
+| M-44 | Customer: open a cancelled order, tap Get help, send a message. CSR: Support on the staff site, answer, then close | The customer sees the answer and the closed ticket under Profile > Support; a CSR at level 1 can do it, a merchant cannot |
 
 ## Devices
 
@@ -114,5 +115,6 @@ Run these on staging with test accounts. Write down the build label at the botto
 
 ## Change log
 
+- **0.3.0** (2026-12-25, claude-code): F-15 support tickets: automated checks and manual case M-44
 - **0.2.0** (2026-12-25, claude-code): Added M-39 and M-43 for live progress notifications. The release gate now uses P1 and P2.
 - **0.1.0** (2026-12-25, claude-code): First version, drawn from docs/flutter-plan, AGENTS.md and Sherwin's later decisions.
