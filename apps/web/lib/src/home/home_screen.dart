@@ -69,6 +69,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         SupportQueue(),
         subtitle: 'Customer help tickets: answer and close',
       ),
+      _Item(
+        FA.wallet,
+        'Rider cash',
+        RiderCashAdmin(canEditLimit: level >= 3),
+        subtitle: 'Cash riders hold, record what they hand in',
+      ),
       const _Item(
         FA.flag,
         'Reports',

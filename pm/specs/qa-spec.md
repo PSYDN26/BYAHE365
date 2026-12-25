@@ -1,8 +1,8 @@
 ---
 title: QA spec
-version: 0.3.3
+version: 0.3.4
 updated: 2026-12-25
-checksum: 96d65a35ff1f
+checksum: 649de7af4341
 ---
 # QA spec
 
@@ -21,7 +21,7 @@ Add a row when a feature is added to the project spec, before anyone builds it. 
 | F-05: Express parcels | M-23 | Order E2E, pgTAP |
 | F-06: Maps, fees and service areas | M-24, M-25 | pgTAP, Deno and widget tests |
 | F-07: Place search and community places | M-26 | pgTAP, widget tests |
-| F-08: Rider app | M-30, M-31, M-39 | Order E2E, pgTAP, widget tests |
+| F-08: Rider app | M-30, M-31, M-39, M-48 for the cash limit | Order E2E, pgTAP (incl. rider_cash_test), widget tests (rider_cash_test) |
 | F-09: Merchant web | M-32, M-33 | Order E2E, widget tests, Playwright |
 | F-10: Admin and support web | M-34, M-45 for fares, M-47 for rider assign | pgTAP (incl. fare_admin_test, assign_rider_test), widget tests, Playwright |
 | F-11: Chat and calls | M-35 for chat. Calls are not built | pgTAP |
@@ -93,6 +93,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 | M-45 | Executive: Delivery fares, change the Food base fee with a reason. Manager: open the same page. Customer: get a new quote, and open an older order | Executive saves version 2 and the audit log shows old and new values; the manager can only read; the new quote uses the new fee; the older order keeps its fee |
 | M-46 | Place an order, let the store accept it, then open Profile > Notifications (customer and rider apps) or Notifications (staff site) | Each alert shows once, unread ones have an orange dot that clears after viewing, tapping opens the order |
 | M-47 | As CSR, open Orders while a food order waits over 10 minutes with no rider; tap Assign rider, pick a free rider, write a reason | The order shows in the red late panel and the dashboard 'Late orders' tile; the rider gets the job alert and sees the order in Jobs; a picked-up order has no Assign button |
+| M-48 | As super admin, set Rider cash limit to ₱500; as a rider, deliver a cash order over ₱500; then as CSR record the cash on Rider cash | Rider's Jobs screen turns orange and shows only prepaid jobs; Take on a cash job is refused; after recording, the rider gets a 'Cash received' alert and cash jobs show again |
 
 ## Devices
 
@@ -118,6 +119,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 
 ## Change log
 
+- **0.3.4** (2026-12-25, claude-code): M-48 rider cash limit and remittance
 - **0.3.3** (2026-12-25, claude-code): M-47 staff assign rider and late orders
 - **0.3.2** (2026-12-25, claude-code): M-46 in-app notification list
 - **0.3.1** (2026-12-25, claude-code): M-45 delivery fares page

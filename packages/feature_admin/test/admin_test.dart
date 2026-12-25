@@ -35,6 +35,39 @@ class _FakeAdminRepo implements AdminRepository {
     return f.version;
   }
 
+  final remits = <(String, int, String?)>[];
+  final limits = <int>[];
+  AppFailure? remitError;
+
+  @override
+  Future<List<RiderCashRow>> riderCash() async => const [
+    RiderCashRow(
+      riderId: 'r1',
+      name: 'Ana Rider',
+      publicId: 'BYAHE-R00001',
+      owed: Money(520000),
+      overLimit: true,
+    ),
+  ];
+
+  @override
+  Future<Money> riderCashLimit() async => const Money(500000);
+
+  @override
+  Future<void> setRiderCashLimit(Money limit) async =>
+      limits.add(limit.centavos);
+
+  @override
+  Future<Money> recordRemittance(
+    String riderId,
+    Money amount, {
+    String? note,
+  }) async {
+    if (remitError case final e?) throw e;
+    remits.add((riderId, amount.centavos, note));
+    return Money(520000 - amount.centavos);
+  }
+
   final assigns = <(String, String, String)>[];
   AppFailure? assignError;
   List<RiderChoice> riders = const [
@@ -915,5 +948,51 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('That rider already has a job.'), findsOneWidget);
     expect(busy.assigns, isEmpty);
+  });
+
+  testWidgets('Rider cash: record cash handed in, with checks', (
+    tester,
+  ) async {
+    final repo = _FakeAdminRepo();
+    await tester.pumpWidget(
+      _wrap(const RiderCashAdmin(canEditLimit: false), repo: repo),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Cash limit per rider: ₱5,000'), findsOneWidget);
+    expect(find.text('At limit'), findsOneWidget);
+    expect(find.byKey(const Key('cash-limit-edit')), findsNothing);
+
+    await tester.tap(find.byKey(const Key('cash-record-BYAHE-R00001')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('remit-amount')), '6000');
+    await tester.tap(find.byKey(const Key('remit-save')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('more than the rider owes'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('remit-amount')), '3000');
+    await tester.enterText(find.byKey(const Key('remit-note')), 'OR 1001');
+    await tester.tap(find.byKey(const Key('remit-save')));
+    await tester.pumpAndSettle();
+    expect(repo.remits.single, ('r1', 300000, 'OR 1001'));
+    expect(find.byKey(const Key('remit-save')), findsNothing);
+  });
+
+  testWidgets('Rider cash: executives change the limit within range', (
+    tester,
+  ) async {
+    final repo = _FakeAdminRepo();
+    await tester.pumpWidget(
+      _wrap(const RiderCashAdmin(canEditLimit: true), repo: repo),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('cash-limit-edit')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('cash-limit-value')), '100');
+    await tester.tap(find.byKey(const Key('cash-limit-save')));
+    await tester.pumpAndSettle();
+    expect(find.text('Use ₱500 to ₱50,000.'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('cash-limit-value')), '3000');
+    await tester.tap(find.byKey(const Key('cash-limit-save')));
+    await tester.pumpAndSettle();
+    expect(repo.limits.single, 300000);
   });
 }

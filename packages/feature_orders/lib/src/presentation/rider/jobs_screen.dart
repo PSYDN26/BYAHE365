@@ -3,8 +3,10 @@ import 'dart:async';
 import 'package:byahe_core/byahe_core.dart';
 import 'package:byahe_ui/byahe_ui.dart';
 import 'package:feature_orders/src/data/order_providers.dart';
+import 'package:feature_orders/src/data/rider_cash.dart';
 import 'package:feature_orders/src/domain/models.dart';
 import 'package:feature_orders/src/presentation/order_routes.dart';
+import 'package:feature_orders/src/presentation/rider/cash_card.dart';
 import 'package:feature_orders/src/presentation/service_status.dart';
 import 'package:feature_orders/src/presentation/tracking.dart';
 import 'package:feature_orders/src/presentation/widgets.dart';
@@ -65,6 +67,15 @@ class _JobsViewState extends ConsumerState<JobsView> {
   @override
   Widget build(BuildContext context) {
     final me = ref.watch(authSessionProvider).value?.userId;
+    // A finished delivery adds cash on hand: refresh the cash card.
+    ref.listen(myOrdersProvider, (prev, next) {
+      int done(List<Order>? l) => (l ?? const <Order>[])
+          .where((o) => o.status == OrderStatus.delivered)
+          .length;
+      if (done(prev?.value) != done(next.value)) {
+        ref.invalidate(riderCashProvider);
+      }
+    });
     final mine = ref.watch(myOrdersProvider).value ?? const <Order>[];
     final active = mine
         .where((o) => o.riderId == me && o.status.isActive)
@@ -77,7 +88,8 @@ class _JobsViewState extends ConsumerState<JobsView> {
       onRefresh: () async {
         ref
           ..invalidate(riderPoolProvider)
-          ..invalidate(myOrdersProvider);
+          ..invalidate(myOrdersProvider)
+          ..invalidate(riderCashProvider);
       },
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 110),
@@ -94,6 +106,8 @@ class _JobsViewState extends ConsumerState<JobsView> {
           RiderOnlineSwitch(
             onChanged: () => ref.invalidate(riderPoolProvider),
           ),
+          const SizedBox(height: 16),
+          const RiderCashCard(),
           const SizedBox(height: 16),
           Row(
             children: [
@@ -416,6 +430,10 @@ class EarningsView extends ConsumerWidget {
                   ),
                 ],
               ),
+            ),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 16, 16, 0),
+              child: RiderCashCard(),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 110),

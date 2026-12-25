@@ -1586,6 +1586,11 @@ class ByaheWebPlaywrightSuite(unittest.TestCase):
             # MfaGate must gate Identity reviews when session is aal1!
             wait_for_text(page, "authenticator")
 
+            # The staff menu is long: scroll the sidebar so lower items show.
+            page.mouse.move(120, 400)
+            page.mouse.wheel(0, 300)
+            page.wait_for_timeout(350)
+
             click_semantics(page, "Partners", exact=True)
             wait_for_text(page, "Pending Eatery")
 
@@ -1595,14 +1600,12 @@ class ByaheWebPlaywrightSuite(unittest.TestCase):
             click_semantics(page, "Deposit QR", exact=True)
             wait_for_text(page, "Check store payment QRs")
 
-            # Scroll the left sidebar so lower menu items enter the viewport.
-            page.mouse.move(120, 400)
-            page.mouse.wheel(0, 400)
-            page.wait_for_timeout(350)
-
             click_semantics(page, "Store categories", exact=True)
             wait_for_text(page, "Rice Meals")
 
+            page.mouse.move(120, 400)
+            page.mouse.wheel(0, 300)
+            page.wait_for_timeout(350)
             click_semantics(page, "Service areas", exact=True)
             wait_for_text(page, "Calapan City")
 

@@ -628,6 +628,59 @@ class AdminRepository {
     }
   });
 
+  /// Riders holding cash for Byahe365, most first (B365-031).
+  Future<List<RiderCashRow>> riderCash() => _guard(() async {
+    final rows = await _food.rpc<List<dynamic>>('admin_rider_cash');
+    return [
+      for (final r in rows.cast<Map<String, dynamic>>())
+        RiderCashRow.fromRow(r),
+    ];
+  });
+
+  /// The cash-on-hand limit every rider shares.
+  Future<Money> riderCashLimit() => _guard(() async {
+    final r = await _core
+        .from('dispatch_settings')
+        .select('rider_cash_limit_centavos')
+        .single();
+    return Money((r['rider_cash_limit_centavos'] as num).toInt());
+  });
+
+  /// Executives and up. PHP 500 to PHP 50,000.
+  Future<void> setRiderCashLimit(Money limit) => _guard(
+    () => _core.rpc<void>(
+      'admin_set_rider_cash_limit',
+      params: {'p_centavos': limit.centavos},
+    ),
+  );
+
+  /// Records cash a rider handed in; returns what the rider still owes.
+  Future<Money> recordRemittance(
+    String riderId,
+    Money amount, {
+    String? note,
+  }) => _guard(() async {
+    try {
+      final left = await _food.rpc<int>(
+        'admin_record_remittance',
+        params: {
+          'p_rider': riderId,
+          'p_amount_centavos': amount.centavos,
+          'p_note': note,
+        },
+      );
+      return Money(left);
+    } on PostgrestException catch (e) {
+      throw switch (e.message) {
+        'bad_amount' => const RejectedFailure('Enter an amount above zero.'),
+        'more_than_owed' => const RejectedFailure(
+          'That is more than the rider owes. Refresh and check the amount.',
+        ),
+        _ => e,
+      };
+    }
+  });
+
   Future<void> setServiceAreaActive(int id, {required bool active}) => _guard(
     () => _core.rpc<void>(
       'admin_set_service_area_active',
@@ -960,4 +1013,35 @@ class RiderChoice {
   final String publicId;
   final bool online;
   final double? km;
+}
+
+/// A rider who holds cash (food.admin_rider_cash).
+@immutable
+class RiderCashRow {
+  const RiderCashRow({
+    required this.riderId,
+    required this.name,
+    required this.publicId,
+    required this.owed,
+    required this.overLimit,
+    this.lastRemitAt,
+  });
+
+  factory RiderCashRow.fromRow(Map<String, dynamic> r) => RiderCashRow(
+    riderId: r['rider_id'] as String,
+    name: (r['name'] as String?) ?? 'Rider',
+    publicId: (r['public_id'] as String?) ?? '',
+    owed: Money((r['owed_centavos'] as num).toInt()),
+    overLimit: (r['over_limit'] as bool?) ?? false,
+    lastRemitAt: r['last_remit_at'] == null
+        ? null
+        : DateTime.parse(r['last_remit_at'] as String),
+  );
+
+  final String riderId;
+  final String name;
+  final String publicId;
+  final Money owed;
+  final bool overLimit;
+  final DateTime? lastRemitAt;
 }
