@@ -23,31 +23,45 @@ class HomeScreen extends ConsumerStatefulWidget {
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   int _index = 0;
 
+  /// Merchant work mode on this device (D30); null for staff.
+  StoreMode? _mode;
+
   List<_Item> _itemsFor(AppRole? role) {
     final level = staffLevel(role);
     if (level == 0) {
-      return const [
-        _Item(FA.receipt, 'Orders', LiveOrdersView()),
-        _Item(FA.bell, 'Notifications', NotificationsList()),
-        _Item(
-          FA.chartLine,
-          'History',
-          StoreHistoryView(),
-          subtitle: 'Past orders and earnings',
-        ),
-        _Item(
-          FA.bookOpen,
-          'Menu',
-          MyMenuView(),
-          subtitle: 'Categories, items, prices and photos',
-        ),
-        _Item(
-          FA.store,
-          'Store',
-          MyStoreView(),
-          subtitle: 'Store details, open hours and deposit rule',
-        ),
-      ];
+      return switch (_mode) {
+        StoreMode.foh => const [
+          _Item(
+            FA.solidComments,
+            'Customers',
+            FohOrdersView(),
+            subtitle: 'Deposits to check and customer chats',
+          ),
+          _Item(FA.bell, 'Notifications', NotificationsList()),
+        ],
+        _ => const [
+          _Item(FA.receipt, 'Orders', LiveOrdersView()),
+          _Item(FA.bell, 'Notifications', NotificationsList()),
+          _Item(
+            FA.chartLine,
+            'History',
+            StoreHistoryView(),
+            subtitle: 'Past orders and earnings',
+          ),
+          _Item(
+            FA.bookOpen,
+            'Menu',
+            MyMenuView(),
+            subtitle: 'Categories, items, prices and photos',
+          ),
+          _Item(
+            FA.store,
+            'Store',
+            MyStoreView(),
+            subtitle: 'Store details, open hours and deposit rule',
+          ),
+        ],
+      };
     }
     return [
       const _Item(
@@ -159,8 +173,29 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final ready = ref.watch(backendStatusProvider) == BackendStatus.ready;
-    final session = ready ? ref.watch(authSessionProvider).value : null;
-    final role = session?.role;
+    final role = ready ? ref.watch(authSessionProvider).value?.role : null;
+    if (role != AppRole.merchant) return _shell(context, ready, role);
+    // Modes start once the store is live; before that the merchant sets up
+    // the store and menu on any device.
+    final store = ref.watch(myStoreProvider).value;
+    if (store == null || store.status != StoreStatus.live) {
+      _mode = null;
+      return _shell(context, ready, role);
+    }
+    // Merchants pick POS, front of house or one-phone mode per device.
+    return StoreModeGate(
+      onLogOut: () => unawaited(ref.read(authRepositoryProvider).signOut()),
+      builder: (context, mode) {
+        if (_mode != mode) {
+          _mode = mode;
+          _index = 0;
+        }
+        return _shell(context, ready, role);
+      },
+    );
+  }
+
+  Widget _shell(BuildContext context, bool ready, AppRole? role) {
     final items = ready
         ? _itemsFor(role)
         : const [
@@ -185,11 +220,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       badge: role == null
           ? null
           : role == AppRole.merchant
-          ? 'Merchant'
+          ? (_mode == null ? 'Merchant' : 'Merchant · ${_mode!.label}')
           : role.label,
       badgeColor: role == AppRole.merchant ? BColors.orangeText : BColors.green,
       actions: [
         if (ready) ...[
+          if (_mode != null)
+            SideAction(
+              FA.arrowsRotate,
+              'Change mode',
+              () => unawaited(ref.read(storeModeProvider.notifier).release()),
+            ),
           SideAction(
             FA.circleUser,
             'My account',
@@ -202,14 +243,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
         ],
       ],
-      child: items[index].subtitle == null
-          ? items[index].body
-          : WebPage(
-              title: items[index].label,
-              subtitle: items[index].subtitle,
-              child: items[index].body,
-            ),
+      child: _mode == StoreMode.onePhone
+          ? NewOrdersTopBar(
+              onOpen: () => setState(() => _index = 0),
+              child: _page(items[index]),
+            )
+          : _page(items[index]),
     );
+  }
+
+  Widget _page(_Item item) {
+    return item.subtitle == null
+        ? item.body
+        : WebPage(
+            title: item.label,
+            subtitle: item.subtitle,
+            child: item.body,
+          );
   }
 }
 

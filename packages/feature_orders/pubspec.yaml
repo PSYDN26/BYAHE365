@@ -26,6 +26,7 @@ dependencies:
   go_router: ^18.2.1
   material_ui: ^1.14.0
   meta: ^1.16.0
+  shared_preferences: ^2.5.0
   supabase_flutter: ^2.18.5
 
 dev_dependencies:

@@ -500,6 +500,18 @@ class MockBackend:
         self._json(route, [])
 
     def _handle_rpc(self, route: Route, name: str, params: dict[str, Any]) -> None:
+        # Merchant modes (B365-032): this device holds no mode until it picks.
+        if name == "store_mode_heartbeat":
+            self._json(route, getattr(self, "store_mode", None))
+            return
+        if name == "claim_store_mode":
+            self.store_mode = params.get("p_mode")
+            self._json(route, {"ok": True, "mode": self.store_mode})
+            return
+        if name == "release_store_mode":
+            self.store_mode = None
+            self._json(route, None)
+            return
         if name == "home_suggestions":
             self._json(
                 route,
@@ -1501,6 +1513,11 @@ class ByaheWebPlaywrightSuite(unittest.TestCase):
             fill_input_by_index(page, 0, "09172222222")
             fill_input_by_index(page, 1, "TestPass123")
             click_semantics(page, "Log in", exact=True)
+
+            # A live store first asks how this device is used (B365-032).
+            wait_for_text(page, "How will you use this device?")
+            wait_for_text(page, "Front of house")
+            click_semantics(page, "Tablet or computer at the counter")
 
             # Lands on Merchant Live Orders board.
             wait_for_text(page, "Orders")

@@ -4,21 +4,33 @@
   "type": "feature",
   "feature": "F-09",
   "priority": "P2",
-  "blocked": "",
+  "blocked": "Sherwin to run M-49 on staging",
   "description": "D30. The live board is built, but the separate modes are not. Listed in the MVP scope. A search of the code on 2026-12-25 found that it is not built.",
   "acceptance": [
     "A device can be set to one mode",
     "Only one device holds each mode"
   ],
-  "phase": "backlog",
+  "phase": "test",
   "history": [
     {
       "phase": "backlog",
       "harness": "claude-code",
       "at": "2026-12-25T01:05:33.253Z",
       "note": "Added from AGENTS.md when the board was set up."
+    },
+    {
+      "phase": "build",
+      "harness": "claude-code",
+      "at": "2026-12-25T01:59:44.307Z",
+      "note": "Started: store_devices table, claim/heartbeat/release RPCs, mode picker, FOH view, one-phone top bar"
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-25T02:04:41.292Z",
+      "note": "Built: store_devices, claim/heartbeat/release, mode picker, FOH view, one-phone top bar, Change mode. pgTAP 447/447 pass (merchant_modes_test 10), feature_orders 57 widget tests pass, analyze clean. Waiting on Sherwin's M-49 and CI's Playwright run."
     }
   ],
   "created": "2026-12-25T01:05:33.253Z",
-  "updated": "2026-12-25T01:13:05.239Z"
+  "updated": "2026-12-25T02:04:41.344Z"
 }

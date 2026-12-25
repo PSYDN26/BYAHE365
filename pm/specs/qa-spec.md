@@ -1,8 +1,8 @@
 ---
 title: QA spec
-version: 0.3.4
+version: 0.3.5
 updated: 2026-12-25
-checksum: 649de7af4341
+checksum: 0b3f6f8df42a
 ---
 # QA spec
 
@@ -22,7 +22,7 @@ Add a row when a feature is added to the project spec, before anyone builds it. 
 | F-06: Maps, fees and service areas | M-24, M-25 | pgTAP, Deno and widget tests |
 | F-07: Place search and community places | M-26 | pgTAP, widget tests |
 | F-08: Rider app | M-30, M-31, M-39, M-48 for the cash limit | Order E2E, pgTAP (incl. rider_cash_test), widget tests (rider_cash_test) |
-| F-09: Merchant web | M-32, M-33 | Order E2E, widget tests, Playwright |
+| F-09: Merchant web | M-32, M-33, M-49 for modes | Order E2E, pgTAP (merchant_modes_test), widget tests (store_modes_test), Playwright |
 | F-10: Admin and support web | M-34, M-45 for fares, M-47 for rider assign | pgTAP (incl. fare_admin_test, assign_rider_test), widget tests, Playwright |
 | F-11: Chat and calls | M-35 for chat. Calls are not built | pgTAP |
 | F-12: Alerts and notifications | M-36 and M-43, need Firebase; M-46 for the in-app list | pgTAP for the queue and the list (notification_list_test), widget tests (notifications_test) |
@@ -94,6 +94,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 | M-46 | Place an order, let the store accept it, then open Profile > Notifications (customer and rider apps) or Notifications (staff site) | Each alert shows once, unread ones have an orange dot that clears after viewing, tapping opens the order |
 | M-47 | As CSR, open Orders while a food order waits over 10 minutes with no rider; tap Assign rider, pick a free rider, write a reason | The order shows in the red late panel and the dashboard 'Late orders' tile; the rider gets the job alert and sees the order in Jobs; a picked-up order has no Assign button |
 | M-48 | As super admin, set Rider cash limit to ₱500; as a rider, deliver a cash order over ₱500; then as CSR record the cash on Rider cash | Rider's Jobs screen turns orange and shows only prepaid jobs; Take on a cash job is refused; after recording, the rider gets a 'Cash received' alert and cash jobs show again |
+| M-49 | With a live store, open the merchant site on a laptop and pick POS; then open it on a phone and pick POS too, then Front of house; then One phone on a third device | The phone is told the laptop has POS and can move it (the laptop returns to the picker within a minute); Front of house shows only deposits and chats; One phone shows an orange bar for new orders on every page |
 
 ## Devices
 
@@ -119,6 +120,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 
 ## Change log
 
+- **0.3.5** (2026-12-25, claude-code): M-49 merchant modes
 - **0.3.4** (2026-12-25, claude-code): M-48 rider cash limit and remittance
 - **0.3.3** (2026-12-25, claude-code): M-47 staff assign rider and late orders
 - **0.3.2** (2026-12-25, claude-code): M-46 in-app notification list
