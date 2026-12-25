@@ -4,7 +4,7 @@
   "type": "feature",
   "feature": "F-08",
   "priority": "P1",
-  "blocked": "",
+  "blocked": "Sherwin to run M-39 on a phone (new rider APK)",
   "description": "D37. Built together with background location (B365-035). Android requires a visible notification while location runs in the background, so this is that notification. Made on the phone, so it needs no Firebase.",
   "acceptance": [
     "During a delivery, one notification shows the current step and updates with it",
@@ -12,15 +12,33 @@
     "It opens the order when tapped, and goes away when the order ends",
     "M-39 passes"
   ],
-  "phase": "backlog",
+  "phase": "test",
   "history": [
     {
       "phase": "backlog",
       "harness": "claude-code",
       "at": "2026-12-25T01:21:16.836Z",
       "note": ""
+    },
+    {
+      "phase": "build",
+      "harness": "claude-code",
+      "at": "2026-12-25T01:28:37.703Z",
+      "note": "Started with B365-035"
+    },
+    {
+      "phase": "review",
+      "harness": "claude-code",
+      "at": "2026-12-25T01:33:46.691Z",
+      "note": "Built: ActiveDeliveryTracker + DeviceDeliveryLocation (Android location foreground service with step notification, iOS background updates), manifests, CI rule"
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-25T01:33:46.752Z",
+      "note": "Checks run: tracking_test 12/12 (feature_orders 43 pass), analyze clean. Needs a phone: M-39. Limit: tapping the notification opens the app on Jobs, not the order page."
     }
   ],
   "created": "2026-12-25T01:21:16.836Z",
-  "updated": "2026-12-25T01:21:16.837Z"
+  "updated": "2026-12-25T01:33:46.804Z"
 }

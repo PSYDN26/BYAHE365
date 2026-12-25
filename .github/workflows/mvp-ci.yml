@@ -120,8 +120,9 @@ jobs:
             }
           done
 
-      # Google Play rules (checked Dec 2026): target API 36+, no background
-      # location (riders share location only while the app is open), photos
+      # Google Play rules (checked Dec 2026): target API 36+, never
+      # ACCESS_BACKGROUND_LOCATION (rider delivery tracking uses a location
+      # foreground service started on screen, rider app only), photos
       # through the system Photo Picker (no broad media/storage permission),
       # and native libraries aligned for 16 KB memory pages.
       - name: Check Play rules on release APKs
@@ -136,7 +137,13 @@ jobs:
             echo "$app targetSdk=$TARGET"
             [ "$TARGET" -ge 36 ] || { echo "::error::$app targets API $TARGET; Play needs 36+"; exit 1; }
             PERMS="$("$BT/aapt" dump permissions "$APK")"
-            for bad in ACCESS_BACKGROUND_LOCATION READ_MEDIA_IMAGES READ_MEDIA_VIDEO READ_EXTERNAL_STORAGE WRITE_EXTERNAL_STORAGE MANAGE_EXTERNAL_STORAGE QUERY_ALL_PACKAGES REQUEST_INSTALL_PACKAGES FOREGROUND_SERVICE_LOCATION READ_SMS RECEIVE_SMS READ_CONTACTS; do
+            BAD="ACCESS_BACKGROUND_LOCATION READ_MEDIA_IMAGES READ_MEDIA_VIDEO READ_EXTERNAL_STORAGE WRITE_EXTERNAL_STORAGE MANAGE_EXTERNAL_STORAGE QUERY_ALL_PACKAGES REQUEST_INSTALL_PACKAGES READ_SMS RECEIVE_SMS READ_CONTACTS"
+            # Only the rider app may run a location foreground service (active delivery, D37).
+            if [ "$app" = customer ]; then BAD="$BAD FOREGROUND_SERVICE_LOCATION"; fi
+            if [ "$app" = partner ] && ! grep -Eq "name='android\.permission\.FOREGROUND_SERVICE_LOCATION'" <<< "$PERMS"; then
+              echo "::error::partner lacks FOREGROUND_SERVICE_LOCATION (delivery tracking would crash on Android 14+)"; exit 1
+            fi
+            for bad in $BAD; do
               if grep -Eq "name='android\.permission\.$bad'" <<< "$PERMS"; then
                 echo "::error::$app asks for $bad (Play restricted; not needed)"; exit 1
               fi

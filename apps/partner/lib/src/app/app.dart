@@ -40,7 +40,11 @@ class PartnerApp extends ConsumerWidget {
                 ),
               );
             },
-            child: child ?? const SizedBox.shrink(),
+            // Background location + ongoing notification while a job is
+            // active (B365-035, B365-048).
+            child: ActiveDeliveryTracker(
+              child: child ?? const SizedBox.shrink(),
+            ),
           ),
         ),
       ),

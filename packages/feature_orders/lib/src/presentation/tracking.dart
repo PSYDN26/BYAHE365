@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:byahe_core/byahe_core.dart';
 import 'package:byahe_maps/byahe_maps.dart';
 import 'package:byahe_ui/byahe_ui.dart';
+import 'package:clock/clock.dart';
 import 'package:feature_orders/src/data/order_providers.dart';
 import 'package:feature_orders/src/domain/models.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -131,118 +132,262 @@ class OrderTrackingMap extends ConsumerWidget {
   }
 }
 
-/// Rider: sends the phone's position for the active job every [every] while
-/// this widget is on screen. Stops when the job ends. No background tracking.
-class RiderLocationSharer extends ConsumerStatefulWidget {
-  const RiderLocationSharer({
-    required this.orderId,
+/// The rider's ongoing notification text for each step (B365-048).
+DeliveryNotice deliveryNoticeFor(Order o) => switch (o.status) {
+  OrderStatus.pickedUp => DeliveryNotice(
+    title: 'Delivering order ${o.code}',
+    text: 'To ${o.dropoffText}. Tap to open Byahe365 Partner.',
+  ),
+  OrderStatus.ready => DeliveryNotice(
+    title: 'Order ${o.code} is ready',
+    text: 'Pick it up at ${o.pickupText}.',
+  ),
+  _ => DeliveryNotice(
+    title: 'Going to the store for ${o.code}',
+    text: 'Head to ${o.pickupText}',
+  ),
+};
+
+/// What the background delivery tracker is doing, for the job card.
+@immutable
+class DeliveryTrackingState {
+  const DeliveryTrackingState({
+    this.orderId,
+    this.lastSent,
+    this.problem,
+    this.offline = false,
+    this.restarts = 0,
+  });
+
+  /// The job being tracked, or null when there is none.
+  final String? orderId;
+  final DateTime? lastSent;
+  final LocationProblem? problem;
+  final bool offline;
+
+  /// Bumped by "Try again" so the tracker starts the location stream again.
+  final int restarts;
+
+  DeliveryTrackingState copyWith({
+    String? orderId,
+    DateTime? lastSent,
+    LocationProblem? problem,
+    bool clearProblem = false,
+    bool? offline,
+  }) => DeliveryTrackingState(
+    orderId: orderId ?? this.orderId,
+    lastSent: lastSent ?? this.lastSent,
+    problem: clearProblem ? null : (problem ?? this.problem),
+    offline: offline ?? this.offline,
+    restarts: restarts,
+  );
+}
+
+class DeliveryTracking extends Notifier<DeliveryTrackingState> {
+  @override
+  DeliveryTrackingState build() => const DeliveryTrackingState();
+
+  // Notifier state is the public surface the tracker writes.
+  // ignore: use_setters_to_change_properties
+  void set(DeliveryTrackingState next) => state = next;
+
+  void retry() => state = DeliveryTrackingState(
+    orderId: state.orderId,
+    restarts: state.restarts + 1,
+  );
+}
+
+final deliveryTrackingProvider =
+    NotifierProvider<DeliveryTracking, DeliveryTrackingState>(
+      DeliveryTracking.new,
+    );
+
+/// Rider app root: while the rider has a job between accept and delivered,
+/// keeps sending the phone's position about every [every], also when the app
+/// is in the background or the phone is locked, with an ongoing notification
+/// that shows the step (B365-035, B365-048, D37). Stops when the job ends.
+class ActiveDeliveryTracker extends ConsumerStatefulWidget {
+  const ActiveDeliveryTracker({
+    required this.child,
+    this.source = const DeviceDeliveryLocation(),
     this.every = const Duration(seconds: 10),
-    this.locationSource = const DeviceLocationSource(),
     super.key,
   });
 
-  final String orderId;
+  final Widget child;
+  final DeliveryLocationSource source;
   final Duration every;
-  final LocationSource locationSource;
 
   @override
-  ConsumerState<RiderLocationSharer> createState() =>
-      _RiderLocationSharerState();
+  ConsumerState<ActiveDeliveryTracker> createState() =>
+      _ActiveDeliveryTrackerState();
 }
 
-class _RiderLocationSharerState extends ConsumerState<RiderLocationSharer> {
-  Timer? _timer;
-  bool _busy = false;
-  bool _stopped = false;
-  DateTime? _lastSent;
-  LocationProblem? _problem;
-  bool _offline = false;
-
-  /// Foreground only: stop when the app is hidden, start again on return.
-  late final AppLifecycleListener _life;
-
-  @override
-  void initState() {
-    super.initState();
-    _life = AppLifecycleListener(
-      onHide: () => _timer?.cancel(),
-      onShow: _start,
-    );
-    _start();
-  }
-
-  void _start() {
-    if (_stopped) return;
-    _timer?.cancel();
-    unawaited(_tick());
-    _timer = Timer.periodic(widget.every, (_) => unawaited(_tick()));
-  }
+class _ActiveDeliveryTrackerState extends ConsumerState<ActiveDeliveryTracker> {
+  StreamSubscription<LocationResult>? _sub;
+  String? _orderId;
+  DeliveryNotice? _notice;
+  int _restarts = 0;
+  DateTime? _lastTry;
+  bool _sending = false;
+  bool _ended = false;
 
   @override
   void dispose() {
-    _timer?.cancel();
-    _life.dispose();
+    unawaited(_sub?.cancel());
     super.dispose();
   }
 
-  Future<void> _tick() async {
-    if (_busy || _stopped) return;
-    _busy = true;
-    try {
-      final result = await widget.locationSource.current();
-      if (!mounted) return;
-      switch (result) {
-        case LocationProblem():
-          setState(() => _problem = result);
-        case LocationFix(:final point, :final accuracyM):
-          try {
-            await ref
-                .read(orderRepositoryProvider)
-                .sendRiderPing(
-                  orderId: widget.orderId,
-                  lat: point.latitude,
-                  lng: point.longitude,
-                  accuracyM: accuracyM,
-                );
-            if (mounted) {
-              setState(() {
-                _problem = null;
-                _offline = false;
-                _lastSent = DateTime.now();
-              });
-            }
-          } on RejectedFailure {
-            // Job ended or changed hands: stop sending.
-            _timer?.cancel();
-            if (mounted) setState(() => _stopped = true);
-          } on AppFailure {
-            if (mounted) setState(() => _offline = true);
+  Order? _activeJob() {
+    final me = ref.read(authSessionProvider).value?.userId;
+    if (me == null) return null;
+    final mine = ref.read(myOrdersProvider).value ?? const <Order>[];
+    return mine
+        .where((o) => o.riderId == me && isTrackingStatus(o.status))
+        .firstOrNull;
+  }
+
+  void _sync() {
+    final job = _activeJob();
+    final restarts = ref.read(deliveryTrackingProvider).restarts;
+    if (job == null) {
+      if (_orderId != null) _stop();
+      return;
+    }
+    final notice = deliveryNoticeFor(job);
+    if (job.id != _orderId) _ended = false;
+    if (_ended) return;
+    if (job.id == _orderId && notice == _notice && restarts == _restarts) {
+      return;
+    }
+    // New job, new step (new notification text) or "Try again".
+    unawaited(_sub?.cancel());
+    final first = job.id != _orderId;
+    _orderId = job.id;
+    _notice = notice;
+    _restarts = restarts;
+    if (first) {
+      _lastTry = null;
+      ref
+          .read(deliveryTrackingProvider.notifier)
+          .set(DeliveryTrackingState(orderId: job.id, restarts: restarts));
+    }
+    _sub = widget.source
+        .watch(notice)
+        .listen((r) => unawaited(_onLocation(job.id, r)));
+  }
+
+  void _stop() {
+    unawaited(_sub?.cancel());
+    _sub = null;
+    _orderId = null;
+    _notice = null;
+    _lastTry = null;
+    ref
+        .read(deliveryTrackingProvider.notifier)
+        .set(DeliveryTrackingState(restarts: _restarts));
+  }
+
+  Future<void> _onLocation(String orderId, LocationResult r) async {
+    if (!mounted || orderId != _orderId) return;
+    final tracking = ref.read(deliveryTrackingProvider.notifier);
+    switch (r) {
+      case LocationProblem():
+        tracking.set(ref.read(deliveryTrackingProvider).copyWith(problem: r));
+      case LocationFix(:final point, :final accuracyM):
+        final now = clock.now();
+        final last = _lastTry;
+        if (_sending || (last != null && now.difference(last) < widget.every)) {
+          return;
+        }
+        _sending = true;
+        _lastTry = now;
+        try {
+          await ref
+              .read(orderRepositoryProvider)
+              .sendRiderPing(
+                orderId: orderId,
+                lat: point.latitude,
+                lng: point.longitude,
+                accuracyM: accuracyM,
+              );
+          if (mounted && orderId == _orderId) {
+            tracking.set(
+              ref
+                  .read(deliveryTrackingProvider)
+                  .copyWith(
+                    lastSent: clock.now(),
+                    clearProblem: true,
+                    offline: false,
+                  ),
+            );
           }
-      }
-    } finally {
-      _busy = false;
+        } on RejectedFailure {
+          // Job ended or changed hands: stop until the job list changes.
+          if (mounted && orderId == _orderId) {
+            _ended = true;
+            _stop();
+          }
+        } on AppFailure {
+          if (mounted && orderId == _orderId) {
+            tracking.set(
+              ref.read(deliveryTrackingProvider).copyWith(offline: true),
+            );
+          }
+        } finally {
+          _sending = false;
+        }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_stopped) return const SizedBox.shrink();
-    final problem = _problem;
+    ref
+      ..listen(myOrdersProvider, (_, _) => _sync())
+      ..listen(authSessionProvider, (_, _) => _sync())
+      ..listen(
+        deliveryTrackingProvider.select((s) => s.restarts),
+        (_, _) => _sync(),
+      );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _orderId == null) _sync();
+    });
+    return widget.child;
+  }
+}
+
+/// Rider job card line: what the background tracker is doing for [orderId].
+class RiderLocationSharer extends ConsumerWidget {
+  const RiderLocationSharer({
+    required this.orderId,
+    this.settings = const DeviceDeliveryLocation(),
+    super.key,
+  });
+
+  final String orderId;
+  final DeliveryLocationSource settings;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(deliveryTrackingProvider);
+    if (s.orderId != orderId) return const SizedBox.shrink();
+    final problem = s.problem;
     final (IconData icon, Color color, String text) = problem != null
         ? (Icons.location_off_rounded, BColors.orangeText, problem.message)
-        : _offline
+        : s.offline
         ? (
             Icons.wifi_off_rounded,
             BColors.orangeText,
             'No connection. Your location will be sent when you are back online.',
           )
-        : _lastSent == null
+        : s.lastSent == null
         ? (Icons.my_location_rounded, BColors.s500, 'Finding your location…')
         : (
             Icons.my_location_rounded,
             BColors.green,
-            'Sharing your location with the customer and the store while this '
-                'job is active.',
+            'Sharing your location with the customer and the store until this '
+                'job ends, also when the app is closed. The notification shows '
+                'while it is on.',
           );
     return Padding(
       padding: const EdgeInsets.only(top: 10),
@@ -257,13 +402,14 @@ class _RiderLocationSharerState extends ConsumerState<RiderLocationSharer> {
           if (problem != null && problem.needsSettings)
             TextButton(
               key: const Key('rider-location-settings'),
-              onPressed: () => widget.locationSource.openSettings(problem.kind),
+              onPressed: () => settings.openSettings(problem.kind),
               child: const Text('Settings'),
             )
           else if (problem != null)
             TextButton(
               key: const Key('rider-location-retry'),
-              onPressed: () => unawaited(_tick()),
+              onPressed: () =>
+                  ref.read(deliveryTrackingProvider.notifier).retry(),
               child: const Text('Try again'),
             ),
         ],

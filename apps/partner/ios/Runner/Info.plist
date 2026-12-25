@@ -67,7 +67,7 @@
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Byahe365 uses your location only when you tap "Use my current location", to pin pick-up and drop-off points.</string>
+	<string>Byahe365 Partner uses your location to show jobs near you and, during a delivery, to let the customer and the store follow it. During a delivery this continues when the app is in the background, and the blue location indicator shows.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Byahe365 uses the camera to take photos of your ID, documents, receipts and items.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
@@ -75,6 +75,7 @@
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>remote-notification</string>
+		<string>location</string>
 	</array>
 </dict>
 </plist>

@@ -20,8 +20,8 @@ class _Support implements SupportRepository {
   final opened = <(SupportTopic, String, String?)>[];
   final replies = <String>[];
   final closed = <(String, String?)>[];
-  var status = SupportStatus.open;
-  Object? failOpen;
+  SupportStatus status = SupportStatus.open;
+  AppFailure? failOpen;
   final msgs = <SupportMessage>[
     SupportMessage(
       id: 1,
@@ -58,16 +58,14 @@ class _Support implements SupportRepository {
   }
 
   @override
-  Future<List<SupportTicket>> list({required bool closed}) async => closed
-      ? [_ticket('t9', SupportStatus.closed)]
-      : [_ticket('t1', status)];
+  Future<List<SupportTicket>> list({required bool closed}) async =>
+      closed ? [_ticket('t9', SupportStatus.closed)] : [_ticket('t1', status)];
 
   @override
   Future<SupportTicket> ticket(String id) async => _ticket(id, status);
 
   @override
-  Future<List<SupportMessage>> messages(String ticketId) async =>
-      List.of(msgs);
+  Future<List<SupportMessage>> messages(String ticketId) async => List.of(msgs);
 }
 
 Widget _routed(_Support repo, String start) {

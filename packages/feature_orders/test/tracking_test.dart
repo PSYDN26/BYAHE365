@@ -28,16 +28,43 @@ class _FakeRepo implements OrderRepository {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-class _FakeSource implements LocationSource {
-  _FakeSource(this.result);
-  LocationResult result;
+class _FakeSource implements DeliveryLocationSource {
+  final controllers = <StreamController<LocationResult>>[];
+  final notices = <DeliveryNotice>[];
+
+  StreamController<LocationResult> get last => controllers.last;
 
   @override
-  Future<LocationResult> current() async => result;
+  Stream<LocationResult> watch(DeliveryNotice notice) {
+    notices.add(notice);
+    final c = StreamController<LocationResult>();
+    controllers.add(c);
+    return c.stream;
+  }
 
   @override
   Future<bool> openSettings(LocationProblemKind kind) async => true;
 }
+
+Order _job(String status, {String rider = 'r1'}) => Order.fromRow({
+  'id': 'o1',
+  'code': 'BY-1',
+  'service': 'food',
+  'status': status,
+  'customer_id': 'c1',
+  'store_id': 's1',
+  'rider_id': rider,
+  'items_total_centavos': 10000,
+  'delivery_fee_centavos': 4900,
+  'rider_pay_centavos': 3920,
+  'deposit_centavos': 0,
+  'cash_due_centavos': 14900,
+  'if_missing': 'remove',
+  'pickup_text': 'Kusina, Rizal St.',
+  'dropoff_text': 'Mabini St. 5',
+  'placed_at': DateTime.now().toUtc().toIso8601String(),
+  'version': 1,
+});
 
 OrderTracking _tracking({
   OrderStatus status = OrderStatus.pickedUp,
@@ -51,28 +78,44 @@ OrderTracking _tracking({
   riderUpdatedAt: withRider ? (at ?? DateTime.now()) : null,
 );
 
-Future<void> _pumpSharer(
+Future<StreamController<List<Order>>> _pumpTracker(
   WidgetTester tester,
   _FakeRepo repo,
-  LocationSource source,
-) async {
+  _FakeSource source, {
+  List<Order>? jobs,
+}) async {
+  final orders = StreamController<List<Order>>.broadcast();
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [orderRepositoryProvider.overrideWithValue(repo)],
-      child: MaterialApp(
-        home: Scaffold(
-          body: RiderLocationSharer(
-            orderId: 'o1',
-            every: const Duration(seconds: 1),
-            locationSource: source,
+      overrides: [
+        orderRepositoryProvider.overrideWithValue(repo),
+        myOrdersProvider.overrideWith((ref) => orders.stream),
+        authSessionProvider.overrideWithValue(
+          const AsyncData(
+            AuthSession(
+              userId: 'r1',
+              role: AppRole.deliveryRider,
+              status: AccountStatus.active,
+            ),
           ),
+        ),
+      ],
+      child: MaterialApp(
+        home: ActiveDeliveryTracker(
+          source: source,
+          every: const Duration(seconds: 1),
+          child: const Scaffold(body: RiderLocationSharer(orderId: 'o1')),
         ),
       ),
     ),
   );
+  orders.add(jobs ?? [_job('accepted')]);
   await tester.pump();
   await tester.pump();
+  return orders;
 }
+
+const _fix = LocationFix(LatLng(13.4120, 121.1810), accuracyM: 8);
 
 void main() {
   test('status line reads the age of the last point', () {
@@ -127,64 +170,141 @@ void main() {
     expect(none.riderUpdatedAt, isNull);
   });
 
-  testWidgets('sharer sends the position and says so', (tester) async {
-    final repo = _FakeRepo();
-    await _pumpSharer(
-      tester,
-      repo,
-      _FakeSource(
-        const LocationFix(LatLng(13.4120, 121.1810), accuracyM: 8),
-      ),
+  test('notification text follows the step', () {
+    expect(
+      deliveryNoticeFor(_job('accepted')).text,
+      'Head to Kusina, Rizal St.',
     );
+    expect(deliveryNoticeFor(_job('ready')).title, 'Order BY-1 is ready');
+    expect(
+      deliveryNoticeFor(_job('picked_up')).title,
+      'Delivering order BY-1',
+    );
+  });
+
+  testWidgets('tracker starts on a job, sends at most every interval', (
+    tester,
+  ) async {
+    final repo = _FakeRepo();
+    final source = _FakeSource();
+    final orders = await _pumpTracker(tester, repo, source);
+    expect(source.notices.single.title, 'Going to the store for BY-1');
+    source.last.add(_fix);
+    await tester.pump();
+    await tester.pump();
     expect(repo.pings, hasLength(1));
-    expect(find.textContaining('Sharing your location'), findsOneWidget);
+    expect(find.textContaining('also when the app is closed'), findsOneWidget);
+    source.last.add(_fix);
+    await tester.pump();
+    await tester.pump();
+    expect(repo.pings, hasLength(1), reason: 'too soon');
     await tester.pump(const Duration(seconds: 1));
+    source.last.add(_fix);
+    await tester.pump();
     await tester.pump();
     expect(repo.pings, hasLength(2));
+    await orders.close();
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('sharer explains a blocked permission', (tester) async {
+  testWidgets('the notification changes with the step and stops at the end', (
+    tester,
+  ) async {
     final repo = _FakeRepo();
-    await _pumpSharer(
+    final source = _FakeSource();
+    final orders = await _pumpTracker(tester, repo, source);
+    orders.add([_job('picked_up')]);
+    await tester.pump();
+    await tester.pump();
+    expect(source.notices.last.title, 'Delivering order BY-1');
+    expect(source.controllers.first.hasListener, isFalse, reason: 'restarted');
+    orders.add([_job('delivered')]);
+    await tester.pump();
+    await tester.pump();
+    expect(source.last.hasListener, isFalse, reason: 'stopped');
+    expect(find.byKey(const Key('rider-location-sharer')), findsNothing);
+    await orders.close();
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('no tracking for a job that is not mine', (tester) async {
+    final source = _FakeSource();
+    final orders = await _pumpTracker(
       tester,
-      repo,
-      _FakeSource(const LocationProblem(LocationProblemKind.deniedForever)),
+      _FakeRepo(),
+      source,
+      jobs: [_job('picked_up', rider: 'someone-else')],
     );
+    expect(source.notices, isEmpty);
+    await orders.close();
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a blocked permission is explained, with Settings', (
+    tester,
+  ) async {
+    final repo = _FakeRepo();
+    final source = _FakeSource();
+    final orders = await _pumpTracker(tester, repo, source);
+    source.last.add(const LocationProblem(LocationProblemKind.deniedForever));
+    await tester.pump();
+    await tester.pump();
     expect(repo.pings, isEmpty);
     expect(find.textContaining('blocked'), findsOneWidget);
     expect(find.byKey(const Key('rider-location-settings')), findsOneWidget);
+    await orders.close();
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('sharer stops when the job has ended', (tester) async {
+  testWidgets('Try again restarts the location stream', (tester) async {
+    final source = _FakeSource();
+    final orders = await _pumpTracker(tester, _FakeRepo(), source);
+    source.last.add(const LocationProblem(LocationProblemKind.timeout));
+    await tester.pump();
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('rider-location-retry')));
+    await tester.pump();
+    await tester.pump();
+    expect(source.notices, hasLength(2));
+    await orders.close();
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('tracking stops when the server says the job ended', (
+    tester,
+  ) async {
     final repo = _FakeRepo()
       ..failWith = const RejectedFailure(
         'This job has ended.',
         code: 'job_not_active',
       );
-    await _pumpSharer(
-      tester,
-      repo,
-      _FakeSource(const LocationFix(LatLng(13.41, 121.18), accuracyM: 8)),
-    );
+    final source = _FakeSource();
+    final orders = await _pumpTracker(tester, repo, source);
+    source.last.add(_fix);
+    await tester.pump();
+    await tester.pump();
+    expect(source.last.hasListener, isFalse);
     expect(find.byKey(const Key('rider-location-sharer')), findsNothing);
+    await orders.close();
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('sharer keeps going when offline', (tester) async {
+  testWidgets('offline: says so, then sends again', (tester) async {
     final repo = _FakeRepo()..failWith = const NetworkFailure();
-    await _pumpSharer(
-      tester,
-      repo,
-      _FakeSource(const LocationFix(LatLng(13.41, 121.18), accuracyM: 8)),
-    );
+    final source = _FakeSource();
+    final orders = await _pumpTracker(tester, repo, source);
+    source.last.add(_fix);
+    await tester.pump();
+    await tester.pump();
     expect(find.textContaining('No connection'), findsOneWidget);
     repo.failWith = null;
     await tester.pump(const Duration(seconds: 1));
+    source.last.add(_fix);
+    await tester.pump();
     await tester.pump();
     expect(repo.pings, hasLength(1));
     expect(find.textContaining('Sharing your location'), findsOneWidget);
+    await orders.close();
     await tester.pumpWidget(const SizedBox());
   });
 

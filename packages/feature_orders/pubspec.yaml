@@ -17,6 +17,7 @@ dependencies:
     path: ../byahe_notify
   byahe_ui:
     path: ../byahe_ui
+  clock: ^1.1.2
   feature_profile:
     path: ../feature_profile
   flutter:
