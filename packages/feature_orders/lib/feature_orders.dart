@@ -3,6 +3,7 @@ library;
 
 export 'src/data/chat.dart';
 export 'src/data/home_content.dart';
+export 'src/data/notifications.dart';
 export 'src/data/order_providers.dart';
 export 'src/data/support.dart';
 export 'src/domain/models.dart';
@@ -19,6 +20,7 @@ export 'src/presentation/merchant/history_screen.dart';
 export 'src/presentation/merchant/live_orders_screen.dart';
 export 'src/presentation/merchant/menu_editor_screen.dart';
 export 'src/presentation/merchant/store_setup_screen.dart';
+export 'src/presentation/notifications_screen.dart';
 export 'src/presentation/order_routes.dart';
 export 'src/presentation/rider/jobs_screen.dart';
 export 'src/presentation/service_status.dart';

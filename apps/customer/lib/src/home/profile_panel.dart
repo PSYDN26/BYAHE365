@@ -18,6 +18,13 @@ class ProfilePanel extends ConsumerWidget {
       ? ProfileView(
           extra: [
             ProfileLinkRow(
+              key: const Key('profile-notifications'),
+              icon: FontAwesomeIcons.bell,
+              title: 'Notifications',
+              subtitle: 'Past order updates and messages (30 days)',
+              onTap: () => unawaited(context.push(NotificationPaths.list)),
+            ),
+            ProfileLinkRow(
               key: const Key('profile-support'),
               icon: FontAwesomeIcons.headset,
               title: 'Support',

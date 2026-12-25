@@ -1,8 +1,8 @@
 ---
 title: QA spec
-version: 0.3.1
+version: 0.3.2
 updated: 2026-12-25
-checksum: ede04c7ba561
+checksum: f22c3534d0a8
 ---
 # QA spec
 
@@ -25,7 +25,7 @@ Add a row when a feature is added to the project spec, before anyone builds it. 
 | F-09: Merchant web | M-32, M-33 | Order E2E, widget tests, Playwright |
 | F-10: Admin and support web | M-34, M-45 for fares | pgTAP (incl. fare_admin_test), widget tests, Playwright |
 | F-11: Chat and calls | M-35 for chat. Calls are not built | pgTAP |
-| F-12: Alerts and notifications | M-36 and M-43, need Firebase | pgTAP for the queue |
+| F-12: Alerts and notifications | M-36 and M-43, need Firebase; M-46 for the in-app list | pgTAP for the queue and the list (notification_list_test), widget tests (notifications_test) |
 | F-13: Large-order deposits | M-37 | Order E2E, pgTAP |
 | F-14: Homepage and ads | M-38 | pgTAP, widget tests |
 | F-15: Support and ratings | M-44 for support tickets. Ratings are not built | pgTAP (support_tickets_test), widget tests (support_test), order E2E |
@@ -91,6 +91,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 | M-42 | Open the Privacy Policy, Terms and delete-account links signed out | Each page opens |
 | M-44 | Customer: open a cancelled order, tap Get help, send a message. CSR: Support on the staff site, answer, then close | The customer sees the answer and the closed ticket under Profile > Support; a CSR at level 1 can do it, a merchant cannot |
 | M-45 | Executive: Delivery fares, change the Food base fee with a reason. Manager: open the same page. Customer: get a new quote, and open an older order | Executive saves version 2 and the audit log shows old and new values; the manager can only read; the new quote uses the new fee; the older order keeps its fee |
+| M-46 | Place an order, let the store accept it, then open Profile > Notifications (customer and rider apps) or Notifications (staff site) | Each alert shows once, unread ones have an orange dot that clears after viewing, tapping opens the order |
 
 ## Devices
 
@@ -116,6 +117,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 
 ## Change log
 
+- **0.3.2** (2026-12-25, claude-code): M-46 in-app notification list
 - **0.3.1** (2026-12-25, claude-code): M-45 delivery fares page
 - **0.3.0** (2026-12-25, claude-code): F-15 support tickets: automated checks and manual case M-44
 - **0.2.0** (2026-12-25, claude-code): Added M-39 and M-43 for live progress notifications. The release gate now uses P1 and P2.

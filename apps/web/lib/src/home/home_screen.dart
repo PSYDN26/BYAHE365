@@ -28,6 +28,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     if (level == 0) {
       return const [
         _Item(FA.receipt, 'Orders', LiveOrdersView()),
+        _Item(FA.bell, 'Notifications', NotificationsList()),
         _Item(
           FA.chartLine,
           'History',
@@ -61,6 +62,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         OrdersSupport(),
         subtitle: 'Find an order and help the customer',
       ),
+      const _Item(FA.bell, 'Notifications', NotificationsList()),
       const _Item(
         FA.headset,
         'Support',

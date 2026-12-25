@@ -8,6 +8,7 @@ import 'package:feature_orders/src/presentation/customer/store_list_screen.dart'
 import 'package:feature_orders/src/presentation/customer/store_screen.dart';
 import 'package:feature_orders/src/presentation/merchant/menu_editor_screen.dart';
 import 'package:feature_orders/src/presentation/merchant/store_setup_screen.dart';
+import 'package:feature_orders/src/presentation/notifications_screen.dart';
 import 'package:feature_orders/src/presentation/support_screens.dart';
 import 'package:go_router/go_router.dart';
 
@@ -81,6 +82,10 @@ List<RouteBase> merchantOrderRoutes() => [
 ];
 
 List<RouteBase> _orderDetail({bool help = false}) => [
+  GoRoute(
+    path: NotificationPaths.list,
+    builder: (context, state) => const NotificationsScreen(),
+  ),
   GoRoute(
     path: '/orders/:id',
     builder: (context, state) =>

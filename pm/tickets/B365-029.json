@@ -4,21 +4,39 @@
   "type": "feature",
   "feature": "F-12",
   "priority": "P2",
-  "blocked": "",
+  "blocked": "Sherwin to run M-46 on staging",
   "description": "D7. People should be able to read past alerts again. Listed in the MVP scope. A search of the code on 2026-12-25 found that it is not built.",
   "acceptance": [
     "Each role sees its past alerts",
     "Unread ones are marked"
   ],
-  "phase": "backlog",
+  "phase": "test",
   "history": [
     {
       "phase": "backlog",
       "harness": "claude-code",
       "at": "2026-12-25T01:05:33.252Z",
       "note": "Added from AGENTS.md when the board was set up."
+    },
+    {
+      "phase": "build",
+      "harness": "claude-code",
+      "at": "2026-12-25T01:33:59.799Z",
+      "note": "Started: read state on the notification queue, list screen in all three apps"
+    },
+    {
+      "phase": "review",
+      "harness": "claude-code",
+      "at": "2026-12-25T01:36:44.374Z",
+      "note": "Built: read_at + own-row read, mark read/unread count RPCs, 30-day keep, list in all three apps"
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-25T01:36:44.424Z",
+      "note": "Checks run: pgTAP notification_list_test 7/7 (412 pass), widget notifications_test 4/4 (feature_orders 47 pass), analyze clean. Manual M-46 waits for Sherwin."
     }
   ],
   "created": "2026-12-25T01:05:33.252Z",
-  "updated": "2026-12-25T01:13:05.123Z"
+  "updated": "2026-12-25T01:36:44.475Z"
 }
