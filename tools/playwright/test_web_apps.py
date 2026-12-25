@@ -577,6 +577,22 @@ class MockBackend:
                 ],
             )
             return
+        if name == "admin_late_orders":
+            self._json(
+                route,
+                [
+                    {
+                        "order_id": "o-late",
+                        "code": "BY-000777",
+                        "status": "preparing",
+                        "service": "food",
+                        "rider_id": None,
+                        "reason": "No rider yet",
+                        "minutes": 14,
+                    }
+                ],
+            )
+            return
         if name == "admin_counts":
             self._json(
                 route,
@@ -586,6 +602,8 @@ class MockBackend:
                     "stores_pending": 2,
                     "reports_open": 1,
                     "orders_active": 4,
+                    "orders_late": 1,
+                    "support_open": 2,
                     "orders_today": 12,
                     "delivered_today": 8,
                 },
@@ -1553,6 +1571,7 @@ class ByaheWebPlaywrightSuite(unittest.TestCase):
             # Navigate through key admin sections
             click_semantics(page, "Orders", exact=True)
             wait_for_text(page, "BY-000123")
+            wait_for_text(page, "1 late order")
 
             click_semantics(page, "Reports", exact=True)
             wait_for_text(page, "Asked to pay outside the app")
@@ -1576,13 +1595,13 @@ class ByaheWebPlaywrightSuite(unittest.TestCase):
             click_semantics(page, "Deposit QR", exact=True)
             wait_for_text(page, "Check store payment QRs")
 
-            click_semantics(page, "Store categories", exact=True)
-            wait_for_text(page, "Rice Meals")
-
             # Scroll the left sidebar so lower menu items enter the viewport.
             page.mouse.move(120, 400)
             page.mouse.wheel(0, 400)
             page.wait_for_timeout(350)
+
+            click_semantics(page, "Store categories", exact=True)
+            wait_for_text(page, "Rice Meals")
 
             click_semantics(page, "Service areas", exact=True)
             wait_for_text(page, "Calapan City")
@@ -1590,6 +1609,9 @@ class ByaheWebPlaywrightSuite(unittest.TestCase):
             click_semantics(page, "Homepage", exact=True)
             wait_for_text(page, "Calapan Food Week")
 
+            page.mouse.move(120, 400)
+            page.mouse.wheel(0, 600)
+            page.wait_for_timeout(350)
             click_semantics(page, "User management", exact=True)
             wait_for_text(page, "Juan Dela Cruz")
             shot_users = str(SCREENSHOT_DIR / "11_admin_user_management.png")
