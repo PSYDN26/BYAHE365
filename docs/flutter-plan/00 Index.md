@@ -8,7 +8,7 @@ The plan to rebuild Byahe365 in Flutter. Start here. Open only the notes you nee
 **Next step: implementation.** Begin with [[Implementation start checklist]], then [[Engineering roadmap]].
 
 ## 1. Read first
-- [[01 Decisions]] — fixed rules (D1–D35) and proposals waiting for OK (P3–P6).
+- [[01 Decisions]] — fixed rules (D1–D38) and proposals waiting for OK (P3–P6).
 - [[02 Users and apps]] — who uses which app.
 - [[03 MVP scope (MoSCoW)]] — what is in the MVP.
 - [[Open questions]] — what Sherwin still needs to answer.

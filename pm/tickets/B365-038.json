@@ -9,15 +9,21 @@
   "acceptance": [
     "D4 and the notes that repeat it match the project spec"
   ],
-  "phase": "backlog",
+  "phase": "done",
   "history": [
     {
       "phase": "backlog",
       "harness": "claude-code",
       "at": "2026-12-25T01:05:33.256Z",
       "note": "Added from AGENTS.md when the board was set up."
+    },
+    {
+      "phase": "done",
+      "harness": "claude-code",
+      "at": "2026-12-25T02:14:13.370Z",
+      "note": "D4 marked replaced, D38 added (Sherwin 2026-12-22), five plan notes updated to match the project spec and AGENTS.md. Docs only; checked with grep that no note still states one role per account."
     }
   ],
   "created": "2026-12-25T01:05:33.256Z",
-  "updated": "2026-12-25T01:05:33.256Z"
+  "updated": "2026-12-25T02:14:13.370Z"
 }

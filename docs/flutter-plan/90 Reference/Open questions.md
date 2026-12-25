@@ -20,7 +20,7 @@ updated: 2026-12-19
 ## Answered
 | # | Question | Answer |
 |---|---|---|
-| Q1 | Accounts with many roles? | One role per account (D4). |
+| Q1 | Accounts with many roles? | One number, several roles (D38, 2026-12-22; replaced D4). |
 | Q2 | Ticket payment? | Tickets not in this sprint (D11). |
 | Q4 | Apple account / iOS? | Android first, iOS in parallel (D13). |
 | Q5 | Who builds it? | Sherwin + Claude (D14). |
