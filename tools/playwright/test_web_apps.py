@@ -1551,7 +1551,11 @@ class ByaheWebPlaywrightSuite(unittest.TestCase):
             ctx.close()
 
     def test_07_ops_super_admin_portal_all_sections_and_responsive_drawer(self) -> None:
-        ctx, page, backend, cerrs, perrs = self._open_page(self.ops_server.url)
+        # Tall window: the super admin menu has 20+ items and the footer
+        # covers the bottom of the list on an 800 px screen.
+        ctx, page, backend, cerrs, perrs = self._open_page(
+            self.ops_server.url, viewport={"width": 1280, "height": 1400}
+        )
         try:
             click_semantics(page, "Log in", exact=True)
             wait_for_text(page, "Staff? Log in with email")
