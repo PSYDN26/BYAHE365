@@ -5,6 +5,7 @@ import 'package:byahe_ui/byahe_ui.dart';
 import 'package:feature_orders/src/data/order_providers.dart';
 import 'package:feature_orders/src/data/support.dart';
 import 'package:feature_orders/src/domain/models.dart';
+import 'package:feature_orders/src/presentation/customer/rate_store_card.dart';
 import 'package:feature_orders/src/presentation/deposit_qr.dart';
 import 'package:feature_orders/src/presentation/merchant/live_orders_screen.dart';
 import 'package:feature_orders/src/presentation/order_routes.dart';
@@ -145,6 +146,7 @@ class OrderDetail extends ConsumerWidget {
             onPressed: () async => context.push(OrderPaths.chat(o.id)),
           ),
         ),
+        if (!worker) RateStoreCard(order: o),
         if (!worker)
           Padding(
             padding: const EdgeInsets.only(bottom: 12),

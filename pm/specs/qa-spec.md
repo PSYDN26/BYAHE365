@@ -1,8 +1,8 @@
 ---
 title: QA spec
-version: 0.3.6
+version: 0.3.7
 updated: 2026-12-25
-checksum: 1b7717ef661d
+checksum: 47bc59db19c9
 ---
 # QA spec
 
@@ -28,7 +28,7 @@ Add a row when a feature is added to the project spec, before anyone builds it. 
 | F-12: Alerts and notifications | M-36 and M-43, need Firebase; M-46 for the in-app list | pgTAP for the queue and the list (notification_list_test), widget tests (notifications_test) |
 | F-13: Large-order deposits | M-37 | Order E2E, pgTAP |
 | F-14: Homepage and ads | M-38 | pgTAP, widget tests |
-| F-15: Support and ratings | M-44 for support tickets. Ratings are not built | pgTAP (support_tickets_test), widget tests (support_test), order E2E |
+| F-15: Support and ratings | M-44 for support tickets, M-51 for ratings | pgTAP (support_tickets_test, store_ratings_test), widget tests (support_test, rate_store_test), order E2E |
 | F-16: Launch | M-40, M-41 | CI checks Play rules on every Android build |
 | F-17: Legal and privacy | M-13, M-42 | pgTAP for deletion |
 
@@ -96,6 +96,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 | M-48 | As super admin, set Rider cash limit to ₱500; as a rider, deliver a cash order over ₱500; then as CSR record the cash on Rider cash | Rider's Jobs screen turns orange and shows only prepaid jobs; Take on a cash job is refused; after recording, the rider gets a 'Cash received' alert and cash jobs show again |
 | M-49 | With a live store, open the merchant site on a laptop and pick POS; then open it on a phone and pick POS too, then Front of house; then One phone on a third device | The phone is told the laptop has POS and can move it (the laptop returns to the picker within a minute); Front of house shows only deposits and chats; One phone shows an orange bar for new orders on every page |
 | M-50 | As a rider, take a job and open it before pick-up; tap Picked up first, then Confirm route; after pick-up, ride about 500 m away from the green line | Picked up is refused until the route is confirmed; the map shows the green route; an orange warning appears within a minute and says the fee stays the same; the order's fee and cash due do not change |
+| M-51 | As a customer, open a delivered food order, tap 4 stars, write a note, send; open the order again; open the store page | The rating saves once (the form is gone on reopening); the store page shows the new average and count; the note is not shown publicly |
 
 ## Devices
 
@@ -121,6 +122,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 
 ## Change log
 
+- **0.3.7** (2026-12-25, claude-code): M-51 store ratings
 - **0.3.6** (2026-12-25, claude-code): M-50 route confirmation and off-route warning
 - **0.3.5** (2026-12-25, claude-code): M-49 merchant modes
 - **0.3.4** (2026-12-25, claude-code): M-48 rider cash limit and remittance
