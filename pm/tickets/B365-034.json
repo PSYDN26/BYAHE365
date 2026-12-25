@@ -3,8 +3,8 @@
   "title": "Confirm the route and warn when a rider leaves it",
   "type": "feature",
   "feature": "F-08",
-  "priority": "low",
-  "blocked": "Sherwin to decide the launch scope",
+  "priority": "medium",
+  "blocked": "",
   "description": "D17. The live map is built, but not route confirmation or the warning. Listed in the MVP scope. A search of the code on 2026-12-25 found that it is not built.",
   "acceptance": [
     "The rider confirms a route before pick-up",
@@ -20,5 +20,5 @@
     }
   ],
   "created": "2026-12-25T01:05:33.254Z",
-  "updated": "2026-12-25T01:05:33.254Z"
+  "updated": "2026-12-25T01:13:05.426Z"
 }

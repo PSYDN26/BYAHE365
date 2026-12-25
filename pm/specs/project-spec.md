@@ -1,8 +1,8 @@
 ---
 title: Project spec
-version: 0.1.0
+version: 0.2.0
 updated: 2026-12-25
-checksum: fe83b8bba17f
+checksum: b1f3e03a1902
 ---
 # Project spec
 
@@ -39,11 +39,11 @@ BYAHE365 is a local service app for Calapan and Oriental Mindoro. Customers orde
 - 2026-12-22: place search uses our own OpenStreetMap index, and community places are checked by staff. No Google Maps API.
 - 2026-12-22: ads on the waiting page are uploaded pictures. Infomercials are links.
 - 2026-12-24: public email sign-up is closed. Sign-up is by phone. Staff join with a set-up code.
-- 2026-12-24: rider location is sent only while the app is open. Background location (D19) can come after launch.
+- 2026-12-24: rider location is sent only while the app is open. Background location during an active delivery (D19) is added before launch.
+- 2026-12-25: all 10 unbuilt features on the MVP list must be ready before launch (D36). They are tickets B365-027 to B365-036.
 
 ## Open questions
 
-- Which unbuilt Must features have to be ready before launch, and which can wait? They are the tickets blocked on "launch scope".
 - May Pasalubong stores sell alcohol? This changes the age rating of the app.
 - What are the merchant commission, the rider pay and the settlement cycle? The pilot default is no commission.
 
@@ -134,6 +134,9 @@ Acceptance:
 - Only an approved and online rider sees jobs, and the first to take a job gets it.
 - The customer sees the rider move while the delivery is active.
 - Riders see their history and earnings.
+- The rider confirms the route, and leaving it shows a warning.
+- Location stays on in the background only during an active delivery, with a visible notice.
+- A rider above the cash limit gets no new cash job.
 
 ### F-09: Merchant web
 
@@ -144,6 +147,7 @@ Acceptance:
 - A new order blinks and makes a sound until it is accepted.
 - The merchant edits categories, items, photos, hours and delivery range.
 - History shows orders and earnings by day.
+- A device can be set to POS, front-of-house or one-phone mode.
 
 ### F-10: Admin and support web
 
@@ -152,7 +156,8 @@ Staff run the platform from one site, and each level sees only what it may use.
 Acceptance:
 
 - Staff can check people and stores, support orders and hold an account.
-- Admins manage the homepage, store categories, service areas and ads.
+- Admins manage the homepage, store categories, service areas, ads and delivery fares.
+- Staff can assign a rider, and late orders stand out.
 - Every staff change is recorded in the audit log.
 
 ### F-11: Chat and calls
@@ -232,4 +237,5 @@ Acceptance:
 
 ## Change log
 
+- **0.2.0** (2026-12-25, claude-code): Sherwin decided that all 10 unbuilt MVP features must be ready before launch.
 - **0.1.0** (2026-12-25, claude-code): First version, drawn from docs/flutter-plan, AGENTS.md and Sherwin's later decisions.

@@ -4,7 +4,7 @@
   "type": "feature",
   "feature": "F-15",
   "priority": "high",
-  "blocked": "Sherwin to decide the launch scope",
+  "blocked": "",
   "description": "D29: a store may cancel after a deposit, and the customer then files a ticket that a CSR closes. Listed in the MVP scope. A search of the code on 2026-12-25 found that it is not built.",
   "acceptance": [
     "A customer files a ticket from an order",
@@ -20,5 +20,5 @@
     }
   ],
   "created": "2026-12-25T01:05:33.251Z",
-  "updated": "2026-12-25T01:05:33.251Z"
+  "updated": "2026-12-25T01:13:05.048Z"
 }

@@ -4,7 +4,7 @@
   "type": "feature",
   "feature": "F-08",
   "priority": "medium",
-  "blocked": "Sherwin to decide the launch scope",
+  "blocked": "",
   "description": "The scope lists cash due, a cash-on-hand limit and remittance. Cash due is built. Listed in the MVP scope. A search of the code on 2026-12-25 found that it is not built.",
   "acceptance": [
     "A rider above the limit gets no new cash job",
@@ -20,5 +20,5 @@
     }
   ],
   "created": "2026-12-25T01:05:33.253Z",
-  "updated": "2026-12-25T01:05:33.253Z"
+  "updated": "2026-12-25T01:13:05.199Z"
 }
