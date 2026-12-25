@@ -1,0 +1,26 @@
+{
+  "id": "B365-048",
+  "title": "Show a live delivery notification to the rider",
+  "type": "feature",
+  "feature": "F-08",
+  "priority": "P1",
+  "blocked": "",
+  "description": "D37. Built together with background location (B365-035). Android requires a visible notification while location runs in the background, so this is that notification. Made on the phone, so it needs no Firebase.",
+  "acceptance": [
+    "During a delivery, one notification shows the current step and updates with it",
+    "It stays while the rider uses another app or locks the phone",
+    "It opens the order when tapped, and goes away when the order ends",
+    "M-39 passes"
+  ],
+  "phase": "backlog",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-25T01:21:16.836Z",
+      "note": ""
+    }
+  ],
+  "created": "2026-12-25T01:21:16.836Z",
+  "updated": "2026-12-25T01:21:16.837Z"
+}

@@ -3,7 +3,7 @@
   "title": "Build document upload and identity review",
   "type": "feature",
   "feature": "F-03",
-  "priority": "medium",
+  "priority": "P2",
   "blocked": "",
   "description": "ChatGPT built the first version of the free check, and Claude added the photo and ID hints. Reviewers need an authenticator.",
   "acceptance": [

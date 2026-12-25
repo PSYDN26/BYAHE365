@@ -3,7 +3,7 @@
   "title": "Build road-route fees, pins and service areas",
   "type": "feature",
   "feature": "F-06",
-  "priority": "medium",
+  "priority": "P2",
   "blocked": "",
   "description": "OSRM routing on Cloudflare, current location, area editor, hours and store delivery range.",
   "acceptance": [

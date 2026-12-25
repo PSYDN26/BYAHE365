@@ -1,8 +1,8 @@
 ---
 title: QA spec
-version: 0.1.0
+version: 0.2.0
 updated: 2026-12-25
-checksum: 12e8f9e86b00
+checksum: fd6bbc362429
 ---
 # QA spec
 
@@ -21,11 +21,11 @@ Add a row when a feature is added to the project spec, before anyone builds it. 
 | F-05: Express parcels | M-23 | Order E2E, pgTAP |
 | F-06: Maps, fees and service areas | M-24, M-25 | pgTAP, Deno and widget tests |
 | F-07: Place search and community places | M-26 | pgTAP, widget tests |
-| F-08: Rider app | M-30, M-31 | Order E2E, pgTAP, widget tests |
+| F-08: Rider app | M-30, M-31, M-39 | Order E2E, pgTAP, widget tests |
 | F-09: Merchant web | M-32, M-33 | Order E2E, widget tests, Playwright |
 | F-10: Admin and support web | M-34 | pgTAP, widget tests, Playwright |
 | F-11: Chat and calls | M-35 for chat. Calls are not built | pgTAP |
-| F-12: Alerts and notifications | M-36, needs Firebase | pgTAP for the queue |
+| F-12: Alerts and notifications | M-36 and M-43, need Firebase | pgTAP for the queue |
 | F-13: Large-order deposits | M-37 | Order E2E, pgTAP |
 | F-14: Homepage and ads | M-38 | pgTAP, widget tests |
 | F-15: Support and ratings | Not built | Not built |
@@ -77,6 +77,8 @@ Run these on staging with test accounts. Write down the build label at the botto
 | M-34 | Sign in as CSR, admin and super admin | Each sees only its own pages, and changes appear in the audit log |
 | M-35 | Chat before and after pick-up, then after delivery | The store hands over to the rider, and the chat ends read-only |
 | M-36 | Close the app fully and place an order | The phone rings for the merchant or rider |
+| M-39 | Start a delivery as a rider, then use another app and lock the phone | A notification shows the delivery step the whole time, the customer still sees the rider move, and it goes away when the order ends |
+| M-43 | As a customer, place an order and close the app | One notification shows the order's progress and updates at each step until it ends |
 | M-37 | Place an order above the store's deposit limit | The QR is shown, proof is confirmed, and the cash due is lower |
 | M-38 | Change a homepage banner and add an ad | Customers see the banner, and waiting applicants see the ad |
 
@@ -106,10 +108,11 @@ Run these on staging with test accounts. Write down the build label at the botto
 ## Release gate
 
 - Every manual case for a launch feature passes on the device list.
-- No open bug has high priority.
+- No P1 or P2 bug is open.
 - CI is green on the commit that is released.
 - Sherwin signs off on staging.
 
 ## Change log
 
+- **0.2.0** (2026-12-25, claude-code): Added M-39 and M-43 for live progress notifications. The release gate now uses P1 and P2.
 - **0.1.0** (2026-12-25, claude-code): First version, drawn from docs/flutter-plan, AGENTS.md and Sherwin's later decisions.

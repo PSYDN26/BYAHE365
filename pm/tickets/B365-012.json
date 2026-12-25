@@ -3,7 +3,7 @@
   "title": "Build the notification queue and push code",
   "type": "feature",
   "feature": "F-12",
-  "priority": "medium",
+  "priority": "P2",
   "blocked": "",
   "description": "The code is ready. Nothing is sent until Firebase exists.",
   "acceptance": [

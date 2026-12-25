@@ -3,7 +3,7 @@
   "title": "Let staff assign a rider to an order",
   "type": "feature",
   "feature": "F-10",
-  "priority": "medium",
+  "priority": "P2",
   "blocked": "",
   "description": "The scope lists manual assignment and alerts for late orders. Listed in the MVP scope. A search of the code on 2026-12-25 found that it is not built.",
   "acceptance": [

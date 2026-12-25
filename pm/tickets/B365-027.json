@@ -3,7 +3,7 @@
   "title": "Add customer support tickets",
   "type": "feature",
   "feature": "F-15",
-  "priority": "high",
+  "priority": "P1",
   "blocked": "",
   "description": "D29: a store may cancel after a deposit, and the customer then files a ticket that a CSR closes. Listed in the MVP scope. A search of the code on 2026-12-25 found that it is not built.",
   "acceptance": [

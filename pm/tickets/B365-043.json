@@ -3,7 +3,7 @@
   "title": "Set up production",
   "type": "chore",
   "feature": "F-16",
-  "priority": "high",
+  "priority": "P4",
   "blocked": "Sherwin to approve the paid database plan and the launch",
   "description": "Follow docs/production-setup.md.",
   "acceptance": [

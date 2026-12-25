@@ -3,7 +3,7 @@
   "title": "Build Express parcels",
   "type": "feature",
   "feature": "F-05",
-  "priority": "medium",
+  "priority": "P2",
   "blocked": "",
   "description": "Fee by road route, parcel size and who pays.",
   "acceptance": [

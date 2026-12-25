@@ -3,7 +3,7 @@
   "title": "Correct the old one-role rule in the plan",
   "type": "chore",
   "feature": "F-02",
-  "priority": "low",
+  "priority": "P3",
   "blocked": "",
   "description": "D4 in the plan still says one role per account. Sherwin replaced it on 2026-12-22.",
   "acceptance": [

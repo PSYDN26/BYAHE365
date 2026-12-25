@@ -3,7 +3,7 @@
   "title": "Build the homepage manager and waiting page ads",
   "type": "feature",
   "feature": "F-14",
-  "priority": "medium",
+  "priority": "P2",
   "blocked": "",
   "description": "Manual or automatic featured food, uploaded ads and video links.",
   "acceptance": [

@@ -3,7 +3,7 @@
   "title": "Build the staff site",
   "type": "feature",
   "feature": "F-10",
-  "priority": "medium",
+  "priority": "P2",
   "blocked": "",
   "description": "Dashboard, partners, stores, orders, reports, categories, homepage, service areas, ads and user management.",
   "acceptance": [

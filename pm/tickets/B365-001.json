@@ -3,7 +3,7 @@
   "title": "Set up the project board",
   "type": "chore",
   "feature": "F-01",
-  "priority": "high",
+  "priority": "P1",
   "blocked": "",
   "description": "Bring the way of working from the TokaBoka project here: three specs, tickets with phases, and one command line tool for every agent.",
   "acceptance": [

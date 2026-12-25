@@ -93,7 +93,7 @@ const same = (list) => list.map((v) => [v, v]);
 const firstPhase = () => data.phases[0].id, lastPhase = () => data.phases.at(-1).id;
 const VIEWS = [['board', 'Board'], ['features', 'Features'], ...data.specs.map((s) => [`${s.name}-spec`, s.title])];
 
-let filter = { q: '', harness: '', feature: '' };
+let filter = { q: '', harness: '', feature: '', priority: '' };
 try { filter = { ...filter, ...JSON.parse(localStorage.getItem('pm-filter') || '{}') }; } catch {}
 
 // Small Markdown reader for the parts our specs use. Text is escaped before any tag is added.
@@ -137,12 +137,12 @@ function handlers(t) {
   return data.phases.slice(1).filter((p) => by.has(p.id)).map((p) => [p.name, by.get(p.id)]);
 }
 
-const card = (t) => `<button class="card" data-open="${esc(t.id)}"><small>${esc(t.id)} · ${esc(t.priority)} priority${t.feature ? ` · <span style="white-space:nowrap">${esc(t.feature)}</span>` : ''}</small><b>${esc(t.title)}</b>${t.blocked ? `<small class="stop">Blocked: ${esc(t.blocked)}</small>` : ''}${handlers(t).length ? `<dl class="who">${handlers(t).map(([p, h]) => `<dt>${esc(p)}</dt><dd>${esc(h)}</dd>`).join('')}</dl>` : ''}</button>`;
+const card = (t) => `<button class="card" data-open="${esc(t.id)}"><small>${esc(t.id)} · ${esc(t.priority)}${t.feature ? ` · <span style="white-space:nowrap">${esc(t.feature)}</span>` : ''}</small><b>${esc(t.title)}</b>${t.blocked ? `<small class="stop">Blocked: ${esc(t.blocked)}</small>` : ''}${handlers(t).length ? `<dl class="who">${handlers(t).map(([p, h]) => `<dt>${esc(p)}</dt><dd>${esc(h)}</dd>`).join('')}</dl>` : ''}</button>`;
 
 function columns() {
   const q = filter.q.toLowerCase();
   const shown = data.tickets.filter((t) => (!q || `${t.id} ${t.title} ${t.description}`.toLowerCase().includes(q))
-    && (!filter.feature || t.feature === filter.feature) && (!filter.harness || t.history.some((h) => h.harness === filter.harness)));
+    && (!filter.feature || t.feature === filter.feature) && (!filter.priority || t.priority === filter.priority) && (!filter.harness || t.history.some((h) => h.harness === filter.harness)));
   const rank = (t) => data.priorities.indexOf(t.priority);
   $('columns').innerHTML = data.phases.map((p) => {
     const list = shown.filter((t) => t.phase === p.id).sort((a, b) => !!a.blocked - !!b.blocked || rank(a) - rank(b));
@@ -155,9 +155,10 @@ const views = {
     if (!data.features.some((f) => f.id === filter.feature)) filter.feature = '';
     $('main').innerHTML = `<div class="tools"><input id="q" type="search" placeholder="Search tickets" aria-label="Search tickets" value="${esc(filter.q)}">
       <select id="harness" aria-label="Harness">${options(same(data.harnesses), filter.harness, 'Every harness')}</select>
+      <select id="priority" aria-label="Priority">${options(same(data.priorities), filter.priority, 'Every priority')}</select>
       <select id="feature" aria-label="Feature">${options(data.features.map((f) => [f.id, `${f.id}: ${f.name}`]), filter.feature, 'Every feature')}</select>
       ${data.live ? '<button class="go" data-new>New ticket</button>' : ''}</div><div class="board" id="columns" tabindex="0" aria-label="Tickets by phase"></div>`;
-    for (const id of ['q', 'harness', 'feature']) $(id).addEventListener('input', () => {
+    for (const id of ['q', 'harness', 'priority', 'feature']) $(id).addEventListener('input', () => {
       filter[id] = $(id).value;
       try { localStorage.setItem('pm-filter', JSON.stringify(filter)); } catch {}
       columns();
@@ -213,7 +214,7 @@ function openTicket(id) {
   const t = data.tickets.find((x) => x.id === id);
   if (!t) return $('dialog').close();
   const history = `<h3>Who handled each phase</h3><ol>${t.history.map((h) => `<li><strong>${esc(phaseName(h.phase))}: ${esc(h.harness)}</strong> <span class="meta">${esc(day(h.at))}</span>${h.note ? `<br>${esc(h.note)}` : ''}</li>`).join('')}</ol>`;
-  if (!data.live) return show(`${top(`${t.id}, ${phaseName(t.phase)}, ${t.priority} priority`)}<h2 id="dtitle">${esc(t.title)}</h2>
+  if (!data.live) return show(`${top(`${t.id}, ${phaseName(t.phase)}, ${t.priority}`)}<h2 id="dtitle">${esc(t.title)}</h2>
     ${t.blocked ? `<p class="stop">Blocked: ${esc(t.blocked)}</p>` : ''}<p>${esc(t.description)}</p>
     ${t.acceptance.length ? `<h3>Done when</h3><ul>${t.acceptance.map((a) => `<li>${esc(a)}</li>`).join('')}</ul>` : ''}${history}`);
   show(`${top(t.id)}<h2 id="dtitle">${esc(t.title)}</h2>
@@ -224,7 +225,7 @@ function openTicket(id) {
 }
 
 function newTicket() {
-  show(`${top('New ticket')}<h2 id="dtitle">What needs to be done?</h2><form data-form="new">${fields({ title: '', type: 'feature', priority: 'medium', feature: '', description: '', acceptance: [], blocked: '' })}
+  show(`${top('New ticket')}<h2 id="dtitle">What needs to be done?</h2><form data-form="new">${fields({ title: '', type: 'feature', priority: 'P2', feature: '', description: '', acceptance: [], blocked: '' })}
     <label>Added by<select id="n-harness">${options(same(data.harnesses), 'human')}</select></label><div class="row"><button class="go">Add ticket</button></div></form>`);
 }
 

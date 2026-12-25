@@ -3,7 +3,7 @@
   "title": "Test one full order on customer, merchant and rider devices",
   "type": "test",
   "feature": "F-04",
-  "priority": "high",
+  "priority": "P1",
   "blocked": "Sherwin to test on staging with real phones",
   "description": "Run the cases in the QA spec on the newest staging build. Add a bug ticket for each failure.",
   "acceptance": [

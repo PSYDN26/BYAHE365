@@ -3,7 +3,7 @@
   "title": "Search opens Food only",
   "type": "bug",
   "feature": "F-04",
-  "priority": "medium",
+  "priority": "P2",
   "blocked": "Sherwin to test on staging with real phones",
   "description": "BUG-004, reported by Sherwin 2026-12-21. Search now covers Food and Pasalubong together.",
   "acceptance": [

@@ -1,8 +1,8 @@
 ---
 title: Project spec
-version: 0.2.0
+version: 0.3.0
 updated: 2026-12-25
-checksum: b1f3e03a1902
+checksum: 1efbba493e18
 ---
 # Project spec
 
@@ -41,6 +41,7 @@ BYAHE365 is a local service app for Calapan and Oriental Mindoro. Customers orde
 - 2026-12-24: public email sign-up is closed. Sign-up is by phone. Staff join with a set-up code.
 - 2026-12-24: rider location is sent only while the app is open. Background location during an active delivery (D19) is added before launch.
 - 2026-12-25: all 10 unbuilt features on the MVP list must be ready before launch (D36). They are tickets B365-027 to B365-036.
+- 2026-12-25: the apps keep working in the background during an active order, with a live progress notification (D37).
 
 ## Open questions
 
@@ -180,6 +181,7 @@ Acceptance:
 - A new order alerts the merchant, and a new job alerts riders.
 - The customer is told about each order change.
 - Past notifications can be read again in the app.
+- An active order or delivery shows one live progress notification until it ends.
 
 ### F-13: Large-order deposits
 
@@ -237,5 +239,6 @@ Acceptance:
 
 ## Change log
 
+- **0.3.0** (2026-12-25, claude-code): Sherwin: apps run in the background during an active order, with a live progress notification.
 - **0.2.0** (2026-12-25, claude-code): Sherwin decided that all 10 unbuilt MVP features must be ready before launch.
 - **0.1.0** (2026-12-25, claude-code): First version, drawn from docs/flutter-plan, AGENTS.md and Sherwin's later decisions.

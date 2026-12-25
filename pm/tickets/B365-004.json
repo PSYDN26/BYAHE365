@@ -3,7 +3,7 @@
   "title": "Build Food and Pasalubong ordering",
   "type": "feature",
   "feature": "F-04",
-  "priority": "medium",
+  "priority": "P2",
   "blocked": "",
   "description": "Stores, search, cart, checkout with cash, missing items and cancellation.",
   "acceptance": [

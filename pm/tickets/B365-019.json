@@ -3,7 +3,7 @@
   "title": "Checkout keeps saying the fee changed",
   "type": "bug",
   "feature": "F-04",
-  "priority": "high",
+  "priority": "P1",
   "blocked": "Sherwin to test on staging with real phones",
   "description": "Reported by Sherwin 2026-12-22. The order function sent the order in the wrong form, so every order failed. Fixed, and the order E2E now catches it.",
   "acceptance": [

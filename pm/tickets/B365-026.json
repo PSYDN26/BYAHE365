@@ -3,7 +3,7 @@
   "title": "Test chat and a large-order deposit",
   "type": "test",
   "feature": "F-13",
-  "priority": "medium",
+  "priority": "P2",
   "blocked": "Sherwin to test on staging with real phones",
   "description": "Run the cases in the QA spec on the newest staging build. Add a bug ticket for each failure.",
   "acceptance": [

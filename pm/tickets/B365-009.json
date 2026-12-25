@@ -3,7 +3,7 @@
   "title": "Build the merchant orders, menu, store and history pages",
   "type": "feature",
   "feature": "F-09",
-  "priority": "medium",
+  "priority": "P2",
   "blocked": "",
   "description": "Includes earnings by day and the menu category filter.",
   "acceptance": [

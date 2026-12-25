@@ -3,7 +3,7 @@
   "title": "Make the Play upload key",
   "type": "chore",
   "feature": "F-16",
-  "priority": "high",
+  "priority": "P4",
   "blocked": "Sherwin to create the key",
   "description": "Release builds refuse production without it.",
   "acceptance": [

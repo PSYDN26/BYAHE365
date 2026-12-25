@@ -3,7 +3,7 @@
   "title": "Build place search and community places",
   "type": "feature",
   "feature": "F-07",
-  "priority": "medium",
+  "priority": "P2",
   "blocked": "",
   "description": "OpenStreetMap index, suggestions, staff review and reports.",
   "acceptance": [

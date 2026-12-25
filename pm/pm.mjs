@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { openProject, PmError, SPECS } from './lib.mjs';
+import { openProject, PmError, PRIORITIES, SPECS } from './lib.mjs';
 import { createBoardServer } from './server.mjs';
 
 const HELP = `Project Manager: specs and tickets for every harness.
@@ -12,7 +12,7 @@ const HELP = `Project Manager: specs and tickets for every harness.
   list [--phase P] [--feature F]          List tickets
   show ID                                 Show one ticket with its phase history
   add --title T --harness H               Create a ticket. Also: --type --feature --priority
-                                          --description --blocked --accept (repeatable)
+                                          --description --blocked --accept (repeatable). Priority is P1 to P4
   update ID [same fields as add]          Change a ticket. --blocked "" clears a block
   move ID PHASE --harness H [--note N]    Move a ticket, recording who handles that phase
   delete ID --yes                         Delete a ticket (git keeps the old file)
@@ -37,14 +37,14 @@ function run() {
   if (!cmd || o.help || cmd === 'help') return console.log(HELP);
   const pm = openProject(root);
   const fields = { title: o.title, type: o.type, feature: o.feature, priority: o.priority, description: o.description, blocked: o.blocked, acceptance: o.accept };
-  const line = (t) => `${t.id}  [${t.phase}] ${t.priority.padEnd(6)} ${t.title}${t.feature ? ` (${t.feature})` : ''} · ${t.history.at(-1).harness}${t.blocked ? `\n        Blocked: ${t.blocked}` : ''}`;
+  const line = (t) => `${t.id}  [${t.phase}] ${t.priority} ${t.title}${t.feature ? ` (${t.feature})` : ''} · ${t.history.at(-1).harness}${t.blocked ? `\n        Blocked: ${t.blocked}` : ''}`;
 
   switch (cmd) {
     case 'status': {
       const tickets = pm.listTickets();
       const last = pm.config.phases.at(-1).id;
       const first = pm.config.phases[0].id;
-      const rank = (t) => ['high', 'medium', 'low'].indexOf(t.priority);
+      const rank = (t) => PRIORITIES.indexOf(t.priority);
       console.log(pm.config.project);
       console.log(`\nSpecs (latest version is the source of truth)`);
       for (const n of SPECS) { const s = pm.readSpec(n); console.log(`  pm/specs/${s.file}  v${s.meta.version}, ${s.meta.updated}${s.unversioned ? '  EDITED, needs a version bump' : ''}`); }

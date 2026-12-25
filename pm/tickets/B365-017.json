@@ -3,7 +3,7 @@
   "title": "Express fee says the check is busy",
   "type": "bug",
   "feature": "F-05",
-  "priority": "high",
+  "priority": "P1",
   "blocked": "Sherwin to test on staging with real phones",
   "description": "BUG-003, reported by Sherwin 2026-12-21. The routing server was not running. It is now live.",
   "acceptance": [

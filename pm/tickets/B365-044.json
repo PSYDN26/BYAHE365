@@ -3,7 +3,7 @@
   "title": "Turn on push notifications",
   "type": "chore",
   "feature": "F-12",
-  "priority": "high",
+  "priority": "P4",
   "blocked": "Sherwin to create the Firebase project",
   "description": "Follow section 6 of supabase/DEPLOY.md, including the cron secret.",
   "acceptance": [

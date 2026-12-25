@@ -34,12 +34,14 @@ If the request conflicts with a spec, say so and ask which one is right. Do not 
 Every change to the product has a ticket. Phases run in this order: backlog, plan, build, review, test, done.
 
 ```
-node pm/pm.mjs add --title "Add support tickets" --feature F-15 --priority high --accept "A CSR can close a ticket" --harness claude-code
+node pm/pm.mjs add --title "Add support tickets" --feature F-15 --priority P1 --accept "A CSR can close a ticket" --harness claude-code
 node pm/pm.mjs move B365-007 build --harness claude-code --note "Started"
 node pm/pm.mjs update B365-007 --blocked "Sherwin to create the Firebase project"
 ```
 
 - Move the ticket when you start a phase, under your own harness name: `claude-code`, `codex` (also for ChatGPT), `cursor`, `gemini-cli`, `copilot`, `antigravity`, or `human` for a person. Never record work under another harness's name.
+- Priority is P1, P2 or P3 by importance. P4 is for work that waits on an account, a key or an answer from Sherwin, and for features that need it. P4 does not mean unimportant or out of scope. When the wait is over, give the ticket P1, P2 or P3 and clear its block.
+- Take the ready tickets in order: P1, then P2, then P3.
 - To take over a phase, move the ticket to the phase it is already in, with your name.
 - Say in the note what was done or found. For Test, name the checks that ran and their result.
 - If a check fails, move the ticket back to build with the reason.

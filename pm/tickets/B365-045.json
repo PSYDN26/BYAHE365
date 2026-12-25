@@ -3,7 +3,7 @@
   "title": "Turn on bot protection at web sign-up",
   "type": "chore",
   "feature": "F-02",
-  "priority": "medium",
+  "priority": "P4",
   "blocked": "Sherwin to create the Turnstile keys",
   "description": "The code is ready for Cloudflare Turnstile.",
   "acceptance": [

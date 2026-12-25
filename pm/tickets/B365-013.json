@@ -3,7 +3,7 @@
   "title": "Build large-order deposits and QR approval",
   "type": "feature",
   "feature": "F-13",
-  "priority": "medium",
+  "priority": "P2",
   "blocked": "",
   "description": "Private QR, staff review, proof, and automatic cancel after 30 minutes.",
   "acceptance": [

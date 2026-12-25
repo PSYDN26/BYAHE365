@@ -3,7 +3,7 @@
   "title": "Build order chat with report and block",
   "type": "feature",
   "feature": "F-11",
-  "priority": "medium",
+  "priority": "P2",
   "blocked": "",
   "description": "The store talks to the customer until pick-up, then the rider does. Calls are a separate ticket.",
   "acceptance": [

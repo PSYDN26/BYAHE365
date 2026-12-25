@@ -3,7 +3,7 @@
   "title": "Publish the legal pages",
   "type": "chore",
   "feature": "F-17",
-  "priority": "high",
+  "priority": "P4",
   "blocked": "Sherwin and a lawyer",
   "description": "The drafts are in docs/legal.",
   "acceptance": [

@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 export const SPECS = ['project', 'tech', 'qa'];
 export const TYPES = ['feature', 'bug', 'chore', 'spec', 'test'];
-export const PRIORITIES = ['high', 'medium', 'low'];
+export const PRIORITIES = ['P1', 'P2', 'P3', 'P4'];
 const EDITABLE = ['title', 'type', 'feature', 'priority', 'blocked', 'description', 'acceptance'];
 const CHANGELOG = '\n## Change log\n';
 
@@ -60,7 +60,7 @@ export function openProject(dir) {
 
   function addTicket({ harness, note = '', ...input }) {
     checkHarness(harness);
-    const ticket = { title: '', type: 'feature', feature: '', priority: 'medium', blocked: '', description: '', acceptance: [] };
+    const ticket = { title: '', type: 'feature', feature: '', priority: 'P2', blocked: '', description: '', acceptance: [] };
     for (const key of EDITABLE) if (input[key] !== undefined) ticket[key] = input[key];
     checkFields(ticket);
     mkdirSync(ticketsDir, { recursive: true });

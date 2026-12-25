@@ -44,6 +44,7 @@ These rules are fixed. Do not change them without Sherwin's approval.
 | D34 | **Supabase Auth** for login (phone + password); Semaphore sends OTPs through the Send SMS hook; admin TOTP. Replaces the custom JWT. | 2026-12-19 | Sherwin (with D33) |
 | D35 | **Cloudflare** hosts everything outside Supabase: web app (Pages), map tiles (R2), routing server (Containers), calls relay (TURN), security (WAF, Turnstile). | 2026-12-19 | Sherwin |
 | D36 | **All 10 unbuilt MVP features must be ready before launch:** support tickets, fare page, notification list, manual rider assignment, rider cash limit, merchant modes, in-app calls, route confirmation and warning, background location during a delivery, store ratings. Tickets B365-027 to B365-036. | 2026-12-25 | Sherwin |
+| D37 | **The apps run in the background during an active order**, so orders and deliveries can be tracked, with a live progress notification. Confirms D19 and adds the notification. Tickets B365-035, B365-048 and B365-049. | 2026-12-25 | Sherwin |
 
 ## Proposed (Claude picks for implementation, waiting for Sherwin's OK)
 | # | Proposal | Note |

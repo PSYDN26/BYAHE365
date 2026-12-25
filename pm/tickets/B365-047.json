@@ -3,7 +3,7 @@
   "title": "Sign the iOS apps for a first iPhone test",
   "type": "chore",
   "feature": "F-16",
-  "priority": "medium",
+  "priority": "P4",
   "blocked": "Sherwin to sign the builds or provide the signing files",
   "description": "Unsigned builds are ready. The App Store release waits for the organization account.",
   "acceptance": [

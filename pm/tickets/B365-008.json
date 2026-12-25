@@ -3,7 +3,7 @@
   "title": "Build the rider jobs, live location and earnings",
   "type": "feature",
   "feature": "F-08",
-  "priority": "medium",
+  "priority": "P2",
   "blocked": "",
   "description": "Online switch, nearby jobs, live map for the customer. Location stops when the app is hidden.",
   "acceptance": [

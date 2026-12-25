@@ -3,7 +3,7 @@
   "title": "Build phone sign-up, several roles per number and staff set-up",
   "type": "feature",
   "feature": "F-02",
-  "priority": "medium",
+  "priority": "P2",
   "blocked": "",
   "description": "Also account deletion in the app and at a public page, and closed email sign-up.",
   "acceptance": [

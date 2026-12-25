@@ -3,7 +3,7 @@
   "title": "Limit how much cash a rider holds",
   "type": "feature",
   "feature": "F-08",
-  "priority": "medium",
+  "priority": "P2",
   "blocked": "",
   "description": "The scope lists cash due, a cash-on-hand limit and remittance. Cash due is built. Listed in the MVP scope. A search of the code on 2026-12-25 found that it is not built.",
   "acceptance": [
