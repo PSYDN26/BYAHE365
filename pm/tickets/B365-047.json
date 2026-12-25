@@ -1,0 +1,23 @@
+{
+  "id": "B365-047",
+  "title": "Sign the iOS apps for a first iPhone test",
+  "type": "chore",
+  "feature": "F-16",
+  "priority": "medium",
+  "blocked": "Sherwin to sign the builds or provide the signing files",
+  "description": "Unsigned builds are ready. The App Store release waits for the organization account.",
+  "acceptance": [
+    "Both apps open on an iPhone"
+  ],
+  "phase": "backlog",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-25T01:05:33.261Z",
+      "note": "Added from AGENTS.md when the board was set up."
+    }
+  ],
+  "created": "2026-12-25T01:05:33.261Z",
+  "updated": "2026-12-25T01:05:33.261Z"
+}

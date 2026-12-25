@@ -1,0 +1,23 @@
+{
+  "id": "B365-042",
+  "title": "Make the Play upload key",
+  "type": "chore",
+  "feature": "F-16",
+  "priority": "high",
+  "blocked": "Sherwin to create the key",
+  "description": "Release builds refuse production without it.",
+  "acceptance": [
+    "The key is in GitHub secrets and a safe backup, never in the repository"
+  ],
+  "phase": "backlog",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-25T01:05:33.258Z",
+      "note": "Added from AGENTS.md when the board was set up."
+    }
+  ],
+  "created": "2026-12-25T01:05:33.258Z",
+  "updated": "2026-12-25T01:05:33.258Z"
+}

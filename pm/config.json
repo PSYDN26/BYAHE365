@@ -1,0 +1,13 @@
+{
+  "project": "BYAHE365",
+  "ticketPrefix": "B365",
+  "phases": [
+    { "id": "backlog", "name": "Backlog" },
+    { "id": "plan", "name": "Plan" },
+    { "id": "build", "name": "Build" },
+    { "id": "review", "name": "Review" },
+    { "id": "test", "name": "Test" },
+    { "id": "done", "name": "Done" }
+  ],
+  "harnesses": ["claude-code", "codex", "cursor", "gemini-cli", "copilot", "antigravity", "human"]
+}

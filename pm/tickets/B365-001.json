@@ -1,0 +1,37 @@
+{
+  "id": "B365-001",
+  "title": "Set up the project board",
+  "type": "chore",
+  "feature": "F-01",
+  "priority": "high",
+  "blocked": "",
+  "description": "Bring the way of working from the TokaBoka project here: three specs, tickets with phases, and one command line tool for every agent.",
+  "acceptance": [
+    "status, add, move, validate and build work",
+    "AGENTS.md sends every agent to the board",
+    "The board is published"
+  ],
+  "phase": "done",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-25T01:05:33.225Z",
+      "note": "Added from AGENTS.md when the board was set up."
+    },
+    {
+      "phase": "build",
+      "harness": "claude-code",
+      "at": "2026-12-25T01:05:33.228Z",
+      "note": "Copied the tool and board from TokaBoka, with BYAHE365 specs, tickets and colors."
+    },
+    {
+      "phase": "done",
+      "harness": "claude-code",
+      "at": "2026-12-25T01:05:56.010Z",
+      "note": "6 of 6 tool tests and validate pass. Board checked at desktop and phone width and created on claude.ai. AGENTS.md points to it."
+    }
+  ],
+  "created": "2026-12-25T01:05:33.225Z",
+  "updated": "2026-12-25T01:05:56.010Z"
+}

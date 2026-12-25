@@ -1,0 +1,23 @@
+{
+  "id": "B365-035",
+  "title": "Keep rider location on in the background",
+  "type": "feature",
+  "feature": "F-08",
+  "priority": "low",
+  "blocked": "Sherwin to decide the launch scope",
+  "description": "D19. Left out on 2026-12-24, because Google Play reviews background location strictly. Listed in the MVP scope. A search of the code on 2026-12-25 found that it is not built.",
+  "acceptance": [
+    "Location is sent only during an active delivery, with a visible notice"
+  ],
+  "phase": "backlog",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-25T01:05:33.255Z",
+      "note": "Added from AGENTS.md when the board was set up."
+    }
+  ],
+  "created": "2026-12-25T01:05:33.255Z",
+  "updated": "2026-12-25T01:05:33.255Z"
+}

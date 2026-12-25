@@ -1,0 +1,24 @@
+{
+  "id": "B365-028",
+  "title": "Add a page to change delivery fares",
+  "type": "feature",
+  "feature": "F-10",
+  "priority": "high",
+  "blocked": "Sherwin to decide the launch scope",
+  "description": "D22. Fares are in the database, but no staff page edits them. Listed in the MVP scope. A search of the code on 2026-12-25 found that it is not built.",
+  "acceptance": [
+    "An admin changes a fare with an audit record",
+    "New quotes use it, and old orders keep their fee"
+  ],
+  "phase": "backlog",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-25T01:05:33.252Z",
+      "note": "Added from AGENTS.md when the board was set up."
+    }
+  ],
+  "created": "2026-12-25T01:05:33.252Z",
+  "updated": "2026-12-25T01:05:33.252Z"
+}

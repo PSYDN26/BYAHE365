@@ -1,0 +1,24 @@
+{
+  "id": "B365-039",
+  "title": "Add web deploy for production",
+  "type": "chore",
+  "feature": "F-16",
+  "priority": "medium",
+  "blocked": "",
+  "description": "Step 13 of docs/production-setup.md. Prepare it only. A run needs approval.",
+  "acceptance": [
+    "The production web deploy waits for approval",
+    "It refuses staging settings"
+  ],
+  "phase": "backlog",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-25T01:05:33.257Z",
+      "note": "Added from AGENTS.md when the board was set up."
+    }
+  ],
+  "created": "2026-12-25T01:05:33.257Z",
+  "updated": "2026-12-25T01:05:33.257Z"
+}

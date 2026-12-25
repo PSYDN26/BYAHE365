@@ -1,0 +1,30 @@
+{
+  "id": "B365-005",
+  "title": "Build Express parcels",
+  "type": "feature",
+  "feature": "F-05",
+  "priority": "medium",
+  "blocked": "",
+  "description": "Fee by road route, parcel size and who pays.",
+  "acceptance": [
+    "Live on staging",
+    "Its automated tests pass in CI"
+  ],
+  "phase": "done",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-25T01:05:33.240Z",
+      "note": "Built before this board existed. Recorded from the AGENTS.md change log. Phone checks are in a separate ticket."
+    },
+    {
+      "phase": "done",
+      "harness": "claude-code",
+      "at": "2026-12-25T01:05:33.240Z",
+      "note": "Recorded, not redone. MVP CI passed on bf8abf1 (run 51523083854)."
+    }
+  ],
+  "created": "2026-12-25T01:05:33.240Z",
+  "updated": "2026-12-25T01:05:33.240Z"
+}

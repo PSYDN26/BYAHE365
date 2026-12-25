@@ -1,0 +1,30 @@
+{
+  "id": "B365-013",
+  "title": "Build large-order deposits and QR approval",
+  "type": "feature",
+  "feature": "F-13",
+  "priority": "medium",
+  "blocked": "",
+  "description": "Private QR, staff review, proof, and automatic cancel after 30 minutes.",
+  "acceptance": [
+    "Live on staging",
+    "Its automated tests pass in CI"
+  ],
+  "phase": "done",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-25T01:05:33.245Z",
+      "note": "Built before this board existed. Recorded from the AGENTS.md change log. Phone checks are in a separate ticket."
+    },
+    {
+      "phase": "done",
+      "harness": "claude-code",
+      "at": "2026-12-25T01:05:33.245Z",
+      "note": "Recorded, not redone. MVP CI passed on bf8abf1 (run 51523083854)."
+    }
+  ],
+  "created": "2026-12-25T01:05:33.245Z",
+  "updated": "2026-12-25T01:05:33.245Z"
+}

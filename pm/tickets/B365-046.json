@@ -1,0 +1,25 @@
+{
+  "id": "B365-046",
+  "title": "Publish the legal pages",
+  "type": "chore",
+  "feature": "F-17",
+  "priority": "high",
+  "blocked": "Sherwin and a lawyer",
+  "description": "The drafts are in docs/legal.",
+  "acceptance": [
+    "The company details are filled in",
+    "A lawyer has reviewed them",
+    "M-42 passes"
+  ],
+  "phase": "backlog",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-25T01:05:33.260Z",
+      "note": "Added from AGENTS.md when the board was set up."
+    }
+  ],
+  "created": "2026-12-25T01:05:33.260Z",
+  "updated": "2026-12-25T01:05:33.260Z"
+}

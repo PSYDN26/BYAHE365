@@ -1,0 +1,30 @@
+{
+  "id": "B365-003",
+  "title": "Build document upload and identity review",
+  "type": "feature",
+  "feature": "F-03",
+  "priority": "medium",
+  "blocked": "",
+  "description": "ChatGPT built the first version of the free check, and Claude added the photo and ID hints. Reviewers need an authenticator.",
+  "acceptance": [
+    "Live on staging",
+    "Its automated tests pass in CI"
+  ],
+  "phase": "done",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-25T01:05:33.237Z",
+      "note": "Built before this board existed. Recorded from the AGENTS.md change log. Phone checks are in a separate ticket."
+    },
+    {
+      "phase": "done",
+      "harness": "claude-code",
+      "at": "2026-12-25T01:05:33.237Z",
+      "note": "Recorded, not redone. MVP CI passed on bf8abf1 (run 51523083854)."
+    }
+  ],
+  "created": "2026-12-25T01:05:33.237Z",
+  "updated": "2026-12-25T01:05:33.237Z"
+}

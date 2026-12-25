@@ -1,0 +1,23 @@
+{
+  "id": "B365-041",
+  "title": "Open the Google Play developer account",
+  "type": "chore",
+  "feature": "F-16",
+  "priority": "high",
+  "blocked": "Sherwin to choose the account type",
+  "description": "A new personal account needs a closed test with 12 testers for 14 days. An organization account does not, but needs a business number.",
+  "acceptance": [
+    "The account is open and its type is recorded"
+  ],
+  "phase": "backlog",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-25T01:05:33.258Z",
+      "note": "Added from AGENTS.md when the board was set up."
+    }
+  ],
+  "created": "2026-12-25T01:05:33.258Z",
+  "updated": "2026-12-25T01:05:33.258Z"
+}

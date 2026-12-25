@@ -1,0 +1,23 @@
+{
+  "id": "B365-044",
+  "title": "Turn on push notifications",
+  "type": "chore",
+  "feature": "F-12",
+  "priority": "high",
+  "blocked": "Sherwin to create the Firebase project",
+  "description": "Follow section 6 of supabase/DEPLOY.md, including the cron secret.",
+  "acceptance": [
+    "M-36 passes on Android"
+  ],
+  "phase": "backlog",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-25T01:05:33.259Z",
+      "note": "Added from AGENTS.md when the board was set up."
+    }
+  ],
+  "created": "2026-12-25T01:05:33.259Z",
+  "updated": "2026-12-25T01:05:33.259Z"
+}

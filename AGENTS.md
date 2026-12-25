@@ -3,7 +3,7 @@
 This file is the **single source of truth** for any AI agent or harness working in this repo: Claude Code, ChatGPT/Codex, Gemini, Cursor, or anything else.
 If your session stops (token limit, crash, hand-over), the next agent starts here and continues without asking Sherwin again.
 
-**Rule: update this file in the same commit as your work.** Every time you finish a step, change the plan, learn a gotcha, or find a new blocker, edit sections 4–7 below and push. Keep it short. Use dates (Manila time is fine) and commit refs.
+**Rule: update this file in the same commit as your work.** Every time you finish a step, change the plan, learn a gotcha, or find a new blocker, move the ticket (`pm/`), edit sections 4 and 6 below, add a change log line, and push. Keep it short. Use dates (Manila time is fine) and commit refs.
 
 ---
 
@@ -20,11 +20,12 @@ If your session stops (token limit, crash, hand-over), the next agent starts her
 | Honest testing | Never claim a feature passes without evidence (test output, CI run, screenshot). Never claim an unsigned iOS build installs on a phone. |
 | UI | Reproduce the approved teal prototype (`apps/prototype`, TEAL build). Do not redesign. Teal/white/orange in a 60/30/10 split, Plus Jakarta Sans, Font Awesome, 4-pt grid, shared `byahe_ui`. Every enabled button must really work, and nothing may be faked as working. |
 | Scope | MVP services are Food, Express (parcel) and Pasalubong only. Cash (COD) only. ONE NUMBER, SEVERAL ROLES (Sherwin, 2026-12-22, replaces "one role per account"): one login per phone number; the app opened decides the role (Customer app = customer, Rider app = rider, web = merchant or staff). Rider/merchant roles still need KYC + admin approval. Staff (CSR/admin) numbers stay separate and hold no other role. Conflict checks: no rider on own order or own store's order; no merchant ordering from own store. |
+| Tickets | Every change has a ticket in `pm/tickets`. Follow `.claude/skills/byahe365-project-manager/SKILL.md`; it applies to every agent, not only Claude Code. Move the ticket and update this file in the same commit as the work. |
 | Preserve | The Android `INTERNET` permission and its CI check. `sms-send` returns JSON 200 on success, checks the hook signature and keeps its rate limits. Session refresh after sign-up (no logout/login needed). |
 
 ## 2. Read first (in this order)
 
-1. This file.
+1. This file, then run `node pm/pm.mjs status` to see the tickets: what is moving, ready and blocked.
 2. `supabase/README.md`: staging bootstrap, migration order, what is applied.
 3. `supabase/DEPLOY.md`: functions, secrets, hooks, cron.
 4. `docs/flutter-plan/00 Index.md`: plan vault (decisions D1–D35, phases). Read only the notes you need.
@@ -36,6 +37,7 @@ Ignore the old React/Vite app at the root (`src/`, `index.html`, `package.json`,
 
 | Path | What |
 | --- | --- |
+| `pm` | Project board: tickets, the project, tech and QA specs, and the `pm.mjs` tool (Node 20+) |
 | `apps/customer` | Customer app (Android/iOS/web), `com.byahe365.app` |
 | `apps/partner` | Rider app (Android/iOS; `web/` holds its favicon and icons, not built in CI or deployed), `com.byahe365.partner`. Own helmet B-pin icon; in-app logo set by `BrandScope(mark: BrandMark.rider)` |
 | `apps/web` | Merchant + CSR/admin web (role-aware `DesktopShell`) |
@@ -91,7 +93,9 @@ _Last updated: 2026-12-24 Manila by Claude (pre-launch batch: deletion fix, phon
 - **Staff set-up + User management: BUILT (2026-12-22, Claude), migration `20261222011000_staff_setup_and_users.sql`, pgTAP `staff_setup_test.sql` (20), Edge Function `staff-setup` (+ `_shared/staff_setup.ts` tests).** No email sending (Supabase's free mail only reaches org team members). `core.create_staff_invite(email, role)` = one-time 10-character code, 24 h, hash stored, 5 tries; callable by a super admin or by the project owner in the SQL editor (first super admin). Web: "First time as staff? Set up your account" (`StaffSetupScreen`, `/staff-setup`): email + code + own password → `staff-setup` creates or updates the auth user, gives the staff role (refused for rider/merchant accounts), signs out old sessions. Super admin "User management" (`UserManagement`, replaces the old Staff page): search name/number/email/id, filters, every role, last sign-in, hold/restore (holding also signs out), staff role change, new set-up code (password reset), sign out everywhere, recent audit log. `core.admin_users`, `core.admin_sign_out_user`, `core.admin_audit` (level 4).
 - **Auth/KYC:** session refresh after sign-up is fixed. MfaGate (TOTP, aal2) sits before Identity reviews, and phone-only reviewers get an internal email through `staff-mfa-prepare`. COD needs approved KYC (`core.kyc_approved_for`).
 
-## 5. Next steps (in order, update me)
+## 5. Next steps
+
+**The tickets decide what is next and who has it: `node pm/pm.mjs status`.** Add new work there, not here. The list below is the background from before the board (up to 2026-12-24).
 
 0. ENH-003/004 APPROVED by Sherwin 2026-12-22 (Claude Doc https://claude.ai/artifact/LzX7MwUs58sRzPfYEQJqZ1): own OSM-seeded index in Supabase ($0/mo), community places in a separate moderated table. He asked to validate suggestions "using Google Maps" for free; Claude advised against the Google API (terms: no showing results on non-Google maps or storing them; paid after quota). Build these free checks instead, shown as a score on the staff review: "Open in Google Maps" URL button for staff (no API), Overture Places name match within 150 m (CDLA open data), barangay boundary match, duplicate within 100 m, submitter GPS near the spot, 2+ user confirmations. Phase A and Phase B BUILT (see status). CSR level 1 may approve (proposal default; Sherwin did not object).
 1. Finish staging Auth settings verification: staging URL/key already verified; confirm Phone provider + phone confirmation, OTP expiry/length, custom access-token hook (`core.custom_access_token_hook`), TOTP and rate limits in the staging dashboard per `supabase/DEPLOY.md` (needs Sherwin's confirmation/screenshots; Supabase MCP token lacks management read permissions). Do not enable external functions or send a live OTP. CI #36 and #37 are green; APKs/web available for smoke testing (not full acceptance); latest verified run 50972304617 on `deb2b93` completed successfully. iOS unsigned build now passed. Prioritize reported manual QA blockers: reproduce and diagnose rider/customer uploads (storage policy, file validation/type/size, auth/session and sanitized logs), quote-create error (check routing configuration and function logs; OSRM is not deployed per status), and Food/Pasalubong search service filtering. Keep all security controls; test against staging only.
@@ -130,9 +134,12 @@ _Last updated: 2026-12-24 Manila by Claude (pre-launch batch: deletion fix, phon
 
 ## 7. Needs from Sherwin (give as one list at the end)
 
+Each need is also the "Blocked" text of its ticket. The tickets are the current list.
+
 Cloudflare Turnstile site key + secret · staging Auth settings confirmation (Phone, access-token hook, TOTP, rate limits; publishable key already verified) · Apple ad hoc signing (cert + profile) for sideload · Google Play $25 · Firebase project · Sentry · Supabase Pro for production · Semaphore key into Supabase secrets + go for live SMS · company legal details + lawyer review of `docs/legal` · support phone/email · final app IDs OK.
 
 ## 8. Change log (newest first, one line each)
+- 2026-12-25 Claude: PROJECT BOARD added in `pm/` (way of working from Sherwin's TokaBoka project): project, tech and QA specs, tickets B365-001 up, and the `byahe365-project-manager` skill. Open work moved from sections 5 and 7 into tickets. Found by comparing the MVP scope with the code: 10 listed features are not built (tickets blocked on "launch scope"). No app, database or deploy changes.
 - 2026-12-24 Claude: MORE END-TO-END CHECKS in `tools/e2e/order_flow_e2e.ts` (now 42, all pass locally): Express parcel (no store, cash = fee, recipient pays, merchant can't move it, rider takes it to delivered), large-order deposit (awaiting_deposit, 50% = ₱193.50 on ₱387, cash due minus deposit, rider can't confirm, merchant confirms), customer cancels before accept, missing items (`order-items-unavailable`, totals drop the item, then customer can't cancel after accept, merchant can), every item missing → accept refused `all_items_missing` → merchant declines, customer can't decline, no open orders left before the deletion checks.
 - 2026-12-24 Claude: PRODUCTION SET-UP READY (nothing run). New `docs/production-setup.md` (15-step checklist, who does what). New manual `.github/workflows/prod-db.yml` (status / dry-run / push / functions / functions-external) in GitHub environment `production` (Sherwin must add himself as required reviewer + secrets PROD_PROJECT_REF / PROD_ACCESS_TOKEN / PROD_DB_PASSWORD); refuses the staging ref, push/deploy need confirm `PRODUCTION`, no fork runs. `tools/prod/check_auth.py` (auth settings vs launch rules) and `tools/prod/preflight.py` (env/prod.json filled, not staging, no secret keys; release-builds runs it for stage=prod); unit tests run in MVP CI. Play listing drafts for Sherwin: https://claude.ai/artifact/7DgvcbwxL6SkYzmAb9MVJA
 - 2026-12-24 Claude: PUSH READY TO SWITCH ON. Web push service worker is now made at build time by `tools/push/write_web_sw.py` (firebase JS 13.4.0 = firebase_core_web's version; removed while env has no FIREBASE_* values, so nothing changes until Firebase exists; unittest in CI). `supabase/DEPLOY.md` §6 is the full switch-on list (service account secret, CRON_SECRET, pg_net + vault, notify-send, env values, iOS Push capability on the Mac). Still needs Sherwin: Firebase project.

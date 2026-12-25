@@ -1,0 +1,23 @@
+{
+  "id": "B365-026",
+  "title": "Test chat and a large-order deposit",
+  "type": "test",
+  "feature": "F-13",
+  "priority": "medium",
+  "blocked": "Sherwin to test on staging with real phones",
+  "description": "Run the cases in the QA spec on the newest staging build. Add a bug ticket for each failure.",
+  "acceptance": [
+    "M-35 and M-37 pass"
+  ],
+  "phase": "backlog",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-25T01:05:33.251Z",
+      "note": "Added from AGENTS.md when the board was set up."
+    }
+  ],
+  "created": "2026-12-25T01:05:33.251Z",
+  "updated": "2026-12-25T01:05:33.251Z"
+}

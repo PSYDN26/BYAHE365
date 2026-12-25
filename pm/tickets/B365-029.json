@@ -1,0 +1,24 @@
+{
+  "id": "B365-029",
+  "title": "Add an in-app notification list",
+  "type": "feature",
+  "feature": "F-12",
+  "priority": "medium",
+  "blocked": "Sherwin to decide the launch scope",
+  "description": "D7. People should be able to read past alerts again. Listed in the MVP scope. A search of the code on 2026-12-25 found that it is not built.",
+  "acceptance": [
+    "Each role sees its past alerts",
+    "Unread ones are marked"
+  ],
+  "phase": "backlog",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-25T01:05:33.252Z",
+      "note": "Added from AGENTS.md when the board was set up."
+    }
+  ],
+  "created": "2026-12-25T01:05:33.252Z",
+  "updated": "2026-12-25T01:05:33.252Z"
+}

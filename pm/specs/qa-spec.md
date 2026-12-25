@@ -1,0 +1,115 @@
+---
+title: QA spec
+version: 0.1.0
+updated: 2026-12-25
+checksum: 12e8f9e86b00
+---
+# QA spec
+
+How to prove that each feature in the project spec works. A ticket moves to Done only when the checks for its feature pass. The test plan behind this is `docs/flutter-plan/50 Engineering/QA and testing.md`.
+
+## Coverage by feature
+
+Add a row when a feature is added to the project spec, before anyone builds it. "Order E2E" is `tools/e2e/order_flow_e2e.ts`. "Playwright" is `tools/playwright/test_web_apps.py`, which uses made-up server answers.
+
+| Feature | Manual | Automated |
+| --- | --- | --- |
+| F-01: Project board | M-01, M-02 | `node --test pm/tests/pm.test.mjs` |
+| F-02: Accounts and roles | M-10 to M-13 | pgTAP, widget tests, Playwright |
+| F-03: Identity checks | M-14, M-15 | pgTAP, widget tests |
+| F-04: Food and Pasalubong orders | M-20 to M-22 | Order E2E, pgTAP, Playwright |
+| F-05: Express parcels | M-23 | Order E2E, pgTAP |
+| F-06: Maps, fees and service areas | M-24, M-25 | pgTAP, Deno and widget tests |
+| F-07: Place search and community places | M-26 | pgTAP, widget tests |
+| F-08: Rider app | M-30, M-31 | Order E2E, pgTAP, widget tests |
+| F-09: Merchant web | M-32, M-33 | Order E2E, widget tests, Playwright |
+| F-10: Admin and support web | M-34 | pgTAP, widget tests, Playwright |
+| F-11: Chat and calls | M-35 for chat. Calls are not built | pgTAP |
+| F-12: Alerts and notifications | M-36, needs Firebase | pgTAP for the queue |
+| F-13: Large-order deposits | M-37 | Order E2E, pgTAP |
+| F-14: Homepage and ads | M-38 | pgTAP, widget tests |
+| F-15: Support and ratings | Not built | Not built |
+| F-16: Launch | M-40, M-41 | CI checks Play rules on every Android build |
+| F-17: Legal and privacy | M-13, M-42 | pgTAP for deletion |
+
+## Manual tests
+
+Run these on staging with test accounts. Write down the build label at the bottom left of the screen. Record each failure as a bug ticket with the steps, what happened and the device. Never attach a real ID.
+
+### Board
+
+| Case | Steps | Expected result |
+| --- | --- | --- |
+| M-01 | Run `node pm/pm.mjs status` | Spec versions, tickets by phase and the next tickets are listed |
+| M-02 | Edit a spec without a new version, then run `node pm/pm.mjs validate` | The command fails and names the spec |
+
+### Accounts and identity
+
+| Case | Steps | Expected result |
+| --- | --- | --- |
+| M-10 | Sign up with a new number, enter the code, close and reopen the app | The person stays signed in |
+| M-11 | Sign up again with the same number | The app says that the number has an account and leads to sign-in |
+| M-12 | Sign in to the Rider app with a customer account and apply as a rider | No new code is needed, and the waiting page shows the documents to send |
+| M-13 | Delete an account that has a finished order | The account is gone, and the order stays without the person's name |
+| M-14 | Send each document by camera and from the gallery on a rider and a customer phone | Every upload works, also when Android closes the app while the camera is open |
+| M-15 | As a reviewer with an authenticator, refuse one document and approve the rest | The applicant sees the reason without a refresh, sends it again and is approved |
+
+### Orders
+
+| Case | Steps | Expected result |
+| --- | --- | --- |
+| M-20 | Search a dish and a souvenir, fill a cart and place the order | One order is made at the fee that was shown |
+| M-21 | Take that order through merchant, rider and delivery on three devices | Each side sees each change, and the cash due is right |
+| M-22 | Mark one item missing before accepting | The customer sees it struck out and a lower total |
+| M-23 | Send an Express parcel to a second address | The fee is shown first, and a rider delivers the parcel |
+| M-24 | Tap "Use my current location", with location allowed and then refused | The pin is right, or the message says what to do |
+| M-25 | Choose a point outside the service area | It is refused before a fee is asked |
+| M-26 | Search a landmark, then suggest a missing one and approve it as staff | The landmark is found, and the new place appears in search |
+
+### Partners and staff
+
+| Case | Steps | Expected result |
+| --- | --- | --- |
+| M-30 | Go online, take a job on two rider phones at once | Only one rider gets it |
+| M-31 | Deliver while the customer watches the map | The rider moves on the map while the app is open |
+| M-32 | Leave the orders page open and place a new order | It blinks and makes a sound until it is accepted |
+| M-33 | Add a category and an item with a photo, then open History | The customer sees the item, and earnings match the delivered orders |
+| M-34 | Sign in as CSR, admin and super admin | Each sees only its own pages, and changes appear in the audit log |
+| M-35 | Chat before and after pick-up, then after delivery | The store hands over to the rider, and the chat ends read-only |
+| M-36 | Close the app fully and place an order | The phone rings for the merchant or rider |
+| M-37 | Place an order above the store's deposit limit | The QR is shown, proof is confirmed, and the cash due is lower |
+| M-38 | Change a homepage banner and add an ad | Customers see the banner, and waiting applicants see the ad |
+
+### Launch
+
+| Case | Steps | Expected result |
+| --- | --- | --- |
+| M-40 | Run `status` in the production workflow | The auth check prints "Auth settings ready" |
+| M-41 | Install the Play internal test build on a clean phone | Sign-up and one real order work on production |
+| M-42 | Open the Privacy Policy, Terms and delete-account links signed out | Each page opens |
+
+## Devices
+
+| Group | Devices |
+| --- | --- |
+| Low-end Android | 2 to 3 GB of memory, Android 10 to 12 |
+| Mid Android | Android 14 to 16 |
+| iPhone | One small and one recent, once signing is ready |
+| Web | Chrome, Edge and Safari at 1366 by 768 and 1920 by 1080 |
+
+## Load, stress and security tests
+
+- Test a local or separate test copy, never production. Do not load test staging without Sherwin's approval.
+- The load model and targets are in `docs/flutter-plan/50 Engineering/Scale to 10000 users.md`.
+- The security checks before launch are in section 9 of `docs/flutter-plan/50 Engineering/Security plan.md`.
+
+## Release gate
+
+- Every manual case for a launch feature passes on the device list.
+- No open bug has high priority.
+- CI is green on the commit that is released.
+- Sherwin signs off on staging.
+
+## Change log
+
+- **0.1.0** (2026-12-25, claude-code): First version, drawn from docs/flutter-plan, AGENTS.md and Sherwin's later decisions.

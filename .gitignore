@@ -51,3 +51,6 @@ build/
 supabase/.branches/
 # --- Secrets: never commit ---
 **/functions/.env
+
+# --- Project board (built copy) ---
+pm/board/dist/

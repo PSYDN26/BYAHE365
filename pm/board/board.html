@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BYAHE365 project board</title>
+<meta name="claude:search" content="A Kanban board for a software project, with tickets in columns by phase and the coding harness that handled each phase. It also lists the features with their progress and shows the project, tech and QA specs. People filter tickets, open one for its history and read the specs. Teal title strip over a white grid. Also a project tracker, agile board or scrum board.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#07130f);--ink:light-dark(#061a20,#e9f6f3);--soft:light-dark(#4a5b59,#a3bdb7);--zone:light-dark(#e8f6f2,#10231e);--card:light-dark(#fff,#19322b);--line:light-dark(#c3dfd8,#2b4c43);--brand:#007d6c;--link:light-dark(#00705f,#6fdcc9);--stop:light-dark(#b3142b,#ff9aa6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,h4{font-family:"Plus Jakarta Sans",Inter,system-ui,sans-serif;font-weight:600;line-height:1.15;margin:0}
+p{margin:0}
+.band{padding-inline:max(16px,calc((100vw - 1400px)/2 + 24px))}
+header{background:var(--brand);color:#fff;padding-top:22px}
+h1{font-size:clamp(26px,4vw,38px)}
+#say{margin-top:6px;max-width:70ch}
+#built{margin-top:4px;font-size:14px;color:#dff6f1}
+nav{display:flex;gap:4px;margin-top:18px;overflow-x:auto}
+nav a{flex:none;color:#fff;text-decoration:none;padding:11px 14px;font-weight:500;border-radius:6px 6px 0 0}
+nav a[aria-current]{background:var(--bg);color:var(--ink)}
+main{padding-block:20px 56px}
+button,input,select,textarea{font:inherit;color:inherit}
+button,input,select{min-height:44px}
+input,select,textarea{width:100%;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:9px 11px}
+button{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:0 16px;font-weight:500;cursor:pointer}
+button.go{background:var(--brand);border-color:var(--brand);color:#fff}
+button.del{color:var(--stop)}
+:focus-visible{outline:3px solid var(--link);outline-offset:2px}
+header :focus-visible{outline-color:#fff;outline-offset:-4px}
+.tools{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+.tools>*{flex:1 1 170px}.tools>button{flex:0 0 auto}
+.board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(190px,1fr);gap:10px;overflow-x:auto;padding-bottom:10px;scroll-snap-type:x proximity}
+.col{background:var(--zone);border-radius:8px;padding:12px 10px;min-height:320px;scroll-snap-align:start}
+.col h2{font-size:17px;display:flex;justify-content:space-between;padding:0 4px 10px}
+.col h2 span{color:var(--soft)}
+.card{display:block;width:100%;text-align:left;padding:12px;margin-bottom:8px;font-weight:400;line-height:1.35}
+.card:hover{border-color:var(--link)}
+.card b{display:block;font-weight:600;margin:3px 0 6px;overflow-wrap:anywhere}
+.card small,.meta{font-size:13px;color:var(--soft)}
+.card small{display:block}
+.stop{color:var(--stop)!important}
+.who{display:grid;grid-template-columns:auto 1fr;gap:1px 10px;margin:8px 0 0;padding-top:8px;border-top:1px solid var(--line);font-size:13px}
+.who dt{color:var(--soft)}.who dd{margin:0;font-weight:500}
+.none{padding:4px;color:var(--soft);font-size:14px}
+.feature{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 40px;padding:22px 0;border-bottom:1px solid var(--line)}
+.feature h2{font-size:23px}.feature p{margin-top:6px;max-width:65ch}
+.bar{height:12px;background:var(--zone);border-radius:3px;overflow:hidden;margin:8px 0 12px}
+.bar i{display:block;height:100%;background:var(--link)}
+.link{display:block;width:100%;min-height:44px;text-align:left;background:none;border:0;padding:6px 0;color:var(--link);font-weight:400}
+.spec{max-width:900px;overflow-wrap:anywhere}
+.spec h2{font-size:26px;margin:38px 0 10px}.spec h3{font-size:19px;margin:26px 0 8px}.spec h4{margin:18px 0 6px}
+.spec p,.spec ul,.spec pre,.spec .scroll{margin:0 0 14px}.spec p,.spec li{max-width:70ch}.spec ul{padding-left:22px}
+.spec h1{font-size:34px;color:var(--ink);margin-bottom:6px}
+code{font:.9em ui-monospace,Menlo,Consolas,monospace;background:var(--zone);padding:1px 4px;border-radius:3px}
+pre{background:var(--zone);padding:14px;border-radius:8px;overflow-x:auto;font-size:14px}pre code{padding:0;background:none}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:9px 14px 9px 0;border-bottom:1px solid var(--line)}
+dialog{width:min(680px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:20px}
+dialog::backdrop{background:#07130fb0}
+dialog h2{font-size:25px;margin:4px 0 12px;overflow-wrap:anywhere}dialog h3{font-size:17px;margin:20px 0 6px}
+dialog ul,dialog ol{margin:0;padding-left:20px}dialog li{margin-bottom:8px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+label{font-size:14px;font-weight:500;display:grid;gap:4px;align-content:start}.wide{grid-column:1/-1}
+.row{display:flex;flex-wrap:wrap;gap:8px;grid-column:1/-1}
+#error{color:var(--stop);margin-top:10px}#error:empty{display:none}
+[hidden]{display:none!important}
+@media(max-width:640px){.feature{grid-template-columns:minmax(0,1fr)}.board{grid-auto-columns:82%}}
+</style>
+</head>
+<body>
+<header class="band">
+  <h1 id="name"></h1>
+  <p id="say"></p>
+  <p id="built"></p>
+  <nav id="nav" aria-label="Sections"></nav>
+</header>
+<main class="band" id="main"></main>
+<dialog id="dialog" aria-labelledby="dtitle"></dialog>
+<script>
+{
+let data = "__PM_DATA__";
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const day = (iso) => new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+const phaseName = (id) => data.phases.find((p) => p.id === id)?.name ?? id;
+const options = (list, now, empty) => (empty === undefined ? '' : `<option value="">${esc(empty)}</option>`) + list.map(([v, t]) => `<option value="${esc(v)}"${v === now ? ' selected' : ''}>${esc(t)}</option>`).join('');
+const same = (list) => list.map((v) => [v, v]);
+const firstPhase = () => data.phases[0].id, lastPhase = () => data.phases.at(-1).id;
+const VIEWS = [['board', 'Board'], ['features', 'Features'], ...data.specs.map((s) => [`${s.name}-spec`, s.title])];
+
+let filter = { q: '', harness: '', feature: '' };
+try { filter = { ...filter, ...JSON.parse(localStorage.getItem('pm-filter') || '{}') }; } catch {}
+
+// Small Markdown reader for the parts our specs use. Text is escaped before any tag is added.
+function markdown(src) {
+  const inline = (s) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2">$1</a>');
+  const cells = (l) => l.trim().replace(/^\||\|$/g, '').split('|').map((c) => inline(c.trim()));
+  const lines = src.split('\n'), out = [];
+  for (let i = 0; i < lines.length;) {
+    const l = lines[i];
+    if (l.startsWith('```')) {
+      const code = [];
+      for (i++; i < lines.length && !lines[i].startsWith('```'); i++) code.push(lines[i]);
+      i++;
+      out.push(`<pre tabindex="0"><code>${esc(code.join('\n'))}</code></pre>`);
+    } else if (/^#{1,4} /.test(l)) {
+      const n = l.indexOf(' ');
+      out.push(`<h${n}>${inline(l.slice(n + 1))}</h${n}>`); i++;
+    } else if (l.startsWith('|')) {
+      const rows = [];
+      for (; i < lines.length && lines[i].startsWith('|'); i++) rows.push(cells(lines[i]));
+      out.push(`<div class="scroll" tabindex="0"><table><thead><tr>${rows[0].map((c) => `<th>${c}</th>`).join('')}</tr></thead><tbody>${rows.slice(2).map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
+    } else if (/^[-*] /.test(l)) {
+      const items = [];
+      for (; i < lines.length && /^([-*] |  )/.test(lines[i]); i++) /^[-*] /.test(lines[i]) ? items.push(lines[i].slice(2)) : items.push(items.pop() + ' ' + lines[i].trim());
+      out.push(`<ul>${items.map((t) => `<li>${inline(t)}</li>`).join('')}</ul>`);
+    } else if (!l.trim()) i++;
+    else {
+      const para = [l];
+      for (i++; i < lines.length && lines[i].trim() && !/^(#|\||[-*] |```)/.test(lines[i]); i++) para.push(lines[i]);
+      out.push(`<p>${inline(para.join(' '))}</p>`);
+    }
+  }
+  return out.join('');
+}
+
+// The latest harness recorded in each phase after the backlog.
+function handlers(t) {
+  const by = new Map();
+  for (const h of t.history) by.set(h.phase, h.harness);
+  return data.phases.slice(1).filter((p) => by.has(p.id)).map((p) => [p.name, by.get(p.id)]);
+}
+
+const card = (t) => `<button class="card" data-open="${esc(t.id)}"><small>${esc(t.id)} · ${esc(t.priority)} priority${t.feature ? ` · <span style="white-space:nowrap">${esc(t.feature)}</span>` : ''}</small><b>${esc(t.title)}</b>${t.blocked ? `<small class="stop">Blocked: ${esc(t.blocked)}</small>` : ''}${handlers(t).length ? `<dl class="who">${handlers(t).map(([p, h]) => `<dt>${esc(p)}</dt><dd>${esc(h)}</dd>`).join('')}</dl>` : ''}</button>`;
+
+function columns() {
+  const q = filter.q.toLowerCase();
+  const shown = data.tickets.filter((t) => (!q || `${t.id} ${t.title} ${t.description}`.toLowerCase().includes(q))
+    && (!filter.feature || t.feature === filter.feature) && (!filter.harness || t.history.some((h) => h.harness === filter.harness)));
+  const rank = (t) => data.priorities.indexOf(t.priority);
+  $('columns').innerHTML = data.phases.map((p) => {
+    const list = shown.filter((t) => t.phase === p.id).sort((a, b) => !!a.blocked - !!b.blocked || rank(a) - rank(b));
+    return `<section class="col"><h2>${esc(p.name)} <span>${list.length}</span></h2>${list.map(card).join('') || '<p class="none">No tickets</p>'}</section>`;
+  }).join('');
+}
+
+const views = {
+  board() {
+    if (!data.features.some((f) => f.id === filter.feature)) filter.feature = '';
+    $('main').innerHTML = `<div class="tools"><input id="q" type="search" placeholder="Search tickets" aria-label="Search tickets" value="${esc(filter.q)}">
+      <select id="harness" aria-label="Harness">${options(same(data.harnesses), filter.harness, 'Every harness')}</select>
+      <select id="feature" aria-label="Feature">${options(data.features.map((f) => [f.id, `${f.id}: ${f.name}`]), filter.feature, 'Every feature')}</select>
+      ${data.live ? '<button class="go" data-new>New ticket</button>' : ''}</div><div class="board" id="columns" tabindex="0" aria-label="Tickets by phase"></div>`;
+    for (const id of ['q', 'harness', 'feature']) $(id).addEventListener('input', () => {
+      filter[id] = $(id).value;
+      try { localStorage.setItem('pm-filter', JSON.stringify(filter)); } catch {}
+      columns();
+    });
+    columns();
+  },
+  features() {
+    $('main').innerHTML = data.features.map((f) => {
+      const list = data.tickets.filter((t) => t.feature === f.id);
+      const done = list.filter((t) => t.phase === lastPhase()).length;
+      return `<section class="feature"><div><h2>${esc(f.name)}</h2><p>${esc(f.summary)}</p><p class="meta">${esc(f.id)}</p></div><div><strong>${list.length ? `${done} of ${list.length} ${list.length === 1 ? 'ticket' : 'tickets'} done` : 'No tickets yet'}</strong><div class="bar"><i style="width:${list.length ? done / list.length * 100 : 0}%"></i></div>${list.map((t) => `<button class="link" data-open="${esc(t.id)}">${esc(t.id)} ${esc(t.title)} (${esc(phaseName(t.phase))})</button>`).join('')}</div></section>`;
+    }).join('') || '<p>No features yet. Add them to the project spec.</p>';
+  },
+  spec(s) {
+    $('main').innerHTML = `<article class="spec">${markdown(s.text).replace('</h1>', `</h1><p class="meta">Version ${esc(s.version)}, ${esc(s.updated)}${s.unversioned ? ' <span class="stop">Edited since, and needs a new version</span>' : ''}</p>`)}</article>`;
+  },
+};
+
+function render() {
+  const hash = location.hash.slice(1);
+  const view = VIEWS.some(([id]) => id === hash) ? hash : 'board';
+  const moving = data.tickets.filter((t) => ![firstPhase(), lastPhase()].includes(t.phase)).length;
+  const waiting = data.tickets.filter((t) => t.blocked && t.phase !== lastPhase()).length;
+  const ready = data.tickets.filter((t) => t.phase === firstPhase() && !t.blocked).length;
+  const done = data.tickets.filter((t) => t.phase === lastPhase()).length;
+  $('name').textContent = data.project;
+  $('say').textContent = `${moving} in progress, ${ready} ready to pick up, ${waiting} blocked and ${done} done.`;
+  $('built').textContent = data.live ? 'Editable board. Changes are saved to the project files.' : `Read-only copy from ${day(data.builtAt)}`;
+  $('nav').innerHTML = VIEWS.map(([id, name]) => `<a href="#${id}"${id === view ? ' aria-current="page"' : ''}>${esc(name)}</a>`).join('');
+  const spec = data.specs.find((s) => `${s.name}-spec` === view);
+  spec ? views.spec(spec) : views[view]();
+}
+
+const fields = (t) => `<label class="wide">Title<input id="f-title" required value="${esc(t.title)}"></label>
+  <label>Type<select id="f-type">${options(same(data.types), t.type)}</select></label>
+  <label>Priority<select id="f-priority">${options(same(data.priorities), t.priority)}</select></label>
+  <label>Feature<select id="f-feature">${options(data.features.map((f) => [f.id, `${f.id}: ${f.name}`]), t.feature, 'None')}</select></label>
+  <label class="wide">Description<textarea id="f-description" rows="3">${esc(t.description)}</textarea></label>
+  <label class="wide">Done when (one per line)<textarea id="f-acceptance" rows="3">${esc(t.acceptance.join('\n'))}</textarea></label>
+  <label class="wide">Blocked by<input id="f-blocked" value="${esc(t.blocked)}"></label>`;
+const readFields = () => ({
+  ...Object.fromEntries(['title', 'type', 'priority', 'feature', 'description', 'blocked'].map((k) => [k, $(`f-${k}`).value.trim()])),
+  acceptance: $('f-acceptance').value.split('\n').map((s) => s.trim()).filter(Boolean),
+});
+const top = (small) => `<div class="top"><span class="meta">${esc(small)}</span><button data-close>Close</button></div>`;
+
+function show(html) {
+  $('dialog').innerHTML = html + '<p id="error" role="alert"></p>';
+  if (!$('dialog').open) $('dialog').showModal();
+}
+
+function openTicket(id) {
+  const t = data.tickets.find((x) => x.id === id);
+  if (!t) return $('dialog').close();
+  const history = `<h3>Who handled each phase</h3><ol>${t.history.map((h) => `<li><strong>${esc(phaseName(h.phase))}: ${esc(h.harness)}</strong> <span class="meta">${esc(day(h.at))}</span>${h.note ? `<br>${esc(h.note)}` : ''}</li>`).join('')}</ol>`;
+  if (!data.live) return show(`${top(`${t.id}, ${phaseName(t.phase)}, ${t.priority} priority`)}<h2 id="dtitle">${esc(t.title)}</h2>
+    ${t.blocked ? `<p class="stop">Blocked: ${esc(t.blocked)}</p>` : ''}<p>${esc(t.description)}</p>
+    ${t.acceptance.length ? `<h3>Done when</h3><ul>${t.acceptance.map((a) => `<li>${esc(a)}</li>`).join('')}</ul>` : ''}${history}`);
+  show(`${top(t.id)}<h2 id="dtitle">${esc(t.title)}</h2>
+    <form data-form="move" data-id="${esc(t.id)}"><label>Phase<select id="m-phase">${options(data.phases.map((p) => [p.id, p.name]), t.phase)}</select></label>
+    <label>Handled by<select id="m-harness">${options(same(data.harnesses), 'human')}</select></label>
+    <label class="wide">Note<input id="m-note"></label><div class="row"><button class="go">Move ticket</button></div></form>
+    ${history}<h3>Details</h3><form data-form="edit" data-id="${esc(t.id)}">${fields(t)}<div class="row"><button class="go">Save details</button><button type="button" class="del" data-delete="${esc(t.id)}">Delete ticket</button></div></form>`);
+}
+
+function newTicket() {
+  show(`${top('New ticket')}<h2 id="dtitle">What needs to be done?</h2><form data-form="new">${fields({ title: '', type: 'feature', priority: 'medium', feature: '', description: '', acceptance: [], blocked: '' })}
+    <label>Added by<select id="n-harness">${options(same(data.harnesses), 'human')}</select></label><div class="row"><button class="go">Add ticket</button></div></form>`);
+}
+
+async function api(method, path, body, then) {
+  try {
+    const call = async (...args) => {
+      const res = await fetch(...args);
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error);
+      return json;
+    };
+    await call(`/api/tickets${path}`, { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    data = await call('/api/data');
+    render();
+    then();
+  } catch (e) { $('error').textContent = e instanceof TypeError ? 'The board server is not running. Start it again with node pm/pm.mjs serve.' : e.message; }
+}
+const close = () => $('dialog').close();
+
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.open) openTicket(b.dataset.open);
+  else if ('new' in b.dataset) newTicket();
+  else if ('close' in b.dataset) close();
+  else if (b.dataset.delete) {
+    if (b.dataset.sure) api('DELETE', `/${b.dataset.delete}`, {}, close);
+    else { b.dataset.sure = '1'; b.textContent = 'Press again to delete'; }
+  }
+});
+document.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const { form, id } = e.target.dataset;
+  if (form === 'new') api('POST', '', { ...readFields(), harness: $('n-harness').value }, close);
+  if (form === 'edit') api('PATCH', `/${id}`, readFields(), close);
+  if (form === 'move') api('POST', `/${id}/move`, { phase: $('m-phase').value, harness: $('m-harness').value, note: $('m-note').value.trim() }, () => openTicket(id));
+});
+addEventListener('hashchange', () => { render(); scrollTo(0, 0); });
+render();
+}
+</script>
+</body>
+</html>

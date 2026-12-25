@@ -1,0 +1,29 @@
+{
+  "id": "B365-016",
+  "title": "Customer photo uploads fail",
+  "type": "bug",
+  "feature": "F-03",
+  "priority": "high",
+  "blocked": "Sherwin to test on staging with real phones",
+  "description": "BUG-002, reported by Sherwin 2026-12-21. Same cause and fix as the rider upload.",
+  "acceptance": [
+    "A customer can send an ID and a selfie (M-14)"
+  ],
+  "phase": "test",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-25T01:05:33.246Z",
+      "note": "Added from AGENTS.md when the board was set up."
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-25T01:05:33.247Z",
+      "note": "Recorded as ready for retest. Fixed and deployed to staging. Not yet confirmed on a phone."
+    }
+  ],
+  "created": "2026-12-25T01:05:33.246Z",
+  "updated": "2026-12-25T01:05:33.247Z"
+}

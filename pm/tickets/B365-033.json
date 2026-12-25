@@ -1,0 +1,24 @@
+{
+  "id": "B365-033",
+  "title": "Add in-app calls",
+  "type": "feature",
+  "feature": "F-11",
+  "priority": "medium",
+  "blocked": "Sherwin to decide the launch scope",
+  "description": "D23 and D28, with WebRTC proposed in P4. Listed in the MVP scope. A search of the code on 2026-12-25 found that it is not built.",
+  "acceptance": [
+    "The store, then the rider, can call the customer in the app",
+    "No phone number is shown"
+  ],
+  "phase": "backlog",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-25T01:05:33.254Z",
+      "note": "Added from AGENTS.md when the board was set up."
+    }
+  ],
+  "created": "2026-12-25T01:05:33.254Z",
+  "updated": "2026-12-25T01:05:33.254Z"
+}
