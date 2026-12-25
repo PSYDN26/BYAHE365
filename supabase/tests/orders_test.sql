@@ -104,6 +104,7 @@ select is((food.rider_grab('00000000-0000-0000-0000-0000000000a4', '018f0000-000
 select is((food.order_move('00000000-0000-0000-0000-0000000000a3', '018f0000-0000-7000-8000-00000000bb04', (select id from o1), 'accepted', 'picked_up') ->> 'http_status')::int, 403, 'rider cannot pick up before ready');
 select is((food.order_move('00000000-0000-0000-0000-0000000000a2', '018f0000-0000-7000-8000-00000000bb05', (select id from o1), 'accepted', 'preparing') ->> 'http_status')::int, 200, 'preparing');
 select is((food.order_move('00000000-0000-0000-0000-0000000000a2', '018f0000-0000-7000-8000-00000000bb06', (select id from o1), 'preparing', 'ready') ->> 'http_status')::int, 200, 'ready');
+update food.orders set route_confirmed_at = now() where id = (select id from o1); -- B365-034
 select is((food.order_move('00000000-0000-0000-0000-0000000000a3', '018f0000-0000-7000-8000-00000000bb07', (select id from o1), 'ready', 'picked_up') ->> 'http_status')::int, 200, 'picked up');
 select is((food.order_move('00000000-0000-0000-0000-0000000000a3', '018f0000-0000-7000-8000-00000000bb08', (select id from o1), 'picked_up', 'delivered') ->> 'http_status')::int, 200, 'delivered');
 

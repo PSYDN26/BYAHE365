@@ -5,6 +5,7 @@ import 'package:byahe_maps/byahe_maps.dart';
 import 'package:byahe_ui/byahe_ui.dart';
 import 'package:clock/clock.dart';
 import 'package:feature_orders/src/data/order_providers.dart';
+import 'package:feature_orders/src/data/order_route.dart';
 import 'package:feature_orders/src/domain/models.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -44,6 +45,8 @@ class OrderTrackingMap extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tracking = ref.watch(orderTrackingProvider(orderId));
+    // The suggested road route (B365-034). Optional: the map works without.
+    final route = ref.watch(orderRouteProvider(orderId)).value?.polyline6;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: BCard(
@@ -57,7 +60,7 @@ class OrderTrackingMap extends ConsumerWidget {
               ? _error()
               : SizedBox(height: height, child: const LoadingView()),
           error: (_, _) => _error(),
-          data: _map,
+          data: (t) => _map(t, route),
         ),
       ),
     );
@@ -72,7 +75,10 @@ class OrderTrackingMap extends ConsumerWidget {
     ),
   );
 
-  Widget _map(OrderTracking t) {
+  Widget _map(OrderTracking t, String? route) {
+    final path = route == null || route.isEmpty
+        ? const <LatLng>[]
+        : decodePolyline(route);
     final rider = t.rider == null ? null : _ll(t.rider!);
     final pickup = _ll(t.pickup);
     final dropoff = _ll(t.dropoff);
@@ -96,6 +102,7 @@ class OrderTrackingMap extends ConsumerWidget {
               center: center,
               zoom: 14,
               children: [
+                if (path.length > 1) routeLayer(path),
                 pinsLayer([
                   (
                     at: pickup,

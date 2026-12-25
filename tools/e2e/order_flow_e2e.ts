@@ -107,6 +107,16 @@ async function waitUp(port: number) {
   throw new Error(`function on port ${port} did not start`);
 }
 
+/** PostgREST RPC in the food schema, as the signed-in user. */
+async function foodRpc(token: string, fn: string, body: unknown) {
+  const r = await fetch(`${API}/rest/v1/rpc/${fn}`, {
+    method: "POST",
+    headers: { apikey: ANON, Authorization: `Bearer ${token}`, "Content-Profile": "food", "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  return { status: r.status, body: await r.json().catch(() => null) };
+}
+
 async function call(fn: Fn, token: string, body: unknown, key = crypto.randomUUID()) {
   const r = await fetch(`http://127.0.0.1:${FUNCTIONS[fn]}/`, {
     method: "POST",
@@ -210,6 +220,11 @@ try {
   check(grab.status === 200, "rider grabs the job", grab);
   check((await move(tm, "accepted", "preparing")).status === 200, "merchant: preparing");
   check((await move(tm, "preparing", "ready")).status === 200, "merchant: ready");
+  const early = await move(tr, "ready", "picked_up");
+  check(early.status === 409 && early.body?.code === "route_not_confirmed", "rider must confirm the route before pick-up", early);
+  const route = await foodRpc(tr, "order_route", { p_order: orderId });
+  check(route.status === 200 && route.body?.[0]?.confirmed_at === null, "rider sees the suggested route", route);
+  check((await foodRpc(tr, "rider_confirm_route", { p_order: orderId })).status === 200, "rider confirms the route");
   check((await move(tr, "ready", "picked_up")).status === 200, "rider: picked up");
   check((await move(tr, "picked_up", "delivered")).status === 200, "rider: delivered");
 
@@ -264,6 +279,7 @@ try {
   check((await moveId(tm, exId, "placed", "accepted")).status >= 400, "Express: a merchant cannot move a parcel");
   const exGrab = await call("rider-grab", tr, { order_id: exId });
   check(exGrab.status === 200, "Express: rider takes the parcel", exGrab);
+  check((await foodRpc(tr, "rider_confirm_route", { p_order: exId })).status === 200, "Express: rider confirms the route");
   check((await moveId(tr, exId, "accepted", "picked_up")).status === 200, "Express: rider picked up");
   check((await moveId(tr, exId, "picked_up", "delivered")).status === 200, "Express: rider delivered");
 

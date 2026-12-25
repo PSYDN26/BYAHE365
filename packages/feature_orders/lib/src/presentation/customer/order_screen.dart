@@ -8,6 +8,7 @@ import 'package:feature_orders/src/domain/models.dart';
 import 'package:feature_orders/src/presentation/deposit_qr.dart';
 import 'package:feature_orders/src/presentation/merchant/live_orders_screen.dart';
 import 'package:feature_orders/src/presentation/order_routes.dart';
+import 'package:feature_orders/src/presentation/rider/route_card.dart';
 import 'package:feature_orders/src/presentation/support_screens.dart';
 import 'package:feature_orders/src/presentation/tracking.dart';
 import 'package:feature_orders/src/presentation/widgets.dart';
@@ -131,6 +132,10 @@ class OrderDetail extends ConsumerWidget {
           ),
         if (o.status.isActive && o.status != OrderStatus.awaitingDeposit)
           OrderTrackingMap(orderId: o.id),
+        if (role == AppRole.deliveryRider &&
+            o.riderId != null &&
+            o.riderId == ref.watch(authSessionProvider).value?.userId)
+          RiderRouteCard(order: o),
         Padding(
           padding: const EdgeInsets.only(bottom: 12),
           child: ActionButton(
