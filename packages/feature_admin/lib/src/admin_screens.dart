@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:byahe_core/byahe_core.dart';
 import 'package:byahe_ui/byahe_ui.dart';
 import 'package:feature_admin/src/admin_data.dart';
+import 'package:feature_admin/src/late_orders.dart';
 import 'package:feature_orders/feature_orders.dart';
 import 'package:feature_profile/feature_profile.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -104,6 +105,20 @@ class AdminDashboard extends ConsumerWidget {
             FA.receipt,
             BColors.green,
             BColors.mint,
+          ),
+          (
+            'Late orders',
+            c['orders_late'],
+            FA.triangleExclamation,
+            BColors.danger,
+            const Color(0xFFFEE4E2),
+          ),
+          (
+            'Open support',
+            c['support_open'],
+            FA.headset,
+            BColors.orangeText,
+            BColors.cream,
           ),
           (
             'Orders today',
@@ -843,6 +858,13 @@ class _OrdersSupportState extends ConsumerState<OrdersSupport> {
 
   void _search() => setState(() => _code = _controller.text.trim());
 
+  /// Staff change riders only before pick-up (food.admin_assign_rider).
+  static bool _canAssign(Map<String, dynamic> o) {
+    final status = o['status'] as String;
+    return const {'accepted', 'preparing', 'ready'}.contains(status) ||
+        (o['service'] == 'express' && status == 'placed');
+  }
+
   @override
   Widget build(BuildContext context) {
     final list = ref.watch(_ordersProvider(_code));
@@ -889,6 +911,10 @@ class _OrdersSupportState extends ConsumerState<OrdersSupport> {
             ),
           ),
         ),
+        if (_code.isEmpty)
+          LateOrdersPanel(
+            onChanged: () => ref.invalidate(_ordersProvider(_code)),
+          ),
         Expanded(
           child: list.when(
             loading: () => const LoadingView(),
@@ -967,6 +993,30 @@ class _OrdersSupportState extends ConsumerState<OrdersSupport> {
                                   ],
                                 ),
                               ),
+                              if (_canAssign(o))
+                                IconButton(
+                                  key: Key('assign-rider-${o['code']}'),
+                                  tooltip: o['rider_id'] == null
+                                      ? 'Assign rider'
+                                      : 'Change rider',
+                                  icon: const FaIcon(
+                                    FA.motorcycle,
+                                    size: 14,
+                                    color: BColors.green,
+                                  ),
+                                  onPressed: () async {
+                                    final saved = await showAssignRider(
+                                      context,
+                                      orderId: o['id'] as String,
+                                      code: o['code'] as String,
+                                    );
+                                    if (saved) {
+                                      ref
+                                        ..invalidate(_ordersProvider(_code))
+                                        ..invalidate(lateOrdersProvider);
+                                    }
+                                  },
+                                ),
                               StatusChip(
                                 OrderStatus.fromWire(o['status'] as String),
                               ),

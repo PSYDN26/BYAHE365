@@ -327,7 +327,9 @@ class AdminRepository {
   Future<List<Map<String, dynamic>>> orders({String? code}) => _guard(() {
     var q = _food
         .from('orders')
-        .select('id, code, service, status, cash_due_centavos, placed_at');
+        .select(
+          'id, code, service, status, cash_due_centavos, placed_at, rider_id',
+        );
     if (code != null && code.trim().isNotEmpty) {
       q = q.ilike('code', '%${code.trim().toUpperCase()}%');
     } else {
@@ -573,6 +575,58 @@ class AdminRepository {
       },
     ),
   );
+
+  /// Active orders past their step's time limit (B365-030), longest first.
+  Future<List<LateOrder>> lateOrders() => _guard(() async {
+    final rows = await _food.rpc<List<dynamic>>('admin_late_orders');
+    return [
+      for (final r in rows.cast<Map<String, dynamic>>()) LateOrder.fromRow(r),
+    ];
+  });
+
+  /// Active riders with no job, online and nearest first.
+  Future<List<RiderChoice>> riderChoices(String orderId) => _guard(() async {
+    final rows = await _food.rpc<List<dynamic>>(
+      'admin_rider_choices',
+      params: {'p_order': orderId},
+    );
+    return [
+      for (final r in rows.cast<Map<String, dynamic>>()) RiderChoice.fromRow(r),
+    ];
+  });
+
+  /// Gives an order to a rider, or moves it to another rider, before pick-up.
+  Future<void> assignRider(
+    String orderId,
+    String riderId, {
+    required String reason,
+  }) => _guard(() async {
+    try {
+      await _food.rpc<void>(
+        'admin_assign_rider',
+        params: {'p_order': orderId, 'p_rider': riderId, 'p_reason': reason},
+      );
+    } on PostgrestException catch (e) {
+      throw switch (e.message) {
+        'reason_required' => const RejectedFailure(
+          'Write why you are changing the rider.',
+        ),
+        'cannot_assign_now' => const RejectedFailure(
+          'The rider can only change before pick-up.',
+        ),
+        'rider_busy' => const RejectedFailure(
+          'That rider already has a job. Pick another rider.',
+        ),
+        'not_rider' => const RejectedFailure(
+          'That account is not an approved rider.',
+        ),
+        'own_order' => const RejectedFailure(
+          'That rider cannot deliver their own order or their own store.',
+        ),
+        _ => e,
+      };
+    }
+  });
 
   Future<void> setServiceAreaActive(int id, {required bool active}) => _guard(
     () => _core.rpc<void>(
@@ -845,4 +899,65 @@ class PlaceReportRow {
   final int reports;
   final List<String> reasons;
   final bool hidden;
+}
+
+/// An active order past its time limit (food.admin_late_orders).
+@immutable
+class LateOrder {
+  const LateOrder({
+    required this.orderId,
+    required this.code,
+    required this.status,
+    required this.service,
+    required this.reason,
+    required this.minutes,
+    this.riderId,
+  });
+
+  factory LateOrder.fromRow(Map<String, dynamic> r) => LateOrder(
+    orderId: r['order_id'] as String,
+    code: r['code'] as String,
+    status: r['status'] as String,
+    service: r['service'] as String,
+    reason: r['reason'] as String,
+    minutes: (r['minutes'] as num).toInt(),
+    riderId: r['rider_id'] as String?,
+  );
+
+  final String orderId;
+  final String code;
+  final String status;
+  final String service;
+  final String reason;
+  final int minutes;
+  final String? riderId;
+
+  /// Staff may change the rider only before pick-up.
+  bool get canAssign => status != 'picked_up';
+}
+
+/// A rider staff can give an order to (food.admin_rider_choices).
+@immutable
+class RiderChoice {
+  const RiderChoice({
+    required this.riderId,
+    required this.name,
+    required this.publicId,
+    required this.online,
+    this.km,
+  });
+
+  factory RiderChoice.fromRow(Map<String, dynamic> r) => RiderChoice(
+    riderId: r['rider_id'] as String,
+    name: (r['name'] as String?) ?? 'Rider',
+    publicId: (r['public_id'] as String?) ?? '',
+    online: (r['online'] as bool?) ?? false,
+    km: (r['km'] as num?)?.toDouble(),
+  );
+
+  final String riderId;
+  final String name;
+  final String publicId;
+  final bool online;
+  final double? km;
 }

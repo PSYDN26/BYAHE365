@@ -35,6 +35,52 @@ class _FakeAdminRepo implements AdminRepository {
     return f.version;
   }
 
+  final assigns = <(String, String, String)>[];
+  AppFailure? assignError;
+  List<RiderChoice> riders = const [
+    RiderChoice(
+      riderId: 'r1',
+      name: 'Ana Rider',
+      publicId: 'BYAHE-R00001',
+      online: true,
+      km: 1.2,
+    ),
+  ];
+
+  @override
+  Future<List<LateOrder>> lateOrders() async => const [
+    LateOrder(
+      orderId: 'o1',
+      code: 'BY-000123',
+      status: 'preparing',
+      service: 'food',
+      reason: 'No rider yet',
+      minutes: 14,
+    ),
+    LateOrder(
+      orderId: 'o2',
+      code: 'BY-000124',
+      status: 'picked_up',
+      service: 'express',
+      reason: 'Delivery taking long',
+      minutes: 50,
+      riderId: 'r9',
+    ),
+  ];
+
+  @override
+  Future<List<RiderChoice>> riderChoices(String orderId) async => riders;
+
+  @override
+  Future<void> assignRider(
+    String orderId,
+    String riderId, {
+    required String reason,
+  }) async {
+    if (assignError case final e?) throw e;
+    assigns.add((orderId, riderId, reason));
+  }
+
   final savedAreas = <({String name, int points, int? id})>[];
   final qrReviews = <(String, bool, String?)>[];
 
@@ -216,6 +262,8 @@ class _FakeAdminRepo implements AdminRepository {
     'stores_pending': 2,
     'reports_open': 1,
     'orders_active': 4,
+    'orders_late': 2,
+    'support_open': 6,
     'orders_today': 12,
     'delivered_today': 8,
   };
@@ -804,5 +852,68 @@ void main() {
     await tester.tap(find.byKey(const Key('fare-save')));
     await tester.pumpAndSettle();
     expect(find.text('A value is outside the safe range.'), findsOneWidget);
+  });
+
+  testWidgets('Late orders stand out; staff assign a rider with a reason', (
+    tester,
+  ) async {
+    final repo = _FakeAdminRepo();
+    await tester.pumpWidget(_wrap(const OrdersSupport(), repo: repo));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('late-panel')), findsOneWidget);
+    expect(find.text('2 late orders'), findsOneWidget);
+    expect(find.textContaining('No rider yet · 14 min'), findsOneWidget);
+    // Picked up: the rider can no longer change.
+    expect(find.byKey(const Key('late-assign-BY-000124')), findsNothing);
+    expect(find.byKey(const Key('assign-rider-BY-000123')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('late-assign-BY-000123')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('assign-save')));
+    await tester.pumpAndSettle();
+    expect(find.text('Pick a rider.'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('assign-BYAHE-R00001')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('assign-save')));
+    await tester.pumpAndSettle();
+    expect(find.text('Write why you are changing the rider.'), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const Key('assign-reason')),
+      'No rider for 14 min',
+    );
+    await tester.tap(find.byKey(const Key('assign-save')));
+    await tester.pumpAndSettle();
+    expect(repo.assigns.single, ('o1', 'r1', 'No rider for 14 min'));
+    expect(find.byKey(const Key('assign-save')), findsNothing);
+  });
+
+  testWidgets('Assign rider: no free rider, and a server refusal', (
+    tester,
+  ) async {
+    final repo = _FakeAdminRepo()..riders = const [];
+    await tester.pumpWidget(
+      _wrap(
+        const AssignRiderDialog(orderId: 'o1', code: 'BY-1'),
+        repo: repo,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('assign-empty')), findsOneWidget);
+
+    final busy = _FakeAdminRepo()
+      ..assignError = const RejectedFailure('That rider already has a job.');
+    await tester.pumpWidget(
+      _wrap(
+        const AssignRiderDialog(orderId: 'o2', code: 'BY-2'),
+        repo: busy,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('assign-BYAHE-R00001')));
+    await tester.enterText(find.byKey(const Key('assign-reason')), 'Late');
+    await tester.tap(find.byKey(const Key('assign-save')));
+    await tester.pumpAndSettle();
+    expect(find.text('That rider already has a job.'), findsOneWidget);
+    expect(busy.assigns, isEmpty);
   });
 }
