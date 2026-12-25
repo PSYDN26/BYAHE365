@@ -169,6 +169,13 @@ class AdminRepository {
           'That place no longer exists. Refresh the list.',
         ),
         'not_found' => const RejectedFailure('This item no longer exists.'),
+        'reason_required' => const RejectedFailure(
+          'Write why the fare changes (at least 5 letters).',
+        ),
+        'fare_out_of_range' => const RejectedFailure(
+          'A value is outside the safe range. Base fee up to ₱500, per km up '
+          'to ₱100, rider share 50% to 100%, longest trip 1 to 60 km.',
+        ),
         _ when e.code == '23505' => const RejectedFailure(
           'That name is already used. Choose another name.',
         ),
@@ -538,6 +545,35 @@ class AdminRepository {
     ),
   );
 
+  /// Every fare version, newest first (managers and up can read).
+  Future<List<FareRow>> fares() => _guard(() async {
+    final rows = await _core
+        .from('fare_configs')
+        .select()
+        .order('service', ascending: true)
+        .order('version', ascending: false);
+    return [for (final r in rows) FareRow.fromRow(r)];
+  });
+
+  /// Executives and up. Makes a new version; returns its number.
+  Future<int> setFare(FareRow f, {required String reason}) => _guard(
+    () async => await _core.rpc<int>(
+      'admin_set_fare',
+      params: {
+        'p_service': f.service,
+        'p_base_fee_centavos': f.baseFee.centavos,
+        'p_base_distance_m': f.baseDistanceM,
+        'p_per_km_centavos': f.perKm.centavos,
+        'p_size_addon_centavos': {
+          for (final e in f.sizeAddon.entries) e.key: e.value.centavos,
+        },
+        'p_rider_share_bp': f.riderShareBp,
+        'p_max_distance_m': f.maxDistanceM,
+        'p_reason': reason,
+      },
+    ),
+  );
+
   Future<void> setServiceAreaActive(int id, {required bool active}) => _guard(
     () => _core.rpc<void>(
       'admin_set_service_area_active',
@@ -548,6 +584,64 @@ class AdminRepository {
 
 /// A delivery area for the admin screen (ENH-002).
 @immutable
+/// One version of a delivery fare (core.fare_configs).
+@immutable
+class FareRow {
+  const FareRow({
+    required this.service,
+    required this.version,
+    required this.baseFee,
+    required this.baseDistanceM,
+    required this.perKm,
+    required this.sizeAddon,
+    required this.riderShareBp,
+    required this.maxDistanceM,
+    required this.active,
+    this.createdAt,
+  });
+
+  factory FareRow.fromRow(Map<String, dynamic> r) {
+    final addon = (r['size_addon_centavos'] as Map?) ?? const {};
+    return FareRow(
+      service: r['service'] as String,
+      version: (r['version'] as num).toInt(),
+      baseFee: Money((r['base_fee_centavos'] as num).toInt()),
+      baseDistanceM: (r['base_distance_m'] as num).toInt(),
+      perKm: Money((r['per_km_centavos'] as num).toInt()),
+      sizeAddon: {
+        for (final k in const ['small', 'medium', 'large'])
+          k: Money(((addon[k] as num?) ?? 0).toInt()),
+      },
+      riderShareBp: (r['rider_share_bp'] as num).toInt(),
+      maxDistanceM: (r['max_distance_m'] as num).toInt(),
+      active: r['is_active'] as bool,
+      createdAt: r['created_at'] == null
+          ? null
+          : DateTime.parse(r['created_at'] as String),
+    );
+  }
+
+  final String service;
+  final int version;
+  final Money baseFee;
+  final int baseDistanceM;
+  final Money perKm;
+  final Map<String, Money> sizeAddon;
+  final int riderShareBp;
+  final int maxDistanceM;
+  final bool active;
+  final DateTime? createdAt;
+
+  /// Same rule as core.compute_fee: base fee covers [baseDistanceM]; each
+  /// started 100 m after that adds a tenth of [perKm]; rounded UP to the peso.
+  Money feeFor(int distanceM, {String size = 'small'}) {
+    final tenths = ((distanceM - baseDistanceM).clamp(0, 1 << 30) + 99) ~/ 100;
+    final raw = baseFee.centavos + (tenths * perKm.centavos + 9) ~/ 10;
+    final pesos = (raw + 99) ~/ 100;
+    return Money(pesos * 100 + (sizeAddon[size]?.centavos ?? 0));
+  }
+}
+
 class ServiceAreaRow {
   const ServiceAreaRow({
     required this.id,

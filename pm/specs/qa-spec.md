@@ -1,8 +1,8 @@
 ---
 title: QA spec
-version: 0.3.0
+version: 0.3.1
 updated: 2026-12-25
-checksum: 2d6786707a3b
+checksum: ede04c7ba561
 ---
 # QA spec
 
@@ -23,7 +23,7 @@ Add a row when a feature is added to the project spec, before anyone builds it. 
 | F-07: Place search and community places | M-26 | pgTAP, widget tests |
 | F-08: Rider app | M-30, M-31, M-39 | Order E2E, pgTAP, widget tests |
 | F-09: Merchant web | M-32, M-33 | Order E2E, widget tests, Playwright |
-| F-10: Admin and support web | M-34 | pgTAP, widget tests, Playwright |
+| F-10: Admin and support web | M-34, M-45 for fares | pgTAP (incl. fare_admin_test), widget tests, Playwright |
 | F-11: Chat and calls | M-35 for chat. Calls are not built | pgTAP |
 | F-12: Alerts and notifications | M-36 and M-43, need Firebase | pgTAP for the queue |
 | F-13: Large-order deposits | M-37 | Order E2E, pgTAP |
@@ -90,6 +90,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 | M-41 | Install the Play internal test build on a clean phone | Sign-up and one real order work on production |
 | M-42 | Open the Privacy Policy, Terms and delete-account links signed out | Each page opens |
 | M-44 | Customer: open a cancelled order, tap Get help, send a message. CSR: Support on the staff site, answer, then close | The customer sees the answer and the closed ticket under Profile > Support; a CSR at level 1 can do it, a merchant cannot |
+| M-45 | Executive: Delivery fares, change the Food base fee with a reason. Manager: open the same page. Customer: get a new quote, and open an older order | Executive saves version 2 and the audit log shows old and new values; the manager can only read; the new quote uses the new fee; the older order keeps its fee |
 
 ## Devices
 
@@ -115,6 +116,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 
 ## Change log
 
+- **0.3.1** (2026-12-25, claude-code): M-45 delivery fares page
 - **0.3.0** (2026-12-25, claude-code): F-15 support tickets: automated checks and manual case M-44
 - **0.2.0** (2026-12-25, claude-code): Added M-39 and M-43 for live progress notifications. The release gate now uses P1 and P2.
 - **0.1.0** (2026-12-25, claude-code): First version, drawn from docs/flutter-plan, AGENTS.md and Sherwin's later decisions.

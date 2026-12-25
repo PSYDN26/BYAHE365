@@ -10,6 +10,31 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 class _FakeAdminRepo implements AdminRepository {
+  final fareSaves = <(FareRow, String)>[];
+  AppFailure? fareError;
+
+  @override
+  Future<List<FareRow>> fares() async => [
+    FareRow.fromRow(const {
+      'service': 'food',
+      'version': 1,
+      'base_fee_centavos': 4900,
+      'base_distance_m': 2000,
+      'per_km_centavos': 1200,
+      'size_addon_centavos': {'small': 0, 'medium': 0, 'large': 0},
+      'rider_share_bp': 8000,
+      'max_distance_m': 30000,
+      'is_active': true,
+    }),
+  ];
+
+  @override
+  Future<int> setFare(FareRow f, {required String reason}) async {
+    if (fareError case final e?) throw e;
+    fareSaves.add((f, reason));
+    return f.version;
+  }
+
   final savedAreas = <({String name, int points, int? id})>[];
   final qrReviews = <(String, bool, String?)>[];
 
@@ -715,5 +740,69 @@ void main() {
     await tester.tap(find.byKey(const Key('qr-approve-s1')));
     await tester.pump();
     expect(repo.qrReviews, [('s1', true, null)]);
+  });
+
+  test('fare preview matches core.compute_fee rounding', () {
+    final f = FareRow.fromRow(const {
+      'service': 'food',
+      'version': 1,
+      'base_fee_centavos': 4900,
+      'base_distance_m': 2000,
+      'per_km_centavos': 1200,
+      'size_addon_centavos': {'small': 0, 'medium': 2000, 'large': 5000},
+      'rider_share_bp': 8000,
+      'max_distance_m': 30000,
+      'is_active': true,
+    });
+    expect(f.feeFor(1500).centavos, 4900);
+    // 5 km: 30 tenths x 1.20 = 36.00 -> 85.00
+    expect(f.feeFor(5000).centavos, 8500);
+    // 2.05 km: 1 started tenth = 1.20 -> 50.20 -> rounded up to 51
+    expect(f.feeFor(2050).centavos, 5100);
+    expect(f.feeFor(2000, size: 'large').centavos, 9900);
+  });
+
+  testWidgets('Fares: managers read only, executives change with a reason', (
+    tester,
+  ) async {
+    final repo = _FakeAdminRepo();
+    await tester.pumpWidget(
+      _wrap(const FaresAdmin(canEdit: false), repo: repo),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('fare-food')), findsOneWidget);
+    expect(find.textContaining('5 km ₱85'), findsOneWidget);
+    expect(find.byKey(const Key('fare-edit-food')), findsNothing);
+
+    await tester.pumpWidget(_wrap(const FaresAdmin(canEdit: true), repo: repo));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('fare-edit-food')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('fare-base')), '59');
+    await tester.pump();
+    expect(find.textContaining('5 km ₱95'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('fare-save')));
+    await tester.pumpAndSettle();
+    expect(find.text('Write why the fare changes.'), findsOneWidget);
+    expect(repo.fareSaves, isEmpty);
+    await tester.enterText(find.byKey(const Key('fare-reason')), 'Fuel up');
+    await tester.tap(find.byKey(const Key('fare-save')));
+    await tester.pumpAndSettle();
+    expect(repo.fareSaves.single.$1.baseFee.centavos, 5900);
+    expect(repo.fareSaves.single.$2, 'Fuel up');
+    expect(find.byKey(const Key('fare-save')), findsNothing);
+  });
+
+  testWidgets('Fares: server refusal is shown in the dialog', (tester) async {
+    final repo = _FakeAdminRepo()
+      ..fareError = const RejectedFailure('A value is outside the safe range.');
+    await tester.pumpWidget(_wrap(const FaresAdmin(canEdit: true), repo: repo));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('fare-edit-food')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('fare-reason')), 'Testing');
+    await tester.tap(find.byKey(const Key('fare-save')));
+    await tester.pumpAndSettle();
+    expect(find.text('A value is outside the safe range.'), findsOneWidget);
   });
 }

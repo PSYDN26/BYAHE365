@@ -131,6 +131,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           subtitle: 'Banners and featured food on the customer app',
         ),
       ],
+      if (level >= 2)
+        _Item(
+          FA.pesoSign,
+          'Delivery fares',
+          FaresAdmin(canEdit: level >= 3),
+          subtitle: 'Base fee, per km and rider share per service',
+        ),
       if (level >= 4)
         const _Item(
           FA.usersGear,

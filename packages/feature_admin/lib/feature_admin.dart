@@ -4,6 +4,7 @@ library;
 export 'src/admin_data.dart';
 export 'src/admin_screens.dart';
 export 'src/deposit_qr_review.dart';
+export 'src/fares_admin.dart';
 export 'src/home_manager.dart';
 export 'src/place_review.dart';
 export 'src/promo_admin.dart';
