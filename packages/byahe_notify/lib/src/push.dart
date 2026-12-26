@@ -19,6 +19,8 @@ class PushConfig {
     required this.appIdIos,
     required this.appIdWeb,
     required this.vapidKey,
+    this.appIdAndroidPartner = '',
+    this.appIdIosPartner = '',
   });
 
   factory PushConfig.fromDefines() => const PushConfig(
@@ -29,6 +31,12 @@ class PushConfig {
     appIdIos: String.fromEnvironment('FIREBASE_APP_ID_IOS'),
     appIdWeb: String.fromEnvironment('FIREBASE_APP_ID_WEB'),
     vapidKey: String.fromEnvironment('FIREBASE_VAPID_KEY'),
+    // ignore: avoid_redundant_argument_values, empty until set in env.
+    appIdAndroidPartner: String.fromEnvironment(
+      'FIREBASE_APP_ID_ANDROID_PARTNER',
+    ),
+    // ignore: avoid_redundant_argument_values, empty until set in env.
+    appIdIosPartner: String.fromEnvironment('FIREBASE_APP_ID_IOS_PARTNER'),
   );
 
   final String apiKey;
@@ -39,18 +47,32 @@ class PushConfig {
   final String appIdWeb;
   final String vapidKey;
 
-  String get appId => kIsWeb
-      ? appIdWeb
-      : defaultTargetPlatform == TargetPlatform.iOS
-      ? appIdIos
-      : appIdAndroid;
+  /// The Rider (Partner) app is its own Firebase app (com.byahe365.partner).
+  final String appIdAndroidPartner;
+  final String appIdIosPartner;
 
-  bool get isSet =>
-      apiKey.isNotEmpty && projectId.isNotEmpty && appId.isNotEmpty;
+  String get appId => appIdFor(PushApp.customer);
 
-  FirebaseOptions get options => FirebaseOptions(
+  /// The Firebase app id for [app] on this platform.
+  String appIdFor(PushApp app, {TargetPlatform? platform, bool web = kIsWeb}) {
+    if (web) return appIdWeb;
+    final ios = (platform ?? defaultTargetPlatform) == TargetPlatform.iOS;
+    if (app == PushApp.partner) {
+      return ios ? appIdIosPartner : appIdAndroidPartner;
+    }
+    return ios ? appIdIos : appIdAndroid;
+  }
+
+  bool get isSet => isSetFor(PushApp.customer);
+
+  bool isSetFor(PushApp app) =>
+      apiKey.isNotEmpty && projectId.isNotEmpty && appIdFor(app).isNotEmpty;
+
+  FirebaseOptions get options => optionsFor(PushApp.customer);
+
+  FirebaseOptions optionsFor(PushApp app) => FirebaseOptions(
     apiKey: apiKey,
-    appId: appId,
+    appId: appIdFor(app),
     messagingSenderId: senderId,
     projectId: projectId,
   );
@@ -95,10 +117,10 @@ class PushService {
   /// Safe to call many times (after each sign-in). Does nothing without
   /// Firebase values, so test builds work before the Firebase project exists.
   Future<void> start() async {
-    if (!_config.isSet || _client.auth.currentUser == null) return;
+    if (!_config.isSetFor(_app) || _client.auth.currentUser == null) return;
     try {
       if (Firebase.apps.isEmpty) {
-        await Firebase.initializeApp(options: _config.options);
+        await Firebase.initializeApp(options: _config.optionsFor(_app));
       }
       final fm = FirebaseMessaging.instance;
       final perm = await fm.requestPermission();
@@ -135,7 +157,7 @@ class PushService {
 
   /// Call before sign-out so this device stops getting the old account's alerts.
   Future<void> stop() async {
-    if (!_config.isSet || Firebase.apps.isEmpty) return;
+    if (!_config.isSetFor(_app) || Firebase.apps.isEmpty) return;
     try {
       // ignore: deprecated_member_use, see start().
       final token = await FirebaseMessaging.instance.getToken();

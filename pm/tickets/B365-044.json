@@ -4,20 +4,26 @@
   "type": "chore",
   "feature": "F-12",
   "priority": "P4",
-  "blocked": "Sherwin to create the Firebase project",
+  "blocked": "Sherwin: server key download + Supabase sign-in on his PC, and the public web push key; then CRON_SECRET + pg_net cron (DEPLOY.md section 6)",
   "description": "Follow section 6 of supabase/DEPLOY.md, including the cron secret.",
   "acceptance": [
     "M-36 passes on Android"
   ],
-  "phase": "backlog",
+  "phase": "build",
   "history": [
     {
       "phase": "backlog",
       "harness": "claude-code",
       "at": "2026-12-25T01:05:33.259Z",
       "note": "Added from AGENTS.md when the board was set up."
+    },
+    {
+      "phase": "build",
+      "harness": "claude-code",
+      "at": "2026-12-26T07:07:35.738Z",
+      "note": "Firebase project byahe365 made on Sherwin's PC; 5 apps registered; public values in env/staging.json; rider app uses its own Firebase app id"
     }
   ],
   "created": "2026-12-25T01:05:33.259Z",
-  "updated": "2026-12-25T01:05:33.259Z"
+  "updated": "2026-12-26T07:07:35.782Z"
 }

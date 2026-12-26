@@ -4,7 +4,7 @@
   "type": "feature",
   "feature": "F-11",
   "priority": "P4",
-  "blocked": "Sherwin: add Account > Realtime > Edit to the Cloudflare deploy token (and optional analytics token), then run M-52 and M-53 on two phones",
+  "blocked": "Sherwin to run M-52 and M-53 on two phones (relay key is set on staging)",
   "description": "D23 and D28, with WebRTC proposed in P4. Listed in the MVP scope. A search of the code on 2026-12-25 found that it is not built.",
   "acceptance": [
     "The store, then the rider, can call the customer in the app",
@@ -38,5 +38,5 @@
     }
   ],
   "created": "2026-12-25T01:05:33.254Z",
-  "updated": "2026-12-26T01:51:56.431Z"
+  "updated": "2026-12-26T07:07:35.820Z"
 }
