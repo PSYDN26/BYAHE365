@@ -3,8 +3,8 @@
   "title": "Show live order progress to the customer in a notification",
   "type": "feature",
   "feature": "F-12",
-  "priority": "P4",
-  "blocked": "Firebase project (B365-044)",
+  "priority": "P2",
+  "blocked": "",
   "description": "D37. A phone stops a closed app, so updates must be pushed from the server through Firebase. Covers food, pasalubong and Express.",
   "acceptance": [
     "One notification updates at each order step until the order ends",
@@ -21,5 +21,5 @@
     }
   ],
   "created": "2026-12-25T01:21:16.883Z",
-  "updated": "2026-12-25T01:21:16.883Z"
+  "updated": "2026-12-26T07:50:51.177Z"
 }
