@@ -25,6 +25,7 @@ Change mode and Log out: menu rail and Profile, in every mode.
 | Store | Cover + logo upload, up to 3 store categories, hours per day, deposit settings + QR upload | `merchant/MerchantRestaurantPage` |
 | Dashboard | Today's orders and cash | `merchant/MerchantDashboard` |
 | Profile | Mode, staff devices, log out, log out all devices | new |
+| Promotions | Add / pause / end: type auto or voucher, voucher code, start and end date, discount %, items covered; status (scheduled, live, ended). See D39 | new |
 
 ## Alerts
 [[Alerts and notifications]]. The browser must allow sound: ask once ("Turn on sound"). No action on a new order in 3 minutes → admin alert.

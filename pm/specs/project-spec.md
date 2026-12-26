@@ -1,8 +1,8 @@
 ---
 title: Project spec
-version: 0.3.0
-updated: 2026-12-25
-checksum: 1efbba493e18
+version: 0.4.0
+updated: 2026-12-26
+checksum: a9ffebff4ac1
 ---
 # Project spec
 
@@ -231,14 +231,35 @@ Acceptance:
 - A lawyer has reviewed the drafts in `docs/legal`.
 - Personal documents are deleted when their retention period ends.
 
+### F-18: Merchant promotions
+
+Stores give a percentage discount on chosen items, either automatically or with a voucher code (D39).
+
+Acceptance:
+
+- The merchant adds a promotion: type (auto or voucher), voucher code (voucher only), start and end date, discount percentage and the items it covers.
+- An auto promotion shows the old and new price on the store page and in the cart while it is in effect.
+- A voucher applies only when the customer types its code at checkout, and only to the items it covers.
+- The server works out every discounted price; the app never sends a price.
+- Promotions take effect and end on their dates (Manila time), and the merchant can pause or end one early.
+
+Defaults (Claude's picks, change on Sherwin's word):
+
+- The store pays the discount. It lowers the items total only; the delivery fee and the rider's pay do not change.
+- No stacking: one voucher per order, and an item gets only the biggest discount that applies to it (auto or voucher).
+- Discount from 1% to 90%. A voucher code is 4 to 20 letters or numbers, not case sensitive, and unique within the store.
+- The deposit for large orders (F-13) and the cash to collect use the discounted total.
+- Staff can see and pause any promotion. A voucher has no use limit unless the merchant sets one (optional per-customer once).
+
 ## Out of scope
 
 - Tickets and the organizer scanner (D11).
 - Rides, errands, tours, rentals and activities (D10).
-- Online payment, wallet, coupons and feed (D6, D20).
+- Online payment, wallet, platform-paid coupons and feed (D6, D20). Store-paid promotions are F-18 (D39).
 
 ## Change log
 
+- **0.4.0** (2026-12-26, claude-code): F-18 merchant promotions (D39)
 - **0.3.0** (2026-12-25, claude-code): Sherwin: apps run in the background during an active order, with a live progress notification.
 - **0.2.0** (2026-12-25, claude-code): Sherwin decided that all 10 unbuilt MVP features must be ready before launch.
 - **0.1.0** (2026-12-25, claude-code): First version, drawn from docs/flutter-plan, AGENTS.md and Sherwin's later decisions.

@@ -1,0 +1,26 @@
+{
+  "id": "B365-050",
+  "title": "Add merchant promotions (auto and voucher)",
+  "type": "feature",
+  "feature": "F-18",
+  "priority": "P3",
+  "blocked": "",
+  "description": "Sherwin, 2026-12-26: merchant adds a promotion with type (auto or voucher), voucher code, start and end date, discount %, items affected. D39 holds Claude's defaults (store pays, no stacking, server prices).",
+  "acceptance": [
+    "A merchant adds, pauses and ends an auto or voucher promotion for chosen items with a percentage and dates",
+    "Customers see the discounted price for auto promotions and get the voucher discount only with the right code",
+    "The server computes every discounted price, deposit and cash due",
+    "M-54 passes"
+  ],
+  "phase": "backlog",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-26T09:29:46.925Z",
+      "note": ""
+    }
+  ],
+  "created": "2026-12-26T09:29:46.925Z",
+  "updated": "2026-12-26T09:29:46.926Z"
+}

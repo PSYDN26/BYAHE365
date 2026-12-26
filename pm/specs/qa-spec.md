@@ -1,8 +1,8 @@
 ---
 title: QA spec
-version: 0.3.9
+version: 0.3.10
 updated: 2026-12-26
-checksum: 189b1698d4ac
+checksum: dba4d288f198
 ---
 # QA spec
 
@@ -31,6 +31,7 @@ Add a row when a feature is added to the project spec, before anyone builds it. 
 | F-15: Support and ratings | M-44 for support tickets, M-51 for ratings | pgTAP (support_tickets_test, store_ratings_test), widget tests (support_test, rate_store_test), order E2E |
 | F-16: Launch | M-40, M-41 | CI checks Play rules on every Android build |
 | F-17: Legal and privacy | M-13, M-42 | pgTAP for deletion |
+| F-18: Merchant promotions | M-54 (planned) | pgTAP for pricing and dates, widget tests for the promotion form and cart (planned) |
 
 ## Manual tests
 
@@ -124,6 +125,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 
 ## Change log
 
+- **0.3.10** (2026-12-26, claude-code): F-18 coverage row
 - **0.3.9** (2026-12-26, claude-code): F-12 coverage: progress notification checks
 - **0.3.8** (2026-12-26, claude-code): M-52 in-app calls, M-53 relay usage card
 - **0.3.7** (2026-12-25, claude-code): M-51 store ratings
