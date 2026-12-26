@@ -3,8 +3,10 @@ import 'dart:async';
 import 'package:byahe_core/byahe_core.dart';
 import 'package:byahe_ui/byahe_ui.dart';
 import 'package:feature_orders/src/data/order_providers.dart';
+import 'package:feature_orders/src/data/promotions.dart';
 import 'package:feature_orders/src/domain/models.dart';
 import 'package:feature_orders/src/presentation/customer/cod_gate.dart';
+import 'package:feature_orders/src/presentation/customer/promo_widgets.dart';
 import 'package:feature_orders/src/presentation/order_routes.dart';
 import 'package:feature_orders/src/presentation/service_status.dart';
 import 'package:feature_orders/src/presentation/widgets.dart';
@@ -28,6 +30,12 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   Object? _quoteError;
   bool _quoting = false;
   IfMissing _ifMissing = IfMissing.remove;
+
+  /// Promotions (B365-050): the chosen voucher and the server's price.
+  String? _voucherId;
+  CartPrice? _price;
+  String? _priceFor;
+  bool _pricing = false;
 
   /// One key per "place this order" intent. A retry after a network error
   /// reuses it, so the server never makes two orders. A new quote = new key.
@@ -66,6 +74,42 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     }
   }
 
+  String _priceKey(Store store, Cart cart) => [
+    store.id,
+    _voucherId ?? '-',
+    for (final l in cart.lines) '${l.item.id}x${l.qty}',
+  ].join('|');
+
+  /// Ask the server for the cart price with promotions. Never computed here.
+  Future<void> _reprice(Store store, Cart cart) async {
+    final key = _priceKey(store, cart);
+    if (_priceFor == key) return;
+    _priceFor = key;
+    setState(() => _pricing = true);
+    try {
+      final p = await ref.read(promotionRepositoryProvider).priceCart(
+        store.id,
+        [
+          for (final l in cart.lines) (menuItemId: l.item.id, qty: l.qty),
+        ],
+        voucherId: _voucherId,
+      );
+      if (mounted && _priceFor == key) setState(() => _price = p);
+    } on AppFailure {
+      // Fall back to menu prices; the order is priced by the server anyway.
+      if (mounted && _priceFor == key) setState(() => _price = null);
+    } finally {
+      if (mounted && _priceFor == key) setState(() => _pricing = false);
+    }
+  }
+
+  void _pickVoucher(String? id) {
+    setState(() {
+      _voucherId = id;
+      _key = IdempotencyKey.generate();
+    });
+  }
+
   Future<void> _place(Store store, Cart cart) async {
     final quote = _quote;
     final address = _address;
@@ -93,6 +137,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             ],
             ifMissing: _ifMissing,
             note: _note.text,
+            voucherId: _price?.voucherApplied ?? false ? _voucherId : null,
           );
       ref.read(cartProvider.notifier).clear();
       if (mounted) context.go(OrderPaths.order(placed.orderId));
@@ -103,6 +148,11 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       // key), so the next tap places the order with the new fee.
       if (e.code == 'quote_expired' || e.code == 'quote_mismatch') {
         await _getQuote(store, address);
+      }
+      if (e.code?.startsWith('voucher_') ?? false) {
+        // The voucher stopped applying (used, ran out, ended): drop it.
+        ref.invalidate(myVouchersProvider(store.id));
+        _pickVoucher(null);
       }
       if (e.code == 'item_unavailable') {
         ref.invalidate(menuProvider(store.id));
@@ -216,10 +266,15 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       scheduleMicrotask(() => _getQuote(store, a));
     }
 
+    if (_priceFor != _priceKey(store, cart)) {
+      scheduleMicrotask(() => _reprice(store, cart));
+    }
     final quote = _quote;
-    final deposit = store.depositFor(cart.itemsTotal);
+    final price = _price;
+    final itemsTotal = price?.itemsTotal ?? cart.itemsTotal;
+    final deposit = store.depositFor(itemsTotal);
     final fee = quote?.fee ?? Money.zero;
-    final total = cart.itemsTotal + fee;
+    final total = itemsTotal + fee;
     final cashDue = total - deposit;
     final address = _address;
 
@@ -255,6 +310,16 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                                 .remove(l.item.id),
                           ),
                       ],
+                    ),
+                  ),
+                  SectionCard(
+                    title: 'Voucher',
+                    icon: FontAwesomeIcons.ticket,
+                    child: CheckoutVoucherPicker(
+                      storeId: store.id,
+                      selectedId: _voucherId,
+                      onSelect: _pickVoucher,
+                      refusal: price?.voucherMessage,
                     ),
                   ),
                   SectionCard(
@@ -339,7 +404,17 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                     title: 'Order Summary',
                     child: Column(
                       children: [
-                        KeyValueRow('Subtotal', cart.itemsTotal.format()),
+                        KeyValueRow(
+                          'Subtotal',
+                          (price?.listTotal ?? cart.itemsTotal).format(),
+                        ),
+                        if (price != null && price.discount.centavos > 0)
+                          KeyValueRow(
+                            'Store discount',
+                            (Money.zero - price.discount).format(),
+                            valueColor: BColors.okText,
+                            key: const Key('checkout-discount'),
+                          ),
                         if (_quoting)
                           const KeyValueRow('Delivery fee', 'Checking…')
                         else if (_quoteError != null)
@@ -419,7 +494,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                       label: quote == null
                           ? 'Place Order'
                           : 'Place Order · ${total.format()}',
-                      onPressed: quote == null || _quoting
+                      onPressed: quote == null || _quoting || _pricing
                           ? null
                           : () => _place(store, cart),
                     ),

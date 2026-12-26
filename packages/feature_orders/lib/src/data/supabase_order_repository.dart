@@ -11,7 +11,8 @@ const _orderCols =
     'items_total_centavos, delivery_fee_centavos, rider_pay_centavos, '
     'deposit_centavos, cash_due_centavos, if_missing, pickup_text, '
     'dropoff_text, dropoff_landmark, note, parcel_size, parcel_description, '
-    'payer, recipient_name, recipient_phone, placed_at, version';
+    'payer, recipient_name, recipient_phone, placed_at, version, '
+    'discount_centavos';
 
 const _activeWire = [
   'awaiting_deposit',
@@ -75,6 +76,7 @@ class SupabaseOrderRepository implements OrderRepository {
     required List<({String menuItemId, int qty})> items,
     required IfMissing ifMissing,
     String? note,
+    String? voucherId,
   }) async {
     final r = await _write('order-place', key, {
       'store_id': storeId,
@@ -85,6 +87,7 @@ class SupabaseOrderRepository implements OrderRepository {
       ],
       'if_missing': ifMissing == IfMissing.callMe ? 'call_me' : 'remove',
       if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
+      'voucher_id': ?voucherId,
     });
     return PlacedOrder.fromJson(r);
   }
@@ -295,7 +298,8 @@ class SupabaseOrderRepository implements OrderRepository {
     final rows = await _food
         .from('order_items')
         .select(
-          'id, order_id, menu_item_id, name, unit_price_centavos, qty, is_available',
+          'id, order_id, menu_item_id, name, unit_price_centavos, qty, '
+          'is_available, list_price_centavos, discount_percent',
         )
         .inFilter('order_id', [for (final o in orders) o.id]);
     final byOrder = <String, List<OrderItem>>{};

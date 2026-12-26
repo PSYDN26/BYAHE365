@@ -55,6 +55,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             subtitle: 'Categories, items, prices and photos',
           ),
           _Item(
+            FA.percent,
+            'Promotions',
+            MyPromotionsView(),
+            subtitle: 'Automatic discounts and voucher codes',
+          ),
+          _Item(
             FA.store,
             'Store',
             MyStoreView(),
@@ -88,6 +94,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         'Rider cash',
         RiderCashAdmin(canEditLimit: level >= 3),
         subtitle: 'Cash riders hold, record what they hand in',
+      ),
+      _Item(
+        FA.percent,
+        'Promotions',
+        AdminPromotionsView(canPause: level >= 2),
+        subtitle: 'Store discounts and vouchers; pause one if needed',
       ),
       const _Item(
         FA.flag,

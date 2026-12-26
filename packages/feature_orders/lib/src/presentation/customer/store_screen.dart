@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:byahe_ui/byahe_ui.dart';
 import 'package:feature_orders/src/data/order_providers.dart';
+import 'package:feature_orders/src/data/promotions.dart';
 import 'package:feature_orders/src/domain/models.dart';
+import 'package:feature_orders/src/presentation/customer/promo_widgets.dart';
 import 'package:feature_orders/src/presentation/order_routes.dart';
 import 'package:feature_orders/src/presentation/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -196,6 +198,8 @@ class _MenuState extends ConsumerState<_Menu> {
   Widget build(BuildContext context) {
     final store = widget.store;
     final cart = ref.watch(cartProvider);
+    final promos =
+        ref.watch(storePromosProvider(widget.store.id)).value ?? const [];
     final sections = widget.menu.sections;
     final tab = _tab < sections.length ? _tab : 0;
     final deposit = store.depositThreshold;
@@ -326,6 +330,7 @@ class _MenuState extends ConsumerState<_Menu> {
             ),
           ),
         ),
+        StorePromosStrip(storeId: store.id),
         if (sections.isEmpty)
           Padding(
             padding: const EdgeInsets.all(BSpace.xl),
@@ -352,6 +357,7 @@ class _MenuState extends ConsumerState<_Menu> {
           for (final item in sections[tab].$2)
             _ItemRow(
               item: item,
+              percent: autoPercentFor(item.id, promos),
               qty: cart.store?.id == store.id ? cart.qtyOf(item.id) : 0,
               canOrder: open,
               onAdd: () => widget.onAdd(item),
@@ -389,9 +395,13 @@ class _ItemRow extends StatelessWidget {
     required this.canOrder,
     required this.onAdd,
     required this.onRemove,
+    this.percent = 0,
   });
 
   final MenuItem item;
+
+  /// Live automatic discount (display only; the server prices the order).
+  final int percent;
   final int qty;
   final bool canOrder;
   final Future<void> Function() onAdd;
@@ -427,14 +437,7 @@ class _ItemRow extends StatelessWidget {
                     ),
                   ],
                   const SizedBox(height: 6),
-                  Text(
-                    item.price.format(),
-                    style: bText(
-                      14,
-                      weight: FontWeight.w800,
-                      color: BColors.green,
-                    ),
-                  ),
+                  PromoPrice(price: item.price, percent: percent),
                 ],
               ),
             ),

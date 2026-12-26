@@ -270,6 +270,8 @@ class OrderItem {
     required this.qty,
     required this.isAvailable,
     this.menuItemId,
+    this.listPrice,
+    this.discountPercent = 0,
   });
 
   factory OrderItem.fromRow(Map<String, dynamic> r) => OrderItem(
@@ -279,6 +281,11 @@ class OrderItem {
     unitPrice: Money(r['unit_price_centavos'] as int),
     qty: r['qty'] as int,
     isAvailable: r['is_available'] as bool? ?? true,
+    listPrice: switch (r['list_price_centavos']) {
+      final int c => Money(c),
+      _ => null,
+    },
+    discountPercent: r['discount_percent'] as int? ?? 0,
   );
 
   final String id;
@@ -287,6 +294,10 @@ class OrderItem {
   final Money unitPrice;
   final int qty;
   final bool isAvailable;
+
+  /// Base price before a promotion (B365-050); null on older orders.
+  final Money? listPrice;
+  final int discountPercent;
 
   Money get total => unitPrice * qty;
 }
@@ -319,6 +330,7 @@ class Order {
     this.recipientName,
     this.recipientPhone,
     this.items = const [],
+    this.discount = Money.zero,
   });
 
   factory Order.fromRow(Map<String, dynamic> r) {
@@ -356,6 +368,7 @@ class Order {
       recipientPhone: r['recipient_phone'] as String?,
       placedAt: DateTime.parse(r['placed_at'] as String),
       version: r['version'] as int? ?? 1,
+      discount: Money(r['discount_centavos'] as int? ?? 0),
       items: items is List
           ? [
               for (final i in items)
@@ -377,6 +390,10 @@ class Order {
   final Money riderPay;
   final Money deposit;
   final Money cashDue;
+
+  /// Promotion discount the store gave (B365-050), already taken off
+  /// [itemsTotal].
+  final Money discount;
   final IfMissing ifMissing;
   final String pickupText;
   final String dropoffText;
@@ -419,6 +436,7 @@ class Order {
     placedAt: placedAt,
     version: version,
     items: list,
+    discount: discount,
   );
 }
 

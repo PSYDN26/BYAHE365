@@ -1,8 +1,8 @@
 ---
 title: QA spec
-version: 0.3.10
+version: 0.4.0
 updated: 2026-12-26
-checksum: dba4d288f198
+checksum: 30b61a898faa
 ---
 # QA spec
 
@@ -31,7 +31,7 @@ Add a row when a feature is added to the project spec, before anyone builds it. 
 | F-15: Support and ratings | M-44 for support tickets, M-51 for ratings | pgTAP (support_tickets_test, store_ratings_test), widget tests (support_test, rate_store_test), order E2E |
 | F-16: Launch | M-40, M-41 | CI checks Play rules on every Android build |
 | F-17: Legal and privacy | M-13, M-42 | pgTAP for deletion |
-| F-18: Merchant promotions | M-54 (planned) | pgTAP for pricing and dates, widget tests for the promotion form and cart (planned) |
+| F-18: Merchant promotions | M-54 | pgTAP (promotions_test: pricing, dates, voucher rules, no stacking, place_order), widget tests (promotions_test: form, card, sale price, store strip, checkout voucher) |
 
 ## Manual tests
 
@@ -100,6 +100,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 | M-51 | As a customer, open a delivered food order, tap 4 stars, write a note, send; open the order again; open the store page | The rating saves once (the form is gone on reopening); the store page shows the new average and count; the note is not shown publicly |
 | M-52 | Two phones: customer with an active order that has a rider, rider on the same order. Customer taps Call rider; rider app is open. Rider taps Answer, both talk, try Mute and Speaker, then Hang up. Repeat with the rider declining, and with no answer for 45 seconds. Then put the merchant web in POS mode and check there is no Call customer button; switch to front of house and check it is there | The rider's app shows the incoming call within a few seconds; voice works both ways; Mute and Speaker work; Hang up closes both screens; Decline shows "Call declined" to the caller; no answer shows "No answer"; no phone number is shown anywhere; a finished order has no call buttons |
 | M-53 | As a manager, open the admin dashboard; then sign in as a CSR | Managers see "Call relay this month" with GB used of 1,000 GB free (or "not set up yet" before the Cloudflare analytics token is added); CSRs do not see the card |
+| M-54 | As a merchant, add an automatic 20% discount on one item and a voucher (code LAUNCH10, 10%, 1 use per customer, min. ₱200) on another; as a customer, open the store, claim the voucher, order both items with the voucher; order again and try the voucher a second time; as the merchant, pause the automatic discount | The store page shows the sale price with the old price struck through and the voucher with Claim; checkout shows the store discount and the lower deposit and cash; the order page shows the discount; the second use is refused with a clear reason and the order is priced without it; after the pause the item shows its normal price; the merchant sees claims and uses go up |
 
 ## Devices
 
@@ -125,6 +126,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 
 ## Change log
 
+- **0.4.0** (2026-12-26, claude-code): M-54 merchant promotions; F-18 coverage
 - **0.3.10** (2026-12-26, claude-code): F-18 coverage row
 - **0.3.9** (2026-12-26, claude-code): F-12 coverage: progress notification checks
 - **0.3.8** (2026-12-26, claude-code): M-52 in-app calls, M-53 relay usage card

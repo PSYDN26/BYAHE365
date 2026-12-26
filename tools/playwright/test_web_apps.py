@@ -663,6 +663,36 @@ class MockBackend:
                 ],
             )
             return
+        # Promotions (B365-050): no live promotions in the mock, so the
+        # server price equals the menu price.
+        if name == "price_cart":
+            prices = {
+                "dddddddd-dddd-4ddd-8ddd-ddddddddddd1": 16500,
+                "dddddddd-dddd-4ddd-8ddd-ddddddddddd2": 5500,
+            }
+            lines = [
+                {
+                    "menu_item_id": i["menu_item_id"],
+                    "qty": i["qty"],
+                    "list_price_centavos": prices.get(i["menu_item_id"], 0),
+                    "unit_price_centavos": prices.get(i["menu_item_id"], 0),
+                    "percent": 0,
+                }
+                for i in params.get("p_items") or []
+            ]
+            total = sum(l["unit_price_centavos"] * l["qty"] for l in lines)
+            self._json(
+                route,
+                {
+                    "lines": lines,
+                    "list_total_centavos": total,
+                    "items_total_centavos": total,
+                    "discount_centavos": 0,
+                    "voucher_applied": False,
+                    "voucher_message": None,
+                },
+            )
+            return
         if name in ("place_suggestion_queue", "place_report_queue", "admin_audit"):
             self._json(route, [])
             return

@@ -61,6 +61,9 @@ abstract interface class OrderRepository {
     required List<({String menuItemId, int qty})> items,
     required IfMissing ifMissing,
     String? note,
+
+    /// A claimed voucher (B365-050). The server checks it and prices items.
+    String? voucherId,
   });
 
   Future<PlacedOrder> placeExpressOrder({

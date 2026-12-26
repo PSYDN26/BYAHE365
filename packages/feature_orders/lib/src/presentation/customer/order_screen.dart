@@ -217,6 +217,13 @@ class OrderDetail extends ConsumerWidget {
                 ),
               ],
               for (final i in o.items) _ItemRow(i),
+              if (o.discount.centavos > 0)
+                KeyValueRow(
+                  'Store discount (already in the prices)',
+                  (Money.zero - o.discount).format(),
+                  valueColor: BColors.okText,
+                  key: const Key('order-discount'),
+                ),
               _MoneyLine('Delivery fee', o.deliveryFee),
               const Divider(height: 16, color: BColors.s100),
               if (o.deposit.centavos > 0) ...[
@@ -361,7 +368,8 @@ class _ItemRow extends StatelessWidget {
         children: [
           Expanded(
             child: Text(
-              '${item.name} × ${item.qty}',
+              '${item.name} × ${item.qty}'
+              '${item.discountPercent > 0 ? '  (-${item.discountPercent}%)' : ''}',
               style: bText(
                 13,
                 color: off ? BColors.s400 : BColors.s700,

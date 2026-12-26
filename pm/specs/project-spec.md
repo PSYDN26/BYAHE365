@@ -1,8 +1,8 @@
 ---
 title: Project spec
-version: 0.4.0
+version: 0.4.1
 updated: 2026-12-26
-checksum: a9ffebff4ac1
+checksum: beb2d2d14166
 ---
 # Project spec
 
@@ -243,13 +243,16 @@ Acceptance:
 - The server works out every discounted price; the app never sends a price.
 - Promotions take effect and end on their dates (Manila time), and the merchant can pause or end one early.
 
-Defaults (Claude's picks, change on Sherwin's word):
+Rules (Sherwin, 2026-12-26):
 
-- The store pays the discount. It lowers the items total only; the delivery fee and the rider's pay do not change.
+- The discount is taken from the item's base price and the merchant absorbs it. It lowers the items total only; the delivery fee and the rider's pay do not change.
 - No stacking: one voucher per order, and an item gets only the biggest discount that applies to it (auto or voucher).
-- Discount from 1% to 90%. A voucher code is 4 to 20 letters or numbers, not case sensitive, and unique within the store.
-- The deposit for large orders (F-13) and the cash to collect use the discounted total.
-- Staff can see and pause any promotion. A voucher has no use limit unless the merchant sets one (optional per-customer once).
+- Discount from 1% to 90%.
+- A customer claims a voucher first, then uses it. The merchant sets each voucher's rules: uses per customer (for example once), total uses, how many customers may claim it, a minimum spend, and whether it shows on the store page or is a secret code.
+- The large-order deposit (F-13) and the cash to collect use the discounted total.
+- Ready with the P1 launch set: it is a highlight of the launch promotion.
+
+Claude's picks (change on Sherwin's word): a voucher code is 4 to 20 letters or numbers, not case sensitive and unique within the store; a use is given back when the order is declined or cancelled; staff can see and pause any promotion.
 
 ## Out of scope
 
@@ -259,6 +262,7 @@ Defaults (Claude's picks, change on Sherwin's word):
 
 ## Change log
 
+- **0.4.1** (2026-12-26, claude-code): F-18 rules from Sherwin
 - **0.4.0** (2026-12-26, claude-code): F-18 merchant promotions (D39)
 - **0.3.0** (2026-12-25, claude-code): Sherwin: apps run in the background during an active order, with a live progress notification.
 - **0.2.0** (2026-12-25, claude-code): Sherwin decided that all 10 unbuilt MVP features must be ready before launch.
