@@ -1,8 +1,8 @@
 ---
 title: QA spec
-version: 0.4.0
+version: 0.5.0
 updated: 2026-12-26
-checksum: 30b61a898faa
+checksum: 80927960def2
 ---
 # QA spec
 
@@ -26,7 +26,7 @@ Add a row when a feature is added to the project spec, before anyone builds it. 
 | F-10: Admin and support web | M-34, M-45 for fares, M-47 for rider assign | pgTAP (incl. fare_admin_test, assign_rider_test), widget tests, Playwright |
 | F-11: Chat and calls | M-35 for chat, M-52 for calls, M-53 for the relay usage card | pgTAP (chat_test, calls_test), widget tests (calls_test, relay_usage_test), Deno (turn_test) |
 | F-12: Alerts and notifications | M-36 and M-43, need Firebase; M-46 for the in-app list | pgTAP for the queue, the list and the progress notification (notification_list_test, order_progress_notification_test), Deno (fcm_test), widget tests (notifications_test) |
-| F-13: Large-order deposits | M-37 | Order E2E, pgTAP |
+| F-13: Large-order deposits and paying the store | M-37, M-55 | Order E2E, pgTAP (store_payment_test), unit tests (store_payment_test) |
 | F-14: Homepage and ads | M-38 | pgTAP, widget tests |
 | F-15: Support and ratings | M-44 for support tickets, M-51 for ratings | pgTAP (support_tickets_test, store_ratings_test), widget tests (support_test, rate_store_test), order E2E |
 | F-16: Launch | M-40, M-41 | CI checks Play rules on every Android build |
@@ -101,6 +101,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 | M-52 | Two phones: customer with an active order that has a rider, rider on the same order. Customer taps Call rider; rider app is open. Rider taps Answer, both talk, try Mute and Speaker, then Hang up. Repeat with the rider declining, and with no answer for 45 seconds. Then put the merchant web in POS mode and check there is no Call customer button; switch to front of house and check it is there | The rider's app shows the incoming call within a few seconds; voice works both ways; Mute and Speaker work; Hang up closes both screens; Decline shows "Call declined" to the caller; no answer shows "No answer"; no phone number is shown anywhere; a finished order has no call buttons |
 | M-53 | As a manager, open the admin dashboard; then sign in as a CSR | Managers see "Call relay this month" with GB used of 1,000 GB free (or "not set up yet" before the Cloudflare analytics token is added); CSRs do not see the card |
 | M-54 | As a merchant, add an automatic 20% discount on one item and a voucher (code LAUNCH10, 10%, 1 use per customer, min. ₱200) on another; as a customer, open the store, claim the voucher, order both items with the voucher; order again and try the voucher a second time; as the merchant, pause the automatic discount | The store page shows the sale price with the old price struck through and the voucher with Claim; checkout shows the store discount and the lower deposit and cash; the order page shows the discount; the second use is refused with a clear reason and the order is priced without it; after the pause the item shows its normal price; the merchant sees claims and uses go up |
+| M-55 | As a customer, order from a store twice: once with "The rider pays the store", once with "I pay the store directly" (send proof in the chat, the store confirms). As the rider, take and deliver both; then open Rider cash as CSR | First order: the rider's job says "Pay the store ₱X at pick-up · Collect ₱Y". Second order: it waits for the store to confirm the payment, the order page says "Paid to the store directly", and the rider collects only the delivery fee. Rider cash owed goes up only by the delivery fee minus the rider's pay for each order |
 
 ## Devices
 
@@ -126,6 +127,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 
 ## Change log
 
+- **0.5.0** (2026-12-26, claude-code): M-55 paying the store
 - **0.4.0** (2026-12-26, claude-code): M-54 merchant promotions; F-18 coverage
 - **0.3.10** (2026-12-26, claude-code): F-18 coverage row
 - **0.3.9** (2026-12-26, claude-code): F-12 coverage: progress notification checks

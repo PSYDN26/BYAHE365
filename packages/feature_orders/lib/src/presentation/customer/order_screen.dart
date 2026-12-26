@@ -232,10 +232,20 @@ class OrderDetail extends ConsumerWidget {
                   (o.itemsTotal + o.deliveryFee).format(),
                 ),
                 KeyValueRow(
-                  'Deposit to the store',
+                  o.customerPaidStore
+                      ? 'Paid to the store directly'
+                      : 'Deposit to the store',
                   (Money.zero - o.deposit).format(),
                 ),
               ],
+              if (o.storeCash.centavos > 0)
+                KeyValueRow(
+                  worker
+                      ? 'You pay the store at pick-up'
+                      : 'The rider pays the store at pick-up',
+                  o.storeCash.format(),
+                  key: const Key('order-store-cash'),
+                ),
               Row(
                 children: [
                   Expanded(

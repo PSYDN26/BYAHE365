@@ -1,5 +1,5 @@
 // POST /order-place  (Idempotency-Key header required)
-// Food / Pasalubong body: { store_id, quote_id, address_id, items:[{menu_item_id, qty, note?}], if_missing?: "remove"|"call_me", note?, voucher_id? }
+// Food / Pasalubong body: { store_id, quote_id, address_id, items:[{menu_item_id, qty, note?}], if_missing?: "remove"|"call_me", note?, voucher_id?, pay_store?: "rider"|"customer" }
 // Express body (the quote service decides the flow): { quote_id, pickup_text, dropoff_text, dropoff_landmark?, parcel_description,
 //                 payer: "sender"|"recipient", recipient_name, recipient_phone, note? }
 // Prices are never taken from the app: the SQL function reads the menu and the quote.
@@ -19,6 +19,9 @@ Deno.serve(action(async ({ userId, key, body, raw }) => {
     return fail(400, "bad_request", "Bad request.");
   }
   if (body.voucher_id != null && !isUuid(body.voucher_id)) return fail(400, "bad_request", "Bad request.");
+  if (body.pay_store != null && body.pay_store !== "rider" && body.pay_store !== "customer") {
+    return fail(400, "bad_request", "Bad request.");
+  }
   const hash = await sha256Hex(raw);
   const sql = db();
   // sql.json, never JSON.stringify(...)::jsonb: postgres.js encodes a string

@@ -64,6 +64,10 @@ abstract interface class OrderRepository {
 
     /// A claimed voucher (B365-050). The server checks it and prices items.
     String? voucherId,
+
+    /// B365-051: the customer pays the store directly (outside the app)
+    /// instead of the rider paying cash at pick-up.
+    bool customerPaysStore = false,
   });
 
   Future<PlacedOrder> placeExpressOrder({

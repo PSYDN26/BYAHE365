@@ -31,6 +31,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   bool _quoting = false;
   IfMissing _ifMissing = IfMissing.remove;
 
+  /// B365-051: false = the rider pays the store in cash at pick-up.
+  bool _customerPaysStore = false;
+
   /// Promotions (B365-050): the chosen voucher and the server's price.
   String? _voucherId;
   CartPrice? _price;
@@ -138,6 +141,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             ifMissing: _ifMissing,
             note: _note.text,
             voucherId: _price?.voucherApplied ?? false ? _voucherId : null,
+            customerPaysStore: _customerPaysStore,
           );
       ref.read(cartProvider.notifier).clear();
       if (mounted) context.go(OrderPaths.order(placed.orderId));
@@ -272,7 +276,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     final quote = _quote;
     final price = _price;
     final itemsTotal = price?.itemsTotal ?? cart.itemsTotal;
-    final deposit = store.depositFor(itemsTotal);
+    final deposit = _customerPaysStore
+        ? itemsTotal
+        : store.depositFor(itemsTotal);
     final fee = quote?.fee ?? Money.zero;
     final total = itemsTotal + fee;
     final cashDue = total - deposit;
@@ -394,11 +400,48 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                       ],
                     ),
                   ),
+                  SectionCard(
+                    title: 'Paying the store',
+                    icon: FontAwesomeIcons.store,
+                    child: Column(
+                      children: [
+                        for (final (v, title, sub) in [
+                          (
+                            false,
+                            'The rider pays the store',
+                            'The rider pays ${store.name} in cash at pick-up. '
+                                'You pay the rider everything at your door.',
+                          ),
+                          (
+                            true,
+                            'I pay the store directly',
+                            'Pay ${store.name} the items total yourself, for '
+                                'example by GCash, then add proof in the chat. '
+                                'You pay the rider only the delivery fee.',
+                          ),
+                        ])
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: ChoiceBox(
+                              key: Key('pay-store-${v ? 'customer' : 'rider'}'),
+                              selected: _customerPaysStore == v,
+                              title: title,
+                              subtitle: sub,
+                              onTap: () => setState(() {
+                                _customerPaysStore = v;
+                                _key = IdempotencyKey.generate();
+                              }),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
                   if (deposit.centavos > 0)
                     _DepositNote(
                       store: store,
                       deposit: deposit,
                       cashDue: cashDue,
+                      full: _customerPaysStore,
                     ),
                   SectionCard(
                     title: 'Order Summary',
@@ -471,7 +514,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                           ),
                         if (deposit.centavos > 0)
                           KeyValueRow(
-                            'Deposit to the store',
+                            _customerPaysStore
+                                ? 'You pay the store directly'
+                                : 'Deposit to the store',
                             (Money.zero - deposit).format(),
                           ),
                         const KeyValueRow('Payment', 'Cash on delivery'),
@@ -625,11 +670,15 @@ class _DepositNote extends StatelessWidget {
     required this.store,
     required this.deposit,
     required this.cashDue,
+    this.full = false,
   });
 
   final Store store;
   final Money deposit;
   final Money cashDue;
+
+  /// The customer pays the store the whole items total (B365-051).
+  final bool full;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -654,7 +703,9 @@ class _DepositNote extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Large order: deposit ${deposit.format()}',
+                full
+                    ? 'Pay the store ${deposit.format()}'
+                    : 'Large order: deposit ${deposit.format()}',
                 style: bText(
                   13,
                   weight: FontWeight.w800,
@@ -663,10 +714,16 @@ class _DepositNote extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                '${store.name} asks a deposit on orders of '
-                '${store.depositThreshold?.format() ?? ''} or more. After you '
-                'order, pay it to the store and add proof in the chat within '
-                '30 minutes. Cash on delivery is then ${cashDue.format()}.',
+                full
+                    ? 'After you order, pay ${store.name} and add proof in the '
+                          'chat within 30 minutes. The store starts when it '
+                          'sees your payment. Cash to the rider is then '
+                          '${cashDue.format()}.'
+                    : '${store.name} asks a deposit on orders of '
+                          '${store.depositThreshold?.format() ?? ''} or more. '
+                          'After you order, pay it to the store and add proof '
+                          'in the chat within 30 minutes. Cash on delivery is '
+                          'then ${cashDue.format()}.',
                 style: bText(
                   12,
                   color: const Color(0xFF9A3412),

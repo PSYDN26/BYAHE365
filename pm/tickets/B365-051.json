@@ -1,0 +1,37 @@
+{
+  "id": "B365-051",
+  "title": "Rider pays the store at pick-up, or the customer pays the store directly",
+  "type": "feature",
+  "feature": "F-13",
+  "priority": "P1",
+  "blocked": "Sherwin to run M-55 on staging",
+  "description": "",
+  "acceptance": [
+    "Checkout offers both ways",
+    "Rider sees what to pay the store and what to collect",
+    "Rider cash owed leaves out store payments"
+  ],
+  "phase": "test",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-26T22:38:06.529Z",
+      "note": ""
+    },
+    {
+      "phase": "build",
+      "harness": "claude-code",
+      "at": "2026-12-26T22:38:23.436Z",
+      "note": "Sherwin answered: rider pays at pick-up, or customer pays the store directly (outside the app)."
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-26T22:38:23.490Z",
+      "note": "Built: migration 20261227001000 (orders.store_paid_by, food.store_cash, place_order pay_store, rider_cash_owed leaves out store cash, rider_pool store_cash_centavos), checkout choice, rider job and order texts. pgTAP store_payment_test 12 (full 36 files/535 PASS), unit tests 5, all suites + analyze pass. Waiting on Sherwin's M-55."
+    }
+  ],
+  "created": "2026-12-26T22:38:06.529Z",
+  "updated": "2026-12-26T22:38:23.537Z"
+}

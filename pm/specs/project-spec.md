@@ -1,8 +1,8 @@
 ---
 title: Project spec
-version: 0.4.1
+version: 0.5.0
 updated: 2026-12-26
-checksum: beb2d2d14166
+checksum: 61e11b749527
 ---
 # Project spec
 
@@ -193,6 +193,12 @@ Acceptance:
 - The customer uploads proof, and the store confirms it.
 - The deposit is taken off the cash due. Without proof, the order is cancelled after 30 minutes.
 
+Paying the store (Sherwin, 2026-12-27, D40):
+
+- By default the rider pays the store in cash at pick-up and collects the full amount from the customer.
+- The customer may instead pay the store directly, outside the app (for example GCash). It works like a full deposit: proof in the chat, the store confirms, and the rider collects only the delivery fee.
+- The rider's cash owed to BYAHE365 leaves out what the rider paid the store.
+
 ### F-14: Homepage and ads
 
 Admins choose what customers see first and what applicants see while they wait.
@@ -262,6 +268,7 @@ Claude's picks (change on Sherwin's word): a voucher code is 4 to 20 letters or 
 
 ## Change log
 
+- **0.5.0** (2026-12-26, claude-code): F-13: two ways to pay the store (D40)
 - **0.4.1** (2026-12-26, claude-code): F-18 rules from Sherwin
 - **0.4.0** (2026-12-26, claude-code): F-18 merchant promotions (D39)
 - **0.3.0** (2026-12-25, claude-code): Sherwin: apps run in the background during an active order, with a live progress notification.

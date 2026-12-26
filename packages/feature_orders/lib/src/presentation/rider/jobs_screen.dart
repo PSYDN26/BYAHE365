@@ -217,9 +217,13 @@ class _ActiveCard extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               Text(
-                '${order.code} · ${order.status.label} · collect '
-                '${order.cashDue.format()}, you earn '
-                '${order.riderPay.format()}',
+                [
+                  '${order.code} · ${order.status.label}',
+                  if (order.storeCash.centavos > 0)
+                    'pay the store ${order.storeCash.format()}',
+                  'collect ${order.cashDue.format()}',
+                  'you earn ${order.riderPay.format()}',
+                ].join(' · '),
                 style: bText(12, color: const Color(0xB3FFFFFF)),
               ),
             ],
@@ -340,9 +344,16 @@ class _JobCard extends StatelessWidget {
                 color: BColors.orangeText,
               ),
               const SizedBox(width: 6),
-              Text(
-                'Collect ${j.cashDue.format()} cash',
-                style: bText(12, color: BColors.s600),
+              Expanded(
+                child: Text(
+                  [
+                    if (j.storeCash.centavos > 0)
+                      'Pay the store ${j.storeCash.format()} at pick-up',
+                    'Collect ${j.cashDue.format()} cash',
+                  ].join(' · '),
+                  key: Key('job-cash-${j.orderId}'),
+                  style: bText(12, color: BColors.s600),
+                ),
               ),
             ],
           ),

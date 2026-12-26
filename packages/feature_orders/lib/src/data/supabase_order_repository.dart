@@ -12,7 +12,7 @@ const _orderCols =
     'deposit_centavos, cash_due_centavos, if_missing, pickup_text, '
     'dropoff_text, dropoff_landmark, note, parcel_size, parcel_description, '
     'payer, recipient_name, recipient_phone, placed_at, version, '
-    'discount_centavos';
+    'discount_centavos, store_paid_by';
 
 const _activeWire = [
   'awaiting_deposit',
@@ -77,6 +77,7 @@ class SupabaseOrderRepository implements OrderRepository {
     required IfMissing ifMissing,
     String? note,
     String? voucherId,
+    bool customerPaysStore = false,
   }) async {
     final r = await _write('order-place', key, {
       'store_id': storeId,
@@ -88,6 +89,7 @@ class SupabaseOrderRepository implements OrderRepository {
       'if_missing': ifMissing == IfMissing.callMe ? 'call_me' : 'remove',
       if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
       'voucher_id': ?voucherId,
+      'pay_store': customerPaysStore ? 'customer' : 'rider',
     });
     return PlacedOrder.fromJson(r);
   }

@@ -331,6 +331,7 @@ class Order {
     this.recipientPhone,
     this.items = const [],
     this.discount = Money.zero,
+    this.customerPaidStore = false,
   });
 
   factory Order.fromRow(Map<String, dynamic> r) {
@@ -369,6 +370,7 @@ class Order {
       placedAt: DateTime.parse(r['placed_at'] as String),
       version: r['version'] as int? ?? 1,
       discount: Money(r['discount_centavos'] as int? ?? 0),
+      customerPaidStore: r['store_paid_by'] == 'customer',
       items: items is List
           ? [
               for (final i in items)
@@ -394,6 +396,17 @@ class Order {
   /// Promotion discount the store gave (B365-050), already taken off
   /// [itemsTotal].
   final Money discount;
+
+  /// B365-051: the customer paid the store directly for the items.
+  final bool customerPaidStore;
+
+  /// Cash the rider hands to the store at pick-up (store orders only).
+  Money get storeCash {
+    if (isExpress || storeId == null) return Money.zero;
+    final c = itemsTotal.centavos - deposit.centavos;
+    return c > 0 ? Money(c) : Money.zero;
+  }
+
   final IfMissing ifMissing;
   final String pickupText;
   final String dropoffText;
@@ -437,6 +450,7 @@ class Order {
     version: version,
     items: list,
     discount: discount,
+    customerPaidStore: customerPaidStore,
   );
 }
 
@@ -520,6 +534,7 @@ class PoolJob {
     required this.cashDue,
     required this.distanceMeters,
     required this.placedAt,
+    this.storeCash = Money.zero,
   });
 
   factory PoolJob.fromRow(Map<String, dynamic> r) => PoolJob(
@@ -536,9 +551,13 @@ class PoolJob {
     cashDue: Money(r['cash_due_centavos'] as int),
     distanceMeters: r['distance_m'] as int? ?? 0,
     placedAt: DateTime.parse(r['placed_at'] as String),
+    storeCash: Money(r['store_cash_centavos'] as int? ?? 0),
   );
 
   final String orderId;
+
+  /// B365-051: cash the rider pays the store at pick-up.
+  final Money storeCash;
   final String code;
   final ServiceKind service;
   final OrderStatus status;
