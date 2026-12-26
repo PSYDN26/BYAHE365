@@ -124,7 +124,12 @@ class PushService {
       }
       final fm = FirebaseMessaging.instance;
       final perm = await fm.requestPermission();
-      if (perm.authorizationStatus == AuthorizationStatus.denied) return;
+      // Denied, or the browser hasn't asked yet: a normal choice, not an
+      // error. Push stays off until the person allows it.
+      if (perm.authorizationStatus != AuthorizationStatus.authorized &&
+          perm.authorizationStatus != AuthorizationStatus.provisional) {
+        return;
+      }
       // ignore: deprecated_member_use, the FID API needs a native opt-in; token API still works.
       final token = await fm.getToken(
         vapidKey: kIsWeb && _config.vapidKey.isNotEmpty
@@ -147,6 +152,12 @@ class PushService {
         );
       final first = await fm.getInitialMessage();
       if (first != null) _emit(first, tapped: true);
+    } on FirebaseException catch (e) {
+      // Blocked notifications are the person's choice, not a crash.
+      if (e.code.startsWith('permission-')) return;
+      FlutterError.reportError(
+        FlutterErrorDetails(exception: e, library: 'byahe_notify'),
+      );
     } on Object catch (e, s) {
       // Push is a helper, never a blocker: report and carry on.
       FlutterError.reportError(
