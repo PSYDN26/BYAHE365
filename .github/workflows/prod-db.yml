@@ -1,0 +1,125 @@
+name: Production database and functions
+
+# Manual only, and ONLY after Sherwin approves the production launch.
+# Every run waits for a reviewer: GitHub -> Settings -> Environments ->
+# "production" -> Required reviewers = Sherwin. Without that rule, do not run it.
+# Secrets live in the "production" environment (never in the repo or logs):
+#   PROD_PROJECT_REF       the production Supabase project ref
+#   PROD_ACCESS_TOKEN      Supabase personal access token
+#   PROD_DB_PASSWORD       production database password
+# Steps (read the log between them; docs/production-setup.md has the order):
+#   status              read only: migrations, Data API schemas, auth checks, functions, secret names
+#   dry-run             what db push would apply
+#   push                applies migrations (needs confirm = PRODUCTION)
+#   functions           internal Edge Functions (needs confirm = PRODUCTION)
+#   functions-external  sms-send, notify-send, ops-watch (needs confirm = PRODUCTION)
+# Never run `supabase db reset` against production. Never replay migrations.
+
+on:
+  push:
+    branches: [feat/free-kyc-cod]
+    paths: ['.github/workflows/prod-db.yml']
+  workflow_dispatch:
+    inputs:
+      step:
+        description: What to do
+        required: true
+        default: status
+        type: choice
+        options: [status, dry-run, push, functions, functions-external]
+      confirm:
+        description: Type PRODUCTION for push and deploy steps
+        required: false
+        type: string
+
+concurrency:
+  group: prod-db
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  production:
+    # Not from forks, not on push: a person starts it, a reviewer approves it.
+    if: github.event_name == 'workflow_dispatch' && github.repository == 'PSYDN26/BYAHE365'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    env:
+      PROJECT_REF: ${{ secrets.PROD_PROJECT_REF }}
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.PROD_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.PROD_DB_PASSWORD }}
+      STEP: ${{ inputs.step }}
+      CONFIRM: ${{ inputs.confirm }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.7.0
+      - name: Guards
+        run: |
+          set -euo pipefail
+          test -n "$PROJECT_REF" || { echo "::error::PROD_PROJECT_REF is not set in the production environment"; exit 1; }
+          test -n "$SUPABASE_ACCESS_TOKEN" || { echo "::error::PROD_ACCESS_TOKEN is not set"; exit 1; }
+          test -n "$SUPABASE_DB_PASSWORD" || { echo "::error::PROD_DB_PASSWORD is not set"; exit 1; }
+          if [ "$PROJECT_REF" = "jpvzoqzzxdulxlvomofe" ]; then
+            echo "::error::PROD_PROJECT_REF is the STAGING project. Use staging-db.yml for staging."; exit 1
+          fi
+          case "$STEP" in
+            push|functions|functions-external)
+              [ "$CONFIRM" = "PRODUCTION" ] || { echo "::error::type PRODUCTION in confirm for $STEP"; exit 1; } ;;
+          esac
+      - name: Link production
+        run: supabase link --project-ref "$PROJECT_REF" --log-level info
+
+      - name: Migration status
+        run: supabase migration list --remote --password="$SUPABASE_DB_PASSWORD" --output-format json
+
+      - name: Data API exposed schemas (needs core and food)
+        run: |
+          curl -fsS -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            "https://api.supabase.com/v1/projects/$PROJECT_REF/postgrest" | jq '{db_schema, max_rows}'
+
+      - name: Auth settings check (no secrets printed)
+        run: |
+          set -euo pipefail
+          curl -fsS -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            "https://api.supabase.com/v1/projects/$PROJECT_REF/config/auth" > /tmp/auth.json
+          python3 tools/prod/check_auth.py /tmp/auth.json
+
+      - name: Deployed Edge Functions
+        run: |
+          curl -fsS -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            "https://api.supabase.com/v1/projects/$PROJECT_REF/functions" | jq -r '.[] | "\(.slug) v\(.version) \(.status) verify_jwt=\(.verify_jwt)"'
+
+      - name: Edge Function secret names (values never shown)
+        run: supabase secrets list --remote="$PROJECT_REF" --output-format json | jq -r '.. | .name? // empty' | sort
+
+      - name: Dry run
+        if: inputs.step == 'dry-run' || inputs.step == 'push'
+        run: supabase db push --dry-run --remote --password="$SUPABASE_DB_PASSWORD" --log-level info
+
+      - name: Push migrations
+        if: inputs.step == 'push'
+        run: |
+          supabase db push --remote --yes --password="$SUPABASE_DB_PASSWORD" --log-level info
+          supabase migration list --remote --password="$SUPABASE_DB_PASSWORD" --output-format json
+
+      - name: Deploy Edge Functions
+        if: inputs.step == 'functions'
+        run: |
+          set -euo pipefail
+          for f in account-delete staff-mfa-prepare quote-create order-place order-move rider-grab order-items-unavailable; do
+            supabase functions deploy "$f" --remote="$PROJECT_REF" --use-api --yes --log-level info
+          done
+          supabase functions deploy otp-ticket --remote="$PROJECT_REF" --use-api --yes --log-level info --no-verify-jwt
+          supabase functions deploy staff-setup --remote="$PROJECT_REF" --use-api --yes --log-level info --no-verify-jwt
+
+      - name: Deploy Edge Functions that call outside services
+        if: inputs.step == 'functions-external'
+        run: |
+          set -euo pipefail
+          for f in sms-send notify-send ops-watch; do
+            supabase functions deploy "$f" --remote="$PROJECT_REF" --use-api --yes --log-level info --no-verify-jwt
+          done

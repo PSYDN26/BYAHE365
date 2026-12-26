@@ -27,6 +27,8 @@ Data Protection Officer (DPO): **[DPO FULL NAME]** · dpo@byahe365.com · [PHONE
 | Device data (model, OS, app version, push token, IP address, crash logs) | All users | Security, notifications, fixing bugs |
 | Ratings, reviews, reports, support tickets | All users | Quality, safety, dispute resolution |
 
+**Automatic ID checks (hints for staff).** When you upload an ID, your phone checks that the photo is clear and bright, looks for a face, and reads the ID text to compare the name, age and expiry with your account. The text is read on your phone and is not sent to us or to any AI company. We keep only the results (for example "name matches") and a protected code (a keyed hash) of the ID number with its last 4 characters, to find the same ID used on another account. These checks never approve or reject you on their own. A trained staff member always makes the decision, and you can ask for a manual review. No facial recognition is used.
+
 We do not collect data from children. Users must be 18 or older.
 
 ## 3. Why we may use it (lawful basis)

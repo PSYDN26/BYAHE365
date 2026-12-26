@@ -1,0 +1,29 @@
+{
+  "id": "B365-015",
+  "title": "Rider document upload fails",
+  "type": "bug",
+  "feature": "F-03",
+  "priority": "P1",
+  "blocked": "Sherwin to test on staging with real phones",
+  "description": "BUG-001, reported by Sherwin 2026-12-21. Cause: a storage rule for chat photos refused every upload. A second cause, Android closing the app while the camera is open, was fixed on 2026-12-22.",
+  "acceptance": [
+    "A rider can send every document by camera and gallery (M-14)"
+  ],
+  "phase": "test",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-25T01:05:33.246Z",
+      "note": "Added from AGENTS.md when the board was set up."
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-25T01:05:33.246Z",
+      "note": "Recorded as ready for retest. Fixed and deployed to staging. Not yet confirmed on a phone."
+    }
+  ],
+  "created": "2026-12-25T01:05:33.246Z",
+  "updated": "2026-12-25T01:05:33.246Z"
+}

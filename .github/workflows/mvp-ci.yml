@@ -3,7 +3,11 @@ name: MVP CI
 on:
   push:
     branches: [mvp, 'mvp/**']
+  # Draft PRs (PR #3) skip CI to save GitHub's free build minutes: run it
+  # by hand (workflow_dispatch) once per batch, and it runs again when the
+  # PR is marked ready for review.
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - 'apps/customer/**'
       - 'apps/partner/**'
@@ -29,10 +33,15 @@ env:
 jobs:
   flutter:
     name: Flutter checks and builds
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+      - name: Build number (minutes since 2026, same scale in every workflow)
+        run: |
+          echo "BUILD_NO=$(( ($(date +%s) - 1767225600) / 60 ))" >> "$GITHUB_ENV"
+          echo "APP_VERSION=$(grep -m1 '^version:' apps/customer/pubspec.yaml | sed 's/version: //; s/+.*//')" >> "$GITHUB_ENV"
 
       - uses: subosito/flutter-action@v2
         with:
@@ -50,7 +59,9 @@ jobs:
         run: dart pub get
 
       - name: Format
-        run: dart format --output=none --set-exit-if-changed apps/customer apps/partner apps/web packages
+        run: |
+          dart format apps/customer apps/partner apps/web packages
+          git diff --exit-code -- apps/customer apps/partner apps/web packages
 
       - name: Analyze
         run: flutter analyze apps/customer apps/partner apps/web packages
@@ -58,27 +69,91 @@ jobs:
       - name: Test
         run: |
           set -e
-          for dir in packages/byahe_core packages/byahe_ui packages/byahe_maps packages/feature_auth packages/feature_profile apps/customer apps/partner apps/web; do
+          for dir in packages/byahe_core packages/byahe_ui packages/byahe_maps packages/feature_auth packages/feature_profile packages/feature_orders packages/byahe_notify packages/feature_admin apps/customer apps/partner apps/web; do
             echo "::group::$dir"
             (cd "$dir" && flutter test)
             echo "::endgroup::"
           done
 
+      - name: Web push service worker (removed when Firebase is not set)
+        run: |
+          python3 -m unittest tools/push/test_write_web_sw.py tools/prod/test_prod_tools.py
+          python3 tools/push/write_web_sw.py env/staging.json apps/customer/web apps/web/web
       - name: Build customer web (staging)
         working-directory: apps/customer
-        run: flutter build web --release --dart-define-from-file=../../env/staging.json
+        run: flutter build web --release --build-number=$BUILD_NO --dart-define=APP_BUILD=$BUILD_NO-$GITHUB_SHA --dart-define=APP_VERSION=$APP_VERSION --dart-define-from-file=../../env/staging.json
 
       - name: Build partners web (staging)
         working-directory: apps/web
-        run: flutter build web --release --dart-define-from-file=../../env/staging.json
+        run: flutter build web --release --build-number=$BUILD_NO --dart-define=APP_BUILD=$BUILD_NO-$GITHUB_SHA --dart-define=APP_VERSION=$APP_VERSION --dart-define-from-file=../../env/staging.json
 
+      # Web screens with a faked backend (no SMS, no staging writes).
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Web end-to-end screens (Playwright, mocked backend)
+        run: |
+          pip install playwright==1.65.2
+          python -m playwright install --with-deps chromium
+          python tools/playwright/test_web_apps.py
       - name: Build customer Android (staging)
         working-directory: apps/customer
-        run: flutter build apk --release --dart-define-from-file=../../env/staging.json
+        run: flutter build apk --release --build-number=$BUILD_NO --dart-define=APP_BUILD=$BUILD_NO-$GITHUB_SHA --dart-define=APP_VERSION=$APP_VERSION --dart-define-from-file=../../env/staging.json
 
       - name: Build partner Android (staging)
         working-directory: apps/partner
-        run: flutter build apk --release --dart-define-from-file=../../env/staging.json
+        run: flutter build apk --release --build-number=$BUILD_NO --dart-define=APP_BUILD=$BUILD_NO-$GITHUB_SHA --dart-define=APP_VERSION=$APP_VERSION --dart-define-from-file=../../env/staging.json
+
+      - name: Verify release APK network permission
+        shell: bash
+        run: |
+          set -euo pipefail
+          AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
+          test -x "$AAPT"
+          for app in customer partner; do
+            APK="apps/$app/build/app/outputs/flutter-apk/app-release.apk"
+            PERMISSIONS="$("$AAPT" dump permissions "$APK")"
+            echo "$PERMISSIONS"
+            grep -Fq "android.permission.INTERNET" <<< "$PERMISSIONS" || {
+              echo "::error::$app release APK lacks android.permission.INTERNET"
+              exit 1
+            }
+          done
+
+      # Google Play rules (checked Dec 2026): target API 36+, never
+      # ACCESS_BACKGROUND_LOCATION (rider delivery tracking uses a location
+      # foreground service started on screen, rider app only), photos
+      # through the system Photo Picker (no broad media/storage permission),
+      # and native libraries aligned for 16 KB memory pages.
+      - name: Check Play rules on release APKs
+        shell: bash
+        run: |
+          set -euo pipefail
+          BT="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          for app in customer partner; do
+            APK="apps/$app/build/app/outputs/flutter-apk/app-release.apk"
+            BADGING="$("$BT/aapt" dump badging "$APK")"
+            TARGET="$(grep -oP "targetSdkVersion:'\K[0-9]+" <<< "$BADGING")"
+            echo "$app targetSdk=$TARGET"
+            [ "$TARGET" -ge 36 ] || { echo "::error::$app targets API $TARGET; Play needs 36+"; exit 1; }
+            PERMS="$("$BT/aapt" dump permissions "$APK")"
+            BAD="ACCESS_BACKGROUND_LOCATION READ_MEDIA_IMAGES READ_MEDIA_VIDEO READ_EXTERNAL_STORAGE WRITE_EXTERNAL_STORAGE MANAGE_EXTERNAL_STORAGE QUERY_ALL_PACKAGES REQUEST_INSTALL_PACKAGES READ_SMS RECEIVE_SMS READ_CONTACTS"
+            # Only the rider app may run a location foreground service (active delivery, D37).
+            if [ "$app" = customer ]; then BAD="$BAD FOREGROUND_SERVICE_LOCATION"; fi
+            if [ "$app" = partner ] && ! grep -Eq "name='android\.permission\.FOREGROUND_SERVICE_LOCATION'" <<< "$PERMS"; then
+              echo "::error::partner lacks FOREGROUND_SERVICE_LOCATION (delivery tracking would crash on Android 14+)"; exit 1
+            fi
+            for bad in $BAD; do
+              if grep -Eq "name='android\.permission\.$bad'" <<< "$PERMS"; then
+                echo "::error::$app asks for $bad (Play restricted; not needed)"; exit 1
+              fi
+            done
+            "$BT/zipalign" -c -P 16 -v 4 "$APK" > /tmp/align-$app.txt || {
+              grep -v "(OK" /tmp/align-$app.txt | tail -20
+              echo "::error::$app APK is not 16 KB aligned"; exit 1
+            }
+            echo "$app: 16 KB aligned, no restricted permissions"
+          done
 
       - uses: actions/upload-artifact@v4
         with:
@@ -90,17 +165,58 @@ jobs:
             apps/customer/build/app/outputs/flutter-apk/app-release.apk
             apps/partner/build/app/outputs/flutter-apk/app-release.apk
 
+  # Hand-run builds (once per batch) also update the "staging-latest"
+  # pre-release, so testers get fixed download links without signing in:
+  # https://github.com/PSYDN26/BYAHE365/releases/download/staging-latest/byahe365-customer-staging.apk
+  # https://github.com/PSYDN26/BYAHE365/releases/download/staging-latest/byahe365-rider-staging.apk
+  # Staging builds only (test key, staging backend). Never a Play build.
+  publish-apks:
+    name: Publish staging APKs
+    needs: flutter
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: mvp-builds-${{ github.sha }}
+          path: out
+      - name: Update the staging-latest pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          # upload-artifact drops the shared "apps/" prefix, so look the files up.
+          cp "$(find out -path '*customer/build/app/outputs/flutter-apk/app-release.apk')" byahe365-customer-staging.apk
+          cp "$(find out -path '*partner/build/app/outputs/flutter-apk/app-release.apk')" byahe365-rider-staging.apk
+          notes="Staging test build of ${GITHUB_SHA::7} ($(date -u +%Y-%m-%dT%H:%MZ)). Test key and staging backend only, not for the Play Store."
+          if gh release view staging-latest >/dev/null 2>&1; then
+            gh release edit staging-latest --target "$GITHUB_SHA" --notes "$notes" --prerelease
+          else
+            gh release create staging-latest --target "$GITHUB_SHA" --title "Staging test APKs" --notes "$notes" --prerelease
+          fi
+          gh release upload staging-latest byahe365-customer-staging.apk byahe365-rider-staging.apk --clobber
+
   database:
     name: Database migrations and pgTAP
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - name: Build number (minutes since 2026, same scale in every workflow)
+        run: |
+          echo "BUILD_NO=$(( ($(date +%s) - 1767225600) / 60 ))" >> "$GITHUB_ENV"
+          echo "APP_VERSION=$(grep -m1 '^version:' apps/customer/pubspec.yaml | sed 's/version: //; s/+.*//')" >> "$GITHUB_ENV"
       - uses: supabase/setup-cli@v1
         with:
           version: 3.7.0
-      - name: Start local database (applies migrations)
-        run: supabase db start
+      # Database + Auth + PostgREST (the end-to-end step below needs them;
+      # `supabase start` after `db start` would not add them).
+      - name: Start local Supabase (applies migrations)
+        run: supabase start -x studio,imgproxy,logflare,vector,supavisor,mailpit,edge-runtime,realtime,postgres-meta
       - name: Run pgTAP tests
         run: supabase test db
 
@@ -110,5 +226,13 @@ jobs:
       - name: Type-check Edge Functions
         working-directory: supabase/functions
         run: |
-          deno check sms-send/index.ts account-delete/index.ts quote-create/index.ts
-          deno test _shared/
+          deno check sms-send/index.ts account-delete/index.ts quote-create/index.ts order-place/index.ts order-move/index.ts rider-grab/index.ts order-items-unavailable/index.ts notify-send/index.ts otp-ticket/index.ts ops-watch/index.ts staff-mfa-prepare/index.ts staff-setup/index.ts call-ice/index.ts turn-usage/index.ts
+          deno test --allow-read=. _shared/
+
+      # The real order path: local Auth + PostgREST + database, the real Edge
+      # Functions run with Deno, and a fake routing server. Never staging.
+      - name: End-to-end order flow (local Supabase, real functions)
+        run: |
+          eval "$(supabase status -o env)"
+          export API_URL DB_URL ANON_KEY SERVICE_ROLE_KEY
+          deno run -A --node-modules-dir=none tools/e2e/order_flow_e2e.ts

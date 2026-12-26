@@ -1,0 +1,23 @@
+{
+  "id": "B365-045",
+  "title": "Turn on bot protection at web sign-up",
+  "type": "chore",
+  "feature": "F-02",
+  "priority": "P4",
+  "blocked": "Sherwin to create the Turnstile keys",
+  "description": "The code is ready for Cloudflare Turnstile.",
+  "acceptance": [
+    "Web sign-up works with the check on"
+  ],
+  "phase": "backlog",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-25T01:05:33.260Z",
+      "note": "Added from AGENTS.md when the board was set up."
+    }
+  ],
+  "created": "2026-12-25T01:05:33.260Z",
+  "updated": "2026-12-25T01:05:33.260Z"
+}

@@ -12,37 +12,6 @@ class AccountActions extends ConsumerWidget {
 
   final bool allowDelete;
 
-  Future<void> _confirmDelete(BuildContext context, WidgetRef ref) async {
-    final yes = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Delete your account?'),
-        content: const Text(
-          'Your profile, number and saved addresses will be removed. '
-          'Order records are kept without your name for tax rules. '
-          'This cannot be undone.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            style: TextButton.styleFrom(foregroundColor: BColors.danger),
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Delete account'),
-          ),
-        ],
-      ),
-    );
-    if ((yes ?? false) && context.mounted) {
-      await runWithMessage(
-        context,
-        () => ref.read(authRepositoryProvider).deleteAccount(),
-      );
-    }
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -50,17 +19,52 @@ class AccountActions extends ConsumerWidget {
       ActionButton(
         label: 'Log out',
         icon: Icons.logout_rounded,
-        variant: ActionButtonVariant.outline,
+        variant: ActionButtonVariant.danger,
         onPressed: () => ref.read(authRepositoryProvider).signOut(),
       ),
       if (allowDelete) ...[
         const SizedBox(height: BSpace.sm),
         TextButton(
           style: TextButton.styleFrom(foregroundColor: BColors.danger),
-          onPressed: () => unawaited(_confirmDelete(context, ref)),
+          onPressed: () => unawaited(confirmAndDeleteAccount(context, ref)),
           child: const Text('Delete account'),
         ),
       ],
     ],
+  );
+}
+
+/// Asks to confirm, then deletes the signed-in account. True when deleted.
+Future<bool> confirmAndDeleteAccount(
+  BuildContext context,
+  WidgetRef ref,
+) async {
+  final yes = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text('Delete your account?'),
+      content: const Text(
+        'Your name, number and saved addresses are removed and you '
+        'are signed out for good. Order records stay without your name '
+        '(tax rules). Partner ID documents are kept 1 year, then '
+        'removed. This cannot be undone.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: const Text('Cancel'),
+        ),
+        TextButton(
+          style: TextButton.styleFrom(foregroundColor: BColors.danger),
+          onPressed: () => Navigator.of(context).pop(true),
+          child: const Text('Delete account'),
+        ),
+      ],
+    ),
+  );
+  if (!(yes ?? false) || !context.mounted) return false;
+  return runWithMessage(
+    context,
+    () => ref.read(authRepositoryProvider).deleteAccount(),
   );
 }

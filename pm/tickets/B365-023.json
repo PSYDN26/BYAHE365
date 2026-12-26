@@ -1,0 +1,23 @@
+{
+  "id": "B365-023",
+  "title": "Test Express, pins and place search on phones",
+  "type": "test",
+  "feature": "F-05",
+  "priority": "P1",
+  "blocked": "Sherwin to test on staging with real phones",
+  "description": "Run the cases in the QA spec on the newest staging build. Add a bug ticket for each failure.",
+  "acceptance": [
+    "M-23 to M-26 pass"
+  ],
+  "phase": "backlog",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-25T01:05:33.250Z",
+      "note": "Added from AGENTS.md when the board was set up."
+    }
+  ],
+  "created": "2026-12-25T01:05:33.250Z",
+  "updated": "2026-12-25T01:05:33.250Z"
+}

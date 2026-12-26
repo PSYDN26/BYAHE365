@@ -27,6 +27,8 @@ The "Create account" button stays off until the two required boxes are ticked. S
 "To keep customers safe and follow Philippine law (Internet Transactions Act, LTO rules), we need your government ID and documents. Only verified Byahe365 staff can see them. We keep them while your account is active plus 1 year. [Privacy Policy]"
 ☐ I consent to Byahe365 processing my ID documents for verification.
 
+In-app version kyc-v2 (Dec 22 2026, `kycConsentText` in feature_profile kyc_screen.dart) adds: "Your phone also checks that the photo is clear, looks for a face, and reads the ID text to compare the name, age and expiry with your account. The ID text stays on your phone: we keep only the results and a protected code of the ID number to stop duplicate accounts. A person always makes the final decision. No facial recognition is used."
+
 ## Large-order deposit (customer chat card)
 "This store asks for a deposit of ₱{amount} for orders of ₱{limit} or more. Pay **directly to the store** using the QR below, then tap **Add proof of deposit**. The deposit is deducted from your cash due. Unpaid orders cancel after 30 minutes."
 

@@ -57,6 +57,7 @@ class FakeAuthRepository implements AuthRepository {
     required String password,
     required String displayName,
     AppRole? signUpAs,
+    String? captchaToken,
   }) => _step('signUp:${phone.e164}:${signUpAs?.wire ?? 'customer'}');
 
   @override
@@ -70,6 +71,7 @@ class FakeAuthRepository implements AuthRepository {
   Future<void> resendOtp({
     required PhoneNumber phone,
     required OtpPurpose purpose,
+    String? captchaToken,
   }) => _step('resendOtp');
 
   @override
@@ -77,8 +79,23 @@ class FakeAuthRepository implements AuthRepository {
       _step('signIn:${phone.e164}', () => emit(_session(roleOnSignIn)));
 
   @override
-  Future<void> requestPasswordReset(PhoneNumber phone) =>
-      _step('requestPasswordReset');
+  Future<void> signInWithEmail({
+    required String email,
+    required String password,
+  }) => _step('signInWithEmail:$email', () => emit(_session(roleOnSignIn)));
+
+  @override
+  Future<void> setUpStaff({
+    required String email,
+    required String code,
+    required String password,
+  }) => _step('setUpStaff:$email:$code', () => emit(_session(roleOnSignIn)));
+
+  @override
+  Future<void> requestPasswordReset(
+    PhoneNumber phone, {
+    String? captchaToken,
+  }) => _step('requestPasswordReset');
 
   @override
   Future<void> setNewPassword(String password) => _step('setNewPassword');
@@ -87,5 +104,38 @@ class FakeAuthRepository implements AuthRepository {
   Future<void> signOut() => _step('signOut', () => emit(null));
 
   @override
+  Future<void> refreshSession() => _step('refreshSession', () {
+    final next = nextRefresh;
+    if (next != null) {
+      nextRefresh = null;
+      emit(next);
+    }
+  });
+
+  /// The session the next [refreshSession] brings (e.g. just approved).
+  AuthSession? nextRefresh;
+
+  @override
   Future<void> deleteAccount() => _step('deleteAccount', () => emit(null));
+
+  @override
+  Future<AccountStatus> addRole(AppRole role) async {
+    final status = role == AppRole.customer
+        ? AccountStatus.active
+        : AccountStatus.pendingReview;
+    await _step('addRole:${role.wire}', () {
+      final now = _current;
+      if (now == null) return;
+      emit(
+        AuthSession(
+          userId: now.userId,
+          role: now.role,
+          status: now.status,
+          publicId: now.publicId,
+          roles: {...now.roles, role: status},
+        ),
+      );
+    });
+    return status;
+  }
 }

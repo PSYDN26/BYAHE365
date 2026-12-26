@@ -16,14 +16,35 @@ class _Service {
   final Color color;
   final String? badge;
   final Color? badgeBg;
-  const _Service(this.icon, this.label, this.sub, this.color, {this.badge, this.badgeBg});
+  const _Service(
+    this.icon,
+    this.label,
+    this.sub,
+    this.color, {
+    this.badge,
+    this.badgeBg,
+  });
 }
 
 /// MVP services only (D20). No "coming soon" tiles: stores reject them.
 const _services = [
   _Service(FA.utensils, 'Food', 'Local meals', BColors.green),
-  _Service(FA.boxOpen, 'Express', 'Send a parcel', BColors.green, badge: 'FAST', badgeBg: BColors.orange),
-  _Service(FA.gift, 'Pasalubong', 'Mindoro treats', BColors.orange, badge: 'NEW', badgeBg: BColors.green),
+  _Service(
+    FA.boxOpen,
+    'Express',
+    'Send a parcel',
+    BColors.green,
+    badge: 'FAST',
+    badgeBg: BColors.orange,
+  ),
+  _Service(
+    FA.gift,
+    'Pasalubong',
+    'Mindoro treats',
+    BColors.orange,
+    badge: 'NEW',
+    badgeBg: BColors.green,
+  ),
 ];
 
 String greeting() {
@@ -55,7 +76,10 @@ class _HomePageState extends State<HomePage> {
     return cShell(
       context,
       active: 2,
-      child: ListenableBuilder(listenable: homeContent, builder: (context, _) => _body(context)),
+      child: ListenableBuilder(
+        listenable: homeContent,
+        builder: (context, _) => _body(context),
+      ),
     );
   }
 
@@ -77,9 +101,14 @@ class _HomePageState extends State<HomePage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     GestureDetector(
-                      onTap: () => setState(() => location = 'Calapan City, Oriental Mindoro'),
+                      onTap: () => setState(
+                        () => location = 'Calapan City, Oriental Mindoro',
+                      ),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
                         decoration: BoxDecoration(
                           color: const Color(0x2EFFFFFF),
                           borderRadius: BorderRadius.circular(999),
@@ -88,7 +117,13 @@ class _HomePageState extends State<HomePage> {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            fa(location == null ? FA.locationCrosshairs : FA.locationDot, size: 11, color: Colors.white),
+                            fa(
+                              location == null
+                                  ? FA.locationCrosshairs
+                                  : FA.locationDot,
+                              size: 11,
+                              color: Colors.white,
+                            ),
                             const SizedBox(width: 6),
                             Text(
                               location ?? 'Tap to enable location',
@@ -104,7 +139,10 @@ class _HomePageState extends State<HomePage> {
                       style: ts(28, w: w9, color: Colors.white, h: 1.2),
                     ),
                     const SizedBox(height: 4),
-                    Text('Your Daily Journey Partner', style: ts(13, color: const Color(0xD1FFFFFF))),
+                    Text(
+                      'Your Daily Journey Partner',
+                      style: ts(13, color: const Color(0xD1FFFFFF)),
+                    ),
                   ],
                 ),
               ),
@@ -118,7 +156,13 @@ class _HomePageState extends State<HomePage> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(16),
-                  boxShadow: const [BoxShadow(color: Color(0x24000000), blurRadius: 24, offset: Offset(0, 4))],
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x24000000),
+                      blurRadius: 24,
+                      offset: Offset(0, 4),
+                    ),
+                  ],
                 ),
                 child: Row(
                   children: [
@@ -135,8 +179,14 @@ class _HomePageState extends State<HomePage> {
                       ),
                     ),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                      decoration: BoxDecoration(color: BColors.green, borderRadius: BorderRadius.circular(10)),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 7,
+                      ),
+                      decoration: BoxDecoration(
+                        color: BColors.green,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
                       child: Text(
                         'Search',
                         style: ts(12, w: w9, color: Colors.white),
@@ -157,10 +207,24 @@ class _HomePageState extends State<HomePage> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(28),
-              boxShadow: const [BoxShadow(color: Color(0x14000000), blurRadius: 24, offset: Offset(0, 4))],
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x14000000),
+                  blurRadius: 24,
+                  offset: Offset(0, 4),
+                ),
+              ],
             ),
             child: Row(
-              children: [for (final sv in _services) Expanded(child: _ServiceTile(sv, onTap: () => _open(sv.label.toLowerCase())))],
+              children: [
+                for (final sv in _services)
+                  Expanded(
+                    child: _ServiceTile(
+                      sv,
+                      onTap: () => _open(sv.label.toLowerCase()),
+                    ),
+                  ),
+              ],
             ),
           ),
         ),
@@ -174,14 +238,21 @@ class _HomePageState extends State<HomePage> {
               padding: const EdgeInsets.only(left: 16, right: 16, bottom: 4),
               itemCount: deals.length,
               separatorBuilder: (_, _) => const SizedBox(width: 12),
-              itemBuilder: (_, i) => GestureDetector(onTap: () => _open(deals[i].service), child: _PromoBanner(deals[i])),
+              itemBuilder: (_, i) => GestureDetector(
+                onTap: () => _open(deals[i].service),
+                child: _PromoBanner(deals[i]),
+              ),
             ),
           ),
         ],
         // Featured food: manual picks or automatic suggestions
         _sectionHead(
-          homeContent.mode == FeaturedMode.auto ? 'Recommended for You' : 'Featured Food',
-          sub: homeContent.mode == FeaturedMode.auto ? 'Based on your orders, distance and reviews' : 'Picked by Byahe365',
+          homeContent.mode == FeaturedMode.auto
+              ? 'Recommended for You'
+              : 'Featured Food',
+          sub: homeContent.mode == FeaturedMode.auto
+              ? 'Based on your orders, distance and reviews'
+              : 'Picked by Byahe365',
           onAll: () => _open('food'),
         ),
         SizedBox(
@@ -191,20 +262,37 @@ class _HomePageState extends State<HomePage> {
             padding: const EdgeInsets.only(left: 16, right: 16, bottom: 8),
             itemCount: featured.length,
             separatorBuilder: (_, _) => const SizedBox(width: 12),
-            itemBuilder: (_, i) => _FoodCard(featured[i], onTap: () => Navigator.of(context).push(instant(RestaurantPage(featured[i].r)))),
+            itemBuilder: (_, i) => _FoodCard(
+              featured[i],
+              onTap: () =>
+                  Navigator.of(context)
+                      .push(instant(RestaurantPage(featured[i].r))),
+            ),
           ),
         ),
         // Pasalubong shops
-        _sectionHead('Pasalubong Shops', sub: 'Take home a taste of Mindoro', onAll: () => _open('pasalubong')),
+        _sectionHead(
+          'Pasalubong Shops',
+          sub: 'Take home a taste of Mindoro',
+          onAll: () => _open('pasalubong'),
+        ),
         for (final r in pasa)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
             child: Box(
-              onTap: () => Navigator.of(context).push(instant(RestaurantPage(r))),
+              onTap: () =>
+                  Navigator.of(context).push(instant(RestaurantPage(r))),
               padding: const EdgeInsets.all(12),
               child: Row(
                 children: [
-                  IconTile(FA.gift, size: 48, iconSize: 18, radius: 14, color: BColors.orangeText, bg: r.tint),
+                  IconTile(
+                    FA.gift,
+                    size: 48,
+                    iconSize: 18,
+                    radius: 14,
+                    color: BColors.orangeText,
+                    bg: r.tint,
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -234,8 +322,16 @@ class _HomePageState extends State<HomePage> {
             radius: 20,
             border: null,
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
-            gradient: const LinearGradient(colors: [BColors.green, BColors.greenLight]),
-            shadow: [BoxShadow(color: BColors.green.withValues(alpha: 0.25), blurRadius: 20, offset: const Offset(0, 6))],
+            gradient: const LinearGradient(
+              colors: [BColors.green, BColors.greenLight],
+            ),
+            shadow: [
+              BoxShadow(
+                color: BColors.green.withValues(alpha: 0.25),
+                blurRadius: 20,
+                offset: const Offset(0, 6),
+              ),
+            ],
             child: Row(
               children: [
                 Expanded(
@@ -252,7 +348,10 @@ class _HomePageState extends State<HomePage> {
                         style: ts(16, w: w9, color: Colors.white),
                       ),
                       const SizedBox(height: 2),
-                      Text('Road-route fee from ${peso(49)} · cash', style: ts(12, color: const Color(0xBFFFFFFF))),
+                      Text(
+                        'Road-route fee from ${peso(49)} · cash',
+                        style: ts(12, color: const Color(0xBFFFFFFF)),
+                      ),
                     ],
                   ),
                 ),
@@ -263,7 +362,10 @@ class _HomePageState extends State<HomePage> {
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: const Color(0x2EFFFFFF),
-                    border: Border.all(color: const Color(0x4DFFFFFF), width: 1.5),
+                    border: Border.all(
+                      color: const Color(0x4DFFFFFF),
+                      width: 1.5,
+                    ),
                   ),
                   child: fa(FA.arrowRight, size: 16, color: Colors.white),
                 ),
@@ -276,29 +378,31 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget _sectionHead(String title, {String? sub, VoidCallback? onAll}) => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
-    child: Row(
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title, style: ts(15, w: w8)),
-              if (sub != null) Text(sub, style: ts(11, color: BColors.s400)),
-            ],
-          ),
+  Widget _sectionHead(String title, {String? sub, VoidCallback? onAll}) =>
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: ts(15, w: w8)),
+                  if (sub != null)
+                    Text(sub, style: ts(11, color: BColors.s400)),
+                ],
+              ),
+            ),
+            GestureDetector(
+              onTap: onAll,
+              child: Text(
+                'See all',
+                style: ts(12, w: w7, color: BColors.green),
+              ),
+            ),
+          ],
         ),
-        GestureDetector(
-          onTap: onAll,
-          child: Text(
-            'See all',
-            style: ts(12, w: w7, color: BColors.green),
-          ),
-        ),
-      ],
-    ),
-  );
+      );
 }
 
 class _Hero extends StatefulWidget {
@@ -314,7 +418,10 @@ class _HeroState extends State<_Hero> {
   @override
   void initState() {
     super.initState();
-    t = Timer.periodic(const Duration(milliseconds: 4500), (_) => setState(() => cur++));
+    t = Timer.periodic(
+      const Duration(milliseconds: 4500),
+      (_) => setState(() => cur++),
+    );
   }
 
   @override
@@ -326,7 +433,8 @@ class _HeroState extends State<_Hero> {
   @override
   Widget build(BuildContext context) {
     final imgs = homeContent.liveHeroes;
-    if (imgs.isEmpty) imgs.add(HeroSlide('assets/photos/hero_beach.jpg', 'Calapan'));
+    if (imgs.isEmpty)
+      imgs.add(HeroSlide('assets/photos/hero_beach.jpg', 'Calapan'));
     final at = cur % imgs.length;
     return SizedBox(
       height: 280,
@@ -342,7 +450,11 @@ class _HeroState extends State<_Hero> {
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [Color(0x6B000000), Color(0x1A000000), Color(0x0A000000)],
+                colors: [
+                  Color(0x6B000000),
+                  Color(0x1A000000),
+                  Color(0x0A000000),
+                ],
                 stops: [0, 0.55, 1],
               ),
             ),
@@ -405,8 +517,14 @@ class _ServiceTile extends StatelessWidget {
                 Positioned(
                   top: -13,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                    decoration: BoxDecoration(color: s.badgeBg, borderRadius: BorderRadius.circular(999)),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: s.badgeBg,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
                     child: Text(
                       s.badge!,
                       style: ts(9, w: w9, color: Colors.white),
@@ -432,7 +550,9 @@ class _PromoBanner extends StatelessWidget {
   const _PromoBanner(this.p);
   @override
   Widget build(BuildContext context) {
-    final w = (MediaQuery.of(context).size.width * 0.82).clamp(0, 340).toDouble();
+    final w = (MediaQuery.of(context).size.width * 0.82)
+        .clamp(0, 340)
+        .toDouble();
     return ClipRRect(
       borderRadius: BorderRadius.circular(20),
       child: Container(
@@ -447,11 +567,19 @@ class _PromoBanner extends StatelessWidget {
               bottom: 0,
               width: w * 0.45,
               child: ShaderMask(
-                shaderCallback: (r) => const LinearGradient(colors: [Colors.transparent, Color(0xE6000000)]).createShader(r),
+                shaderCallback: (r) => const LinearGradient(
+                  colors: [Colors.transparent, Color(0xE6000000)],
+                ).createShader(r),
                 blendMode: BlendMode.dstIn,
                 child: p.image != null
                     ? Image.asset(p.image!, fit: BoxFit.cover)
-                    : Center(child: fa(p.service == 'express' ? FA.truckFast : FA.gift, size: 44, color: const Color(0x59FFFFFF))),
+                    : Center(
+                        child: fa(
+                          p.service == 'express' ? FA.truckFast : FA.gift,
+                          size: 44,
+                          color: const Color(0x59FFFFFF),
+                        ),
+                      ),
               ),
             ),
             Padding(
@@ -494,7 +622,13 @@ class _FoodCard extends StatelessWidget {
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: BColors.s100),
-        boxShadow: const [BoxShadow(color: Color(0x12000000), blurRadius: 12, offset: Offset(0, 2))],
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x12000000),
+            blurRadius: 12,
+            offset: Offset(0, 2),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -506,7 +640,9 @@ class _FoodCard extends StatelessWidget {
                 ? Image.asset(f.r.photo!, fit: BoxFit.cover)
                 : Container(
                     color: BColors.mint,
-                    child: Center(child: fa(FA.utensils, size: 26, color: BColors.green)),
+                    child: Center(
+                      child: fa(FA.utensils, size: 26, color: BColors.green),
+                    ),
                   ),
           ),
           Padding(
@@ -544,7 +680,13 @@ class _FoodCard extends StatelessWidget {
                 for (final why in f.reasons)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 3),
-                    child: Chip2(why, bg: BColors.green.withValues(alpha: 0.08), fg: BColors.green, size: 10, radius: 6),
+                    child: Chip2(
+                      why,
+                      bg: BColors.green.withValues(alpha: 0.08),
+                      fg: BColors.green,
+                      size: 10,
+                      radius: 6,
+                    ),
                   ),
               ],
             ),

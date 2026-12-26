@@ -1,0 +1,29 @@
+{
+  "id": "B365-017",
+  "title": "Express fee says the check is busy",
+  "type": "bug",
+  "feature": "F-05",
+  "priority": "P1",
+  "blocked": "Sherwin to test on staging with real phones",
+  "description": "BUG-003, reported by Sherwin 2026-12-21. The routing server was not running. It is now live.",
+  "acceptance": [
+    "A signed-in customer gets a fee for two points in Calapan (M-23)"
+  ],
+  "phase": "test",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-25T01:05:33.247Z",
+      "note": "Added from AGENTS.md when the board was set up."
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-25T01:05:33.247Z",
+      "note": "Recorded as ready for retest. Fixed and deployed to staging. Not yet confirmed on a phone."
+    }
+  ],
+  "created": "2026-12-25T01:05:33.247Z",
+  "updated": "2026-12-25T01:05:33.247Z"
+}

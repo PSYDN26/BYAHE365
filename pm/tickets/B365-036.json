@@ -1,0 +1,36 @@
+{
+  "id": "B365-036",
+  "title": "Add store ratings",
+  "type": "feature",
+  "feature": "F-15",
+  "priority": "P3",
+  "blocked": "Sherwin to run M-51 on staging",
+  "description": "A Should item. Automatic featured food can use ratings, but nobody can give one yet. Listed in the MVP scope. A search of the code on 2026-12-25 found that it is not built.",
+  "acceptance": [
+    "A customer rates a delivered order once",
+    "The store shows its average"
+  ],
+  "phase": "test",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-25T01:05:33.255Z",
+      "note": "Added from AGENTS.md when the board was set up."
+    },
+    {
+      "phase": "build",
+      "harness": "claude-code",
+      "at": "2026-12-25T02:10:44.351Z",
+      "note": "Started: store_ratings table, rate_order RPC, store average, rating prompt on delivered orders"
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-25T02:13:25.437Z",
+      "note": "Built: store_ratings, rate_order (once, 7 days, recomputes average), rate card on delivered orders. pgTAP 469/469 on a clean local DB, feature_orders 66 widget tests pass, analyze clean. Waiting on Sherwin's M-51."
+    }
+  ],
+  "created": "2026-12-25T01:05:33.255Z",
+  "updated": "2026-12-25T02:13:25.502Z"
+}

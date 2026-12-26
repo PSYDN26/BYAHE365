@@ -39,7 +39,36 @@ class _Addresses implements AddressRepository {
   Future<void> update(String id, AddressDraft draft) async {}
 }
 
+class _Waiting implements KycRepository {
+  KycStatus status = KycStatus.submitted;
+
+  @override
+  Future<List<KycDocument>> mine() async => [
+    KycDocument(
+      type: KycDocType.governmentId,
+      status: status,
+      createdAt: DateTime(2026),
+    ),
+  ];
+
+  @override
+  Future<String> submit(
+    KycDocType type,
+    Uint8List bytes, {
+    required String mimeType,
+  }) async => 'doc';
+
+  @override
+  Future<void> saveChecks(
+    String docId,
+    Map<String, Object?> hints, {
+    String? idNumber,
+  }) async {}
+}
+
 class _Kyc implements KycRepository {
+  final List<KycDocType> sent = [];
+
   @override
   Future<List<KycDocument>> mine() async => [
     KycDocument(
@@ -55,12 +84,28 @@ class _Kyc implements KycRepository {
     ),
   ];
 
+  final List<Map<String, Object?>> hints = [];
+  final List<String?> numbers = [];
+
   @override
-  Future<void> submit(
+  Future<String> submit(
     KycDocType type,
     Uint8List bytes, {
     required String mimeType,
-  }) async {}
+  }) async {
+    sent.add(type);
+    return 'doc-${sent.length}';
+  }
+
+  @override
+  Future<void> saveChecks(
+    String docId,
+    Map<String, Object?> hints, {
+    String? idNumber,
+  }) async {
+    this.hints.add(hints);
+    numbers.add(idNumber);
+  }
 }
 
 void main() {
@@ -77,7 +122,18 @@ void main() {
       KycDocType.requiredFor(AppRole.merchant),
       contains(KycDocType.bir2303),
     );
-    expect(KycDocType.requiredFor(AppRole.customer), isEmpty);
+    expect(KycDocType.requiredFor(AppRole.customer), [
+      KycDocType.governmentId,
+      KycDocType.selfie,
+    ]);
+    expect(
+      KycDocType.requiredFor(AppRole.merchant),
+      isNot(contains(KycDocType.selfie)),
+    );
+    expect(
+      KycDocType.requiredFor(AppRole.merchant),
+      isNot(contains(KycDocType.storefrontPhoto)),
+    );
   });
 
   testWidgets('add address form needs a map pin before saving', (tester) async {
@@ -147,5 +203,161 @@ void main() {
     expect(find.text('Face not clear'), findsOneWidget);
     expect(find.text('Not sent yet'), findsNWidgets(3));
     expect(find.text('Replace'), findsOneWidget);
+    // Sent and approved are counted apart (Dec 23: "0/4" beside four
+    // "Waiting for review" lines read as nothing sent).
+    expect(
+      find.textContaining(
+        RegExp('1 of 5 sent, 1 approved', caseSensitive: false),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('1/5 approved'), findsOneWidget);
+  });
+
+  testWidgets('documents page finishes an upload cut off by Android', (
+    tester,
+  ) async {
+    final kyc = _Kyc();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          kycRepositoryProvider.overrideWithValue(kyc),
+          authSessionProvider.overrideWithValue(
+            const AsyncData(
+              AuthSession(
+                userId: 'u',
+                role: AppRole.deliveryRider,
+                status: AccountStatus.pendingReview,
+              ),
+            ),
+          ),
+        ],
+        child: MaterialApp(
+          theme: buildByaheTheme(),
+          home: KycScreen(
+            analyze: (type, bytes, {required accountName, today}) async =>
+                const KycHints(
+                  sharp: true,
+                  name: NameMatch.match,
+                  idNumber: 'N0123456789',
+                ),
+            recoverLost: () async => (
+              type: KycDocType.driversLicense,
+              photo: WebpPhoto(
+                bytes: Uint8List(4),
+                mimeType: 'image/webp',
+                originalBytes: 4,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(kyc.sent, [KycDocType.driversLicense]);
+    expect(find.textContaining('sent for review'), findsOneWidget);
+    // The free checks follow the upload; the ID number goes only to the
+    // duplicate check, never into the stored hints.
+    expect(kyc.hints.single['sharp'], isTrue);
+    expect(kyc.hints.single['name'], 'match');
+    expect(kyc.hints.single.containsKey('idNumber'), isFalse);
+    expect(kyc.hints.single.toString(), isNot(contains('N0123456789')));
+    expect(kyc.numbers.single, 'N0123456789');
+  });
+
+  testWidgets('documents page shows an approval without a manual refresh', (
+    tester,
+  ) async {
+    final kyc = _Waiting();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          kycRepositoryProvider.overrideWithValue(kyc),
+          myCodEligibleProvider.overrideWith((_) async => false),
+          authSessionProvider.overrideWithValue(
+            const AsyncData(
+              AuthSession(
+                userId: 'c1',
+                role: AppRole.customer,
+                status: AccountStatus.active,
+              ),
+            ),
+          ),
+        ],
+        child: MaterialApp(
+          theme: buildByaheTheme(),
+          home: KycScreen(recoverLost: () async => null),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    kyc.status = KycStatus.approved;
+    await tester.pump(const Duration(seconds: 31));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Valid government ID approved.'), findsOneWidget);
+  });
+
+  testWidgets('customer documents page shows COD eligibility status', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          kycRepositoryProvider.overrideWithValue(_Kyc()),
+          myCodEligibleProvider.overrideWith((_) async => false),
+          authSessionProvider.overrideWithValue(
+            const AsyncData(
+              AuthSession(
+                userId: 'c1',
+                role: AppRole.customer,
+                status: AccountStatus.active,
+              ),
+            ),
+          ),
+        ],
+        child: MaterialApp(theme: buildByaheTheme(), home: const KycScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('COD not yet enabled'), findsOneWidget);
+    expect(find.text('Valid government ID'), findsOneWidget);
+    expect(find.text('Selfie holding the ID'), findsOneWidget);
+  });
+
+  testWidgets('saved addresses list shows default badge and landmark', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          myAddressesProvider.overrideWith(
+            (_) async => const [
+              SavedAddress(
+                id: 'a1',
+                label: AddressLabel.home,
+                barangayCode: '1705205002',
+                barangayName: 'Balite',
+                cityName: 'City of Calapan',
+                street: '12 Rizal St',
+                landmark: 'Near blue gate',
+                isDefault: true,
+                lat: 13.41,
+                lng: 121.18,
+              ),
+            ],
+          ),
+        ],
+        child: MaterialApp(
+          theme: buildByaheTheme(),
+          home: const AddressListScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Home'), findsOneWidget);
+    expect(find.text('DEFAULT'), findsOneWidget);
+    expect(find.text('Near blue gate'), findsOneWidget);
+    expect(find.text('Add address'), findsOneWidget);
   });
 }

@@ -4,63 +4,253 @@ import 'package:byahe_core/byahe_core.dart';
 import 'package:byahe_ui/byahe_ui.dart';
 import 'package:feature_profile/src/data/profile_providers.dart';
 import 'package:feature_profile/src/domain/models.dart';
+import 'package:feature_profile/src/domain/repositories.dart';
+import 'package:feature_profile/src/kyc_checks/kyc_analyzer.dart';
+import 'package:feature_profile/src/kyc_checks/kyc_hints.dart';
 import 'package:feature_profile/src/media/webp_photo.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Partner documents: what is needed, what was sent, what was approved.
-class KycScreen extends ConsumerWidget {
-  const KycScreen({super.key});
+/// Consent shown before each upload (version [kycNoticeVersion]).
+const kycConsentText =
+    'Your ID and any selfie will be stored privately for authorized '
+    'identity reviewers. Approval enables cash on delivery or partner '
+    'registration. Your phone also checks that the photo is clear, looks '
+    'for a face, and reads the ID text to compare the name, age and expiry '
+    'with your account. The ID text stays on your phone: we keep only the '
+    'results and a protected code of the ID number to stop duplicate '
+    'accounts. A person always makes the final decision. No facial '
+    'recognition is used. Contact support for an alternative verification '
+    'method or privacy requests.';
 
-  Future<void> _upload(
-    BuildContext context,
-    WidgetRef ref,
+/// A picture that Android kept for us after it closed the app mid-upload.
+typedef LostKycPhoto = ({KycDocType type, WebpPhoto photo});
+
+/// Partner documents: what is needed, what was sent, what was approved.
+class KycScreen extends ConsumerStatefulWidget {
+  const KycScreen({
+    super.key,
+    this.recoverLost = recoverLostKycPhoto,
+    this.analyze = analyzeKycPhoto,
+  });
+
+  /// Finds an upload that Android cut off by closing the app (tests fake it).
+  final Future<LostKycPhoto?> Function() recoverLost;
+
+  /// The free photo checks (tests fake them).
+  final Future<KycHints> Function(
     KycDocType type,
+    Uint8List bytes, {
+    required String? accountName,
+    DateTime? today,
+  })
+  analyze;
+
+  @override
+  ConsumerState<KycScreen> createState() => _KycScreenState();
+}
+
+/// Android may close the app while the camera is open. The marker set before
+/// the camera opened says which document it was; the picture itself comes
+/// back from the picker.
+Future<LostKycPhoto?> recoverLostKycPhoto() async {
+  try {
+    final tag = await PhotoPickMarker.read();
+    if (tag == null || !tag.startsWith('kyc:')) return null;
+    await PhotoPickMarker.clear();
+    final type = KycDocType.fromWire(tag.substring(4));
+    if (type == null) return null;
+    final photo = await recoverLostPhoto(
+      type == KycDocType.selfie ? PhotoUse.selfie : PhotoUse.document,
+    );
+    return photo == null ? null : (type: type, photo: photo);
+  } on Object {
+    return null;
+  }
+}
+
+class _KycScreenState extends ConsumerState<KycScreen> {
+  /// While documents wait for review, look again every 30 s so approvals
+  /// and requests for a new copy show without a manual refresh.
+  Timer? _poll;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_recover()));
+    _poll = Timer.periodic(const Duration(seconds: 30), (_) {
+      final docs = ref.read(myKycProvider).value;
+      if (!mounted || docs == null) return;
+      if (docs.any((d) => d.status == KycStatus.submitted)) {
+        ref
+          ..invalidate(myKycProvider)
+          ..invalidate(myCodEligibleProvider);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _poll?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _recover() async {
+    final lost = await widget.recoverLost();
+    if (lost == null || !mounted) return;
+    await _send(ScaffoldMessenger.of(context), lost.type, lost.photo);
+  }
+
+  Future<void> _send(
+    ScaffoldMessengerState messenger,
+    KycDocType type,
+    WebpPhoto photo,
   ) async {
+    final repo = ref.read(kycRepositoryProvider);
+    try {
+      final docId = await repo.submit(
+        type,
+        photo.bytes,
+        mimeType: photo.mimeType,
+      );
+      ref
+        ..invalidate(myKycProvider)
+        ..invalidate(myCodEligibleProvider);
+      messenger.showSnackBar(
+        SnackBar(content: Text('${type.text} sent for review.')),
+      );
+      unawaited(_check(repo, docId, type, photo));
+    } on AppFailure catch (f) {
+      messenger.showSnackBar(SnackBar(content: Text(f.message)));
+    }
+  }
+
+  /// Free checks after the upload, as hints for the reviewer. Best effort:
+  /// a failure here never blocks the upload.
+  Future<void> _check(
+    KycRepository repo,
+    String docId,
+    KycDocType type,
+    WebpPhoto photo,
+  ) async {
+    try {
+      String? name;
+      try {
+        name = (await ref.read(myProfileProvider.future)).displayName;
+      } on Object {
+        name = null;
+      }
+      final hints = await widget.analyze(
+        type,
+        photo.bytes,
+        accountName: name,
+      );
+      await repo.saveChecks(docId, hints.toJson(), idNumber: hints.idNumber);
+    } on Object {
+      // Hints are optional.
+    }
+  }
+
+  Future<void> _upload(KycDocType type) async {
     final messenger = ScaffoldMessenger.of(context);
-    var source = PhotoSource.gallery;
-    if (!kIsWeb) {
+    final agreed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Identity verification'),
+        content: const Text(kycConsentText),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Continue'),
+          ),
+        ],
+      ),
+    );
+    if (agreed != true || !mounted) return;
+    final selfie = type == KycDocType.selfie;
+    var source = selfie ? PhotoSource.camera : PhotoSource.gallery;
+    if (!kIsWeb && !selfie) {
       final chosen = await showModalBottomSheet<PhotoSource>(
         context: context,
         builder: (context) => SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ListTile(
-                leading: const Icon(Icons.photo_camera_rounded),
-                title: const Text('Take a photo'),
-                onTap: () => Navigator.pop(context, PhotoSource.camera),
-              ),
-              ListTile(
-                leading: const Icon(Icons.photo_library_rounded),
-                title: const Text('Choose from gallery'),
-                onTap: () => Navigator.pop(context, PhotoSource.gallery),
-              ),
-            ],
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Choose photo source',
+                  style: bText(16, weight: FontWeight.w800),
+                ),
+                const SizedBox(height: BSpace.md),
+                ListTile(
+                  leading: const IconTile(FA.camera, size: 38, iconSize: 15),
+                  title: const Text('Take a photo'),
+                  subtitle: const Text('Use your camera in good light'),
+                  onTap: () => Navigator.pop(context, PhotoSource.camera),
+                ),
+                const SizedBox(height: BSpace.xs),
+                ListTile(
+                  leading: const IconTile(FA.images, size: 38, iconSize: 15),
+                  title: const Text('Choose from gallery'),
+                  subtitle: const Text('Select a clear photo from your device'),
+                  onTap: () => Navigator.pop(context, PhotoSource.gallery),
+                ),
+              ],
+            ),
           ),
         ),
       );
       if (chosen == null) return;
       source = chosen;
     }
-    final photo = await pickWebp(PhotoUse.document, source: source);
-    if (photo == null) return;
+    if (!kIsWeb) await PhotoPickMarker.set(PhotoPickMarker.kyc(type.wire));
+    final WebpPhoto? photo;
     try {
-      await ref
-          .read(kycRepositoryProvider)
-          .submit(type, photo.bytes, mimeType: photo.mimeType);
-      ref.invalidate(myKycProvider);
-      messenger.showSnackBar(
-        SnackBar(content: Text('${type.text} sent for review.')),
+      photo = await pickWebp(
+        selfie ? PhotoUse.selfie : PhotoUse.document,
+        source: source,
       );
-    } on AppFailure catch (f) {
-      messenger.showSnackBar(SnackBar(content: Text(f.message)));
+    } on Object {
+      if (!kIsWeb) await PhotoPickMarker.clear();
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Could not open the camera or photos.')),
+      );
+      return;
     }
+    if (!kIsWeb) await PhotoPickMarker.clear();
+    if (photo == null) return;
+    await _send(messenger, type, photo);
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
+    ref.listen(myKycProvider, (prev, next) {
+      final before = prev?.value;
+      final now = next.value;
+      if (before == null || now == null) return;
+      for (final d in now) {
+        final was = before.where((b) => b.type == d.type).firstOrNull;
+        if (was?.status != KycStatus.submitted || d.status == was?.status) {
+          continue;
+        }
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              d.status == KycStatus.approved
+                  ? '${d.type.text} approved.'
+                  : '${d.type.text}: please send a new copy.',
+            ),
+          ),
+        );
+      }
+    });
     final role = ref.watch(authSessionProvider).value?.role;
     final docs = ref.watch(myKycProvider);
     final needed = role == null
@@ -74,22 +264,188 @@ class KycScreen extends ConsumerWidget {
           message: e is AppFailure ? e.message : 'Could not load documents.',
           onRetry: () async => ref.invalidate(myKycProvider),
         ),
-        data: (sent) => ListView(
-          padding: const EdgeInsets.all(BSpace.lg),
-          children: [
-            Text(
-              'Send a clear photo of each document. We check them within 2 working days.',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-            const SizedBox(height: BSpace.md),
-            for (final type in needed)
-              _DocTile(
-                type: type,
-                latest: sent.where((d) => d.type == type).firstOrNull,
-                onUpload: () => _upload(context, ref, type),
+        data: (sent) {
+          final approvedCount = needed
+              .where(
+                (t) =>
+                    sent.where((d) => d.type == t).firstOrNull?.status ==
+                    KycStatus.approved,
+              )
+              .length;
+          // Sent = waiting for review or approved (Dec 23: "0/4" next to
+          // four "Waiting for review" lines read as nothing sent).
+          final sentCount = needed.where((t) {
+            final st = sent.where((d) => d.type == t).firstOrNull?.status;
+            return st == KycStatus.submitted || st == KycStatus.approved;
+          }).length;
+          return RefreshIndicator(
+            onRefresh: () async {
+              ref
+                ..invalidate(myKycProvider)
+                ..invalidate(myCodEligibleProvider);
+            },
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.all(BSpace.lg),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _StatusSummaryCard(
+                    role: role,
+                    approvedCount: approvedCount,
+                    totalCount: needed.length,
+                    showSelfieNote: needed.contains(KycDocType.selfie),
+                  ),
+                  const SizedBox(height: BSpace.md),
+                  Eyebrow(
+                    needed.isEmpty
+                        ? 'Documents'
+                        : 'Required documents ($sentCount of '
+                              '${needed.length} sent, $approvedCount approved)',
+                  ),
+                  const SizedBox(height: BSpace.sm),
+                  for (final type in needed)
+                    _DocTile(
+                      type: type,
+                      latest: sent.where((d) => d.type == type).firstOrNull,
+                      onUpload: () => _upload(type),
+                    ),
+                ],
               ),
-          ],
-        ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _StatusSummaryCard extends ConsumerWidget {
+  const _StatusSummaryCard({
+    required this.role,
+    required this.approvedCount,
+    required this.totalCount,
+    required this.showSelfieNote,
+  });
+
+  final AppRole? role;
+  final int approvedCount;
+  final int totalCount;
+  final bool showSelfieNote;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isCustomer = role == AppRole.customer;
+    final codAsync = isCustomer ? ref.watch(myCodEligibleProvider) : null;
+    final codEligible = codAsync?.value ?? false;
+    final allDone =
+        (totalCount > 0 && approvedCount == totalCount) || codEligible;
+    return BCard(
+      padding: const EdgeInsets.all(14),
+      color: allDone ? const Color(0xFFF0FDF4) : Colors.white,
+      border: allDone ? const Color(0xFFBBF7D0) : BColors.s200,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          IconTile(
+            allDone ? FA.shieldHalved : FA.solidIdCard,
+            color: allDone ? BColors.okText : BColors.green,
+            background: allDone ? BColors.okBg : BColors.mint,
+            size: 40,
+            iconSize: 16,
+            radius: 12,
+          ),
+          const SizedBox(width: BSpace.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (isCustomer && codAsync != null) ...[
+                  codAsync.when(
+                    loading: () => Text(
+                      'Checking COD eligibility…',
+                      style: bText(14, weight: FontWeight.w800),
+                    ),
+                    error: (_, _) => Text(
+                      'Could not confirm COD eligibility. Try again later.',
+                      style: bText(
+                        13,
+                        weight: FontWeight.w700,
+                        color: BColors.orangeText,
+                      ),
+                    ),
+                    data: (eligible) => Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            eligible
+                                ? 'Cash on delivery enabled'
+                                : 'COD not yet enabled',
+                            style: bText(
+                              14,
+                              weight: FontWeight.w800,
+                              color: eligible ? BColors.okText : BColors.s900,
+                            ),
+                          ),
+                        ),
+                        Tag(
+                          eligible ? 'Verified' : 'Pending',
+                          background: eligible ? BColors.okBg : BColors.cream,
+                          foreground: eligible
+                              ? BColors.okText
+                              : BColors.orangeText,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                ] else ...[
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          allDone
+                              ? 'All documents approved'
+                              : 'Partner verification',
+                          style: bText(
+                            14,
+                            weight: FontWeight.w800,
+                            color: allDone ? BColors.okText : BColors.s900,
+                          ),
+                        ),
+                      ),
+                      if (totalCount > 0)
+                        Tag(
+                          '$approvedCount/$totalCount approved',
+                          background: allDone ? BColors.okBg : BColors.mint,
+                          foreground: allDone
+                              ? BColors.okText
+                              : BColors.greenDark,
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                ],
+                Text(
+                  isCustomer
+                      ? 'Verify your identity to enable cash on delivery. '
+                            'You can browse before approval.'
+                      : 'Send a clear photo of each required document for review.',
+                  style: bText(12, color: BColors.s600, height: 1.45),
+                ),
+                if (showSelfieNote) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    'Take a clear selfie holding your ID. A reviewer will '
+                    'compare the photos and arrange a live identity check. '
+                    'A selfie alone is not proof of liveness.',
+                    style: bText(11, color: BColors.s500, height: 1.4),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -109,54 +465,70 @@ class _DocTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final status = latest?.status;
-    final (icon, color, text) = switch (status) {
+    final (icon, fg, bg, text) = switch (status) {
       KycStatus.approved => (
-        Icons.check_circle_rounded,
-        BColors.ok,
+        FA.circleCheck,
+        BColors.okText,
+        BColors.okBg,
         'Approved',
       ),
       KycStatus.submitted => (
-        Icons.hourglass_top_rounded,
+        FA.clock,
         BColors.orangeText,
+        BColors.cream,
         'Waiting for review',
       ),
       KycStatus.rejected => (
-        Icons.error_rounded,
+        FA.circleExclamation,
         BColors.danger,
+        const Color(0xFFFEE4E2),
         latest?.reviewNote ?? 'Please send a new photo',
       ),
-      null => (Icons.upload_file_rounded, BColors.muted, 'Not sent yet'),
+      null => (FA.fileArrowUp, BColors.s500, BColors.s100, 'Not sent yet'),
     };
     return Padding(
       padding: const EdgeInsets.only(bottom: BSpace.sm),
-      child: Card(
-        child: Padding(
-          padding: const EdgeInsets.all(BSpace.md),
-          child: Row(
-            children: [
-              Icon(icon, color: color),
-              const SizedBox(width: BSpace.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
+      child: BCard(
+        padding: const EdgeInsets.all(14),
+        border: status == KycStatus.rejected
+            ? const Color(0xFFFECACA)
+            : BColors.s100,
+        child: Row(
+          children: [
+            IconTile(icon, color: fg, background: bg, size: 40, iconSize: 16),
+            const SizedBox(width: BSpace.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(type.text, style: bText(14, weight: FontWeight.w800)),
+                  const SizedBox(height: 4),
+                  if (status == KycStatus.rejected)
                     Text(
-                      type.text,
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    Text(text, style: TextStyle(color: color, fontSize: 12)),
-                  ],
-                ),
+                      text,
+                      style: bText(
+                        12,
+                        weight: FontWeight.w600,
+                        color: BColors.danger,
+                      ),
+                    )
+                  else
+                    Tag(text, background: bg, foreground: fg, size: 10),
+                ],
               ),
-              if (status != KycStatus.approved)
-                ActionButton(
-                  label: status == null ? 'Upload' : 'Replace',
-                  expand: false,
-                  variant: ActionButtonVariant.outline,
-                  onPressed: onUpload,
-                ),
+            ),
+            if (status != KycStatus.approved) ...[
+              const SizedBox(width: BSpace.sm),
+              ActionButton(
+                label: status == null ? 'Upload' : 'Replace',
+                expand: false,
+                variant: status == null
+                    ? ActionButtonVariant.primary
+                    : ActionButtonVariant.outline,
+                onPressed: onUpload,
+              ),
             ],
-          ),
+          ],
         ),
       ),
     );

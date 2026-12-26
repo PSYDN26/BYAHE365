@@ -1,0 +1,142 @@
+---
+title: QA spec
+version: 0.4.0
+updated: 2026-12-26
+checksum: 30b61a898faa
+---
+# QA spec
+
+How to prove that each feature in the project spec works. A ticket moves to Done only when the checks for its feature pass. The test plan behind this is `docs/flutter-plan/50 Engineering/QA and testing.md`.
+
+## Coverage by feature
+
+Add a row when a feature is added to the project spec, before anyone builds it. "Order E2E" is `tools/e2e/order_flow_e2e.ts`. "Playwright" is `tools/playwright/test_web_apps.py`, which uses made-up server answers.
+
+| Feature | Manual | Automated |
+| --- | --- | --- |
+| F-01: Project board | M-01, M-02 | `node --test pm/tests/pm.test.mjs` |
+| F-02: Accounts and roles | M-10 to M-13 | pgTAP, widget tests, Playwright |
+| F-03: Identity checks | M-14, M-15 | pgTAP, widget tests |
+| F-04: Food and Pasalubong orders | M-20 to M-22 | Order E2E, pgTAP, Playwright |
+| F-05: Express parcels | M-23 | Order E2E, pgTAP |
+| F-06: Maps, fees and service areas | M-24, M-25 | pgTAP, Deno and widget tests |
+| F-07: Place search and community places | M-26 | pgTAP, widget tests |
+| F-08: Rider app | M-30, M-31, M-39, M-48 for the cash limit, M-50 for the route | Order E2E, pgTAP (incl. rider_cash_test, route_confirmation_test), widget tests (rider_cash_test) |
+| F-09: Merchant web | M-32, M-33, M-49 for modes | Order E2E, pgTAP (merchant_modes_test), widget tests (store_modes_test), Playwright |
+| F-10: Admin and support web | M-34, M-45 for fares, M-47 for rider assign | pgTAP (incl. fare_admin_test, assign_rider_test), widget tests, Playwright |
+| F-11: Chat and calls | M-35 for chat, M-52 for calls, M-53 for the relay usage card | pgTAP (chat_test, calls_test), widget tests (calls_test, relay_usage_test), Deno (turn_test) |
+| F-12: Alerts and notifications | M-36 and M-43, need Firebase; M-46 for the in-app list | pgTAP for the queue, the list and the progress notification (notification_list_test, order_progress_notification_test), Deno (fcm_test), widget tests (notifications_test) |
+| F-13: Large-order deposits | M-37 | Order E2E, pgTAP |
+| F-14: Homepage and ads | M-38 | pgTAP, widget tests |
+| F-15: Support and ratings | M-44 for support tickets, M-51 for ratings | pgTAP (support_tickets_test, store_ratings_test), widget tests (support_test, rate_store_test), order E2E |
+| F-16: Launch | M-40, M-41 | CI checks Play rules on every Android build |
+| F-17: Legal and privacy | M-13, M-42 | pgTAP for deletion |
+| F-18: Merchant promotions | M-54 | pgTAP (promotions_test: pricing, dates, voucher rules, no stacking, place_order), widget tests (promotions_test: form, card, sale price, store strip, checkout voucher) |
+
+## Manual tests
+
+Run these on staging with test accounts. Write down the build label at the bottom left of the screen. Record each failure as a bug ticket with the steps, what happened and the device. Never attach a real ID.
+
+### Board
+
+| Case | Steps | Expected result |
+| --- | --- | --- |
+| M-01 | Run `node pm/pm.mjs status` | Spec versions, tickets by phase and the next tickets are listed |
+| M-02 | Edit a spec without a new version, then run `node pm/pm.mjs validate` | The command fails and names the spec |
+
+### Accounts and identity
+
+| Case | Steps | Expected result |
+| --- | --- | --- |
+| M-10 | Sign up with a new number, enter the code, close and reopen the app | The person stays signed in |
+| M-11 | Sign up again with the same number | The app says that the number has an account and leads to sign-in |
+| M-12 | Sign in to the Rider app with a customer account and apply as a rider | No new code is needed, and the waiting page shows the documents to send |
+| M-13 | Delete an account that has a finished order | The account is gone, and the order stays without the person's name |
+| M-14 | Send each document by camera and from the gallery on a rider and a customer phone | Every upload works, also when Android closes the app while the camera is open |
+| M-15 | As a reviewer with an authenticator, refuse one document and approve the rest | The applicant sees the reason without a refresh, sends it again and is approved |
+
+### Orders
+
+| Case | Steps | Expected result |
+| --- | --- | --- |
+| M-20 | Search a dish and a souvenir, fill a cart and place the order | One order is made at the fee that was shown |
+| M-21 | Take that order through merchant, rider and delivery on three devices | Each side sees each change, and the cash due is right |
+| M-22 | Mark one item missing before accepting | The customer sees it struck out and a lower total |
+| M-23 | Send an Express parcel to a second address | The fee is shown first, and a rider delivers the parcel |
+| M-24 | Tap "Use my current location", with location allowed and then refused | The pin is right, or the message says what to do |
+| M-25 | Choose a point outside the service area | It is refused before a fee is asked |
+| M-26 | Search a landmark, then suggest a missing one and approve it as staff | The landmark is found, and the new place appears in search |
+
+### Partners and staff
+
+| Case | Steps | Expected result |
+| --- | --- | --- |
+| M-30 | Go online, take a job on two rider phones at once | Only one rider gets it |
+| M-31 | Deliver while the customer watches the map | The rider moves on the map while the app is open |
+| M-32 | Leave the orders page open and place a new order | It blinks and makes a sound until it is accepted |
+| M-33 | Add a category and an item with a photo, then open History | The customer sees the item, and earnings match the delivered orders |
+| M-34 | Sign in as CSR, admin and super admin | Each sees only its own pages, and changes appear in the audit log |
+| M-35 | Chat before and after pick-up, then after delivery | The store hands over to the rider, and the chat ends read-only |
+| M-36 | Close the app fully and place an order | The phone rings for the merchant or rider |
+| M-39 | Start a delivery as a rider, then use another app and lock the phone | A notification shows the delivery step the whole time, the customer still sees the rider move, and it goes away when the order ends |
+| M-43 | As a customer, place an order and close the app | One notification shows the order's progress and updates at each step until it ends |
+| M-37 | Place an order above the store's deposit limit | The QR is shown, proof is confirmed, and the cash due is lower |
+| M-38 | Change a homepage banner and add an ad | Customers see the banner, and waiting applicants see the ad |
+
+### Launch
+
+| Case | Steps | Expected result |
+| --- | --- | --- |
+| M-40 | Run `status` in the production workflow | The auth check prints "Auth settings ready" |
+| M-41 | Install the Play internal test build on a clean phone | Sign-up and one real order work on production |
+| M-42 | Open the Privacy Policy, Terms and delete-account links signed out | Each page opens |
+| M-44 | Customer: open a cancelled order, tap Get help, send a message. CSR: Support on the staff site, answer, then close | The customer sees the answer and the closed ticket under Profile > Support; a CSR at level 1 can do it, a merchant cannot |
+| M-45 | Executive: Delivery fares, change the Food base fee with a reason. Manager: open the same page. Customer: get a new quote, and open an older order | Executive saves version 2 and the audit log shows old and new values; the manager can only read; the new quote uses the new fee; the older order keeps its fee |
+| M-46 | Place an order, let the store accept it, then open Profile > Notifications (customer and rider apps) or Notifications (staff site) | Each alert shows once, unread ones have an orange dot that clears after viewing, tapping opens the order |
+| M-47 | As CSR, open Orders while a food order waits over 10 minutes with no rider; tap Assign rider, pick a free rider, write a reason | The order shows in the red late panel and the dashboard 'Late orders' tile; the rider gets the job alert and sees the order in Jobs; a picked-up order has no Assign button |
+| M-48 | As super admin, set Rider cash limit to ₱500; as a rider, deliver a cash order over ₱500; then as CSR record the cash on Rider cash | Rider's Jobs screen turns orange and shows only prepaid jobs; Take on a cash job is refused; after recording, the rider gets a 'Cash received' alert and cash jobs show again |
+| M-49 | With a live store, open the merchant site on a laptop and pick POS; then open it on a phone and pick POS too, then Front of house; then One phone on a third device | The phone is told the laptop has POS and can move it (the laptop returns to the picker within a minute); Front of house shows only deposits and chats; One phone shows an orange bar for new orders on every page |
+| M-50 | As a rider, take a job and open it before pick-up; tap Picked up first, then Confirm route; after pick-up, ride about 500 m away from the green line | Picked up is refused until the route is confirmed; the map shows the green route; an orange warning appears within a minute and says the fee stays the same; the order's fee and cash due do not change |
+| M-51 | As a customer, open a delivered food order, tap 4 stars, write a note, send; open the order again; open the store page | The rating saves once (the form is gone on reopening); the store page shows the new average and count; the note is not shown publicly |
+| M-52 | Two phones: customer with an active order that has a rider, rider on the same order. Customer taps Call rider; rider app is open. Rider taps Answer, both talk, try Mute and Speaker, then Hang up. Repeat with the rider declining, and with no answer for 45 seconds. Then put the merchant web in POS mode and check there is no Call customer button; switch to front of house and check it is there | The rider's app shows the incoming call within a few seconds; voice works both ways; Mute and Speaker work; Hang up closes both screens; Decline shows "Call declined" to the caller; no answer shows "No answer"; no phone number is shown anywhere; a finished order has no call buttons |
+| M-53 | As a manager, open the admin dashboard; then sign in as a CSR | Managers see "Call relay this month" with GB used of 1,000 GB free (or "not set up yet" before the Cloudflare analytics token is added); CSRs do not see the card |
+| M-54 | As a merchant, add an automatic 20% discount on one item and a voucher (code LAUNCH10, 10%, 1 use per customer, min. ₱200) on another; as a customer, open the store, claim the voucher, order both items with the voucher; order again and try the voucher a second time; as the merchant, pause the automatic discount | The store page shows the sale price with the old price struck through and the voucher with Claim; checkout shows the store discount and the lower deposit and cash; the order page shows the discount; the second use is refused with a clear reason and the order is priced without it; after the pause the item shows its normal price; the merchant sees claims and uses go up |
+
+## Devices
+
+| Group | Devices |
+| --- | --- |
+| Low-end Android | 2 to 3 GB of memory, Android 10 to 12 |
+| Mid Android | Android 14 to 16 |
+| iPhone | One small and one recent, once signing is ready |
+| Web | Chrome, Edge and Safari at 1366 by 768 and 1920 by 1080 |
+
+## Load, stress and security tests
+
+- Test a local or separate test copy, never production. Do not load test staging without Sherwin's approval.
+- The load model and targets are in `docs/flutter-plan/50 Engineering/Scale to 10000 users.md`.
+- The security checks before launch are in section 9 of `docs/flutter-plan/50 Engineering/Security plan.md`.
+
+## Release gate
+
+- Every manual case for a launch feature passes on the device list.
+- No P1 or P2 bug is open.
+- CI is green on the commit that is released.
+- Sherwin signs off on staging.
+
+## Change log
+
+- **0.4.0** (2026-12-26, claude-code): M-54 merchant promotions; F-18 coverage
+- **0.3.10** (2026-12-26, claude-code): F-18 coverage row
+- **0.3.9** (2026-12-26, claude-code): F-12 coverage: progress notification checks
+- **0.3.8** (2026-12-26, claude-code): M-52 in-app calls, M-53 relay usage card
+- **0.3.7** (2026-12-25, claude-code): M-51 store ratings
+- **0.3.6** (2026-12-25, claude-code): M-50 route confirmation and off-route warning
+- **0.3.5** (2026-12-25, claude-code): M-49 merchant modes
+- **0.3.4** (2026-12-25, claude-code): M-48 rider cash limit and remittance
+- **0.3.3** (2026-12-25, claude-code): M-47 staff assign rider and late orders
+- **0.3.2** (2026-12-25, claude-code): M-46 in-app notification list
+- **0.3.1** (2026-12-25, claude-code): M-45 delivery fares page
+- **0.3.0** (2026-12-25, claude-code): F-15 support tickets: automated checks and manual case M-44
+- **0.2.0** (2026-12-25, claude-code): Added M-39 and M-43 for live progress notifications. The release gate now uses P1 and P2.
+- **0.1.0** (2026-12-25, claude-code): First version, drawn from docs/flutter-plan, AGENTS.md and Sherwin's later decisions.

@@ -1,9 +1,43 @@
 import 'package:byahe_core/byahe_core.dart';
 import 'package:byahe_ui/byahe_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// White page with the logo on top (60 white / 30 teal / 10 orange).
-class AuthScaffold extends StatelessWidget {
+/// Local place photos for the sign-in pages: admin banners
+/// (`core.home_banners`, public read) or the bundled photos.
+final authSpotsProvider = FutureProvider<List<LocalSpot>>((ref) async {
+  if (ref.watch(backendStatusProvider) != BackendStatus.ready) {
+    return kFallbackSpots;
+  }
+  final client = ref.watch(supabaseClientProvider);
+  try {
+    final rows = await client
+        .schema('core')
+        .from('home_banners')
+        .select('title, subtitle, photo_path')
+        .order('sort', ascending: true)
+        .limit(5);
+    final spots = [
+      for (final r in rows)
+        LocalSpot(
+          image: NetworkImage(
+            client.storage
+                .from('media')
+                .getPublicUrl(r['photo_path'] as String),
+          ),
+          title: r['title'] as String,
+          subtitle: r['subtitle'] as String?,
+        ),
+    ];
+    return spots.isEmpty ? kFallbackSpots : spots;
+  } on Object {
+    return kFallbackSpots;
+  }
+});
+
+/// Approved teal sign-in layout: local place photo on top, white panel with
+/// the brand and form (60 white / 30 teal / 10 orange).
+class AuthScaffold extends ConsumerWidget {
   const AuthScaffold({
     required this.title,
     required this.children,
@@ -18,49 +52,121 @@ class AuthScaffold extends StatelessWidget {
   final bool showBack;
 
   @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final spots = ref.watch(authSpotsProvider).value ?? kFallbackSpots;
+    final canPop = showBack && Navigator.of(context).canPop();
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: showBack
-          ? AppBar(backgroundColor: Colors.white, scrolledUnderElevation: 0)
-          : null,
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(BSpace.xl),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: AutofillGroup(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const Center(child: LogoMark(size: 64)),
-                    const SizedBox(height: BSpace.lg),
-                    Text(
-                      title,
-                      style: text.headlineMedium?.copyWith(fontSize: 24),
-                      textAlign: TextAlign.center,
-                    ),
-                    if (subtitle != null) ...[
-                      const SizedBox(height: BSpace.sm),
-                      Text(
-                        subtitle!,
-                        style: text.bodyMedium?.copyWith(color: BColors.muted),
-                        textAlign: TextAlign.center,
+      body: Stack(
+        children: [
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: 300,
+            child: LocalSpots(spots: spots, background: true),
+          ),
+          SafeArea(
+            bottom: false,
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SizedBox(
+                    height: 52,
+                    child: canPop
+                        ? const Padding(
+                            padding: EdgeInsets.fromLTRB(20, 12, 20, 0),
+                            child: Align(
+                              alignment: Alignment.centerRight,
+                              child: BackSquare(),
+                            ),
+                          )
+                        : null,
+                  ),
+                  const SizedBox(height: 120),
+                  WhitePanel(
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 420),
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
+                          child: AutofillGroup(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                const Center(child: BrandLockup()),
+                                const SizedBox(height: 28),
+                                Text(
+                                  title,
+                                  textAlign: TextAlign.center,
+                                  style: bText(22, weight: FontWeight.w800),
+                                ),
+                                if (subtitle != null) ...[
+                                  const SizedBox(height: BSpace.sm),
+                                  Text(
+                                    subtitle!,
+                                    textAlign: TextAlign.center,
+                                    style: bText(14, color: BColors.s500),
+                                  ),
+                                ],
+                                const SizedBox(height: 28),
+                                ...children,
+                              ],
+                            ),
+                          ),
+                        ),
                       ),
-                    ],
-                    const SizedBox(height: BSpace.xl),
-                    ...children,
-                  ],
-                ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
-        ),
+        ],
       ),
     );
   }
+}
+
+/// "Question? Link" line under auth forms (link in orange text).
+class AuthSwitchLink extends StatelessWidget {
+  const AuthSwitchLink({
+    required this.question,
+    required this.link,
+    required this.onTap,
+    super.key,
+  });
+
+  final String question;
+  final String link;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: BSpace.lg),
+    child: Center(
+      child: TextButton(
+        onPressed: onTap,
+        child: Text.rich(
+          TextSpan(
+            text: '$question ',
+            style: bText(13, color: BColors.s500),
+            children: [
+              TextSpan(
+                text: link,
+                style: bText(
+                  13,
+                  weight: FontWeight.w800,
+                  color: BColors.orangeText,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 /// PH mobile number field. Shows +63 and accepts 09.. or 9.. input.
@@ -70,19 +176,18 @@ class PhoneField extends StatelessWidget {
   final TextEditingController controller;
 
   @override
-  Widget build(BuildContext context) => TextFormField(
-    controller: controller,
-    keyboardType: TextInputType.phone,
-    autofillHints: const [AutofillHints.telephoneNumber],
-    textInputAction: TextInputAction.next,
-    decoration: const InputDecoration(
-      labelText: 'Mobile number',
-      hintText: '0917 123 4567',
-      prefixIcon: Icon(Icons.phone_iphone_rounded),
+  Widget build(BuildContext context) => FieldLabel(
+    'Mobile number',
+    child: TextFormField(
+      controller: controller,
+      keyboardType: TextInputType.phone,
+      autofillHints: const [AutofillHints.telephoneNumber],
+      textInputAction: TextInputAction.next,
+      decoration: const InputDecoration(hintText: '09XX XXX XXXX'),
+      validator: (v) => PhoneNumber.tryParse(v ?? '') == null
+          ? 'Enter a PH mobile number, like 0917 123 4567.'
+          : null,
     ),
-    validator: (v) => PhoneNumber.tryParse(v ?? '') == null
-        ? 'Enter a PH mobile number, like 0917 123 4567.'
-        : null,
   );
 }
 
@@ -109,7 +214,12 @@ class _PasswordFieldState extends State<PasswordField> {
   bool _hidden = true;
 
   @override
-  Widget build(BuildContext context) => TextFormField(
+  Widget build(BuildContext context) => FieldLabel(
+    widget.label,
+    child: _field(),
+  );
+
+  Widget _field() => TextFormField(
     controller: widget.controller,
     obscureText: _hidden,
     autofillHints: [
@@ -117,11 +227,10 @@ class _PasswordFieldState extends State<PasswordField> {
     ],
     onFieldSubmitted: (_) => widget.onSubmitted?.call(),
     decoration: InputDecoration(
-      labelText: widget.label,
+      hintText: widget.isNew ? 'At least 8 characters' : 'Enter your password',
       helperText: widget.isNew
           ? 'At least 8 characters, letters and numbers.'
           : null,
-      prefixIcon: const Icon(Icons.lock_rounded),
       suffixIcon: IconButton(
         tooltip: _hidden ? 'Show password' : 'Hide password',
         icon: Icon(

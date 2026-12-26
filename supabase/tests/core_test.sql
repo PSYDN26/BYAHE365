@@ -13,9 +13,11 @@ select ok((select relrowsecurity from pg_class where oid = 'core.profiles'::regc
 select ok((select relrowsecurity from pg_class where oid = 'core.idempotency_keys'::regclass), 'idempotency_keys has RLS');
 
 -- New user gets a customer profile with a public id
-insert into auth.users (id, phone) values
-  ('00000000-0000-0000-0000-00000000000a', '639171234567'),
-  ('00000000-0000-0000-0000-00000000000b', null);
+-- No phone needs an open staff invite (public sign-up is phone only).
+insert into core.staff_invites (email, role, code_hash) values ('nophone@example.test', 'csr', 'x');
+insert into auth.users (id, phone, email) values
+  ('00000000-0000-0000-0000-00000000000a', '639171234567', null),
+  ('00000000-0000-0000-0000-00000000000b', null, 'nophone@example.test');
 
 select is((select role::text from core.profiles where id = '00000000-0000-0000-0000-00000000000a'), 'customer', 'default role is customer');
 select matches((select public_id from core.profiles where id = '00000000-0000-0000-0000-00000000000a'), '^BYAHE-[2-9A-HJ-NP-Z]{6}$', 'public id format');

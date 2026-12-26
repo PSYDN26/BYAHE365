@@ -12,7 +12,7 @@
     "port": 54321,
     // Schemas to expose in your API. Tables, views and stored procedures in this schema will get API
     // endpoints. `public` and `graphql_public` schemas are included by default.
-    "schemas": ["public", "graphql_public", "core"],
+    "schemas": ["public", "graphql_public", "core", "food"],
     // Extra schemas to add to the search_path of every request.
     "extra_search_path": ["public", "extensions"],
     // The maximum number of rows returned from a view, table, or stored procedure. Limits payload size
@@ -303,9 +303,10 @@
     "sms": {
       // Allow/disallow the phone provider. When false, users can't sign up or sign in with SMS.
       // To block new signups only, set enable_signup = false under [auth] instead.
-      "enabled": false,
+      // Byahe365: phone + password with SMS confirmation, same as staging.
+      "enabled": true,
       // If enabled, users need to confirm their phone number before signing in.
-      "enable_confirmations": false,
+      "enable_confirmations": true,
       // Template for sending OTP to users
       "template": "Your code is {{ .Code }}",
       // Controls the minimum amount of time that must pass before sending another sms otp.
@@ -313,11 +314,20 @@
 
       // Use pre-defined map of phone number to OTP for testing.
       // Keys are the phone number with country code and without the + prefix.
-      // "test_otp": {
-      //   "14152127777": "123456"
-      // },
+      // Local stack only: no real SMS is sent. Staging uses the Send SMS hook
+      // (sms-send function + Semaphore), see DEPLOY.md.
+      "test_otp": {
+        "639170000099": "123456"
+      },
 
       // Configure one of the supported SMS providers: `twilio`, `twilio_verify`, `messagebird`, `textlocal`, `vonage`.
+      // The CLI turns phone login off unless a provider is on, even with the
+      // Send SMS hook. This placeholder is never called: the hook sends instead.
+      "textlocal": {
+        "enabled": true,
+        "sender": "BYAHE365",
+        "api_key": "local-placeholder-not-used"
+      },
       "twilio": {
         "enabled": false,
         "account_sid": "",
@@ -334,6 +344,21 @@
     //   // Force log out if the user has been inactive longer than the specified duration.
     //   "inactivity_timeout": "8h"
     // },
+
+    // Same access-token hook as staging (DEPLOY.md step 4): puts role and
+    // account status in the JWT from core.profiles.
+    // Send SMS on the local stack = a no-op function from seed.sql (local only);
+    // use the test_otp numbers. Staging uses the sms-send function (DEPLOY.md).
+    "hook": {
+      "custom_access_token": {
+        "enabled": true,
+        "uri": "pg-functions://postgres/core/custom_access_token_hook"
+      },
+      "send_sms": {
+        "enabled": true,
+        "uri": "pg-functions://postgres/public/local_send_sms_hook"
+      }
+    },
 
     // This hook runs before a new user is created and allows developers to reject the request based on the incoming user object.
     // "hook": {
@@ -354,9 +379,10 @@
       "max_enrolled_factors": 10,
 
       // Control MFA via App Authenticator (TOTP)
+      // Byahe365: KYC reviewers and admins need aal2 (DEPLOY.md step 5).
       "totp": {
-        "enroll_enabled": false,
-        "verify_enabled": false
+        "enroll_enabled": true,
+        "verify_enabled": true
       },
 
       // Configure MFA via Phone Messaging

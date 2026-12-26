@@ -24,6 +24,7 @@ class ByaheMap extends StatelessWidget {
     this.zoom = 16,
     this.controller,
     this.onPositionChanged,
+    this.onTap,
     this.children = const [],
     super.key,
   });
@@ -32,6 +33,9 @@ class ByaheMap extends StatelessWidget {
   final double zoom;
   final MapController? controller;
   final void Function(MapCamera camera, bool hasGesture)? onPositionChanged;
+
+  /// Called with the map point that was tapped.
+  final void Function(LatLng point)? onTap;
   final List<Widget> children;
 
   @override
@@ -46,6 +50,7 @@ class ByaheMap extends StatelessWidget {
         flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
       ),
       onPositionChanged: onPositionChanged,
+      onTap: onTap == null ? null : (_, point) => onTap!(point),
     ),
     children: [
       TileLayer(
@@ -71,5 +76,22 @@ PolylineLayer routeLayer(List<LatLng> points) => PolylineLayer(
       borderStrokeWidth: 2,
       borderColor: Colors.white,
     ),
+  ],
+);
+
+/// A map pin: where, colour and icon.
+typedef MapPin = ({LatLng at, Color color, IconData icon});
+
+/// Pins (pickup, drop-off, rider) drawn on top of the map.
+MarkerLayer pinsLayer(List<MapPin> pins) => MarkerLayer(
+  markers: [
+    for (final p in pins)
+      Marker(
+        point: p.at,
+        width: 40,
+        height: 40,
+        alignment: Alignment.topCenter,
+        child: Icon(p.icon, color: p.color, size: 40),
+      ),
   ],
 );

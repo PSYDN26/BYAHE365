@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:byahe_core/byahe_core.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show User, UserIdentity;
 
 String _jwt(Map<String, Object?> claims) {
   String part(Object o) =>
@@ -60,6 +61,68 @@ void main() {
     });
   });
 
+  group('one number, several roles', () {
+    final s = sessionFromJwt(
+      _jwt({
+        'sub': 'u1',
+        'app_role': 'customer',
+        'app_status': 'active',
+        'app_roles': {
+          'customer': 'active',
+          'merchant': 'pending_review',
+          'unknown_role': 'active',
+        },
+      }),
+    )!;
+
+    test('reads every role with its status', () {
+      expect(s.roles, {
+        AppRole.customer: AccountStatus.active,
+        AppRole.merchant: AccountStatus.pendingReview,
+      });
+    });
+
+    test('the app decides the role', () {
+      expect(s.forApp(ByaheApp.customer).role, AppRole.customer);
+      final web = s.forApp(ByaheApp.web);
+      expect(web.role, AppRole.merchant);
+      expect(web.status, AccountStatus.pendingReview);
+      final rider = s.forApp(ByaheApp.partner);
+      expect(rider.role, isNull);
+      expect(rider.missingRoleFor(ByaheApp.partner), isTrue);
+      expect(s.missingRoleFor(ByaheApp.customer), isFalse);
+    });
+
+    test('old tokens without roles stay as they are', () {
+      final old = sessionFromJwt(
+        _jwt({'sub': 'u1', 'app_role': 'customer', 'app_status': 'active'}),
+      )!;
+      expect(old.roles, isEmpty);
+      expect(old.forApp(ByaheApp.partner), old);
+      expect(old.missingRoleFor(ByaheApp.partner), isFalse);
+    });
+  });
+
+  test('email-only account on its first password is flagged', () {
+    bool flag(Map<String, dynamic> extra) =>
+        sessionFromJwt(_jwt({'sub': 'u1', ...extra}))!.mustChangePassword;
+    expect(flag({'email': 'admin@x.test', 'phone': ''}), isTrue);
+    expect(
+      flag({
+        'email': 'admin@x.test',
+        'user_metadata': {'pw_changed': true},
+      }),
+      isFalse,
+    );
+    expect(flag({'email': 'a@x.test', 'phone': '639171234567'}), isFalse);
+    expect(flag({'phone': '639171234567'}), isFalse);
+  });
+
+  test('staff_account refusal has a clear message', () {
+    expect(addRoleFailure('staff_account').message, contains('Staff numbers'));
+    expect(addRoleFailure('x'), isA<UnexpectedFailure>());
+  });
+
   test('every role belongs to exactly one app', () {
     for (final role in AppRole.values) {
       expect(
@@ -83,8 +146,61 @@ void main() {
     );
     expect(mapAuthError('429', null, 'x'), isA<RejectedFailure>());
     expect(
+      (mapAuthError(
+        '400',
+        null,
+        'Invalid login credentials',
+      ) as RejectedFailure).code,
+      'invalid_credentials',
+    );
+    expect(
       mapAuthError('500', null, 'secret detail'),
       isA<UnexpectedFailure>(),
     );
+  });
+
+  test('sign-up with a used number is detected (no SMS is sent)', () {
+    User user({required List<UserIdentity> identities}) => User(
+      id: 'u1',
+      appMetadata: const {},
+      userMetadata: const {},
+      aud: 'authenticated',
+      createdAt: '2026-12-22T00:00:00Z',
+      identities: identities,
+    );
+    expect(signUpHitExistingAccount(user(identities: const [])), isTrue);
+    expect(
+      signUpHitExistingAccount(
+        user(
+          identities: [
+            const UserIdentity(
+              id: 'i1',
+              userId: 'u1',
+              identityData: {},
+              identityId: 'i1',
+              provider: 'phone',
+              createdAt: '2026-12-22T00:00:00Z',
+              lastSignInAt: '2026-12-22T00:00:00Z',
+            ),
+          ],
+        ),
+      ),
+      isFalse,
+    );
+    expect(signUpHitExistingAccount(null), isFalse);
+    expect(numberInUse.code, 'number_in_use');
+  });
+
+  test('otp-ticket refusals show the server message', () {
+    final f = ticketFailure(429, {
+      'error': {
+        'code': 'ip_limit',
+        'message': 'Too many codes from this network.',
+      },
+    });
+    expect(f, isA<RejectedFailure>());
+    expect((f as RejectedFailure).code, 'ip_limit');
+    expect(f.message, 'Too many codes from this network.');
+    expect(ticketFailure(500, null), isA<UnexpectedFailure>());
   });
 }

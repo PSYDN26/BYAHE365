@@ -1,0 +1,150 @@
+# Store builds, started by hand (Actions → Release builds → Run workflow).
+# Android: signed AAB + APK when the upload-key secrets exist, else debug-signed.
+# iOS: unsigned archive (--no-codesign) until the Apple Developer account and
+# signing secrets exist; it still proves the iOS app compiles.
+name: Release builds
+
+on:
+  # GitHub only lists a manual workflow once it exists on the default branch.
+  # This push trigger registers it from feat/free-kyc-cod (one-branch rule);
+  # the jobs skip on push, so only a manual run builds anything.
+  push:
+    branches: [feat/free-kyc-cod]
+    paths: ['.github/workflows/release-builds.yml']
+  workflow_dispatch:
+    inputs:
+      stage:
+        description: env file to use (staging or prod)
+        required: true
+        default: staging
+        type: choice
+        options: [staging, prod]
+      platform:
+        description: What to build (macOS minutes cost 10x, so iOS alone is cheaper)
+        required: true
+        default: all
+        type: choice
+        options: [all, android, ios]
+      ios_runner:
+        description: macOS runner (try macos-15-intel or macos-14 when arm64 runners are busy)
+        required: false
+        default: macos-15
+        type: choice
+        options: [macos-15, macos-15-intel, macos-14]
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: '3.50.3'
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    name: Android (AAB + APK)
+    if: github.event_name == 'workflow_dispatch' && inputs.platform != 'ios'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build number (minutes since 2026, same scale in every workflow)
+        run: |
+          echo "BUILD_NO=$(( ($(date +%s) - 1767225600) / 60 ))" >> "$GITHUB_ENV"
+          echo "APP_VERSION=$(grep -m1 '^version:' apps/customer/pubspec.yaml | sed 's/version: //; s/+.*//')" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Production env check (prod only)
+        if: inputs.stage == 'prod'
+        run: python3 tools/prod/preflight.py env/prod.json
+      - name: Write upload key (only if the secrets exist)
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            # The staging debug key is public in tools/android: never ship prod with it.
+            if [ "${{ inputs.stage }}" = "prod" ]; then echo "::error::prod needs the Play upload key (ANDROID_UPLOAD_* secrets)"; exit 1; fi
+            echo "No upload key: debug-signed staging builds."; exit 0
+          fi
+          for app in customer partner; do
+            echo "$KEYSTORE_B64" | base64 -d > apps/$app/android/upload.jks
+            printf 'storeFile=upload.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
+              "$STORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > apps/$app/android/key.properties
+          done
+      - name: Build
+        run: |
+          for app in customer partner; do
+            (cd apps/$app && flutter build appbundle --release --build-number=$BUILD_NO --dart-define=APP_BUILD=$BUILD_NO-$GITHUB_SHA --dart-define=APP_VERSION=$APP_VERSION --dart-define-from-file=../../env/${{ inputs.stage }}.json \
+              && flutter build apk --release --build-number=$BUILD_NO --dart-define=APP_BUILD=$BUILD_NO-$GITHUB_SHA --dart-define=APP_VERSION=$APP_VERSION --dart-define-from-file=../../env/${{ inputs.stage }}.json)
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-${{ inputs.stage }}-${{ github.sha }}
+          retention-days: 30
+          path: |
+            apps/*/build/app/outputs/bundle/release/app-release.aab
+            apps/*/build/app/outputs/flutter-apk/app-release.apk
+
+  ios:
+    name: iOS (unsigned archive + IPA)
+    if: github.event_name == 'workflow_dispatch' && inputs.platform != 'android'
+    runs-on: ${{ inputs.ios_runner || 'macos-15' }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build number (minutes since 2026, same scale in every workflow)
+        run: |
+          echo "BUILD_NO=$(( ($(date +%s) - 1767225600) / 60 ))" >> "$GITHUB_ENV"
+          echo "APP_VERSION=$(grep -m1 '^version:' apps/customer/pubspec.yaml | sed 's/version: //; s/+.*//')" >> "$GITHUB_ENV"
+      # firebase-ios-sdk 13 needs Swift tools 6.2 (Xcode 26); App Store also
+      # needs the Xcode 26 SDK. Pick the newest Xcode 26 on the runner.
+      - name: Select Xcode 26
+        run: |
+          x=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | grep -v -i beta | sort -V | tail -1)
+          [ -n "$x" ] || { ls -d /Applications/Xcode*.app; echo "::error::No Xcode 26 on this runner"; exit 1; }
+          sudo xcode-select -s "$x/Contents/Developer"
+          xcodebuild -version
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Build
+        run: |
+          for app in customer partner; do
+            (cd apps/$app && flutter build ipa --release --no-codesign --build-number=$BUILD_NO --dart-define=APP_BUILD=$BUILD_NO-$GITHUB_SHA --dart-define=APP_VERSION=$APP_VERSION \
+              --dart-define-from-file=../../env/${{ inputs.stage }}.json)
+          done
+      # Unsigned .ipa (Payload/Runner.app zipped). Not installable as is:
+      # a sideload tool (e.g. Sideloadly) or Xcode must sign it with
+      # Sherwin's Apple ID / development certificate first.
+      - name: Package unsigned IPAs
+        run: |
+          mkdir -p dist
+          for app in customer partner; do
+            a=$(ls -d apps/$app/build/ios/archive/*.xcarchive/Products/Applications/*.app | head -1)
+            rm -rf Payload && mkdir Payload && cp -R "$a" Payload/
+            zip -qry "dist/byahe365-$app-${{ inputs.stage }}-unsigned.ipa" Payload
+          done
+          ls -l dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-${{ inputs.stage }}-${{ github.sha }}
+          retention-days: 14
+          path: |
+            dist/*.ipa
+            apps/*/build/ios/archive

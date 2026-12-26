@@ -1,0 +1,23 @@
+{
+  "id": "B365-040",
+  "title": "Finish the Google Play listing",
+  "type": "chore",
+  "feature": "F-16",
+  "priority": "P4",
+  "blocked": "Sherwin to answer the three listing questions",
+  "description": "The drafts are written. Three answers are missing: whether stores sell alcohol, the listing contact details, and the Privacy Policy address.",
+  "acceptance": [
+    "Sherwin approves the text, data safety and content rating"
+  ],
+  "phase": "backlog",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-25T01:05:33.257Z",
+      "note": "Added from AGENTS.md when the board was set up."
+    }
+  ],
+  "created": "2026-12-25T01:05:33.257Z",
+  "updated": "2026-12-25T01:05:33.257Z"
+}

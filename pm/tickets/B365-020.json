@@ -1,0 +1,23 @@
+{
+  "id": "B365-020",
+  "title": "Test one full order on customer, merchant and rider devices",
+  "type": "test",
+  "feature": "F-04",
+  "priority": "P1",
+  "blocked": "Sherwin to test on staging with real phones",
+  "description": "Run the cases in the QA spec on the newest staging build. Add a bug ticket for each failure.",
+  "acceptance": [
+    "M-20, M-21 and M-22 pass"
+  ],
+  "phase": "backlog",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-25T01:05:33.248Z",
+      "note": "Added from AGENTS.md when the board was set up."
+    }
+  ],
+  "created": "2026-12-25T01:05:33.248Z",
+  "updated": "2026-12-25T01:05:33.248Z"
+}

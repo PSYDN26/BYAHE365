@@ -14,6 +14,9 @@ workspace:
   - packages/byahe_maps
   - packages/feature_auth
   - packages/feature_profile
+  - packages/feature_orders
+  - packages/byahe_notify
+  - packages/feature_admin
 
 dev_dependencies:
   very_good_analysis: ^10.0.0

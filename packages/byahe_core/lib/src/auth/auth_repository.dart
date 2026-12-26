@@ -4,8 +4,11 @@ import 'dart:convert';
 import 'package:byahe_core/src/auth/app_role.dart';
 import 'package:byahe_core/src/auth/phone_number.dart';
 import 'package:byahe_core/src/errors/app_failure.dart';
+import 'package:flutter/foundation.dart' show kIsWeb, mapEquals;
 import 'package:meta/meta.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:uuid/uuid.dart';
 
 /// The signed-in account, read from the access token claims that
 /// `core.custom_access_token_hook` adds.
@@ -16,6 +19,8 @@ class AuthSession {
     required this.role,
     required this.status,
     this.publicId,
+    this.roles = const {},
+    this.mustChangePassword = false,
   });
 
   final String userId;
@@ -25,7 +30,49 @@ class AuthSession {
   final AccountStatus status;
   final String? publicId;
 
+  /// Every role of the account with its own status (one number, several
+  /// roles). Empty for tokens from before the `app_roles` claim.
+  final Map<AppRole, AccountStatus> roles;
+
+  /// Staff email account still on the first password given to it: the app
+  /// sends it to the new-password page first. A nudge only, never used to
+  /// allow anything (the claim comes from user metadata).
+  final bool mustChangePassword;
+
   bool get isActive => status == AccountStatus.active;
+
+  /// The same account seen from one app: [role] becomes the account's role
+  /// for that app (staff first on web), or null when it has none there.
+  /// Old tokens without [roles] are returned unchanged.
+  AuthSession forApp(ByaheApp app) {
+    if (roles.isEmpty) return this;
+    AppRole? chosen;
+    for (final r in app.roles) {
+      final st = roles[r];
+      if (st == null) continue;
+      if (r.isStaff) {
+        chosen = r;
+        break;
+      }
+      if (chosen == null ||
+          (st == AccountStatus.active &&
+              roles[chosen] != AccountStatus.active)) {
+        chosen = r;
+      }
+    }
+    return AuthSession(
+      userId: userId,
+      role: chosen,
+      status: chosen == null ? AccountStatus.active : roles[chosen]!,
+      publicId: publicId,
+      roles: roles,
+      mustChangePassword: mustChangePassword,
+    );
+  }
+
+  /// True when the account has roles, but none for [app].
+  bool missingRoleFor(ByaheApp app) =>
+      roles.isNotEmpty && !roles.keys.any(app.roles.contains);
 
   @override
   bool operator ==(Object other) =>
@@ -33,10 +80,19 @@ class AuthSession {
       other.userId == userId &&
       other.role == role &&
       other.status == status &&
-      other.publicId == publicId;
+      other.publicId == publicId &&
+      mapEquals(other.roles, roles) &&
+      other.mustChangePassword == mustChangePassword;
 
   @override
-  int get hashCode => Object.hash(userId, role, status, publicId);
+  int get hashCode => Object.hash(
+    userId,
+    role,
+    status,
+    publicId,
+    mustChangePassword,
+    Object.hashAllUnordered(roles.entries.map((e) => (e.key, e.value))),
+  );
 }
 
 /// What kind of OTP the user is typing.
@@ -56,6 +112,7 @@ abstract interface class AuthRepository {
     required String password,
     required String displayName,
     AppRole? signUpAs,
+    String? captchaToken,
   });
 
   Future<void> verifyOtp({
@@ -67,20 +124,48 @@ abstract interface class AuthRepository {
   Future<void> resendOtp({
     required PhoneNumber phone,
     required OtpPurpose purpose,
+    String? captchaToken,
   });
 
   Future<void> signIn({required PhoneNumber phone, required String password});
 
+  /// Staff sign-in with email and password (web only). Staff accounts made
+  /// in the Supabase dashboard have an email and no phone.
+  Future<void> signInWithEmail({
+    required String email,
+    required String password,
+  });
+
+  /// First staff sign-in: email + one-time set-up code from a super admin;
+  /// the person chooses [password]. Then signs in.
+  Future<void> setUpStaff({
+    required String email,
+    required String code,
+    required String password,
+  });
+
   /// Sends a code; after [verifyOtp] the user is signed in and can call
   /// [setNewPassword].
-  Future<void> requestPasswordReset(PhoneNumber phone);
+  ///
+  /// Every call that sends an SMS code first gets an OTP ticket from the
+  /// server (IP and device limits; [captchaToken] is the Turnstile token on web).
+  Future<void> requestPasswordReset(PhoneNumber phone, {String? captchaToken});
 
   Future<void> setNewPassword(String password);
 
   Future<void> signOut();
 
+  /// Gets a new access token so role and status claims are current
+  /// (after sign-up, or after an admin approves the account).
+  Future<void> refreshSession();
+
   /// Deletes the account on the server, then signs out.
   Future<void> deleteAccount();
+
+  /// Adds a role to the signed-in account (no SMS code: the user signed in
+  /// with their password). Customer is active at once; rider and merchant
+  /// wait for review. Refreshes the token so the new role shows.
+  Future<AccountStatus> addRole(AppRole role);
 }
 
 /// Password rule shown on sign-up: 8+ characters with a letter and a number.
@@ -117,8 +202,10 @@ class SupabaseAuthRepository implements AuthRepository {
     required String password,
     required String displayName,
     AppRole? signUpAs,
-  }) => _guard(
-    () => _auth.signUp(
+    String? captchaToken,
+  }) => _guard(() async {
+    await _otpTicket(phone, captchaToken);
+    final res = await _auth.signUp(
       phone: phone.e164,
       password: password,
       data: {
@@ -126,31 +213,42 @@ class SupabaseAuthRepository implements AuthRepository {
         if (signUpAs == AppRole.deliveryRider || signUpAs == AppRole.merchant)
           'signup_as': signUpAs!.wire,
       },
-    ),
-  );
+    );
+    // A number that is already registered and confirmed gets NO SMS: Supabase
+    // answers with a placeholder user that has no identities. Say so plainly
+    // (Sherwin, 2026-12-22) instead of opening an empty code screen.
+    if (signUpHitExistingAccount(res.user)) throw numberInUse;
+    return res;
+  });
 
   @override
   Future<void> verifyOtp({
     required PhoneNumber phone,
     required String code,
     required OtpPurpose purpose,
-  }) => _guard(
-    () => _auth.verifyOTP(phone: phone.e164, token: code, type: OtpType.sms),
-  );
+  }) => _guard(() async {
+    await _auth.verifyOTP(phone: phone.e164, token: code, type: OtpType.sms);
+    // The profile row is made when the user is created. If the first token
+    // came without our claims, get one more token right away.
+    if (current?.role == null) await _auth.refreshSession();
+    return null;
+  });
 
   @override
   Future<void> resendOtp({
     required PhoneNumber phone,
     required OtpPurpose purpose,
-  }) => _guard(
-    () => switch (purpose) {
+    String? captchaToken,
+  }) => _guard(() async {
+    await _otpTicket(phone, captchaToken);
+    return switch (purpose) {
       OtpPurpose.signUp => _auth.resend(type: OtpType.sms, phone: phone.e164),
       OtpPurpose.passwordReset => _auth.signInWithOtp(
         phone: phone.e164,
         shouldCreateUser: false,
       ),
-    },
-  );
+    };
+  });
 
   @override
   Future<void> signIn({
@@ -161,23 +259,114 @@ class SupabaseAuthRepository implements AuthRepository {
   );
 
   @override
-  Future<void> requestPasswordReset(PhoneNumber phone) => _guard(
-    () => _auth.signInWithOtp(phone: phone.e164, shouldCreateUser: false),
-  );
+  Future<void> requestPasswordReset(
+    PhoneNumber phone, {
+    String? captchaToken,
+  }) => _guard(() async {
+    await _otpTicket(phone, captchaToken);
+    return _auth.signInWithOtp(phone: phone.e164, shouldCreateUser: false);
+  });
+
+  /// Asks the server for an OTP ticket (see otp-ticket Edge Function).
+  Future<void> _otpTicket(PhoneNumber phone, String? captchaToken) async {
+    try {
+      await _client.functions.invoke(
+        'otp-ticket',
+        body: {
+          'phone': phone.e164,
+          'device': await deviceId(),
+          'channel': kIsWeb ? 'web' : 'app',
+          'turnstile_token': ?captchaToken,
+        },
+      );
+    } on FunctionException catch (e) {
+      throw ticketFailure(e.status, e.details);
+    }
+  }
 
   @override
-  Future<void> setNewPassword(String password) =>
-      _guard(() => _auth.updateUser(UserAttributes(password: password)));
+  Future<void> setNewPassword(String password) => _guard(() async {
+    await _auth.updateUser(
+      UserAttributes(password: password, data: {'pw_changed': true}),
+    );
+    // New token so the first-password nudge goes away.
+    await _auth.refreshSession();
+    return null;
+  });
+
+  @override
+  Future<void> setUpStaff({
+    required String email,
+    required String code,
+    required String password,
+  }) async {
+    try {
+      await _client.functions.invoke(
+        'staff-setup',
+        body: {
+          'email': email.trim(),
+          'code': code.trim(),
+          'password': password,
+        },
+      );
+    } on FunctionException catch (e) {
+      throw staffSetupFailure(e.details);
+    } on Exception catch (e) {
+      if (e.toString().contains('SocketException') ||
+          e.toString().contains('ClientException')) {
+        throw const NetworkFailure();
+      }
+      rethrow;
+    }
+    await signInWithEmail(email: email, password: password);
+  }
+
+  @override
+  Future<void> signInWithEmail({
+    required String email,
+    required String password,
+  }) => _guard(
+    () => _auth.signInWithPassword(email: email.trim(), password: password),
+  );
 
   @override
   Future<void> signOut() => _guard(() => _auth.signOut());
 
   @override
+  Future<void> refreshSession() => _guard(() async {
+    if (_auth.currentSession == null) return null;
+    return _auth.refreshSession();
+  });
+
+  @override
   Future<void> deleteAccount() => _guard(() async {
-    await _client.functions.invoke('account-delete');
+    try {
+      await _client.functions.invoke('account-delete');
+    } on FunctionException catch (e) {
+      // e.g. 409 open_orders: "Finish or cancel your open orders first…"
+      throw deleteAccountFailure(e.details);
+    }
     await _auth.signOut();
     return null;
   });
+
+  @override
+  Future<AccountStatus> addRole(AppRole role) async {
+    late AccountStatus status;
+    await _guard(() async {
+      try {
+        final r = await _client
+            .schema('core')
+            .rpc<String>('add_my_role', params: {'p_role': role.wire});
+        status = AccountStatus.fromWire(r);
+      } on PostgrestException catch (e) {
+        throw addRoleFailure(e.message);
+      }
+      await _auth.refreshSession();
+      return null;
+    });
+    return status;
+  }
 
   Future<void> _guard(Future<Object?> Function() action) async {
     try {
@@ -202,10 +391,64 @@ class SupabaseAuthRepository implements AuthRepository {
   }
 }
 
+/// Sign-up with a number that already has a confirmed account.
+const numberInUse = RejectedFailure(
+  'This number already has a Byahe365 account. Sign in with your password '
+  'to use it here (one number works for customer, rider and merchant). '
+  'Forgot it? Use "Forgot password".',
+  code: 'number_in_use',
+);
+
+/// True when Supabase answered a sign-up for an existing, confirmed number
+/// (no SMS is sent then).
+@visibleForTesting
+bool signUpHitExistingAccount(User? user) =>
+    user != null && (user.identities?.isEmpty ?? false);
+
+/// Maps an otp-ticket refusal to a user-safe message.
+@visibleForTesting
+AppFailure ticketFailure(int status, Object? details) {
+  final error = details is Map ? details['error'] : null;
+  final code = error is Map ? error['code'] as String? : null;
+  final message = error is Map ? error['message'] as String? : null;
+  if (status == 429 || status == 403 || status == 400) {
+    return RejectedFailure(
+      message ?? 'Please wait a minute before trying again.',
+      code: code ?? 'rate_limited',
+    );
+  }
+  return const UnexpectedFailure(
+    'We could not send the SMS. Please try again.',
+  );
+}
+
+const _deviceKey = 'byahe_device_id';
+
+/// A random id for this install (not a hardware id). Used only for the
+/// per-device SMS code limit. Falls back to a fresh id if storage fails.
+Future<String> deviceId() async {
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getString(_deviceKey);
+    if (saved != null) return saved;
+    final id = const Uuid().v4();
+    await prefs.setString(_deviceKey, id);
+    return id;
+  } on Object {
+    return const Uuid().v4();
+  }
+}
+
 /// Maps Supabase Auth errors to short, user-safe messages.
 @visibleForTesting
 AppFailure mapAuthError(String? status, String? code, String message) {
-  switch (code) {
+  // Older Auth answers carry no error_code, only this text.
+  final kind =
+      code ??
+      (message.contains('Invalid login credentials')
+          ? 'invalid_credentials'
+          : null);
+  switch (kind) {
     case 'invalid_credentials':
       return const RejectedFailure(
         'Wrong mobile number or password.',
@@ -251,6 +494,66 @@ AppFailure mapAuthError(String? status, String? code, String message) {
   return const UnexpectedFailure();
 }
 
+/// The server's message for a refused account deletion.
+AppFailure deleteAccountFailure(Object? details) {
+  final error = details is Map ? details['error'] : null;
+  if (error is Map && error['message'] is String) {
+    return RejectedFailure(
+      error['message'] as String,
+      code: error['code'] as String?,
+    );
+  }
+  return const UnexpectedFailure(
+    'We could not delete the account. Please try again.',
+  );
+}
+
+/// The server's message for a refused staff set-up.
+AppFailure staffSetupFailure(Object? details) {
+  if (details is Map) {
+    final error = details['error'];
+    if (error is Map && error['message'] is String) {
+      return RejectedFailure(
+        error['message'] as String,
+        code: error['code'] as String?,
+      );
+    }
+  }
+  return const UnexpectedFailure(
+    'We could not finish the set-up. Please try again.',
+  );
+}
+
+/// Clear message for a refused [AuthRepository.addRole].
+AppFailure addRoleFailure(String message) {
+  if (message.contains('staff_account')) {
+    return const RejectedFailure(
+      'Staff numbers cannot be used for customer, rider or merchant '
+      'accounts. Please use another number.',
+      code: 'staff_account',
+    );
+  }
+  if (message.contains('account_inactive')) {
+    return const RejectedFailure(
+      'This account is on hold. Please contact Byahe365 support.',
+      code: 'account_inactive',
+    );
+  }
+  return const UnexpectedFailure('We could not add that. Please try again.');
+}
+
+/// Email-only account (no phone) that never changed its first password.
+bool _firstStaffPassword(Map<String, dynamic> payload) {
+  final email = payload['email'];
+  final phone = payload['phone'];
+  final meta = payload['user_metadata'];
+  final changed = meta is Map && meta['pw_changed'] == true;
+  return email is String &&
+      email.isNotEmpty &&
+      (phone is! String || phone.isEmpty) &&
+      !changed;
+}
+
 /// Reads our claims from a JWT without verifying it (the server verifies).
 AuthSession? sessionFromJwt(String? jwt) {
   if (jwt == null) return null;
@@ -263,11 +566,19 @@ AuthSession? sessionFromJwt(String? jwt) {
     final userId = payload['sub'];
     if (userId is! String) return null;
     final publicId = payload['public_id'];
+    final rawRoles = payload['app_roles'];
+    final roles = <AppRole, AccountStatus>{
+      if (rawRoles is Map)
+        for (final e in rawRoles.entries)
+          ?AppRole.fromWire(e.key): AccountStatus.fromWire(e.value),
+    };
     return AuthSession(
       userId: userId,
       role: AppRole.fromWire(payload['app_role']),
       status: AccountStatus.fromWire(payload['app_status'] ?? 'active'),
       publicId: publicId is String ? publicId : null,
+      roles: roles,
+      mustChangePassword: _firstStaffPassword(payload),
     );
   } on FormatException {
     return null;

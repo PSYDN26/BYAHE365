@@ -30,7 +30,7 @@ status: proposed
 ## 2. Who can do what
 - **RLS on every table**, deny by default. Policies by role and by owner.
 - Every function checks: is this user allowed to touch **this** order or store? (stops IDOR/BOLA).
-- One role per account (D4). Role is in the JWT and checked again in SQL.
+- One number, several roles (D38). Each role is a row in `core.account_roles`; SQL checks the role for every action (`core.has_role`), never editable user metadata. Staff numbers hold no other role.
 - Merchant modes (D30) are UI modes, not more power. The server still checks the merchant id.
 - The `service_role` key is only in server functions. Never in an app or in Git.
 - RLS tests (pgTAP) for each role: customer, rider, merchant, CSR, admin, stranger.

@@ -80,7 +80,7 @@ class SupabasePlaceRepository implements PlaceRepository {
         .select('code, name, in_service')
         .inFilter('level', ['city', 'municipality'])
         .eq('in_service', true)
-        .order('name');
+        .order('name', ascending: true);
     return rows.map(_place).toList();
   });
 
@@ -92,7 +92,7 @@ class SupabasePlaceRepository implements PlaceRepository {
         .select('code, name, in_service')
         .eq('parent_code', cityCode)
         .eq('level', 'barangay')
-        .order('name');
+        .order('name', ascending: true);
     return rows.map(_place).toList();
   });
 }
@@ -103,7 +103,7 @@ class SupabaseAddressRepository implements AddressRepository {
 
   static const _select =
       'id, label, barangay_code, street, landmark, is_default, lat, lng, '
-      'barangay:psgc!addresses_barangay_code_fkey(name, city:psgc!psgc_parent_code_fkey(name))';
+      'barangay:psgc!addresses_barangay_code_fkey(name, city:parent_code(name))';
 
   Map<String, Object?> _row(AddressDraft d) => {
     'label': d.label.name,
@@ -124,7 +124,7 @@ class SupabaseAddressRepository implements AddressRepository {
         .from('addresses')
         .select(_select)
         .order('is_default', ascending: false)
-        .order('created_at');
+        .order('created_at', ascending: true);
     return rows.map((r) {
       final brgy = r['barangay'] as Map<String, dynamic>?;
       final city = brgy?['city'] as Map<String, dynamic>?;
@@ -165,10 +165,13 @@ class SupabaseKycRepository implements KycRepository {
 
   @override
   Future<List<KycDocument>> mine() => _guard(() async {
+    final uid = _db.auth.currentUser?.id;
+    if (uid == null) throw const AuthFailure();
     final rows = await _db
         .schema('core')
         .from('kyc_documents')
         .select('doc_type, status, review_note, created_at')
+        .eq('user_id', uid)
         .order('created_at', ascending: false);
     return [
       for (final r in rows)
@@ -183,7 +186,7 @@ class SupabaseKycRepository implements KycRepository {
   });
 
   @override
-  Future<void> submit(
+  Future<String> submit(
     KycDocType type,
     Uint8List bytes, {
     required String mimeType,
@@ -199,9 +202,30 @@ class SupabaseKycRepository implements KycRepository {
           bytes,
           fileOptions: FileOptions(contentType: mimeType),
         );
-    await _db.schema('core').from('kyc_documents').insert({
-      'doc_type': type.wire,
-      'storage_path': path,
-    });
+    final row = await _db
+        .schema('core')
+        .from('kyc_documents')
+        .insert({
+          'doc_type': type.wire,
+          'storage_path': path,
+          'notice_version': kycNoticeVersion,
+        })
+        .select('id')
+        .single();
+    return row['id'] as String;
   });
+
+  @override
+  Future<void> saveChecks(
+    String docId,
+    Map<String, Object?> hints, {
+    String? idNumber,
+  }) => _guard(
+    () => _db
+        .schema('core')
+        .rpc<void>(
+          'kyc_save_checks',
+          params: {'p_doc': docId, 'p_hints': hints, 'p_id_number': idNumber},
+        ),
+  );
 }

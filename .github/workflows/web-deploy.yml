@@ -1,0 +1,69 @@
+# Staging web on Cloudflare Pages (free plan; D35). Started by hand.
+#   customer web  -> Pages project byahe365-staging-app
+#   merchant/admin/CSR web -> Pages project byahe365-staging-ops
+# Needs repo secrets CLOUDFLARE_API_TOKEN (Pages: Edit) and CLOUDFLARE_ACCOUNT_ID.
+# Staging only: always builds with env/staging.json. No production.
+name: Staging web deploy
+
+on:
+  # Registers the manual workflow from this branch (one-branch rule); jobs skip on push.
+  push:
+    branches: [feat/free-kyc-cod]
+    paths: ['.github/workflows/web-deploy.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Check secrets
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::CLOUDFLARE_API_TOKEN is not set"; exit 1; }
+          test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "::error::CLOUDFLARE_ACCOUNT_ID is not set"; exit 1; }
+      - uses: actions/checkout@v4
+      - name: Build number (minutes since 2026, same scale in every workflow)
+        run: |
+          echo "BUILD_NO=$(( ($(date +%s) - 1767225600) / 60 ))" >> "$GITHUB_ENV"
+          echo "APP_VERSION=$(grep -m1 '^version:' apps/customer/pubspec.yaml | sed 's/version: //; s/+.*//')" >> "$GITHUB_ENV"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          channel: stable
+          cache: true
+      - run: dart pub get
+      - name: Web push service worker (removed when Firebase is not set)
+        run: python3 tools/push/write_web_sw.py env/staging.json apps/customer/web apps/web/web
+      - name: Build customer web
+        working-directory: apps/customer
+        run: flutter build web --release --build-number=$BUILD_NO --dart-define=APP_BUILD=$BUILD_NO-$GITHUB_SHA --dart-define=APP_VERSION=$APP_VERSION --dart-define-from-file=../../env/staging.json
+      - name: Build merchant/admin web
+        working-directory: apps/web
+        run: flutter build web --release --build-number=$BUILD_NO --dart-define=APP_BUILD=$BUILD_NO-$GITHUB_SHA --dart-define=APP_VERSION=$APP_VERSION --dart-define-from-file=../../env/staging.json
+      - name: SPA fallback and no indexing
+        run: |
+          for d in apps/customer/build/web apps/web/build/web; do
+            printf '/* /index.html 200\n' > "$d/_redirects"
+            printf '/*\n  X-Robots-Tag: noindex\n' > "$d/_headers"
+          done
+      - name: Deploy to Cloudflare Pages
+        run: |
+          set -euo pipefail
+          for p in byahe365-staging-app byahe365-staging-ops; do
+            npx -y wrangler@4 pages project create "$p" --production-branch=staging >/dev/null 2>&1 || true
+          done
+          npx -y wrangler@4 pages deploy apps/customer/build/web --project-name=byahe365-staging-app --branch=staging --commit-dirty=true
+          npx -y wrangler@4 pages deploy apps/web/build/web --project-name=byahe365-staging-ops --branch=staging --commit-dirty=true
+          echo "Customer: https://byahe365-staging-app.pages.dev"
+          echo "Merchant/admin: https://byahe365-staging-ops.pages.dev"

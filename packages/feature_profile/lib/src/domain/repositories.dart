@@ -26,9 +26,18 @@ abstract interface class KycRepository {
   Future<List<KycDocument>> mine();
 
   /// Uploads a WebP (or JPEG fallback) picture and records it for review.
-  Future<void> submit(
+  /// Returns the new document id.
+  Future<String> submit(
     KycDocType type,
     Uint8List bytes, {
     required String mimeType,
+  });
+
+  /// Saves the free photo checks for a document still waiting for review.
+  /// [idNumber] goes only to the duplicate check (stored as a keyed hash).
+  Future<void> saveChecks(
+    String docId,
+    Map<String, Object?> hints, {
+    String? idNumber,
   });
 }

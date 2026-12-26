@@ -11,7 +11,7 @@ These rules are fixed. Do not change them without Sherwin's approval.
 | D1 | Build in Flutter. Mobile apps for Android and iOS. One web app (Flutter Web). *(Mobile split into two apps by D15.)* | 2026-12-15 | Sherwin |
 | D2 | Mobile app is for customers, delivery riders and the organizer scanner. | 2026-12-15 | Sherwin |
 | D3 | Web app is for admins, merchants, event organizers. | 2026-12-15 | Sherwin |
-| D4 | **One role for each account.** No persona switch. A merchant who wants to order food uses a second, customer account. | 2026-12-15 | Sherwin |
+| D4 | ~~One role for each account.~~ **Replaced by D38 (2026-12-22): one phone number, several roles.** | 2026-12-15 | Sherwin |
 | D5 | Keep screens simple. Each role sees only its own menu. | 2026-12-15 | Sherwin |
 | D6 | **Cash only** for the MVP. No GCash, no card, no wallet. | 2026-12-15 | Sherwin |
 | D7 | **Alerts and notifications are very important.** They are a Must for every role. See [[Alerts and notifications]]. | 2026-12-15 | Sherwin |
@@ -43,6 +43,10 @@ These rules are fixed. Do not change them without Sherwin's approval.
 | D33 | **One new Supabase project** for production with schemas `core` and `food` (later `tickets`). Replaces D9. Old projects hold **test data only**, so no data is copied. | 2026-12-19 | Sherwin |
 | D34 | **Supabase Auth** for login (phone + password); Semaphore sends OTPs through the Send SMS hook; admin TOTP. Replaces the custom JWT. | 2026-12-19 | Sherwin (with D33) |
 | D35 | **Cloudflare** hosts everything outside Supabase: web app (Pages), map tiles (R2), routing server (Containers), calls relay (TURN), security (WAF, Turnstile). | 2026-12-19 | Sherwin |
+| D36 | **All 10 unbuilt MVP features must be ready before launch:** support tickets, fare page, notification list, manual rider assignment, rider cash limit, merchant modes, in-app calls, route confirmation and warning, background location during a delivery, store ratings. Tickets B365-027 to B365-036. | 2026-12-25 | Sherwin |
+| D37 | **The apps run in the background during an active order**, so orders and deliveries can be tracked, with a live progress notification. Confirms D19 and adds the notification. Tickets B365-035, B365-048 and B365-049. | 2026-12-25 | Sherwin |
+| D38 | **One phone number, several roles** (replaces D4). One login per number; the app opened decides the role: Customer app = customer, Rider app = rider, web = merchant (or staff). Rider and merchant roles still need KYC and admin approval; the customer role is instant. Staff (CSR, admins) numbers hold no other role. A rider cannot take their own order or their own store's order; a merchant cannot order from their own store. Signing up with a used number says the number has an account and leads to sign-in to add the role. | 2026-12-22 | Sherwin |
+| D39 | **Merchant promotions** (adds to D20, which removed platform coupons). A store adds a promotion: auto or voucher (code), start and end date, discount % (1–90), items covered. The merchant absorbs the discount, taken from the base price (items only; delivery fee and rider pay unchanged). No stacking. Customers claim a voucher, then use it; the merchant sets its rules (uses per customer, total uses, claim limit, minimum spend, shown or secret). Deposit and cash due use the discounted total. Part of the P1 launch set (launch highlight). Spec F-18. | 2026-12-26 | Sherwin |
 
 ## Proposed (Claude picks for implementation, waiting for Sherwin's OK)
 | # | Proposal | Note |

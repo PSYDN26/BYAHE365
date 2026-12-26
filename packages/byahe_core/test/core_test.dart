@@ -46,6 +46,20 @@ void main() {
     expect(env.hasBackend, isFalse);
   });
 
+  test('AppEnv allows local http only outside prod', () {
+    AppEnv env(Stage stage, String url) => AppEnv(
+      stage: stage,
+      supabaseUrl: url,
+      supabasePublishableKey: 'sb_publishable_x',
+    );
+    expect(env(Stage.dev, 'http://127.0.0.1:54321').hasBackend, isTrue);
+    expect(env(Stage.staging, 'http://localhost:54321').hasBackend, isTrue);
+    expect(env(Stage.prod, 'http://127.0.0.1:54321').hasBackend, isFalse);
+    expect(env(Stage.dev, 'http://example.com').hasBackend, isFalse);
+    expect(env(Stage.dev, 'http://127.0.0.1.evil.com').hasBackend, isFalse);
+    expect(env(Stage.prod, 'https://x.supabase.co').hasBackend, isTrue);
+  });
+
   test('FeeQuote reads the server answer', () {
     final q = FeeQuote.fromJson(const {
       'quote_id': 'q1',
@@ -57,7 +71,21 @@ void main() {
     });
     expect(q.fee.format(), '₱63');
     expect(q.km, 3.1);
-    expect(q.isExpired(DateTime.utc(2026, 12, 19, 12, 10)), isTrue);
-    expect(q.isExpired(DateTime.utc(2026, 12, 19, 12, 9)), isFalse);
+    expect(q.isExpired(DateTime.now()), isFalse);
+  });
+
+  test('FeeQuote age comes from the phone, not its clock vs the server', () {
+    // Phone clock 2 hours ahead of the server: still a fresh quote.
+    final got = DateTime.utc(2026, 12, 19, 14);
+    final q = FeeQuote.fromJson(const {
+      'quote_id': 'q1',
+      'fee_centavos': 6300,
+      'distance_m': 3100,
+      'duration_s': 480,
+      'expires_at': '2026-12-19T12:10:00Z',
+      'polyline6': 'abc',
+    }, receivedAt: got);
+    expect(q.isExpired(got.add(const Duration(minutes: 5))), isFalse);
+    expect(q.isExpired(got.add(const Duration(minutes: 9))), isTrue);
   });
 }

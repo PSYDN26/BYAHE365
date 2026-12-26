@@ -25,6 +25,7 @@ class WebpPhoto {
 /// Size rule per use: the long side is cut to [maxSide] px.
 enum PhotoUse {
   document(1600),
+  selfie(1200),
   item(800),
   banner(1600),
   logo(512),
@@ -43,3 +44,8 @@ Future<WebpPhoto?> pickWebp(
   PhotoSource source = PhotoSource.gallery,
   int quality = 80,
 }) => impl.pickWebp(use, source: source, quality: quality);
+
+/// Android: the picture taken just before Android closed the app (camera on
+/// a phone low on memory). Null everywhere else or when there is none.
+Future<WebpPhoto?> recoverLostPhoto(PhotoUse use, {int quality = 80}) =>
+    impl.recoverLostPhoto(use, quality: quality);

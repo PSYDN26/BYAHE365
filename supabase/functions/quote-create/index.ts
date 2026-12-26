@@ -5,29 +5,17 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { db } from "../_shared/db.ts";
 import { decodePolyline, isLatLng, routeCacheKey, routeCells } from "../_shared/geo.ts";
+import { ruleError } from "../_shared/action.ts";
 import { corsHeaders, fail, json } from "../_shared/http.ts";
+import { osrmRoute, type Route, RoutingNotConfigured } from "../_shared/routing.ts";
 
 const SERVICES = new Set(["food", "pasalubong", "express"]);
 const SIZES = new Set(["small", "medium", "large"]);
 const PROFILE = "moto-cheapest";
-
-type Route = { distance_m: number; duration_s: number; polyline6: string };
-
-async function osrmRoute(pickup: { lat: number; lng: number }, dropoff: { lat: number; lng: number }): Promise<Route | null> {
-  const base = Deno.env.get("ROUTING_URL");
-  if (!base) throw new Error("Missing secret: ROUTING_URL");
-  const coords = `${pickup.lng},${pickup.lat};${dropoff.lng},${dropoff.lat}`;
-  const url = `${base.replace(/\/$/, "")}/route/v1/driving/${coords}?overview=full&geometries=polyline6&alternatives=false`;
-  const res = await fetch(url, {
-    headers: { "x-routing-token": Deno.env.get("ROUTING_TOKEN") ?? "" },
-    signal: AbortSignal.timeout(8000),
-  });
-  if (!res.ok) throw new Error(`routing http ${res.status}`);
-  const body = await res.json();
-  if (body.code !== "Ok" || !body.routes?.length) return null;
-  const r = body.routes[0];
-  return { distance_m: Math.round(r.distance), duration_s: Math.round(r.duration), polyline6: r.geometry };
-}
+const OUTSIDE = {
+  pickup: "The pick-up point is outside our service area. Move the pin inside the area we serve.",
+  dropoff: "The drop-off point is outside our service area. Move the pin inside the area we serve.",
+};
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -56,6 +44,11 @@ Deno.serve(async (req) => {
 
   try {
     const sql = db();
+    // Service-area check first (ENH-002): cheap, and names the point that is outside.
+    const [areas] = await sql`select core.service_area_at(${pickup.lat}, ${pickup.lng}) as pickup,
+      core.service_area_at(${dropoff.lat}, ${dropoff.lng}) as dropoff`;
+    if (!areas.pickup) return fail(422, "pickup_outside_service_area", OUTSIDE.pickup);
+    if (!areas.dropoff) return fail(422, "dropoff_outside_service_area", OUTSIDE.dropoff);
     const key = routeCacheKey(pickup, dropoff, PROFILE);
     let route: Route | null = null;
     const [cached] = await sql`select distance_m, duration_s, polyline6 from core.route_cache where cache_key = ${key} and created_at > now() - interval '24 hours'`;
@@ -84,8 +77,15 @@ Deno.serve(async (req) => {
       polyline6: q.polyline6,
     });
   } catch (e) {
+    if (e instanceof RoutingNotConfigured) {
+      console.error("quote-create: ROUTING_URL is not set (OSRM not deployed)");
+      return fail(503, "routing_not_configured", "Delivery fees are not available yet. Road maps are still being set up.");
+    }
     const msg = (e as Error).message ?? "";
-    if (msg.includes("outside_service_area")) return fail(422, "outside_service_area", "We do not deliver there yet.");
+    if (msg.includes("pickup_outside_service_area")) return fail(422, "pickup_outside_service_area", OUTSIDE.pickup);
+    if (msg.includes("dropoff_outside_service_area")) return fail(422, "dropoff_outside_service_area", OUTSIDE.dropoff);
+    const known = ruleError(msg);
+    if (known) return known;
     if (msg.includes("distance_out_of_range")) return fail(422, "too_far", "This trip is too far for delivery.");
     console.error(`quote-create failed: ${msg}`);
     return fail(503, "routing_busy", "Delivery fee check is busy. Try again in a minute.");

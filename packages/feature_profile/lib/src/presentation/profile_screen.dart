@@ -12,9 +12,16 @@ import 'package:material_ui/material_ui.dart';
 
 /// Profile tab body: name, number, id, addresses/documents, log out, delete.
 class ProfileView extends ConsumerWidget {
-  const ProfileView({this.showAddresses = true, super.key});
+  const ProfileView({
+    this.showAddresses = true,
+    this.extra = const [],
+    super.key,
+  });
 
   final bool showAddresses;
+
+  /// App-specific rows shown above the account actions (e.g. Support).
+  final List<Widget> extra;
 
   Future<void> _editName(BuildContext context, WidgetRef ref, Profile p) async {
     final controller = TextEditingController(text: p.displayName ?? '');
@@ -61,70 +68,403 @@ class ProfileView extends ConsumerWidget {
         onRetry: () async => ref.invalidate(myProfileProvider),
       ),
       data: (p) {
-        final isPartner = KycDocType.requiredFor(p.role).isNotEmpty;
-        final text = Theme.of(context).textTheme;
-        return ListView(
-          padding: const EdgeInsets.all(BSpace.lg),
-          children: [
-            Card(
-              child: ListTile(
-                contentPadding: const EdgeInsets.all(BSpace.lg),
-                leading: CircleAvatar(
-                  radius: 26,
-                  backgroundColor: BColors.mint,
-                  child: Text(
-                    (p.displayName ?? '?').characters.first.toUpperCase(),
-                    style: text.titleLarge?.copyWith(color: BColors.green),
-                  ),
-                ),
-                title: Text(p.displayName ?? 'Add your name'),
-                subtitle: Text(
-                  [
-                    p.phone?.display,
-                    p.publicId,
-                  ].whereType<String>().join('  •  '),
-                ),
-                trailing: IconButton(
-                  tooltip: 'Edit name',
-                  icon: const Icon(Icons.edit_rounded),
-                  onPressed: () => unawaited(_editName(context, ref, p)),
+        final needsKyc = KycDocType.requiredFor(p.role).isNotEmpty;
+        final customer = p.role == AppRole.customer;
+        final verified = customer
+            ? ref.watch(myCodEligibleProvider).value
+            : null;
+        return RefreshIndicator(
+          onRefresh: () async {
+            ref
+              ..invalidate(myProfileProvider)
+              ..invalidate(myAddressesProvider)
+              ..invalidate(myCodEligibleProvider);
+          },
+          child: ListView(
+            padding: EdgeInsets.zero,
+            children: [
+              _Header(
+                profile: p,
+                onEditName: () => unawaited(_editName(context, ref, p)),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 110),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _Section(
+                      title: 'Account Info',
+                      child: Column(
+                        children: [
+                          _InfoRow(
+                            icon: FontAwesomeIcons.phone,
+                            label: 'Phone',
+                            value: Text(
+                              p.phone?.display ?? '—',
+                              style: bText(13, color: BColors.s700),
+                            ),
+                          ),
+                          _InfoRow(
+                            icon: FontAwesomeIcons.idBadge,
+                            label: 'Account',
+                            value: Text(
+                              p.role.label,
+                              style: bText(13, color: BColors.s700),
+                            ),
+                          ),
+                          if (customer)
+                            _InfoRow(
+                              icon: FontAwesomeIcons.shieldHalved,
+                              label: 'ID check',
+                              value: Tag(
+                                switch (verified) {
+                                  true => 'Verified',
+                                  false => 'Not verified',
+                                  null => '…',
+                                },
+                                background: verified ?? false
+                                    ? BColors.okBg
+                                    : BColors.s100,
+                                foreground: verified ?? false
+                                    ? BColors.okText
+                                    : BColors.s600,
+                              ),
+                              last: true,
+                            ),
+                        ],
+                      ),
+                    ),
+                    if (showAddresses) const _Addresses(),
+                    if (needsKyc && verified != true)
+                      _VerifyCard(
+                        customer: customer,
+                        onTap: () =>
+                            unawaited(context.push(ProfilePaths.documents)),
+                      )
+                    else if (needsKyc)
+                      ProfileLinkRow(
+                        icon: FontAwesomeIcons.solidIdCard,
+                        title: 'My documents',
+                        subtitle: 'ID and selfie checked for cash on delivery',
+                        onTap: () =>
+                            unawaited(context.push(ProfilePaths.documents)),
+                      ),
+                    ...extra,
+                    const SizedBox(height: 16),
+                    const AccountActions(),
+                  ],
                 ),
               ),
-            ),
-            const SizedBox(height: BSpace.md),
-            Card(
-              child: Column(
-                children: [
-                  if (showAddresses)
-                    ListTile(
-                      leading: const Icon(
-                        Icons.location_on_rounded,
-                        color: BColors.green,
-                      ),
-                      title: const Text('Saved addresses'),
-                      trailing: const Icon(Icons.chevron_right_rounded),
-                      onTap: () =>
-                          unawaited(context.push(ProfilePaths.addresses)),
-                    ),
-                  if (isPartner)
-                    ListTile(
-                      leading: const Icon(
-                        Icons.badge_rounded,
-                        color: BColors.green,
-                      ),
-                      title: const Text('My documents'),
-                      trailing: const Icon(Icons.chevron_right_rounded),
-                      onTap: () =>
-                          unawaited(context.push(ProfilePaths.documents)),
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(height: BSpace.xl),
-            const AccountActions(),
-          ],
+            ],
+          ),
         );
       },
     );
   }
+}
+
+class _Header extends StatelessWidget {
+  const _Header({required this.profile, required this.onEditName});
+
+  final Profile profile;
+  final VoidCallback onEditName;
+
+  @override
+  Widget build(BuildContext context) {
+    final name = profile.displayName;
+    final initials = (name ?? '?')
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((w) => w.isNotEmpty)
+        .take(2)
+        .map((w) => w.characters.first.toUpperCase())
+        .join();
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 36, 16, 28),
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [BColors.green, BColors.greenDark],
+        ),
+      ),
+      child: Column(
+        children: [
+          Container(
+            width: 80,
+            height: 80,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: BColors.orange,
+              shape: BoxShape.circle,
+              border: Border.all(color: const Color(0x4DFFFFFF), width: 3),
+            ),
+            child: Text(
+              initials.isEmpty ? '?' : initials,
+              style: bText(26, weight: FontWeight.w900, color: Colors.white),
+            ),
+          ),
+          const SizedBox(height: 14),
+          InkWell(
+            key: const Key('profile-edit-name'),
+            borderRadius: BorderRadius.circular(8),
+            onTap: onEditName,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Text(
+                      name ?? 'Add your name',
+                      overflow: TextOverflow.ellipsis,
+                      style: bText(
+                        20,
+                        weight: FontWeight.w900,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  const FaIcon(
+                    FontAwesomeIcons.pen,
+                    size: 12,
+                    color: Color(0xBFFFFFFF),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            profile.publicId,
+            style: bText(12, color: const Color(0xBFFFFFFF)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Section extends StatelessWidget {
+  const _Section({required this.title, required this.child, this.trailing});
+
+  final String title;
+  final Widget child;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 16),
+    child: BCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(title, style: bText(14, weight: FontWeight.w800)),
+              ),
+              ?trailing,
+            ],
+          ),
+          const SizedBox(height: 6),
+          child,
+        ],
+      ),
+    ),
+  );
+}
+
+class _InfoRow extends StatelessWidget {
+  const _InfoRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+    this.last = false,
+  });
+
+  final FaIconData icon;
+  final String label;
+  final Widget value;
+  final bool last;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(vertical: 12),
+    decoration: BoxDecoration(
+      border: last
+          ? null
+          : const Border(bottom: BorderSide(color: BColors.s100)),
+    ),
+    child: Row(
+      children: [
+        FaIcon(icon, size: 13, color: BColors.green),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(label, style: bText(13, color: BColors.s500)),
+        ),
+        value,
+      ],
+    ),
+  );
+}
+
+class _Addresses extends ConsumerWidget {
+  const _Addresses();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final list = ref.watch(myAddressesProvider).value ?? const [];
+    void manage() => unawaited(context.push(ProfilePaths.addresses));
+    return _Section(
+      title: 'Addresses',
+      trailing: TextButton(onPressed: manage, child: const Text('Manage')),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final a in list.take(3))
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              decoration: const BoxDecoration(
+                border: Border(bottom: BorderSide(color: BColors.s100)),
+              ),
+              child: Row(
+                children: [
+                  FaIcon(
+                    switch (a.label) {
+                      AddressLabel.home => FontAwesomeIcons.house,
+                      AddressLabel.work => FontAwesomeIcons.briefcase,
+                      AddressLabel.other => FontAwesomeIcons.locationDot,
+                    },
+                    size: 14,
+                    color: BColors.green,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Text(
+                              a.label.text,
+                              style: bText(13, weight: FontWeight.w800),
+                            ),
+                            if (a.isDefault) ...[
+                              const SizedBox(width: 6),
+                              const Tag('DEFAULT', size: 9),
+                            ],
+                          ],
+                        ),
+                        Text(
+                          a.oneLine,
+                          style: bText(11, color: BColors.s500),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          const SizedBox(height: 14),
+          ActionButton(
+            key: const Key('profile-manage-addresses'),
+            label: list.isEmpty ? 'Add an address' : 'Add / Manage Addresses',
+            variant: ActionButtonVariant.outline,
+            onPressed: () async => manage(),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _VerifyCard extends StatelessWidget {
+  const _VerifyCard({required this.customer, required this.onTap});
+
+  final bool customer;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => BCard(
+    key: const Key('profile-verify'),
+    color: const Color(0xFFF0FDF4),
+    border: const Color(0xFFBBF7D0),
+    radius: 18,
+    onTap: onTap,
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const IconTile(FontAwesomeIcons.solidIdCard, size: 38, iconSize: 16),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                customer ? 'Verify Your Identity' : 'My documents',
+                style: bText(13, weight: FontWeight.w800),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                customer
+                    ? 'Send a photo of your ID and a selfie once. A person '
+                          'checks them, then you can pay cash on delivery.'
+                    : 'Send the documents for your account. A person checks '
+                          'them before you can start.',
+                style: bText(12, color: BColors.s600, height: 1.5),
+              ),
+            ],
+          ),
+        ),
+        const FaIcon(
+          FontAwesomeIcons.chevronRight,
+          size: 12,
+          color: BColors.s400,
+        ),
+      ],
+    ),
+  );
+}
+
+/// A tappable row on the profile page (icon, title, one line).
+class ProfileLinkRow extends StatelessWidget {
+  const ProfileLinkRow({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+    super.key,
+  });
+
+  final FaIconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => BCard(
+    onTap: onTap,
+    child: Row(
+      children: [
+        IconTile(icon, size: 38, iconSize: 16),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: bText(13, weight: FontWeight.w800)),
+              Text(subtitle, style: bText(12, color: BColors.s500)),
+            ],
+          ),
+        ),
+        const FaIcon(
+          FontAwesomeIcons.chevronRight,
+          size: 12,
+          color: BColors.s400,
+        ),
+      ],
+    ),
+  );
 }

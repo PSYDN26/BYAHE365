@@ -1,0 +1,269 @@
+---
+title: Project spec
+version: 0.4.1
+updated: 2026-12-26
+checksum: beb2d2d14166
+---
+# Project spec
+
+What BYAHE365 is, who it is for and what the MVP must do. This file gives the scope in one page. The full reasons are in `docs/flutter-plan`, and the numbered decisions (D1, D2 and so on) are in `docs/flutter-plan/01 Decisions.md`.
+
+## Summary
+
+BYAHE365 is a local service app for Calapan and Oriental Mindoro. Customers order food and pasalubong (souvenirs) and send parcels. Local riders deliver, and local stores sell.
+
+| Who | Where | Main job |
+| --- | --- | --- |
+| Customer | Byahe365 app (Android, iOS) and customer web | Order, send a parcel, track, chat |
+| Rider | Byahe365 Partner app (Android first, iOS ready) | Go online, take jobs, deliver, see earnings |
+| Merchant | Partners web | Take orders, run the menu and store |
+| CSR and admin | Partners web | Check people and stores, support orders, run the settings |
+
+## Requirements for the whole product
+
+- MVP services are Food, Pasalubong and Express only (D20). Nothing unfinished or "coming soon" is shown.
+- Cash only (D6). A customer needs an approved ID before a cash order.
+- The delivery fee uses the cheapest road route, never a straight line (D22).
+- One phone number can hold several roles. The app that is opened decides the role. Rider and merchant roles need approval. Staff accounts stay separate. This replaced D4 on 2026-12-22.
+- All pictures are uploaded and stored as WebP, never linked (D25).
+- The server decides money, fees and permissions. The app never does.
+- Screens follow the approved teal prototype and stay simple.
+- Philippine law applies, including the Data Privacy Act.
+- Google Play release happens only after every QA check passes.
+
+## Decisions
+
+`docs/flutter-plan/01 Decisions.md` is the full list. Later decisions that change it:
+
+- 2026-12-22: one number, several roles.
+- 2026-12-22: place search uses our own OpenStreetMap index, and community places are checked by staff. No Google Maps API.
+- 2026-12-22: ads on the waiting page are uploaded pictures. Infomercials are links.
+- 2026-12-24: public email sign-up is closed. Sign-up is by phone. Staff join with a set-up code.
+- 2026-12-24: rider location is sent only while the app is open. Background location during an active delivery (D19) is added before launch.
+- 2026-12-25: all 10 unbuilt features on the MVP list must be ready before launch (D36). They are tickets B365-027 to B365-036.
+- 2026-12-25: the apps keep working in the background during an active order, with a live progress notification (D37).
+
+## Open questions
+
+- May Pasalubong stores sell alcohol? This changes the age rating of the app.
+- What are the merchant commission, the rider pay and the settlement cycle? The pilot default is no commission.
+
+## Features
+
+Each feature is one heading in the form `F-01: Name`. The first paragraph is its summary on the board. Never reuse a feature's number.
+
+### F-01: Project board
+
+One place where Sherwin and every AI agent can see the specs, the features, the tickets and who handled each phase.
+
+Acceptance:
+
+- An agent can read the project's state with one command before it starts work.
+- Each ticket shows who handled each phase.
+- An edited spec that was not given a new version is reported.
+
+### F-02: Accounts and roles
+
+People sign up with a phone number and use the same login for every role they hold.
+
+Acceptance:
+
+- Sign-up sends one SMS code. Later sign-ins use a password.
+- A number that is already registered is told so, and can add a role.
+- Staff sign in by email after using a set-up code, and hold no other role.
+- An account can be deleted in the app and on a public web page.
+
+### F-03: Identity checks
+
+Staff check each person's documents before that person can order with cash, ride or sell.
+
+Acceptance:
+
+- Each role sees only the documents that it needs, and can take a photo or upload one.
+- A person on staff always decides. Automatic checks are only hints.
+- Reviewers need an authenticator code.
+- A refused document shows the reason and can be sent again.
+
+### F-04: Food and Pasalubong orders
+
+Customers find a store, fill a cart and pay cash on delivery.
+
+Acceptance:
+
+- One search covers food and pasalubong.
+- An order moves from placed to delivered, and every side sees the same status.
+- When an item is missing, the total drops and the customer sees which item.
+- A double tap or a lost connection never makes two orders.
+
+### F-05: Express parcels
+
+Customers send a parcel from one point to another for a fee that is shown first.
+
+Acceptance:
+
+- The fee uses the cheapest road route and the parcel size.
+- The sender chooses who pays the rider.
+- A rider takes the parcel from pick-up to delivered.
+
+### F-06: Maps, fees and service areas
+
+Pins, road routes and service areas decide what can be delivered and for how much.
+
+Acceptance:
+
+- "Use my current location" puts a pin that the person still confirms.
+- A point outside the service area is refused with a clear message.
+- Admins can draw areas and set their services and hours.
+- Stores set how far they deliver.
+
+### F-07: Place search and community places
+
+People find a place by name and can suggest one that is missing.
+
+Acceptance:
+
+- Search returns named places inside active service areas.
+- Staff approve, refuse or merge each suggestion.
+- Private homes and phone numbers are refused.
+
+### F-08: Rider app
+
+Riders go online, take nearby jobs, deliver and see what they earned.
+
+Acceptance:
+
+- Only an approved and online rider sees jobs, and the first to take a job gets it.
+- The customer sees the rider move while the delivery is active.
+- Riders see their history and earnings.
+- The rider confirms the route, and leaving it shows a warning.
+- Location stays on in the background only during an active delivery, with a visible notice.
+- A rider above the cash limit gets no new cash job.
+
+### F-09: Merchant web
+
+Stores take orders, manage the menu and see their earnings.
+
+Acceptance:
+
+- A new order blinks and makes a sound until it is accepted.
+- The merchant edits categories, items, photos, hours and delivery range.
+- History shows orders and earnings by day.
+- A device can be set to POS, front-of-house or one-phone mode.
+
+### F-10: Admin and support web
+
+Staff run the platform from one site, and each level sees only what it may use.
+
+Acceptance:
+
+- Staff can check people and stores, support orders and hold an account.
+- Admins manage the homepage, store categories, service areas, ads and delivery fares.
+- Staff can assign a rider, and late orders stand out.
+- Every staff change is recorded in the audit log.
+
+### F-11: Chat and calls
+
+The customer talks to the store first, then to the rider, without seeing a phone number.
+
+Acceptance:
+
+- Chat is open only while the order is active, then becomes read-only.
+- Each side sees only its own part.
+- A message or a chat can be reported, and a person can be blocked.
+- Calls are made inside the app.
+
+### F-12: Alerts and notifications
+
+Each role hears about what needs action, even when the app is closed.
+
+Acceptance:
+
+- A new order alerts the merchant, and a new job alerts riders.
+- The customer is told about each order change.
+- Past notifications can be read again in the app.
+- An active order or delivery shows one live progress notification until it ends.
+
+### F-13: Large-order deposits
+
+A store can ask for a deposit on a large order through its own approved QR code.
+
+Acceptance:
+
+- Staff approve the store's QR before a customer sees it.
+- The customer uploads proof, and the store confirms it.
+- The deposit is taken off the cash due. Without proof, the order is cancelled after 30 minutes.
+
+### F-14: Homepage and ads
+
+Admins choose what customers see first and what applicants see while they wait.
+
+Acceptance:
+
+- Featured food is picked by hand or automatically.
+- Waiting riders and merchants see their application status and local ads.
+
+### F-15: Support and ratings
+
+Customers get help with a problem and rate what they received.
+
+Acceptance:
+
+- A customer can file a support ticket, and a CSR closes it.
+- A customer can rate a delivered order.
+
+### F-16: Launch
+
+Everything needed to run in production and publish the apps.
+
+Acceptance:
+
+- Production has its own database, keys, web address and backups.
+- Android is on Google Play after all QA checks pass.
+- iOS is on the App Store after its account is ready.
+
+### F-17: Legal and privacy
+
+The documents and registrations that the law and the app stores require.
+
+Acceptance:
+
+- Privacy Policy, Terms and account deletion have public pages.
+- A lawyer has reviewed the drafts in `docs/legal`.
+- Personal documents are deleted when their retention period ends.
+
+### F-18: Merchant promotions
+
+Stores give a percentage discount on chosen items, either automatically or with a voucher code (D39).
+
+Acceptance:
+
+- The merchant adds a promotion: type (auto or voucher), voucher code (voucher only), start and end date, discount percentage and the items it covers.
+- An auto promotion shows the old and new price on the store page and in the cart while it is in effect.
+- A voucher applies only when the customer types its code at checkout, and only to the items it covers.
+- The server works out every discounted price; the app never sends a price.
+- Promotions take effect and end on their dates (Manila time), and the merchant can pause or end one early.
+
+Rules (Sherwin, 2026-12-26):
+
+- The discount is taken from the item's base price and the merchant absorbs it. It lowers the items total only; the delivery fee and the rider's pay do not change.
+- No stacking: one voucher per order, and an item gets only the biggest discount that applies to it (auto or voucher).
+- Discount from 1% to 90%.
+- A customer claims a voucher first, then uses it. The merchant sets each voucher's rules: uses per customer (for example once), total uses, how many customers may claim it, a minimum spend, and whether it shows on the store page or is a secret code.
+- The large-order deposit (F-13) and the cash to collect use the discounted total.
+- Ready with the P1 launch set: it is a highlight of the launch promotion.
+
+Claude's picks (change on Sherwin's word): a voucher code is 4 to 20 letters or numbers, not case sensitive and unique within the store; a use is given back when the order is declined or cancelled; staff can see and pause any promotion.
+
+## Out of scope
+
+- Tickets and the organizer scanner (D11).
+- Rides, errands, tours, rentals and activities (D10).
+- Online payment, wallet, platform-paid coupons and feed (D6, D20). Store-paid promotions are F-18 (D39).
+
+## Change log
+
+- **0.4.1** (2026-12-26, claude-code): F-18 rules from Sherwin
+- **0.4.0** (2026-12-26, claude-code): F-18 merchant promotions (D39)
+- **0.3.0** (2026-12-25, claude-code): Sherwin: apps run in the background during an active order, with a live progress notification.
+- **0.2.0** (2026-12-25, claude-code): Sherwin decided that all 10 unbuilt MVP features must be ready before launch.
+- **0.1.0** (2026-12-25, claude-code): First version, drawn from docs/flutter-plan, AGENTS.md and Sherwin's later decisions.
