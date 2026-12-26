@@ -4,21 +4,39 @@
   "type": "feature",
   "feature": "F-11",
   "priority": "P4",
-  "blocked": "Cloudflare calls key (TURN) from Sherwin",
+  "blocked": "Sherwin: add Account > Realtime > Edit to the Cloudflare deploy token (and optional analytics token), then run M-52 and M-53 on two phones",
   "description": "D23 and D28, with WebRTC proposed in P4. Listed in the MVP scope. A search of the code on 2026-12-25 found that it is not built.",
   "acceptance": [
     "The store, then the rider, can call the customer in the app",
     "No phone number is shown"
   ],
-  "phase": "backlog",
+  "phase": "test",
   "history": [
     {
       "phase": "backlog",
       "harness": "claude-code",
       "at": "2026-12-25T01:05:33.254Z",
       "note": "Added from AGENTS.md when the board was set up."
+    },
+    {
+      "phase": "build",
+      "harness": "claude-code",
+      "at": "2026-12-26T01:40:34.406Z",
+      "note": "Started: Sherwin approved WebRTC + Cloudflare TURN relay (2026-12-26) with relay usage on the admin dashboard. calls + call_signals, start/answer/end/signal RPCs, call-ice and turn-usage functions, call screen."
+    },
+    {
+      "phase": "build",
+      "harness": "claude-code",
+      "at": "2026-12-26T01:40:59.327Z",
+      "note": "Building the parts that need no key; the relay key waits on Sherwin's Cloudflare token change"
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-26T01:51:56.383Z",
+      "note": "Built: calls DB + RLS (pgTAP 14), call-ice + turn-usage functions (Deno 3), call screen/buttons/incoming watcher (widget 12), admin relay card (widget 3). Full pgTAP 483 pass, analyze clean."
     }
   ],
   "created": "2026-12-25T01:05:33.254Z",
-  "updated": "2026-12-25T01:21:16.920Z"
+  "updated": "2026-12-26T01:51:56.431Z"
 }

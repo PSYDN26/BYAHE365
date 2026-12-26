@@ -1,5 +1,6 @@
 import 'package:feature_orders/src/data/support.dart';
 import 'package:feature_orders/src/domain/models.dart';
+import 'package:feature_orders/src/presentation/calls_screen.dart';
 import 'package:feature_orders/src/presentation/chat_screen.dart';
 import 'package:feature_orders/src/presentation/customer/checkout_screen.dart';
 import 'package:feature_orders/src/presentation/customer/express_screen.dart';
@@ -82,6 +83,13 @@ List<RouteBase> merchantOrderRoutes() => [
 ];
 
 List<RouteBase> _orderDetail({bool help = false}) => [
+  GoRoute(
+    path: '/calls/:id',
+    builder: (context, state) => CallScreen(
+      callId: state.pathParameters['id']!,
+      incoming: state.uri.queryParameters['in'] == '1',
+    ),
+  ),
   GoRoute(
     path: NotificationPaths.list,
     builder: (context, state) => const NotificationsScreen(),

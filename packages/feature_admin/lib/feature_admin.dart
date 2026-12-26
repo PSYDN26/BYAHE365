@@ -9,6 +9,7 @@ export 'src/home_manager.dart';
 export 'src/late_orders.dart';
 export 'src/place_review.dart';
 export 'src/promo_admin.dart';
+export 'src/relay_usage.dart';
 export 'src/rider_cash_admin.dart';
 export 'src/service_areas_admin.dart';
 export 'src/user_admin.dart';

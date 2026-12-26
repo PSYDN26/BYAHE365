@@ -2,9 +2,12 @@ import 'dart:async';
 
 import 'package:byahe_core/byahe_core.dart';
 import 'package:byahe_ui/byahe_ui.dart';
+import 'package:feature_orders/src/data/calls.dart';
 import 'package:feature_orders/src/data/order_providers.dart';
+import 'package:feature_orders/src/data/store_modes.dart';
 import 'package:feature_orders/src/data/support.dart';
 import 'package:feature_orders/src/domain/models.dart';
+import 'package:feature_orders/src/presentation/calls_screen.dart';
 import 'package:feature_orders/src/presentation/customer/rate_store_card.dart';
 import 'package:feature_orders/src/presentation/deposit_qr.dart';
 import 'package:feature_orders/src/presentation/merchant/live_orders_screen.dart';
@@ -137,6 +140,15 @@ class OrderDetail extends ConsumerWidget {
             o.riderId != null &&
             o.riderId == ref.watch(authSessionProvider).value?.userId)
           RiderRouteCard(order: o),
+        for (final to in callTargetsFor(
+          o,
+          role,
+          ref.watch(authSessionProvider).value?.userId,
+          mode: role == AppRole.merchant
+              ? ref.watch(storeModeProvider).value
+              : null,
+        ))
+          CallButton(orderId: o.id, to: to),
         Padding(
           padding: const EdgeInsets.only(bottom: 12),
           child: ActionButton(
@@ -573,6 +585,32 @@ class _Step extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// Who this person may call about the order (B365-033). Stores call from
+/// the front-of-house or one-phone device only (D30); the server checks
+/// that the caller is on the order.
+List<CallTarget> callTargetsFor(
+  Order o,
+  AppRole? role,
+  String? userId, {
+  StoreMode? mode,
+}) {
+  if (!o.status.isActive) return const [];
+  final storeCanTalk = o.storeId != null && o.status != OrderStatus.pickedUp;
+  return switch (role) {
+    AppRole.customer => [
+      if (o.riderId != null) CallTarget.rider,
+      if (storeCanTalk) CallTarget.store,
+    ],
+    AppRole.deliveryRider when o.riderId != null && o.riderId == userId => [
+      CallTarget.customer,
+      if (storeCanTalk) CallTarget.store,
+    ],
+    AppRole.merchant when mode == StoreMode.foh || mode == StoreMode.onePhone =>
+      [CallTarget.customer, if (o.riderId != null) CallTarget.rider],
+    _ => const [],
+  };
 }
 
 /// A next step this person may take. Mirrors `food.order_status_rules`; the

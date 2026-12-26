@@ -152,7 +152,7 @@ jobs:
         if: inputs.step == 'functions'
         run: |
           set -euo pipefail
-          for f in account-delete staff-mfa-prepare quote-create order-place order-move rider-grab order-items-unavailable; do
+          for f in account-delete staff-mfa-prepare quote-create order-place order-move rider-grab order-items-unavailable call-ice turn-usage; do
             supabase functions deploy "$f" --remote="$PROJECT_REF" --use-api --yes --log-level info
           done
           supabase functions deploy otp-ticket --remote="$PROJECT_REF" --use-api --yes --log-level info --no-verify-jwt

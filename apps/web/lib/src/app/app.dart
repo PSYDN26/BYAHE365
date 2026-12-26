@@ -18,6 +18,13 @@ class PartnersWebApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final env = ref.watch(appEnvProvider);
     final router = ref.watch(routerProvider);
+    // Stores take calls on the front-of-house or one-phone device (D30).
+    final ready = ref.watch(backendStatusProvider) == BackendStatus.ready;
+    final role = ready ? ref.watch(authSessionProvider).value?.role : null;
+    final mode = role == AppRole.merchant
+        ? ref.watch(storeModeProvider).value
+        : null;
+    final callsOn = mode == StoreMode.foh || mode == StoreMode.onePhone;
     return MaterialApp.router(
       title: 'Byahe365 Partners',
       debugShowCheckedModeBanner: false,
@@ -38,7 +45,13 @@ class PartnersWebApp extends ConsumerWidget {
               ),
             );
           },
-          child: child ?? const SizedBox.shrink(),
+          // In-app calls ring here while the app is open (B365-033).
+          child: IncomingCallWatcher(
+            enabled: callsOn,
+            onIncoming: (id) =>
+                unawaited(router.push(CallPaths.call(id, incoming: true))),
+            child: child ?? const SizedBox.shrink(),
+          ),
         ),
       ),
     );

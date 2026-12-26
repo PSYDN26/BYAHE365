@@ -226,7 +226,7 @@ jobs:
       - name: Type-check Edge Functions
         working-directory: supabase/functions
         run: |
-          deno check sms-send/index.ts account-delete/index.ts quote-create/index.ts order-place/index.ts order-move/index.ts rider-grab/index.ts order-items-unavailable/index.ts notify-send/index.ts otp-ticket/index.ts ops-watch/index.ts staff-mfa-prepare/index.ts staff-setup/index.ts
+          deno check sms-send/index.ts account-delete/index.ts quote-create/index.ts order-place/index.ts order-move/index.ts rider-grab/index.ts order-items-unavailable/index.ts notify-send/index.ts otp-ticket/index.ts ops-watch/index.ts staff-mfa-prepare/index.ts staff-setup/index.ts call-ice/index.ts turn-usage/index.ts
           deno test --allow-read=. _shared/
 
       # The real order path: local Auth + PostgREST + database, the real Edge

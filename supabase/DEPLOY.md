@@ -22,6 +22,8 @@ supabase functions deploy sms-send --no-verify-jwt     # called by Auth, signed 
 supabase functions deploy account-delete               # called by signed-in users
 supabase functions deploy staff-mfa-prepare            # KYC reviewers: internal email so TOTP can enroll
 supabase functions deploy quote-create                 # server delivery fee
+supabase functions deploy call-ice                     # in-app calls: relay (TURN) login for the two people on a call
+supabase functions deploy turn-usage                   # admin dashboard: relay use this month (managers and up)
 supabase functions deploy otp-ticket --no-verify-jwt   # before every SMS code: Turnstile (web), IP + device limits
 supabase functions deploy staff-setup --no-verify-jwt  # staff first sign-in: email + one-time code + own password (5 tries per code)
 supabase functions deploy ops-watch --no-verify-jwt    # hourly cron: Semaphore credit check (x-cron-secret)
@@ -93,3 +95,16 @@ Nothing is sent until these exist. Order and chat events still queue in
 9. Check: sign in on a phone, see a row in `core.device_tokens`, place a test
    order, the merchant/rider phone rings. Until steps 1–4 are done the
    outbox only fills up (kept 7 days); nothing is sent.
+
+## In-app calls relay (Cloudflare TURN, B365-033)
+
+Approved by Sherwin on 2026-12-26 (first 1,000 GB a month free, then US$0.05 per GB).
+Without these secrets calls still work with free STUN only (most mobile networks).
+
+1. Cloudflare token `byahe365-github-deploy` (GitHub secret `CLOUDFLARE_API_TOKEN`) needs
+   Account > Realtime > Edit. Optional: a read-only token with Account Analytics Read as
+   GitHub secret `CLOUDFLARE_ANALYTICS_TOKEN` (for the dashboard usage card).
+2. GitHub Actions > "Cloudflare TURN set-up" > step `check`, then step `create`. It makes
+   the TURN key and sets Supabase secrets `TURN_KEY_ID`, `TURN_KEY_SECRET`,
+   `CLOUDFLARE_ACCOUNT_ID` and (when given) `CLOUDFLARE_ANALYTICS_TOKEN`. Secrets are masked.
+3. Deploy `call-ice` and `turn-usage` (staging-db step `functions`).

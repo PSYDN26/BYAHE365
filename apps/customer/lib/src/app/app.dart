@@ -38,7 +38,12 @@ class CustomerApp extends ConsumerWidget {
               ),
             );
           },
-          child: child ?? const SizedBox.shrink(),
+          // In-app calls ring here while the app is open (B365-033).
+          child: IncomingCallWatcher(
+            onIncoming: (id) =>
+                unawaited(router.push(CallPaths.call(id, incoming: true))),
+            child: child ?? const SizedBox.shrink(),
+          ),
         ),
       ),
     );

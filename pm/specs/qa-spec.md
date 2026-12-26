@@ -1,8 +1,8 @@
 ---
 title: QA spec
-version: 0.3.7
-updated: 2026-12-25
-checksum: 47bc59db19c9
+version: 0.3.8
+updated: 2026-12-26
+checksum: 4010a7a21124
 ---
 # QA spec
 
@@ -24,7 +24,7 @@ Add a row when a feature is added to the project spec, before anyone builds it. 
 | F-08: Rider app | M-30, M-31, M-39, M-48 for the cash limit, M-50 for the route | Order E2E, pgTAP (incl. rider_cash_test, route_confirmation_test), widget tests (rider_cash_test) |
 | F-09: Merchant web | M-32, M-33, M-49 for modes | Order E2E, pgTAP (merchant_modes_test), widget tests (store_modes_test), Playwright |
 | F-10: Admin and support web | M-34, M-45 for fares, M-47 for rider assign | pgTAP (incl. fare_admin_test, assign_rider_test), widget tests, Playwright |
-| F-11: Chat and calls | M-35 for chat. Calls are not built | pgTAP |
+| F-11: Chat and calls | M-35 for chat, M-52 for calls, M-53 for the relay usage card | pgTAP (chat_test, calls_test), widget tests (calls_test, relay_usage_test), Deno (turn_test) |
 | F-12: Alerts and notifications | M-36 and M-43, need Firebase; M-46 for the in-app list | pgTAP for the queue and the list (notification_list_test), widget tests (notifications_test) |
 | F-13: Large-order deposits | M-37 | Order E2E, pgTAP |
 | F-14: Homepage and ads | M-38 | pgTAP, widget tests |
@@ -97,6 +97,8 @@ Run these on staging with test accounts. Write down the build label at the botto
 | M-49 | With a live store, open the merchant site on a laptop and pick POS; then open it on a phone and pick POS too, then Front of house; then One phone on a third device | The phone is told the laptop has POS and can move it (the laptop returns to the picker within a minute); Front of house shows only deposits and chats; One phone shows an orange bar for new orders on every page |
 | M-50 | As a rider, take a job and open it before pick-up; tap Picked up first, then Confirm route; after pick-up, ride about 500 m away from the green line | Picked up is refused until the route is confirmed; the map shows the green route; an orange warning appears within a minute and says the fee stays the same; the order's fee and cash due do not change |
 | M-51 | As a customer, open a delivered food order, tap 4 stars, write a note, send; open the order again; open the store page | The rating saves once (the form is gone on reopening); the store page shows the new average and count; the note is not shown publicly |
+| M-52 | Two phones: customer with an active order that has a rider, rider on the same order. Customer taps Call rider; rider app is open. Rider taps Answer, both talk, try Mute and Speaker, then Hang up. Repeat with the rider declining, and with no answer for 45 seconds. Then put the merchant web in POS mode and check there is no Call customer button; switch to front of house and check it is there | The rider's app shows the incoming call within a few seconds; voice works both ways; Mute and Speaker work; Hang up closes both screens; Decline shows "Call declined" to the caller; no answer shows "No answer"; no phone number is shown anywhere; a finished order has no call buttons |
+| M-53 | As a manager, open the admin dashboard; then sign in as a CSR | Managers see "Call relay this month" with GB used of 1,000 GB free (or "not set up yet" before the Cloudflare analytics token is added); CSRs do not see the card |
 
 ## Devices
 
@@ -122,6 +124,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 
 ## Change log
 
+- **0.3.8** (2026-12-26, claude-code): M-52 in-app calls, M-53 relay usage card
 - **0.3.7** (2026-12-25, claude-code): M-51 store ratings
 - **0.3.6** (2026-12-25, claude-code): M-50 route confirmation and off-route warning
 - **0.3.5** (2026-12-25, claude-code): M-49 merchant modes

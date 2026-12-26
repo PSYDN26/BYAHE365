@@ -4,6 +4,7 @@ import 'package:byahe_core/byahe_core.dart';
 import 'package:byahe_ui/byahe_ui.dart';
 import 'package:feature_admin/src/admin_data.dart';
 import 'package:feature_admin/src/late_orders.dart';
+import 'package:feature_admin/src/relay_usage.dart';
 import 'package:feature_orders/feature_orders.dart';
 import 'package:feature_profile/feature_profile.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -140,7 +141,8 @@ class AdminDashboard extends ConsumerWidget {
           onRefresh: () async {
             ref
               ..invalidate(adminCountsProvider)
-              ..invalidate(opsAlertsProvider);
+              ..invalidate(opsAlertsProvider)
+              ..invalidate(relayUsageProvider);
           },
           child: ListView(
             padding: const EdgeInsets.all(BSpace.lg),
@@ -249,6 +251,7 @@ class AdminDashboard extends ConsumerWidget {
                   );
                 },
               ),
+              const RelayUsageCard(),
             ],
           ),
         );
