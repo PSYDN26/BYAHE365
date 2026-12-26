@@ -33,7 +33,7 @@ on:
         description: What to do
         required: true
         type: choice
-        options: [status, repair-history, dry-run, push, functions, functions-external, staff-invite, diagnose-quotes]
+        options: [status, repair-history, dry-run, push, functions, functions-external, staff-invite, diagnose-quotes, push-cron]
       staff_email:
         description: staff-invite only - work email of the new staff member
         required: false
@@ -188,6 +188,42 @@ jobs:
           echo "Encrypted set-up code ($STAFF_ROLE):"
           printf '%s' "$code" | openssl pkeyutl -encrypt -pubin -inkey pub.pem -pkeyopt rsa_padding_mode:oaep | base64 -w0
           echo
+
+      - name: Switch on the notification sender crons (new CRON_SECRET, never printed)
+        if: inputs.step == 'push-cron'
+        run: |
+          set -euo pipefail
+          q() {
+            body=$(jq -n --arg q "$1" '{query: $q}')
+            curl -fsS -X POST "https://api.supabase.com/v1/projects/$PROJECT_REF/database/query" \
+              -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" -d "$body" > /dev/null
+          }
+          secret=$(openssl rand -hex 32)
+          echo "::add-mask::$secret"
+          # Same value in Edge Function secrets and in Vault (the cron sends it as x-cron-secret).
+          supabase secrets set --remote="$PROJECT_REF" --yes "CRON_SECRET=$secret" > /dev/null
+          q "create extension if not exists pg_net"
+          q "do \$v\$ declare i uuid; begin
+               select id into i from vault.secrets where name = 'project_url';
+               if i is null then perform vault.create_secret('https://$PROJECT_REF.supabase.co', 'project_url');
+               else perform vault.update_secret(i, 'https://$PROJECT_REF.supabase.co'); end if;
+               select id into i from vault.secrets where name = 'cron_secret';
+               if i is null then perform vault.create_secret('$secret', 'cron_secret');
+               else perform vault.update_secret(i, '$secret'); end if;
+             end \$v\$"
+          job() {
+            q "select cron.schedule('$1', '$2', \$j\$ select net.http_post(
+                 url := (select decrypted_secret from vault.decrypted_secrets where name = 'project_url') || '/functions/v1/$1',
+                 headers := jsonb_build_object('Content-Type', 'application/json',
+                   'x-cron-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'cron_secret')),
+                 body := '{}'::jsonb, timeout_milliseconds := 20000) \$j\$)"
+          }
+          job notify-send '* * * * *'
+          job ops-watch '7 * * * *'
+          body=$(jq -n '{query: "select jobname, schedule, active from cron.job where jobname in ('"'"'notify-send'"'"','"'"'ops-watch'"'"') order by 1"}')
+          curl -fsS -X POST "https://api.supabase.com/v1/projects/$PROJECT_REF/database/query" \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" -d "$body" | jq -c '.[]'
+          echo "CRON_SECRET set (masked); crons above are on."
 
       - name: Diagnose fee quotes (read only, counts only)
         if: inputs.step == 'diagnose-quotes'
