@@ -34,7 +34,7 @@ select is((select count(*)::int from core.notification_outbox where user_id = '0
 insert into food.order_events (order_id, from_status, to_status, actor_id, actor)
 values ('00000000-0000-0000-0000-0000000000f2', 'placed', 'accepted', '00000000-0000-0000-0000-0000000000e2', 'merchant');
 select is((select body from core.notification_outbox where user_id = '00000000-0000-0000-0000-0000000000e1'),
-  'Your order was accepted.', 'customer told about accept');
+  'Step 2 of 6: Your order was accepted.', 'customer told about accept, with the step');
 select is((select count(*)::int from core.notification_outbox where user_id = '00000000-0000-0000-0000-0000000000e3'), 1,
   'free rider told about the new job');
 

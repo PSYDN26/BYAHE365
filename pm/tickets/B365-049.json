@@ -4,22 +4,34 @@
   "type": "feature",
   "feature": "F-12",
   "priority": "P2",
-  "blocked": "",
+  "blocked": "Sherwin: M-43 on an Android phone with the app closed (iPhone waits for APNs)",
   "description": "D37. A phone stops a closed app, so updates must be pushed from the server through Firebase. Covers food, pasalubong and Express.",
   "acceptance": [
     "One notification updates at each order step until the order ends",
     "It works when the app is closed",
     "M-43 passes"
   ],
-  "phase": "backlog",
+  "phase": "test",
   "history": [
     {
       "phase": "backlog",
       "harness": "claude-code",
       "at": "2026-12-25T01:21:16.883Z",
       "note": ""
+    },
+    {
+      "phase": "build",
+      "harness": "claude-code",
+      "at": "2026-12-26T07:59:46.799Z",
+      "note": "Started"
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-26T08:02:46.929Z",
+      "note": "Server-side replaceable notification per order (Android tag, APNs collapse id, web tag). pgTAP 9 + Deno 3; full pgTAP 492 pass."
     }
   ],
   "created": "2026-12-25T01:21:16.883Z",
-  "updated": "2026-12-26T07:50:51.177Z"
+  "updated": "2026-12-26T08:02:46.968Z"
 }

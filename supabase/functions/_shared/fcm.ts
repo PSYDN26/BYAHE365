@@ -68,24 +68,39 @@ export type Push = {
   body: string;
   data: Record<string, string>;
   alert: boolean;
+  /** Same key = the new notification replaces the old one (one per order). */
+  collapse?: string;
 };
 
-/** "ok" | "dead" (token no longer valid, delete it) | "retry". */
-export async function sendPush(sa: ServiceAccount, p: Push): Promise<"ok" | "dead" | "retry"> {
-  const message = {
+/** The FCM v1 message for one device (exported for tests). */
+export function buildMessage(p: Push) {
+  const tag = p.collapse && p.collapse.length <= 64 ? p.collapse : undefined;
+  return {
     token: p.token,
     notification: { title: p.title, body: p.body },
     data: p.data,
     android: {
       priority: "HIGH",
-      notification: { channel_id: p.alert ? "byahe_alert" : "byahe_default", sound: p.alert ? "alert" : "default" },
+      notification: {
+        channel_id: p.alert ? "byahe_alert" : "byahe_default",
+        sound: p.alert ? "alert" : "default",
+        ...(tag ? { tag } : {}),
+      },
     },
     apns: {
-      headers: { "apns-priority": "10" },
+      headers: { "apns-priority": "10", ...(tag ? { "apns-collapse-id": tag } : {}) },
       payload: { aps: { sound: p.alert ? "alert.caf" : "default", "interruption-level": p.alert ? "time-sensitive" : "active" } },
     },
-    webpush: { headers: { Urgency: "high" } },
+    webpush: {
+      headers: { Urgency: "high" },
+      ...(tag ? { notification: { tag, renotify: true } } : {}),
+    },
   };
+}
+
+/** "ok" | "dead" (token no longer valid, delete it) | "retry". */
+export async function sendPush(sa: ServiceAccount, p: Push): Promise<"ok" | "dead" | "retry"> {
+  const message = buildMessage(p);
   const res = await fetch(`https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`, {
     method: "POST",
     headers: { Authorization: `Bearer ${await accessToken(sa)}`, "Content-Type": "application/json" },

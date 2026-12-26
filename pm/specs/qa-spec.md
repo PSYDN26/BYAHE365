@@ -1,8 +1,8 @@
 ---
 title: QA spec
-version: 0.3.8
+version: 0.3.9
 updated: 2026-12-26
-checksum: 4010a7a21124
+checksum: 189b1698d4ac
 ---
 # QA spec
 
@@ -25,7 +25,7 @@ Add a row when a feature is added to the project spec, before anyone builds it. 
 | F-09: Merchant web | M-32, M-33, M-49 for modes | Order E2E, pgTAP (merchant_modes_test), widget tests (store_modes_test), Playwright |
 | F-10: Admin and support web | M-34, M-45 for fares, M-47 for rider assign | pgTAP (incl. fare_admin_test, assign_rider_test), widget tests, Playwright |
 | F-11: Chat and calls | M-35 for chat, M-52 for calls, M-53 for the relay usage card | pgTAP (chat_test, calls_test), widget tests (calls_test, relay_usage_test), Deno (turn_test) |
-| F-12: Alerts and notifications | M-36 and M-43, need Firebase; M-46 for the in-app list | pgTAP for the queue and the list (notification_list_test), widget tests (notifications_test) |
+| F-12: Alerts and notifications | M-36 and M-43, need Firebase; M-46 for the in-app list | pgTAP for the queue, the list and the progress notification (notification_list_test, order_progress_notification_test), Deno (fcm_test), widget tests (notifications_test) |
 | F-13: Large-order deposits | M-37 | Order E2E, pgTAP |
 | F-14: Homepage and ads | M-38 | pgTAP, widget tests |
 | F-15: Support and ratings | M-44 for support tickets, M-51 for ratings | pgTAP (support_tickets_test, store_ratings_test), widget tests (support_test, rate_store_test), order E2E |
@@ -124,6 +124,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 
 ## Change log
 
+- **0.3.9** (2026-12-26, claude-code): F-12 coverage: progress notification checks
 - **0.3.8** (2026-12-26, claude-code): M-52 in-app calls, M-53 relay usage card
 - **0.3.7** (2026-12-25, claude-code): M-51 store ratings
 - **0.3.6** (2026-12-25, claude-code): M-50 route confirmation and off-route warning

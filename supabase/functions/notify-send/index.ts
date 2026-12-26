@@ -38,7 +38,9 @@ Deno.serve(async (req) => {
     let ok = false;
     for (const token of r.tokens as string[]) {
       try {
-        const out = await sendPush(sa, { token, title: r.title, body: r.body, data, alert: r.channel === "alert" });
+        const out = await sendPush(sa, {
+          token, title: r.title, body: r.body, data, alert: r.channel === "alert", collapse: data.collapse,
+        });
         if (out === "ok") ok = true;
         if (out === "dead") dead.push(token);
       } catch (e) {
