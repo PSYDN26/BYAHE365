@@ -37,7 +37,10 @@ class PushHandler extends ConsumerWidget {
             duration: const Duration(seconds: 6),
             action: m.orderId == null
                 ? null
-                : SnackBarAction(label: 'Open', onPressed: () => onOpen(m)),
+                : SnackBarAction(
+                    label: m.isNewJob ? 'See job' : 'Open',
+                    onPressed: () => onOpen(m),
+                  ),
           ),
         );
     });

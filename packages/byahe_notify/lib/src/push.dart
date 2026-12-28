@@ -97,6 +97,9 @@ class PushMessage {
 
   String? get orderId => data['order_id'];
   bool get isChat => data['type'] == 'chat';
+
+  /// A free job: the rider takes it on the Jobs tab (B365-054).
+  bool get isNewJob => data['job'] == 'new';
 }
 
 /// Which app registers the device token (`customer`, `partner`, `web`).

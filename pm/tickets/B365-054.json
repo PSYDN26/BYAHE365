@@ -9,7 +9,7 @@
   "acceptance": [
     "An accepted job stays on the rider's Jobs tab until it is delivered or cancelled, also after a tab change or app restart"
   ],
-  "phase": "build",
+  "phase": "review",
   "history": [
     {
       "phase": "backlog",
@@ -22,8 +22,14 @@
       "harness": "claude-code",
       "at": "2026-12-28T07:42:00.600Z",
       "note": "Started: finding the cause"
+    },
+    {
+      "phase": "review",
+      "harness": "claude-code",
+      "at": "2026-12-28T07:51:25.002Z",
+      "note": "Fixed; format, analyze and Flutter tests pass, database tests run in CI"
     }
   ],
   "created": "2026-12-28T07:41:56.758Z",
-  "updated": "2026-12-28T07:42:00.600Z"
+  "updated": "2026-12-28T07:51:25.002Z"
 }

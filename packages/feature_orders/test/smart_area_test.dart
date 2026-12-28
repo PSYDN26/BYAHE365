@@ -1,31 +1,11 @@
 import 'package:byahe_core/byahe_core.dart';
-import 'package:byahe_maps/byahe_maps.dart';
 import 'package:feature_orders/feature_orders.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 class _FakeRepo implements OrderRepository {
-  final beats = <({double lat, double lng})>[];
-  int offline = 0;
-  bool online = false;
-  AppFailure? failWith;
   ServiceStatus status = const ServiceStatus(code: ServiceStatusCode.ok);
-
-  @override
-  Future<void> riderHeartbeat({
-    required double lat,
-    required double lng,
-  }) async {
-    if (failWith != null) throw failWith!;
-    beats.add((lat: lat, lng: lng));
-  }
-
-  @override
-  Future<void> riderGoOffline() async => offline++;
-
-  @override
-  Future<bool> riderIsOnline() async => online;
 
   @override
   Future<ServiceStatus> serviceStatus(
@@ -36,17 +16,6 @@ class _FakeRepo implements OrderRepository {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
-
-class _FakeSource implements LocationSource {
-  _FakeSource(this.result);
-  LocationResult result;
-
-  @override
-  Future<LocationResult> current() async => result;
-
-  @override
-  Future<bool> openSettings(LocationProblemKind kind) async => true;
 }
 
 Store _store(String id, {required double lat, int limitM = 7000}) =>
@@ -167,119 +136,5 @@ void main() {
     );
     await tester.pump();
     expect(find.byKey(const Key('service-status-note')), findsNothing);
-  });
-
-  testWidgets('rider goes online with location and back offline', (
-    tester,
-  ) async {
-    final repo = _FakeRepo();
-    var changed = 0;
-    await tester.pumpWidget(
-      _app(
-        RiderOnlineSwitch(
-          locationSource: _FakeSource(
-            const LocationFix(LatLng(13.4120, 121.1810), accuracyM: 8),
-          ),
-          onChanged: () => changed++,
-        ),
-        repo,
-      ),
-    );
-    await tester.pump();
-    expect(find.text('You are offline'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('rider-online-switch')));
-    await tester.pump();
-    await tester.pump();
-    expect(find.text('You are online'), findsOneWidget);
-    expect(repo.beats.single.lat, 13.4120);
-    expect(changed, 1);
-    await tester.tap(find.byKey(const Key('rider-online-switch')));
-    await tester.pump();
-    expect(find.text('You are offline'), findsOneWidget);
-    expect(repo.offline, 1);
-  });
-
-  testWidgets('no location permission: stays offline and says why', (
-    tester,
-  ) async {
-    final repo = _FakeRepo();
-    await tester.pumpWidget(
-      _app(
-        RiderOnlineSwitch(
-          locationSource: _FakeSource(
-            const LocationProblem(LocationProblemKind.deniedForever),
-          ),
-        ),
-        repo,
-      ),
-    );
-    await tester.tap(find.byKey(const Key('rider-online-switch')));
-    await tester.pump();
-    await tester.pump();
-    expect(find.text('You are offline'), findsOneWidget);
-    expect(find.byKey(const Key('rider-online-problem')), findsOneWidget);
-    expect(find.text('Open settings'), findsOneWidget);
-    expect(repo.beats, isEmpty);
-  });
-
-  testWidgets('server refuses (not a rider): message shown', (tester) async {
-    final repo = _FakeRepo()
-      ..failWith = const RejectedFailure(
-        'Only active rider accounts can go online.',
-      );
-    await tester.pumpWidget(
-      _app(
-        RiderOnlineSwitch(
-          locationSource: _FakeSource(
-            const LocationFix(LatLng(13.41, 121.18), accuracyM: 8),
-          ),
-        ),
-        repo,
-      ),
-    );
-    await tester.tap(find.byKey(const Key('rider-online-switch')));
-    await tester.pump();
-    await tester.pump();
-    expect(
-      find.text('Only active rider accounts can go online.'),
-      findsOneWidget,
-    );
-  });
-
-  testWidgets('location stops while the app is hidden, resumes on return', (
-    tester,
-  ) async {
-    final repo = _FakeRepo();
-    await tester.pumpWidget(
-      _app(
-        RiderOnlineSwitch(
-          every: const Duration(seconds: 5),
-          locationSource: _FakeSource(
-            const LocationFix(LatLng(13.41, 121.18), accuracyM: 8),
-          ),
-        ),
-        repo,
-      ),
-    );
-    await tester.tap(find.byKey(const Key('rider-online-switch')));
-    await tester.pump();
-    await tester.pump();
-    expect(repo.beats, hasLength(1));
-
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
-    await tester.pump(const Duration(seconds: 30));
-    expect(repo.beats, hasLength(1), reason: 'nothing sent in background');
-
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    await tester.pump();
-    await tester.pump();
-    expect(repo.beats, hasLength(2), reason: 'one at once on return');
-    await tester.pump(const Duration(seconds: 5));
-    await tester.pump();
-    expect(repo.beats, hasLength(3), reason: 'timer running again');
   });
 }

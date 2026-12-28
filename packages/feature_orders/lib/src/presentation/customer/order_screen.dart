@@ -93,6 +93,22 @@ class OrderDetail extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        if (role == AppRole.deliveryRider &&
+            o.status.isActive &&
+            o.customerId == ref.watch(authSessionProvider).value?.userId)
+          const _Banner(
+            key: Key('rider-own-order'),
+            background: warmBg,
+            line: warmLine,
+            icon: FontAwesomeIcons.circleExclamation,
+            iconColor: BColors.orangeText,
+            textColor: warmText,
+            title: 'This is your own order',
+            text:
+                'You ordered it with this same number, so you cannot deliver '
+                'it. Another rider must take it. Follow it in the Customer '
+                'app.',
+          ),
         if (worker) ...[
           ?merchantTools,
           OrderActions(order: o),
@@ -316,6 +332,7 @@ class _Banner extends StatelessWidget {
     required this.textColor,
     required this.title,
     required this.text,
+    super.key,
   });
 
   final Color background;

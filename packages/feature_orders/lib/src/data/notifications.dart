@@ -40,6 +40,9 @@ class AppNotification {
   String? get orderId => data['order_id'];
   String? get ticketId => data['ticket_id'];
   bool get isChat => data['type'] == 'chat';
+
+  /// A job that was free to take when this was sent (B365-054).
+  bool get isNewJob => data['job'] == 'new';
 }
 
 abstract interface class NotificationRepository {
@@ -52,8 +55,11 @@ abstract interface class NotificationRepository {
 }
 
 class SupabaseNotificationRepository implements NotificationRepository {
-  SupabaseNotificationRepository(this._client);
+  SupabaseNotificationRepository(this._client, {this.app});
   final SupabaseClient _client;
+
+  /// Only alerts for this app, and those for every app. Null = all.
+  final ByaheApp? app;
 
   SupabaseQuerySchema get _core => _client.schema('core');
 
@@ -72,27 +78,36 @@ class SupabaseNotificationRepository implements NotificationRepository {
   @override
   Future<List<AppNotification>> list() => _guard(() async {
     final since = DateTime.now().toUtc().subtract(const Duration(days: 30));
-    final rows = await _core
+    var query = _core
         .from('notification_outbox')
         .select('id, title, body, data, created_at, read_at')
-        .gte('created_at', since.toIso8601String())
-        .order('id', ascending: false)
-        .limit(100);
+        .gte('created_at', since.toIso8601String());
+    if (app case final a?) {
+      query = query.or('data->>to_app.is.null,data->>to_app.eq.${a.name}');
+    }
+    final rows = await query.order('id', ascending: false).limit(100);
     return [for (final r in rows) AppNotification.fromRow(r)];
   });
 
   @override
-  Future<int> unread() =>
-      _guard(() async => await _core.rpc<int>('unread_notifications'));
+  Future<int> unread() => _guard(
+    () => _core.rpc<int>('unread_notifications', params: {'p_app': app?.name}),
+  );
 
   @override
   Future<void> markRead({int? upTo}) => _guard(
-    () => _core.rpc<void>('mark_notifications_read', params: {'p_up_to': upTo}),
+    () => _core.rpc<void>(
+      'mark_notifications_read',
+      params: {'p_up_to': upTo, 'p_app': app?.name},
+    ),
   );
 }
 
 final notificationRepositoryProvider = Provider<NotificationRepository>(
-  (ref) => SupabaseNotificationRepository(ref.watch(supabaseClientProvider)),
+  (ref) => SupabaseNotificationRepository(
+    ref.watch(supabaseClientProvider),
+    app: ref.watch(currentAppProvider),
+  ),
 );
 
 final notificationsProvider = FutureProvider<List<AppNotification>>(

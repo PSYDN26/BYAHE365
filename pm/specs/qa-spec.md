@@ -1,8 +1,8 @@
 ---
 title: QA spec
-version: 0.5.0
-updated: 2026-12-26
-checksum: 80927960def2
+version: 0.6.0
+updated: 2026-12-28
+checksum: 2f01928b6e00
 ---
 # QA spec
 
@@ -21,7 +21,7 @@ Add a row when a feature is added to the project spec, before anyone builds it. 
 | F-05: Express parcels | M-23 | Order E2E, pgTAP |
 | F-06: Maps, fees and service areas | M-24, M-25 | pgTAP, Deno and widget tests |
 | F-07: Place search and community places | M-26 | pgTAP, widget tests |
-| F-08: Rider app | M-30, M-31, M-39, M-48 for the cash limit, M-50 for the route | Order E2E, pgTAP (incl. rider_cash_test, route_confirmation_test), widget tests (rider_cash_test) |
+| F-08: Rider app | M-30, M-31, M-39, M-48 for the cash limit, M-50 for the route, M-56 and M-57 for jobs and online status | Order E2E, pgTAP (incl. rider_cash_test, route_confirmation_test, alerts_per_app_test), widget tests (rider_cash_test, rider_online_test) |
 | F-09: Merchant web | M-32, M-33, M-49 for modes | Order E2E, pgTAP (merchant_modes_test), widget tests (store_modes_test), Playwright |
 | F-10: Admin and support web | M-34, M-45 for fares, M-47 for rider assign | pgTAP (incl. fare_admin_test, assign_rider_test), widget tests, Playwright |
 | F-11: Chat and calls | M-35 for chat, M-52 for calls, M-53 for the relay usage card | pgTAP (chat_test, calls_test), widget tests (calls_test, relay_usage_test), Deno (turn_test) |
@@ -102,6 +102,8 @@ Run these on staging with test accounts. Write down the build label at the botto
 | M-53 | As a manager, open the admin dashboard; then sign in as a CSR | Managers see "Call relay this month" with GB used of 1,000 GB free (or "not set up yet" before the Cloudflare analytics token is added); CSRs do not see the card |
 | M-54 | As a merchant, add an automatic 20% discount on one item and a voucher (code LAUNCH10, 10%, 1 use per customer, min. ₱200) on another; as a customer, open the store, claim the voucher, order both items with the voucher; order again and try the voucher a second time; as the merchant, pause the automatic discount | The store page shows the sale price with the old price struck through and the voucher with Claim; checkout shows the store discount and the lower deposit and cash; the order page shows the discount; the second use is refused with a clear reason and the order is priced without it; after the pause the item shows its normal price; the merchant sees claims and uses go up |
 | M-55 | As a customer, order from a store twice: once with "The rider pays the store", once with "I pay the store directly" (send proof in the chat, the store confirms). As the rider, take and deliver both; then open Rider cash as CSR | First order: the rider's job says "Pay the store ₱X at pick-up · Collect ₱Y". Second order: it waits for the store to confirm the payment, the order page says "Paid to the store directly", and the rider collects only the delivery fee. Rider cash owed goes up only by the delivery fee minus the rider's pay for each order |
+| M-56 | Sign in to the Customer app with number A and to the Rider app with number B. Order as A, accept it as the store, then take the job as B. As B, change tabs and close and reopen the app. Then place a second order with number B and look at the Rider app of B | The job stays on the Jobs tab with its steps until it is delivered. For the second order, no customer alert shows in the Rider app, and the Jobs tab says that you cannot deliver your own order |
+| M-57 | As a rider, go online, open Earnings and Profile, go back to Jobs, then close the app and open it again. Switch off, close and reopen | Online stays on after the tab change and after the restart, with no change to offline in between. After switching off, it stays off |
 
 ## Devices
 
@@ -127,6 +129,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 
 ## Change log
 
+- **0.6.0** (2026-12-28, claude-code): M-56 rider job stays, M-57 rider stays online
 - **0.5.0** (2026-12-26, claude-code): M-55 paying the store
 - **0.4.0** (2026-12-26, claude-code): M-54 merchant promotions; F-18 coverage
 - **0.3.10** (2026-12-26, claude-code): F-18 coverage row

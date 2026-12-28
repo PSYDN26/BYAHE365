@@ -46,6 +46,8 @@ class _NotificationsListState extends ConsumerState<NotificationsList> {
 
   void _open(AppNotification n) {
     if (widget.onOpen case final open?) return open(context, n);
+    // A rider cannot open an order before taking it: show the job list.
+    if (n.isNewJob) return context.go('/home');
     final order = n.orderId;
     final ticket = n.ticketId;
     if (ticket != null) {

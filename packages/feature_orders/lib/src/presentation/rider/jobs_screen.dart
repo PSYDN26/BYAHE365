@@ -76,10 +76,17 @@ class _JobsViewState extends ConsumerState<JobsView> {
         ref.invalidate(riderCashProvider);
       }
     });
-    final mine = ref.watch(myOrdersProvider).value ?? const <Order>[];
+    final orders = ref.watch(myOrdersProvider);
+    final mine = orders.value ?? const <Order>[];
     final active = mine
         .where((o) => o.riderId == me && o.status.isActive)
         .firstOrNull;
+    // One number can also order as a customer; those are never this rider's jobs.
+    final own = mine
+        .where(
+          (o) => o.customerId == me && o.riderId != me && o.status.isActive,
+        )
+        .length;
     final delivered = mine
         .where((o) => o.riderId == me && o.status == OrderStatus.delivered)
         .length;
@@ -103,9 +110,19 @@ class _JobsViewState extends ConsumerState<JobsView> {
               ),
             const SizedBox(height: 16),
           ],
-          RiderOnlineSwitch(
-            onChanged: () => ref.invalidate(riderPoolProvider),
-          ),
+          // Never show "no active job" when the orders did not load.
+          if (orders.hasError && !orders.hasValue) ...[
+            ErrorView(
+              key: const Key('rider-orders-error'),
+              message: failureText(
+                orders.error!,
+                'Could not check your active job.',
+              ),
+              onRetry: () async => ref.invalidate(myOrdersProvider),
+            ),
+            const SizedBox(height: 16),
+          ],
+          const RiderOnlineSwitch(),
           const SizedBox(height: 16),
           const RiderCashCard(),
           const SizedBox(height: 16),
@@ -143,6 +160,10 @@ class _JobsViewState extends ConsumerState<JobsView> {
             style: bText(12, color: BColors.s500),
           ),
           const SizedBox(height: 10),
+          if (own > 0) ...[
+            OwnOrdersNote(count: own),
+            const SizedBox(height: 10),
+          ],
           ...pool.when(
             loading: () => const [
               SizedBox(height: 160, child: LoadingView()),
@@ -177,6 +198,37 @@ class _JobsViewState extends ConsumerState<JobsView> {
       ),
     );
   }
+}
+
+/// Tells the rider why orders made with this same number are not in the list.
+class OwnOrdersNote extends StatelessWidget {
+  const OwnOrdersNote({required this.count, super.key});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) => BCard(
+    key: const Key('rider-own-orders'),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Icon(Icons.info_outline_rounded, color: BColors.orangeText),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            count == 1
+                ? 'You ordered 1 active order with this same number. You '
+                      'cannot deliver your own order, so another rider must '
+                      'take it.'
+                : 'You ordered $count active orders with this same number. '
+                      'You cannot deliver your own orders, so another rider '
+                      'must take them.',
+            style: bText(12),
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class _ActiveCard extends StatelessWidget {

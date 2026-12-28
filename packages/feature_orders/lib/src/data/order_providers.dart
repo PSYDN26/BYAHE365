@@ -33,9 +33,12 @@ final storeHoursProvider = FutureProvider.family<List<StoreHours>, String>(
   (ref, storeId) => ref.watch(storeRepositoryProvider).hours(storeId),
 );
 
-final myOrdersProvider = StreamProvider<List<Order>>(
-  (ref) => ref.watch(orderRepositoryProvider).watchMine(),
-);
+/// Loads again when another person signs in: the root of the rider app watches
+/// this before sign-in.
+final myOrdersProvider = StreamProvider<List<Order>>((ref) {
+  ref.watch(authSessionProvider.select((s) => s.value?.userId));
+  return ref.watch(orderRepositoryProvider).watchMine();
+});
 // ignore: specify_nonobvious_property_types, Riverpod 3 has no public family type name.
 final orderProvider = StreamProvider.family<Order, String>(
   (ref, id) => ref.watch(orderRepositoryProvider).watch(id),

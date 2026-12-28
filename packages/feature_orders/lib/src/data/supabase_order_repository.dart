@@ -375,8 +375,14 @@ class SupabaseOrderRepository implements OrderRepository {
   }
 
   @override
-  Stream<Order> watch(String orderId) => _live(
-    _food.from('orders').stream(primaryKey: ['id']).eq('id', orderId),
-    () => _food.from('orders').select(_orderCols).eq('id', orderId),
-  ).where((l) => l.isNotEmpty).map((l) => l.first);
+  Stream<Order> watch(String orderId) =>
+      _live(
+        _food.from('orders').stream(primaryKey: ['id']).eq('id', orderId),
+        () => _food.from('orders').select(_orderCols).eq('id', orderId),
+      ).map(
+        // Row security hides orders of other people: say so, do not wait forever.
+        (l) => l.isEmpty
+            ? throw const RejectedFailure('You cannot see this order.')
+            : l.first,
+      );
 }

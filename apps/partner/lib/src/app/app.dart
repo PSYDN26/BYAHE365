@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:byahe_core/byahe_core.dart';
 import 'package:byahe_notify/byahe_notify.dart';
 import 'package:byahe_partner/src/app/router.dart';
+import 'package:byahe_partner/src/home/home_screen.dart';
 import 'package:byahe_ui/byahe_ui.dart';
 import 'package:feature_orders/feature_orders.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -18,6 +19,8 @@ class PartnerApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final env = ref.watch(appEnvProvider);
     final router = ref.watch(routerProvider);
+    // Keeps the online status alive on every tab and page (B365-055).
+    ref.listen(riderOnlineProvider, (_, _) {});
     return MaterialApp.router(
       title: 'Byahe365 Partner',
       debugShowCheckedModeBanner: false,
@@ -32,6 +35,13 @@ class PartnerApp extends ConsumerWidget {
           child: PushHandler(
             messengerKey: messengerKey,
             onOpen: (m) {
+              if (m.isNewJob) {
+                // A free job is taken on the Jobs tab (B365-054).
+                ref.read(homeTabProvider.notifier).show(HomeTab.jobs);
+                ref.invalidate(riderPoolProvider);
+                router.go(HomeScreen.path);
+                return;
+              }
               final id = m.orderId;
               if (id == null) return;
               unawaited(

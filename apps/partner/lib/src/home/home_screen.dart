@@ -6,18 +6,25 @@ import 'package:feature_profile/feature_profile.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// The open tab: 0 Earnings, 1 Jobs, 2 Profile.
+class HomeTab extends Notifier<int> {
+  static const jobs = 1;
+
+  @override
+  int build() => jobs;
+
+  // Notifier state is the public surface the shell and alerts write.
+  // ignore: use_setters_to_change_properties
+  void show(int tab) => state = tab;
+}
+
+final homeTabProvider = NotifierProvider<HomeTab, int>(HomeTab.new);
+
 /// Rider home shell: Jobs, Earnings, Profile.
-class HomeScreen extends ConsumerStatefulWidget {
+class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
   static const path = '/home';
-
-  @override
-  ConsumerState<HomeScreen> createState() => _HomeScreenState();
-}
-
-class _HomeScreenState extends ConsumerState<HomeScreen> {
-  int _index = 1;
 
   static const _offline = EmptyView(
     icon: Icons.delivery_dining_rounded,
@@ -32,23 +39,25 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   ];
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final index = ref.watch(homeTabProvider);
+    final tabs = ref.read(homeTabProvider.notifier);
     final online = ref.watch(backendStatusProvider) == BackendStatus.ready;
     final name = online
         ? ref.watch(myProfileProvider).value?.displayName
         : null;
     return MobileShell(
       items: _items,
-      index: _index,
-      onSelect: (i) => setState(() => _index = i),
+      index: index,
+      onSelect: tabs.show,
       badge: 'RIDER',
       actions: [
         AvatarButton(
           name: name ?? 'Rider',
-          onTap: () => setState(() => _index = 2),
+          onTap: () => tabs.show(2),
         ),
       ],
-      child: switch (_index) {
+      child: switch (index) {
         0 => online ? const EarningsView() : _offline,
         1 => online ? const JobsView() : _offline,
         _ => const ProfilePanel(),

@@ -9,7 +9,7 @@
   "acceptance": [
     "A rider who went online still shows online after a tab change or app restart, until they switch it off"
   ],
-  "phase": "build",
+  "phase": "review",
   "history": [
     {
       "phase": "backlog",
@@ -22,8 +22,14 @@
       "harness": "claude-code",
       "at": "2026-12-28T07:42:00.653Z",
       "note": "Started: finding the cause"
+    },
+    {
+      "phase": "review",
+      "harness": "claude-code",
+      "at": "2026-12-28T07:51:25.066Z",
+      "note": "Fixed; format, analyze and Flutter tests pass, database tests run in CI"
     }
   ],
   "created": "2026-12-28T07:41:56.827Z",
-  "updated": "2026-12-28T07:42:00.653Z"
+  "updated": "2026-12-28T07:51:25.067Z"
 }
