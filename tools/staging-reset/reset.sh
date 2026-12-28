@@ -32,7 +32,7 @@ case "$1" in
       where not (bucket_id = 'media' and (storage.foldername(name))[1] in ('home', 'promo')) group by 1" | query)
     jq -c '.[]' <<< "$files" | while read -r row; do
       bucket=$(jq -r .bucket_id <<< "$row")
-      jq -c '.names | _nwise(100) | {prefixes: .}' <<< "$row" | while read -r body; do
+      jq -c '.names as $n | range(0; $n | length; 100) as $i | {prefixes: $n[$i:$i + 100]}' <<< "$row" | while read -r body; do
         curl -fsS -X DELETE "https://$PROJECT_REF.supabase.co/storage/v1/object/$bucket" \
           -H "apikey: $key" -H "Authorization: Bearer $key" -H "Content-Type: application/json" -d "$body" |
           jq -r --arg b "$bucket" '"\($b): \(length) files deleted"'
