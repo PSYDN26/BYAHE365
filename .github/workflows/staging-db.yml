@@ -20,6 +20,9 @@ name: Staging database and functions
 #                   makes real OTP texts once the Auth Send SMS hook uses it.
 #   diagnose-quotes read only: counts and ages for recent fee quotes and
 #                   quote errors. Prints no ids, phones or names (logs are public).
+#   diagnose-riders read only: status steps and ages of recent orders that have a
+#                   rider, and what the rider's own app may read (B365-054).
+#                   Prints no ids, codes, addresses, phones or names.
 #   reset-inventory read only: row and file counts before a QA reset (B365-053).
 #   reset-dry-run   runs the reset in one transaction and rolls it back.
 #   reset-wipe      CANNOT BE UNDONE. Removes every login except the one admin and
@@ -38,7 +41,7 @@ on:
         description: What to do
         required: true
         type: choice
-        options: [status, repair-history, dry-run, push, functions, functions-external, staff-invite, diagnose-quotes, push-cron, reset-inventory, reset-dry-run, reset-wipe]
+        options: [status, repair-history, dry-run, push, functions, functions-external, staff-invite, diagnose-quotes, diagnose-riders, push-cron, reset-inventory, reset-dry-run, reset-wipe]
       staff_email:
         description: staff-invite only - work email of the new staff member
         required: false
@@ -261,6 +264,29 @@ jobs:
           q "select policyname, cmd, roles::text from pg_policies where schemaname = 'core' and tablename = 'fee_quotes'"
           q "select p.oid::regprocedure::text as fn, p.prosecdef as definer, p.proowner::regrole::text as owner from pg_proc p where p.proname in ('place_order','create_fee_quote')"
           q "select has_table_privilege('postgres','core.fee_quotes','UPDATE') as pg_update, has_table_privilege('postgres','core.fee_quotes','SELECT') as pg_select"
+
+      - name: Diagnose rider orders (read only, no ids)
+        if: inputs.step == 'diagnose-riders'
+        run: |
+          set -euo pipefail
+          q() {
+            body=$(jq -n --arg q "$1" '{query: $q}')
+            curl -fsS -X POST "https://api.supabase.com/v1/projects/$PROJECT_REF/database/query" \
+              -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" -d "$body" | jq -c '.[]'
+          }
+          recent="with recent as (select o.*, dense_rank() over (order by o.placed_at) as n, dense_rank() over (order by o.rider_id) as rider_n from food.orders o where o.placed_at > now() - interval '24 hours')"
+          echo "== orders in the last 24 h (n = nth order, rider_n = nth rider)"
+          q "$recent select n, service, flow, status, case when rider_id is null then null else rider_n end as rider_n, placed_at, version, rider_id = customer_id as rider_is_customer, route_confirmed_at is not null as route_confirmed from recent order by n"
+          echo "== steps of those orders"
+          q "$recent select r.n, e.at, e.from_status, e.to_status, e.actor, e.note = 'rider assigned' as rider_assigned from recent r join food.order_events e on e.order_id = r.id order by r.n, e.at"
+          echo "== grab answers in the last 24 h"
+          q "select created_at, http_status, response->>'code' as code, response->>'status' as status from core.idempotency_keys where endpoint = 'orders.grab' and created_at > now() - interval '24 hours' order by 1"
+          echo "== rider presence"
+          q "select online, seen_at, round(extract(epoch from now() - seen_at)) as age_s, (select rider_fresh_minutes from core.dispatch_settings) as fresh_min from food.rider_presence order by seen_at desc limit 10"
+          echo "== what the newest rider's own app can read (row security on)"
+          q "select set_config('request.jwt.claims', json_build_object('sub', (select rider_id from food.orders where rider_id is not null order by placed_at desc limit 1), 'role', 'authenticated')::text, true); set local role authenticated; select o.status, o.rider_id = (select auth.uid()) as mine, (select count(*) from food.order_items i where i.order_id = o.id) as items from food.orders o order by o.placed_at desc limit 10"
+          echo "== realtime tables"
+          q "select schemaname, tablename from pg_publication_tables where pubname = 'supabase_realtime' order by 1, 2"
 
       - name: QA reset (B365-053)
         if: startsWith(inputs.step, 'reset-')

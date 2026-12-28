@@ -1,0 +1,29 @@
+{
+  "id": "B365-055",
+  "title": "Rider online status resets to offline",
+  "type": "bug",
+  "feature": "F-08",
+  "priority": "P1",
+  "blocked": "",
+  "description": "",
+  "acceptance": [
+    "A rider who went online still shows online after a tab change or app restart, until they switch it off"
+  ],
+  "phase": "build",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-28T07:41:56.827Z",
+      "note": ""
+    },
+    {
+      "phase": "build",
+      "harness": "claude-code",
+      "at": "2026-12-28T07:42:00.653Z",
+      "note": "Started: finding the cause"
+    }
+  ],
+  "created": "2026-12-28T07:41:56.827Z",
+  "updated": "2026-12-28T07:42:00.653Z"
+}
