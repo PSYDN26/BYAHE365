@@ -304,6 +304,10 @@ jobs:
           logs "select timestamp, response.status_code, request.method from function_edge_logs cross join unnest(metadata) as m cross join unnest(m.request) as request cross join unnest(m.response) as response where request.pathname like '%rider-grab%' order by timestamp desc limit 20"
           echo "== database errors in the last 24 h (ids hidden)"
           logs "select timestamp, event_message from postgres_logs cross join unnest(metadata) as m cross join unnest(m.parsed) as parsed where parsed.error_severity in ('ERROR','FATAL') order by timestamp desc limit 25"
+          echo "== accounts (A, B, ... = order of sign-up): roles, apps signed in, store, orders, rider switch"
+          q "with a as (select id, created_at, chr(64 + row_number() over (order by created_at)::int) as acct from auth.users) select a.acct, a.created_at, (select string_agg(r.role::text || ':' || r.status::text || ' ' || to_char(r.created_at, 'HH24:MI'), ', ') from core.account_roles r where r.user_id = a.id) as roles, (select string_agg(t.app || ' ' || t.platform || ' ' || to_char(t.updated_at, 'HH24:MI'), ', ') from core.device_tokens t where t.user_id = a.id) as apps, (select count(*) from food.stores s where s.owner_id = a.id) as stores, (select count(*) from food.orders o where o.customer_id = a.id) as ordered, (select count(*) from food.orders o where o.rider_id = a.id) as jobs, (select online || ' ' || to_char(seen_at, 'HH24:MI') from food.rider_presence p where p.rider_id = a.id) as rider_seen from a order by 1"
+          echo "== who ordered, who owns the store, who delivers"
+          q "with a as (select id, chr(64 + row_number() over (order by created_at)::int) as acct from auth.users) select o.placed_at, o.status, (select acct from a where id = o.customer_id) as customer, (select acct from a join food.stores s on s.owner_id = a.id where s.id = o.store_id) as store_owner, (select acct from a where id = o.rider_id) as rider from food.orders o order by 1"
           echo "== realtime tables"
           q "select schemaname, tablename from pg_publication_tables where pubname = 'supabase_realtime' order by 1, 2"
 
