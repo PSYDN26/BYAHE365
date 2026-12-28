@@ -20,6 +20,7 @@ name: Staging database and functions
 #                   makes real OTP texts once the Auth Send SMS hook uses it.
 #   diagnose-quotes read only: counts and ages for recent fee quotes and
 #                   quote errors. Prints no ids, phones or names (logs are public).
+#   reset-inventory read only: row and file counts before a QA reset (B365-053).
 
 on:
   # The push trigger only registers this workflow on the branch (the job is
@@ -33,7 +34,7 @@ on:
         description: What to do
         required: true
         type: choice
-        options: [status, repair-history, dry-run, push, functions, functions-external, staff-invite, diagnose-quotes, push-cron]
+        options: [status, repair-history, dry-run, push, functions, functions-external, staff-invite, diagnose-quotes, push-cron, reset-inventory]
       staff_email:
         description: staff-invite only - work email of the new staff member
         required: false
@@ -252,3 +253,11 @@ jobs:
           q "select policyname, cmd, roles::text from pg_policies where schemaname = 'core' and tablename = 'fee_quotes'"
           q "select p.oid::regprocedure::text as fn, p.prosecdef as definer, p.proowner::regrole::text as owner from pg_proc p where p.proname in ('place_order','create_fee_quote')"
           q "select has_table_privilege('postgres','core.fee_quotes','UPDATE') as pg_update, has_table_privilege('postgres','core.fee_quotes','SELECT') as pg_select"
+
+      - name: Count what a QA reset would touch (read only, counts only)
+        if: inputs.step == 'reset-inventory'
+        run: |
+          set -euo pipefail
+          jq -n --rawfile q tools/staging-reset/inventory.sql '{query: $q}' |
+            curl -fsS -X POST "https://api.supabase.com/v1/projects/$PROJECT_REF/database/query" \
+              -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" -d @- | jq '.[0].inventory'

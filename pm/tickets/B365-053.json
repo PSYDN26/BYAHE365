@@ -1,0 +1,31 @@
+{
+  "id": "B365-053",
+  "title": "Reset staging data so QA starts from zero",
+  "type": "chore",
+  "feature": "F-01",
+  "priority": "P1",
+  "blocked": "",
+  "description": "Sherwin, 2026-12-28: wipe staging data so everyone registers again. The admin login stays. Fares, areas, barangays, place index, categories, settings and secrets stay.",
+  "acceptance": [
+    "Only the admin login is left; no stores, orders, chats, ID files or device tokens",
+    "Set-up tables have the same row counts as before",
+    "The admin can still sign in"
+  ],
+  "phase": "build",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-28T06:48:35.619Z",
+      "note": ""
+    },
+    {
+      "phase": "build",
+      "harness": "claude-code",
+      "at": "2026-12-28T06:48:35.656Z",
+      "note": "Added a read-only reset-inventory step"
+    }
+  ],
+  "created": "2026-12-28T06:48:35.619Z",
+  "updated": "2026-12-28T06:48:35.656Z"
+}
