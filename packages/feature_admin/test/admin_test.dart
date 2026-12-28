@@ -99,6 +99,14 @@ class _FakeAdminRepo implements AdminRepository {
       minutes: 50,
       riderId: 'r9',
     ),
+    LateOrder(
+      orderId: 'o3',
+      code: 'BY-000125',
+      status: 'placed',
+      service: 'food',
+      reason: 'Store has not accepted',
+      minutes: 12,
+    ),
   ];
 
   @override
@@ -382,16 +390,19 @@ class _FakeAdminRepo implements AdminRepository {
     String? note,
   }) async {}
 
+  bool ordersEmpty = false;
+
   @override
   Future<List<Map<String, dynamic>>> orders({String? code}) async => [
-    {
-      'id': 'o1',
-      'code': 'BY-000123',
-      'service': 'food',
-      'status': 'preparing',
-      'cash_due_centavos': 24500,
-      'placed_at': DateTime.now().toIso8601String(),
-    },
+    if (!ordersEmpty)
+      {
+        'id': 'o1',
+        'code': 'BY-000123',
+        'service': 'food',
+        'status': 'preparing',
+        'cash_due_centavos': 24500,
+        'placed_at': DateTime.now().toIso8601String(),
+      },
   ];
 
   @override
@@ -894,10 +905,12 @@ void main() {
     await tester.pumpWidget(_wrap(const OrdersSupport(), repo: repo));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('late-panel')), findsOneWidget);
-    expect(find.text('2 late orders'), findsOneWidget);
+    expect(find.text('3 late orders'), findsOneWidget);
     expect(find.textContaining('No rider yet · 14 min'), findsOneWidget);
     // Picked up: the rider can no longer change.
     expect(find.byKey(const Key('late-assign-BY-000124')), findsNothing);
+    // The store has not said yes: the server would refuse a rider.
+    expect(find.byKey(const Key('late-assign-BY-000125')), findsNothing);
     expect(find.byKey(const Key('assign-rider-BY-000123')), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('late-assign-BY-000123')));
@@ -918,6 +931,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(repo.assigns.single, ('o1', 'r1', 'No rider for 14 min'));
     expect(find.byKey(const Key('assign-save')), findsNothing);
+  });
+
+  testWidgets('The order list refreshes with the late panel', (tester) async {
+    final repo = _FakeAdminRepo()..ordersEmpty = true;
+    await tester.pumpWidget(_wrap(const OrdersSupport(), repo: repo));
+    await tester.pumpAndSettle();
+    expect(find.text('No active orders'), findsOneWidget);
+    repo.ordersEmpty = false;
+    await tester.pump(const Duration(minutes: 1));
+    await tester.pumpAndSettle();
+    expect(find.text('No active orders'), findsNothing);
+    expect(find.byKey(const Key('assign-rider-BY-000123')), findsOneWidget);
   });
 
   testWidgets('Assign rider: no free rider, and a server refusal', (

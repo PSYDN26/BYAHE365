@@ -1,8 +1,8 @@
 ---
 title: QA spec
-version: 0.7.0
+version: 0.8.0
 updated: 2026-12-28
-checksum: 035cb45474c1
+checksum: 41242009e14c
 ---
 # QA spec
 
@@ -105,6 +105,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 | M-56 | Sign in to the Customer app with number A and to the Rider app with number B. Order as A, accept it as the store, then take the job as B. As B, change tabs and close and reopen the app. Then place a second order with number B and look at the Rider app of B | The job stays on the Jobs tab with its steps until it is delivered. For the second order, no customer alert shows in the Rider app, and the Jobs tab says that you cannot deliver your own order |
 | M-57 | As a rider, go online, open Earnings and Profile, go back to Jobs, then close the app and open it again. Switch off, close and reopen | Online stays on after the tab change and after the restart, with no change to offline in between. After switching off, it stays off |
 | M-58 | With one number that is a customer and a merchant, order from your own store in the Customer app. On the web, accept it, chat as the store and mark it ready. Deliver it with a rider who uses a different number | The order goes through every step; customer alerts show in the Customer app and store alerts on the web; the chat shows which side wrote; the store cannot be rated by its owner |
+| M-59 | As staff, open Orders with a late order placed by a customer who is also a rider; tap Assign rider. Then give another late order to a different rider, and give a third one to that same, now busy rider from a dialog opened before | The customer is not in the list of riders; the first hand-over works; the refused one says that rider already has a job, not "No connection"; the orders below the red panel match it |
 
 ## Devices
 
@@ -130,6 +131,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 
 ## Change log
 
+- **0.8.0** (2026-12-28, claude-code): M-59 staff see why a job hand-over is refused
 - **0.7.0** (2026-12-28, claude-code): M-58 owner orders from own store
 - **0.6.0** (2026-12-28, claude-code): M-56 rider job stays, M-57 rider stays online
 - **0.5.0** (2026-12-26, claude-code): M-55 paying the store

@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(12);
+select plan(14);
 
 insert into auth.users (id, phone, raw_user_meta_data) values
   ('00000000-0000-0000-0000-00000000f801', '639175600001', '{}'),                            -- customer
@@ -18,7 +18,7 @@ insert into core.fee_quotes (id, user_id, service, pickup, dropoff, distance_m, 
 select ('00000000-0000-0000-0000-0000000f8a0' || n)::uuid, '00000000-0000-0000-0000-00000000f801', 'express',
   'SRID=4326;POINT(121.18 13.41)', 'SRID=4326;POINT(121.19 13.42)', 2000, 300, 4900, 3900,
   (select max(version) from core.fare_configs where service = 'express'), ''
-from generate_series(1, 2) n;
+from generate_series(1, 3) n;
 set local session_replication_role = replica;
 insert into food.orders (id, service, status, customer_id, quote_id, delivery_fee_centavos, rider_pay_centavos,
   cash_due_centavos, pickup_text, pickup, dropoff_text, dropoff, parcel_size, payer, recipient_phone, placed_at, rider_id)
@@ -30,6 +30,17 @@ values
    '00000000-0000-0000-0000-0000000f8a02', 4900, 3900, 4900, 'Office', 'SRID=4326;POINT(121.18 13.41)',
    'Home', 'SRID=4326;POINT(121.19 13.42)', 'small', 'sender', '+639175600009', now() - interval '90 minutes',
    '00000000-0000-0000-0000-00000000f803');
+-- B365-057: the customer is also an active rider; rider A also owns a store.
+insert into core.account_roles (user_id, role, status) values
+  ('00000000-0000-0000-0000-00000000f801', 'delivery_rider', 'active');
+insert into food.stores (id, owner_id, status, name, barangay_code, street, location) values
+  ('00000000-0000-0000-0000-0000000f8c01', '00000000-0000-0000-0000-00000000f802', 'live',
+   'Tindahan ni Rider A', '1705205001', 'Rizal St.', 'SRID=4326;POINT(121.18 13.41)');
+insert into food.orders (id, service, status, customer_id, store_id, quote_id, delivery_fee_centavos, rider_pay_centavos,
+  cash_due_centavos, pickup_text, pickup, dropoff_text, dropoff) values
+  ('00000000-0000-0000-0000-0000000f8b03', 'food', 'preparing', '00000000-0000-0000-0000-00000000f803',
+   '00000000-0000-0000-0000-0000000f8c01', '00000000-0000-0000-0000-0000000f8a03', 4900, 3900, 4900,
+   'Tindahan', 'SRID=4326;POINT(121.18 13.41)', 'Home', 'SRID=4326;POINT(121.19 13.42)');
 insert into food.order_events (order_id, from_status, to_status, actor, at) values
   ('00000000-0000-0000-0000-0000000f8b01', null, 'placed', 'customer', now() - interval '20 minutes'),
   ('00000000-0000-0000-0000-0000000f8b02', 'accepted', 'picked_up', 'rider', now() - interval '60 minutes');
@@ -48,7 +59,11 @@ select is((select reason from food.admin_late_orders() where order_id = '0000000
   'Delivery taking long', 'an hour on the way is late');
 select is((core.admin_counts() ->> 'orders_late')::int, 2, 'dashboard counts late orders');
 select is((select count(*)::int from food.admin_rider_choices('00000000-0000-0000-0000-0000000f8b01')), 1,
-  'only the free rider is offered');
+  'only the free rider is offered, not the customer who is also a rider');
+select throws_ok($$select food.admin_assign_rider('00000000-0000-0000-0000-0000000f8b01', '00000000-0000-0000-0000-00000000f801', 'Own order')$$,
+  '22023', 'own_order', 'a rider cannot be given their own order');
+select is((select count(*)::int from food.admin_rider_choices('00000000-0000-0000-0000-0000000f8b03')), 1,
+  'the store owner who is also a rider is not offered');
 select throws_ok($$select food.admin_assign_rider('00000000-0000-0000-0000-0000000f8b01', '00000000-0000-0000-0000-00000000f802', '')$$,
   '22023', 'reason_required', 'a reason is required');
 select throws_ok($$select food.admin_assign_rider('00000000-0000-0000-0000-0000000f8b01', '00000000-0000-0000-0000-00000000f803', 'Busy rider')$$,

@@ -861,13 +861,6 @@ class _OrdersSupportState extends ConsumerState<OrdersSupport> {
 
   void _search() => setState(() => _code = _controller.text.trim());
 
-  /// Staff change riders only before pick-up (food.admin_assign_rider).
-  static bool _canAssign(Map<String, dynamic> o) {
-    final status = o['status'] as String;
-    return const {'accepted', 'preparing', 'ready'}.contains(status) ||
-        (o['service'] == 'express' && status == 'placed');
-  }
-
   @override
   Widget build(BuildContext context) {
     final list = ref.watch(_ordersProvider(_code));
@@ -996,7 +989,10 @@ class _OrdersSupportState extends ConsumerState<OrdersSupport> {
                                   ],
                                 ),
                               ),
-                              if (_canAssign(o))
+                              if (staffCanAssignRider(
+                                service: service,
+                                status: o['status'] as String,
+                              ))
                                 IconButton(
                                   key: Key('assign-rider-${o['code']}'),
                                   tooltip: o['rider_id'] == null

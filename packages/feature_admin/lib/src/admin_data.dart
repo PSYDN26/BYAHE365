@@ -185,6 +185,9 @@ class AdminRepository {
           'The server refused this (${e.code ?? 'error'}: ${e.message}).',
         ),
       };
+    } on AppFailure {
+      // Already mapped inside [run]: keep its reason.
+      rethrow;
     } on StorageException catch (_) {
       throw const NetworkFailure();
     } on Exception catch (_) {
@@ -584,7 +587,8 @@ class AdminRepository {
     ];
   });
 
-  /// Active riders with no job, online and nearest first.
+  /// Riders who may take this order (active, no job, not their own order or
+  /// store), online and nearest first.
   Future<List<RiderChoice>> riderChoices(String orderId) => _guard(() async {
     final rows = await _food.rpc<List<dynamic>>(
       'admin_rider_choices',
@@ -985,9 +989,14 @@ class LateOrder {
   final int minutes;
   final String? riderId;
 
-  /// Staff may change the rider only before pick-up.
-  bool get canAssign => status != 'picked_up';
+  bool get canAssign => staffCanAssignRider(service: service, status: status);
 }
+
+/// Same rule as food.admin_assign_rider: from the store's yes (Express: from
+/// the start) until pick-up.
+bool staffCanAssignRider({required String service, required String status}) =>
+    const {'accepted', 'preparing', 'ready'}.contains(status) ||
+    (service == 'express' && status == 'placed');
 
 /// A rider staff can give an order to (food.admin_rider_choices).
 @immutable

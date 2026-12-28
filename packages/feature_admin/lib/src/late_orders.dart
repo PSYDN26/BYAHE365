@@ -38,7 +38,8 @@ Future<bool> showAssignRider(
 class LateOrdersPanel extends ConsumerStatefulWidget {
   const LateOrdersPanel({this.onChanged, super.key});
 
-  /// Called after staff change a rider, so the parent list can refresh.
+  /// Called every minute and after staff change a rider, so the parent list
+  /// refreshes together with this panel.
   final VoidCallback? onChanged;
 
   @override
@@ -53,7 +54,11 @@ class _LateOrdersPanelState extends ConsumerState<LateOrdersPanel> {
     super.initState();
     _timer = Timer.periodic(
       const Duration(minutes: 1),
-      (_) => ref.invalidate(lateOrdersProvider),
+      (_) {
+        ref.invalidate(lateOrdersProvider);
+        // The list below must not say "No active orders" under late ones.
+        widget.onChanged?.call();
+      },
     );
   }
 
@@ -254,8 +259,9 @@ class _AssignRiderDialogState extends ConsumerState<AssignRiderDialog> {
                     ? const Padding(
                         padding: EdgeInsets.symmetric(vertical: 16),
                         child: Text(
-                          'No free rider right now. Every active rider has a '
-                          'job.',
+                          'No rider can take this order right now. Riders who '
+                          'have a job, placed this order or own the store '
+                          'are not listed.',
                           key: Key('assign-empty'),
                         ),
                       )
