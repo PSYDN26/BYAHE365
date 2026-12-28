@@ -12,7 +12,7 @@ If your session stops (token limit, crash, hand-over), the next agent starts her
 | Rule | Detail |
 | --- | --- |
 | ONE BRANCH ONLY | All work goes on `feat/free-kyc-cod` (draft PR #3 → `test/staging-connected`). Never create or push another branch or worktree unless Sherwin explicitly says so. You may *suggest* a branch, but you need his approval first. |
-| Staging DB only | Supabase `byahe365-staging`, ref `jpvzoqzzxdulxlvomofe`. Never reset it, create a replacement, or touch production. Never replay migrations blindly: use `migration list` → `db push --dry-run` → `db push`. |
+| Staging DB only | Supabase `byahe365-staging`, ref `jpvzoqzzxdulxlvomofe`. Never reset it (only exception: the QA reset, `staging-db.yml` step `reset-wipe`, each time Sherwin asks for it), create a replacement, or touch production. Never replay migrations blindly: use `migration list` → `db push --dry-run` → `db push`. |
 | No live OTPs | Do not trigger real SMS (Semaphore) without coordinating with Sherwin. Use mocks in tests. |
 | Secrets | Never commit or print secrets, service-role keys, DB passwords or private KYC files. `env/*.json` hold public values only. |
 | Money | No paid service or plan upgrade without Sherwin's approval. Collect needs into the list in section 7. |
@@ -58,6 +58,8 @@ Ignore the old React/Vite app at the root (`src/`, `index.html`, `package.json`,
 Stack: Flutter 3.50 pub workspace, Riverpod 3, go_router 18, supabase_flutter 2.18, very_good_analysis, Supabase CLI 3.7.0.
 
 ## 4. Current status (update me)
+
+- **STAGING RESET FOR QA (B365-053, 2026-12-28, Claude):** at Sherwin's request all people data on staging was wiped so QA starts from zero. Run 52243667984 after: 1 login (the super admin), 0 stores/orders/ID files/device tokens, 26 stored files deleted. Kept: fares, service area, barangays, place index, store categories, settings, secrets. Older notes below about test accounts, stores or orders on staging describe data that no longer exists. To repeat: steps `reset-inventory`, `reset-dry-run`, then `reset-wipe` (`tools/staging-reset`; a new table must be added to its wipe or keep list, and it stops if there is more than one staff login).
 
 _Last updated: 2026-12-24 Manila by Claude (pre-launch batch: deletion fix, phone-only sign-up, foreground location, Play checks, push switch-on, prod set-up, more E2E). Earlier: Antigravity (Playwright web E2E suite + report)._
 
@@ -139,6 +141,7 @@ Each need is also the "Blocked" text of its ticket. The tickets are the current 
 Cloudflare Turnstile site key + secret · staging Auth settings confirmation (Phone, access-token hook, TOTP, rate limits; publishable key already verified) · Apple ad hoc signing (cert + profile) for sideload · Google Play $25 · Firebase project · Sentry · Supabase Pro for production · Semaphore key into Supabase secrets + go for live SMS · company legal details + lawyer review of `docs/legal` · support phone/email · final app IDs OK.
 
 ## 8. Change log (newest first, one line each)
+- 2026-12-28 Claude: B365-053 staging wiped for QA from zero (admin login kept); added the reset steps to `staging-db.yml` and `tools/staging-reset`. The audit log was emptied too, because its rows pointed to the removed logins; one `staging.reset` row marks the date.
 - 2026-12-28 Claude: TEAM QA BOARD made on claude.ai at Sherwin's request, as a separate copy of the project board. It lists the manual cases from the QA spec, and teammates save pass, fail or blocked per device. The link and the script that refreshes it are in the project's memory, not here. The main board and all app code are unchanged. Before starting a bug, check the failed cases there and add a ticket for each.
 - 2026-12-28 ChatGPT/Codex: B365-052 updated the hosted QA tracker from ad9cb8b (51 tickets, QA spec v0.5.0, latest build/deploy links, preserved QA history). Three reconciliation tests, TypeScript and build passed, site version 2 deployment succeeded; authenticated save/reload and manual device QA pending. No BYAHE365 application, staging DB, production, SMS or push changes.
 - 2026-12-26 Claude: PLAN ONLY: merchant promotions (Sherwin). New F-18 in the project spec (0.4.0), D39 in Decisions, Promotions row in the Merchant portal plan, QA row (M-54 planned), ticket B365-050 (P3, backlog). Defaults to confirm: store pays, items only, no stacking, 1-90%, server prices.
