@@ -30,8 +30,20 @@
       "harness": "codex",
       "at": "2026-12-28T06:11:13.739Z",
       "note": "Refreshed hosted QA tracker from committed ad9cb8b: 51 repository tickets, QA spec 0.5.0 (37 role-matrix cases and 4 engineering/release gates), staging portal links and verified CI/web deploy runs. Three reconciliation tests, TypeScript and site build passed; hosting version 2 succeeded. Existing QA runs, role toggles, custom tests and edited issues preserved by merge; no manual passes inferred. Hosted sign-in and save/reload remain to be confirmed."
+    },
+    {
+      "phase": "build",
+      "harness": "codex",
+      "at": "2026-12-28T07:12:11.811Z",
+      "note": "Refresh staging-latest direct Customer and Rider APK links and role-specific web launch links in hosted tracker"
+    },
+    {
+      "phase": "test",
+      "harness": "codex",
+      "at": "2026-12-28T07:13:44.903Z",
+      "note": "Hosted version 3 published; direct staging-latest Customer/Rider APK assets verified from GitHub release ad9cb8b, separate Merchant/Admin links share verified HTTP 200 operations portal; Customer web HTTP 200; 4 site tests, TypeScript and build passed. Sherwin still to confirm authenticated save/refresh and device testing."
     }
   ],
   "created": "2026-12-28T06:09:02.490Z",
-  "updated": "2026-12-28T06:11:13.867Z"
+  "updated": "2026-12-28T07:13:44.904Z"
 }
