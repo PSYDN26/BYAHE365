@@ -5,7 +5,7 @@ begin;
 update core.dispatch_settings set pause_without_riders = false;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(26);
+select plan(41);
 
 insert into auth.users (id, phone, raw_user_meta_data) values
   ('00000000-0000-0000-0000-000000009a01', '639178880001', '{}'),                              -- customer
@@ -99,18 +99,13 @@ create temp table mq_ids as select
   (select id from core.fee_quotes where user_id = '00000000-0000-0000-0000-000000009a01') as c,
   (select id from core.fee_quotes where user_id = '00000000-0000-0000-0000-000000009a02') as m;
 
-select throws_ok($$select food.place_order('00000000-0000-0000-0000-000000009a02', '018f0000-0000-7000-8000-0000000099a2', repeat('e', 64),
-  jsonb_build_object('store_id', '00000000-0000-0000-0000-00000000c9a2', 'quote_id', (select m from mq_ids),
-    'address_id', '00000000-0000-0000-0000-00000000ad92',
-    'items', jsonb_build_array(jsonb_build_object('menu_item_id', '00000000-0000-0000-0000-00000000f9a2', 'qty', 1))))$$,
-  '42501', 'own_store_order', 'a merchant cannot order from their own store');
-
 create temp table mo as select ((food.place_order('00000000-0000-0000-0000-000000009a01', '018f0000-0000-7000-8000-0000000099a1', repeat('d', 64),
   jsonb_build_object('store_id', '00000000-0000-0000-0000-00000000c9a2', 'quote_id', (select c from mq_ids),
     'address_id', '00000000-0000-0000-0000-00000000ad91',
     'items', jsonb_build_array(jsonb_build_object('menu_item_id', '00000000-0000-0000-0000-00000000f9a2', 'qty', 1)))) -> 'body') ->> 'order_id')::uuid as id;
 select isnt((select id from mo), null, 'a customer orders from the store');
 update food.orders set status = 'accepted' where id = (select id from mo);
+grant select on mo to authenticated;
 insert into food.rider_presence (rider_id, position) values
   ('00000000-0000-0000-0000-000000009a02', 'SRID=4326;POINT(121.1803 13.4115)'),
   ('00000000-0000-0000-0000-000000009a03', 'SRID=4326;POINT(121.1803 13.4115)');
@@ -123,6 +118,56 @@ select is((select count(*)::int from food.rider_pool()), 1, 'another rider sees 
 reset role;
 select is(food.rider_grab('00000000-0000-0000-0000-000000009a02', '018f0000-0000-7000-8000-0000000099b1', (select id from mo)) -> 'body' ->> 'code',
   'own_order', 'the store owner cannot take their own store''s job');
+
+-- 7) B365-056: the owner orders from their own store with the same number.
+create temp table oo as select ((food.place_order('00000000-0000-0000-0000-000000009a02', '018f0000-0000-7000-8000-0000000099a2', repeat('e', 64),
+  jsonb_build_object('store_id', '00000000-0000-0000-0000-00000000c9a2', 'quote_id', (select m from mq_ids),
+    'address_id', '00000000-0000-0000-0000-00000000ad92',
+    'items', jsonb_build_array(jsonb_build_object('menu_item_id', '00000000-0000-0000-0000-00000000f9a2', 'qty', 1)))) -> 'body') ->> 'order_id')::uuid as id;
+grant select on oo to authenticated;
+select isnt((select id from oo), null, 'the owner orders from their own store');
+select is((select data ->> 'to_app' from core.notification_outbox where title like 'New order%'
+  and data ->> 'order_id' = (select id::text from oo)), 'web', 'the store alert goes to the store page');
+
+create function pg_temp.mv(k int, u text, f text, t text) returns text language sql as $$
+  select coalesce(r -> 'body' ->> 'code', r -> 'body' ->> 'status') from food.order_move(
+    ('00000000-0000-0000-0000-000000009a' || u)::uuid, ('018f0000-0000-7000-8000-0000000098' || lpad(k::text, 2, '0'))::uuid,
+    (select id from oo), f::food.order_status, t::food.order_status) r
+$$;
+select is(pg_temp.mv(1, '01', 'placed', 'accepted'), 'not_allowed', 'another customer cannot accept it');
+select is(food.mark_items_unavailable('00000000-0000-0000-0000-000000009a02', (select id from oo), '{}') ->> 'http_status',
+  '200', 'the owner can still mark items as the store');
+select is(pg_temp.mv(2, '02', 'placed', 'accepted'), 'accepted', 'the owner accepts as the store');
+select is((select actor::text from food.order_events where order_id = (select id from oo) and to_status = 'accepted'),
+  'merchant', 'the step is saved under the store role');
+select is((select data ->> 'to_app' from core.notification_outbox where body like '%Your order was accepted.'
+  and data ->> 'order_id' = (select id::text from oo)), 'customer', 'the customer alert goes to the Customer app');
+
+-- Chat: each side is told apart.
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-000000009a02","role":"authenticated"}';
+select lives_ok($$select food.send_message((select id from oo), 'as customer')$$, 'she writes as the customer');
+select lives_ok($$select food.send_message((select id from oo), 'as store', p_as => 'merchant')$$, 'she writes as the store');
+reset role;
+select is((select string_agg(sender::text, ',' order by id) from food.order_messages
+  where order_id = (select id from oo) and kind = 'text'), 'customer,merchant', 'the chat shows who wrote');
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-000000009a01","role":"authenticated"}';
+select throws_ok($$select food.send_message((select id from mo), 'fake store', p_as => 'merchant')$$, '42501', 'chat_closed',
+  'a customer cannot write as a store they do not own');
+reset role;
+
+select is(pg_temp.mv(3, '02', 'accepted', 'preparing'), 'preparing', 'the store prepares it');
+select is(pg_temp.mv(4, '02', 'preparing', 'ready'), 'ready', 'the store marks it ready');
+select is(food.rider_grab('00000000-0000-0000-0000-000000009a02', '018f0000-0000-7000-8000-0000000099b2', (select id from oo)) -> 'body' ->> 'code',
+  'own_order', 'the owner still cannot deliver it');
+select is(food.rider_grab('00000000-0000-0000-0000-000000009a03', '018f0000-0000-7000-8000-0000000099b3', (select id from oo)) -> 'body' ->> 'status',
+  'ready', 'another rider takes the job');
+update food.orders set status = 'delivered' where id = (select id from oo);
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-000000009a02","role":"authenticated"}';
+select throws_ok($$select food.rate_order((select id from oo), 5)$$, '42501', 'own_store', 'no rating for your own store');
+reset role;
 
 select * from finish();
 rollback;

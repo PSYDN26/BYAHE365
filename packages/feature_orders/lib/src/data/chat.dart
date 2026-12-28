@@ -47,7 +47,9 @@ class ChatMessage {
 
 abstract interface class ChatRepository {
   Stream<List<ChatMessage>> watch(String orderId);
-  Future<void> send(String orderId, String text);
+
+  /// [asStore]: the store side writes (the owner can also be the customer).
+  Future<void> send(String orderId, String text, {bool asStore = false});
   Future<void> sendDepositProof(
     String orderId,
     Uint8List bytes, {
@@ -108,12 +110,20 @@ class SupabaseChatRepository implements ChatRepository {
   );
 
   @override
-  Future<void> send(String orderId, String text) => _guard(
+  Future<void> send(
+    String orderId,
+    String text, {
+    bool asStore = false,
+  }) => _guard(
     () => _client
         .schema('food')
         .rpc<int>(
           'send_message',
-          params: {'p_order_id': orderId, 'p_body': text.trim()},
+          params: {
+            'p_order_id': orderId,
+            'p_body': text.trim(),
+            if (asStore) 'p_as': 'merchant',
+          },
         ),
   );
 

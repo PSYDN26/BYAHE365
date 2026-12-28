@@ -35,7 +35,14 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final t = _text.text.trim();
     if (t.isEmpty) return;
     try {
-      await ref.read(chatRepositoryProvider).send(widget.orderId, t);
+      await ref
+          .read(chatRepositoryProvider)
+          .send(
+            widget.orderId,
+            t,
+            asStore:
+                ref.read(authSessionProvider).value?.role == AppRole.merchant,
+          );
       _text.clear();
       ref.invalidate(chatProvider(widget.orderId));
     } on AppFailure catch (e) {
@@ -141,7 +148,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final chat = ref.watch(chatProvider(widget.orderId));
     final blocked = ref.watch(blockedUsersProvider).value ?? const {};
     final me = ref.watch(authSessionProvider).value;
-    final side = _sideOf(order, me?.userId);
+    final side = _sideOf(order, me);
     final open = order != null && _canWrite(order, side);
     final canProof =
         order?.status == OrderStatus.awaitingDeposit && side == _Side.customer;
@@ -183,7 +190,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                     itemCount: shown.length,
                     itemBuilder: (context, i) => _Bubble(
                       message: shown[i],
-                      mine: shown[i].senderId == me?.userId,
+                      mine:
+                          shown[i].senderId == me?.userId &&
+                          shown[i].sender == side.sender,
                       showSender: side == _Side.customer,
                       onLongPress: () => unawaited(_actions(shown[i])),
                     ),
@@ -270,11 +279,23 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   }
 }
 
-enum _Side { customer, store, rider }
+enum _Side {
+  customer(ChatSender.customer),
+  store(ChatSender.merchant),
+  rider(ChatSender.rider);
 
-_Side _sideOf(Order? o, String? me) {
-  if (o == null || me == null || o.customerId == me) return _Side.customer;
-  if (o.riderId == me) return _Side.rider;
+  const _Side(this.sender);
+  final ChatSender sender;
+}
+
+/// The store page always shows the store side, also when the owner ordered
+/// from their own store.
+_Side _sideOf(Order? o, AuthSession? me) {
+  if (me?.role == AppRole.merchant) return _Side.store;
+  if (o == null || me == null || o.customerId == me.userId) {
+    return _Side.customer;
+  }
+  if (o.riderId == me.userId) return _Side.rider;
   return _Side.store;
 }
 

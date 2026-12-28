@@ -177,6 +177,18 @@ void main() {
       ]);
     });
 
+    test('an owner who ordered from their own store does not call self', () {
+      expect(
+        callTargetsFor(
+          _order('accepted'),
+          AppRole.merchant,
+          'c1',
+          mode: StoreMode.foh,
+        ),
+        [CallTarget.rider],
+      );
+    });
+
     test('finished orders have no calls', () {
       expect(
         callTargetsFor(_order('delivered'), AppRole.customer, 'c1'),

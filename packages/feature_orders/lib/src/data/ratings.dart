@@ -27,6 +27,9 @@ class SupabaseRatingRepository implements RatingRepository {
         'too_late' => const RejectedFailure(
           'Ratings close 7 days after delivery.',
         ),
+        'own_store' => const RejectedFailure(
+          'You cannot rate your own store.',
+        ),
         'cannot_rate' => const RejectedFailure(
           'You can rate a store order after it is delivered.',
         ),

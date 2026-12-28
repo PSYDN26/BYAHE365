@@ -1,8 +1,8 @@
 ---
 title: QA spec
-version: 0.6.0
+version: 0.7.0
 updated: 2026-12-28
-checksum: 2f01928b6e00
+checksum: 035cb45474c1
 ---
 # QA spec
 
@@ -104,6 +104,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 | M-55 | As a customer, order from a store twice: once with "The rider pays the store", once with "I pay the store directly" (send proof in the chat, the store confirms). As the rider, take and deliver both; then open Rider cash as CSR | First order: the rider's job says "Pay the store ₱X at pick-up · Collect ₱Y". Second order: it waits for the store to confirm the payment, the order page says "Paid to the store directly", and the rider collects only the delivery fee. Rider cash owed goes up only by the delivery fee minus the rider's pay for each order |
 | M-56 | Sign in to the Customer app with number A and to the Rider app with number B. Order as A, accept it as the store, then take the job as B. As B, change tabs and close and reopen the app. Then place a second order with number B and look at the Rider app of B | The job stays on the Jobs tab with its steps until it is delivered. For the second order, no customer alert shows in the Rider app, and the Jobs tab says that you cannot deliver your own order |
 | M-57 | As a rider, go online, open Earnings and Profile, go back to Jobs, then close the app and open it again. Switch off, close and reopen | Online stays on after the tab change and after the restart, with no change to offline in between. After switching off, it stays off |
+| M-58 | With one number that is a customer and a merchant, order from your own store in the Customer app. On the web, accept it, chat as the store and mark it ready. Deliver it with a rider who uses a different number | The order goes through every step; customer alerts show in the Customer app and store alerts on the web; the chat shows which side wrote; the store cannot be rated by its owner |
 
 ## Devices
 
@@ -129,6 +130,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 
 ## Change log
 
+- **0.7.0** (2026-12-28, claude-code): M-58 owner orders from own store
 - **0.6.0** (2026-12-28, claude-code): M-56 rider job stays, M-57 rider stays online
 - **0.5.0** (2026-12-26, claude-code): M-55 paying the store
 - **0.4.0** (2026-12-26, claude-code): M-54 merchant promotions; F-18 coverage

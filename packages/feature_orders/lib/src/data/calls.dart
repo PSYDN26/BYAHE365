@@ -113,7 +113,7 @@ class SupabaseCallRepository implements CallRepository {
           'There is already a call on this order.',
         ),
         'no_one_to_call' => const RejectedFailure(
-          'There is no one to call on this order yet.',
+          'There is no one else to call on this order yet.',
         ),
         'order_not_active' => const RejectedFailure(
           'Calls are only for active orders.',

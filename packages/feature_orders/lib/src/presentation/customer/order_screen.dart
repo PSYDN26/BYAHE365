@@ -643,7 +643,11 @@ List<CallTarget> callTargetsFor(
       if (storeCanTalk) CallTarget.store,
     ],
     AppRole.merchant when mode == StoreMode.foh || mode == StoreMode.onePhone =>
-      [CallTarget.customer, if (o.riderId != null) CallTarget.rider],
+      [
+        // The owner who ordered from their own store cannot call themselves.
+        if (o.customerId != userId) CallTarget.customer,
+        if (o.riderId != null) CallTarget.rider,
+      ],
     _ => const [],
   };
 }
