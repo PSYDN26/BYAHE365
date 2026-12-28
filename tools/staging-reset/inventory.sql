@@ -9,7 +9,7 @@ select jsonb_build_object(
   'logins', (select count(*) from auth.users),
   'logins_without_profile', (select count(*) from auth.users u where not exists (select 1 from core.profiles p where p.id = u.id)),
   'profiles_by_role', (select jsonb_agg(to_jsonb(x)) from (
-    select role::text, status::text, count(*), max(u.last_sign_in_at)::date as last_sign_in,
+    select p.role::text, p.status::text, count(*), max(u.last_sign_in_at)::date as last_sign_in,
       count(*) filter (where u.email is not null) as with_email,
       count(*) filter (where u.phone is not null and u.phone <> '') as with_phone
     from core.profiles p join auth.users u on u.id = p.id group by 1, 2 order by 1, 2) x),
