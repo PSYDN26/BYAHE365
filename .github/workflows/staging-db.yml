@@ -21,6 +21,10 @@ name: Staging database and functions
 #   diagnose-quotes read only: counts and ages for recent fee quotes and
 #                   quote errors. Prints no ids, phones or names (logs are public).
 #   reset-inventory read only: row and file counts before a QA reset (B365-053).
+#   reset-dry-run   runs the reset in one transaction and rolls it back.
+#   reset-wipe      CANNOT BE UNDONE. Removes every login except the one admin and
+#                   everything people made; keeps set-up. Only after Sherwin says so
+#                   each time, with reset_confirm = WIPE STAGING.
 
 on:
   # The push trigger only registers this workflow on the branch (the job is
@@ -34,7 +38,7 @@ on:
         description: What to do
         required: true
         type: choice
-        options: [status, repair-history, dry-run, push, functions, functions-external, staff-invite, diagnose-quotes, push-cron, reset-inventory]
+        options: [status, repair-history, dry-run, push, functions, functions-external, staff-invite, diagnose-quotes, push-cron, reset-inventory, reset-dry-run, reset-wipe]
       staff_email:
         description: staff-invite only - work email of the new staff member
         required: false
@@ -47,6 +51,10 @@ on:
         options: [super_admin, admin_manager, admin_executive, csr]
       code_public_key:
         description: staff-invite only - base64 RSA public key (PEM); the code is printed only encrypted with it
+        required: false
+        type: string
+      reset_confirm:
+        description: reset-wipe only - type WIPE STAGING
         required: false
         type: string
 
@@ -254,10 +262,13 @@ jobs:
           q "select p.oid::regprocedure::text as fn, p.prosecdef as definer, p.proowner::regrole::text as owner from pg_proc p where p.proname in ('place_order','create_fee_quote')"
           q "select has_table_privilege('postgres','core.fee_quotes','UPDATE') as pg_update, has_table_privilege('postgres','core.fee_quotes','SELECT') as pg_select"
 
-      - name: Count what a QA reset would touch (read only, counts only)
-        if: inputs.step == 'reset-inventory'
+      - name: QA reset (B365-053)
+        if: startsWith(inputs.step, 'reset-')
+        env:
+          STEP: ${{ inputs.step }}
+          CONFIRM: ${{ inputs.reset_confirm }}
         run: |
-          set -euo pipefail
-          jq -n --rawfile q tools/staging-reset/inventory.sql '{query: $q}' |
-            curl -fsS -X POST "https://api.supabase.com/v1/projects/$PROJECT_REF/database/query" \
-              -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" -d @- | jq '.[0].inventory'
+          if [ "$STEP" = reset-wipe ] && [ "$CONFIRM" != 'WIPE STAGING' ]; then
+            echo "::error::reset-wipe needs reset_confirm = WIPE STAGING"; exit 1
+          fi
+          tools/staging-reset/reset.sh "${STEP#reset-}"
