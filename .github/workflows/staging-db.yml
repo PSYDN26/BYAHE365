@@ -274,6 +274,7 @@ jobs:
             curl -fsS -X POST "https://api.supabase.com/v1/projects/$PROJECT_REF/database/query" \
               -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" -d "$body" | jq -c '.[]'
           }
+          redact() { sed -E 's/[0-9a-f]{8}-[0-9a-f-]{27}/<id>/g; s/[0-9]{9,14}/<number>/g'; }
           recent="with recent as (select o.*, dense_rank() over (order by o.placed_at) as n, dense_rank() over (order by o.rider_id) as rider_n from food.orders o where o.placed_at > now() - interval '24 hours')"
           echo "== orders in the last 24 h (n = nth order, rider_n = nth rider)"
           q "$recent select n, service, flow, status, case when rider_id is null then null else rider_n end as rider_n, placed_at, version, rider_id = customer_id as rider_is_customer, route_confirmed_at is not null as route_confirmed from recent order by n"
@@ -285,6 +286,24 @@ jobs:
           q "select online, seen_at, round(extract(epoch from now() - seen_at)) as age_s, (select rider_fresh_minutes from core.dispatch_settings) as fresh_min from food.rider_presence order by seen_at desc limit 10"
           echo "== what the newest rider's own app can read (row security on)"
           q "select set_config('request.jwt.claims', json_build_object('sub', (select rider_id from food.orders where rider_id is not null order by placed_at desc limit 1), 'role', 'authenticated')::text, true); set local role authenticated; select o.status, o.rider_id = (select auth.uid()) as mine, (select count(*) from food.order_items i where i.order_id = o.id) as items from food.orders o order by o.placed_at desc limit 10"
+          echo "== try to take the oldest open order as the newest online rider (always rolled back)"
+          body=$(jq -n --arg q "do \$d\$ declare r jsonb; begin select food.rider_grab((select rider_id from food.rider_presence order by seen_at desc limit 1), gen_random_uuid(), (select id from food.orders where rider_id is null and status in ('accepted','preparing','ready') order by placed_at limit 1)) into r; raise exception 'ROLLED BACK, answer: % % %', r->>'status', r->'body'->>'code', r->'body'->>'status'; end \$d\$" '{query: $q}')
+          curl -sS -X POST "https://api.supabase.com/v1/projects/$PROJECT_REF/database/query" \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" -d "$body" | redact
+          echo
+          echo "== jobs that rider sees now, and why others are hidden"
+          q "select o.status, round(extensions.st_distance(o.pickup, r.position)) as rider_to_pickup_m, ds.rider_job_radius_m, r.online, r.seen_at > now() - make_interval(mins => ds.rider_fresh_minutes) as fresh, core.has_role(r.rider_id, 'delivery_rider') as is_rider, food.rider_over_cash_limit(r.rider_id) as over_cash_limit, o.customer_id = r.rider_id as own_order, exists (select 1 from food.stores s where s.id = o.store_id and s.owner_id = r.rider_id) as own_store, exists (select 1 from core.fee_quotes q where q.id = o.quote_id) as has_quote from food.orders o cross join (select * from food.rider_presence order by seen_at desc limit 1) r cross join core.dispatch_settings ds where o.rider_id is null order by o.placed_at"
+          echo "== rider-grab calls in the last 24 h (time and HTTP status)"
+          logs() {
+            curl -sS -G "https://api.supabase.com/v1/projects/$PROJECT_REF/analytics/endpoints/logs.all" \
+              -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+              --data-urlencode "iso_timestamp_start=$(date -u -d '24 hours ago' +%FT%TZ)" --data-urlencode "iso_timestamp_end=$(date -u +%FT%TZ)" \
+              --data-urlencode "sql=$1" | redact
+            echo
+          }
+          logs "select timestamp, response.status_code, request.method from function_edge_logs cross join unnest(metadata) as m cross join unnest(m.request) as request cross join unnest(m.response) as response where request.pathname like '%rider-grab%' order by timestamp desc limit 20"
+          echo "== database errors in the last 24 h (ids hidden)"
+          logs "select timestamp, event_message from postgres_logs cross join unnest(metadata) as m cross join unnest(m.parsed) as parsed where parsed.error_severity in ('ERROR','FATAL') order by timestamp desc limit 25"
           echo "== realtime tables"
           q "select schemaname, tablename from pg_publication_tables where pubname = 'supabase_realtime' order by 1, 2"
 
