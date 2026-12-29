@@ -31,8 +31,14 @@
       "harness": "claude-code",
       "at": "2026-12-29T08:56:24.411Z",
       "note": "pgTAP 796, order end-to-end, Flutter tests, analyze and the merchant browser test pass locally"
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-29T09:22:42.113Z",
+      "note": "On staging: migration 20261229030000, order-move, web deploy. MVP CI 52486145874 green on bd16230 (pgTAP, Flutter, Playwright, both APKs published)."
     }
   ],
   "created": "2026-12-29T08:56:24.294Z",
-  "updated": "2026-12-29T08:56:24.466Z"
+  "updated": "2026-12-29T09:22:42.117Z"
 }
