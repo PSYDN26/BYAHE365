@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:feature_profile/src/media/webp_photo.dart';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
@@ -34,18 +35,24 @@ Future<WebpPhoto?> recoverLostPhoto(
   return _toWebp(file, use, quality);
 }
 
-Future<WebpPhoto> _toWebp(XFile file, PhotoUse use, int quality) async {
-  final original = await file.readAsBytes();
+Future<WebpPhoto> _toWebp(XFile file, PhotoUse use, int quality) async =>
+    toWebp(await file.readAsBytes(), maxSide: use.maxSide, quality: quality);
+
+Future<WebpPhoto> toWebp(
+  Uint8List bytes, {
+  required int maxSide,
+  int quality = 80,
+}) async {
   final webp = await FlutterImageCompress.compressWithList(
-    original,
-    minWidth: use.maxSide,
-    minHeight: use.maxSide,
+    bytes,
+    minWidth: maxSide,
+    minHeight: maxSide,
     quality: quality,
     format: CompressFormat.webp,
   );
   return WebpPhoto(
     bytes: webp,
     mimeType: 'image/webp',
-    originalBytes: original.length,
+    originalBytes: bytes.length,
   );
 }

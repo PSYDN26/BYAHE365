@@ -23,13 +23,17 @@ Data Protection Officer (DPO): **[DPO FULL NAME]** · dpo@byahe365.com · [PHONE
 | **Live location (GPS)** | Riders: only while online and **during an active delivery** (with a visible notice). Customers: only when you choose to use your location. | Matching, tracking, cheapest-route fee, safety, fraud checks |
 | Chat messages, images, call logs (who, when, length; **no audio**) | Customers, riders, merchant staff | Order communication, safety, complaint handling |
 | Deposit proofs and merchant deposit QR | Customers, merchants | Large-order deposits |
-| **Government ID, selfie, driver's licence, OR/CR** (sensitive personal information) | Riders, merchants | Identity and legal checks (Internet Transactions Act, LTO rules), safety |
+| **Government ID, live selfie (several pictures), driver's licence, OR/CR** (sensitive personal information) | Customers, riders, merchants | Identity and legal checks (Internet Transactions Act, LTO rules), safety |
 | Business documents (DTI/SEC, permits, TIN) | Merchants | Merchant verification required by law |
 | Device data (model, OS, app version, push token, IP address, crash logs) | All users | Security, notifications, fixing bugs |
 | How often a mobile number made and deleted an account, and on which days | All users | Prevent fraud and repeat misuse |
 | Ratings, reviews, reports, support tickets | All users | Quality, safety, dispute resolution |
 
-**Automatic ID checks (hints for staff).** When you upload an ID, your phone checks that the photo is clear and bright, looks for a face, and reads the ID text to compare the name, age and expiry with your account. The text is read on your phone and is not sent to us or to any AI company. We keep only the results (for example "name matches") and a protected code (a keyed hash) of the ID number with its last 4 characters, to find the same ID used on another account. These checks never approve or reject you on their own. A trained staff member always makes the decision, and you can ask for a manual review. No facial recognition is used.
+**Automatic ID checks (hints for staff).** When you upload an ID, your phone checks that the photo is clear and bright, looks for a face, and reads the ID text to compare the name, age and expiry with your account. The text is read on your phone and is not sent to us or to any AI company. We keep only the results (for example "name matches") and a protected code (a keyed hash) of the ID number with its last 4 characters, to find the same ID used on another account. These checks never reject you on their own.
+
+**Live selfie and automatic check for customers.** You take a short live selfie in the app, without your ID in your hand. The app finds your face in the camera picture and checks that you move closer, turn your head, and that the light on your face changes with soft screen colors. It keeps the pictures (one file) and the yes or no results. This runs on your device. It does not measure your face to recognize you, and does not compare it with your ID or with other people: no facial recognition is used.
+
+If you are a customer and every check of your ID and selfie passes, the system turns on cash on delivery by itself, with a limit on the order value and on open orders, until our staff look at your ID. If a check does not pass, the ID is already on another account, or the number was banned or used for several accounts, a person decides. You can always ask for a person to review the result. Riders and merchants are always approved by a person.
 
 We do not collect data from children. Users must be 18 or older.
 

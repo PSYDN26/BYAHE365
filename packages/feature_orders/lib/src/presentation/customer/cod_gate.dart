@@ -21,7 +21,21 @@ class CodGate extends ConsumerWidget {
           loading: () => const LinearProgressIndicator(),
           error: (_, _) => child,
           data: (ok) => ok
-              ? child
+              ? switch (ref.watch(myCodLimitsProvider).value) {
+                  null => child,
+                  final limits => Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        limits.text,
+                        key: const Key('cod-limits'),
+                        style: context.bText(12, color: context.colors.s600),
+                      ),
+                      const SizedBox(height: BSpace.sm),
+                      child,
+                    ],
+                  ),
+                }
               : Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [

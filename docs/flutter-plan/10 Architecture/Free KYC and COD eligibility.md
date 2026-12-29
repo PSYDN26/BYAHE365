@@ -2,11 +2,13 @@
 
 Status: proposed implementation for staging; no paid KYC provider or biometric matching service.
 
+> **Changed on 2026-12-29 (D55, B365-081):** the selfie has no ID in the hand and is a guided live selfie. A customer whose phone checks all pass gets cash orders at once, with limits, before staff look (`core.cod_level` = `limited`). The phone reports the results and a changed app can fake them, so the limits matter. Riders and stores still need staff. Where the text below differs, this note wins.
+
 ## Product rules
 
 | Account | Minimum evidence | Outcome |
 | --- | --- | --- |
-| Customer | Government photo ID + selfie holding ID; human compares ID portrait, independently confirms live person | Account stays active for browsing; COD unlocks after approval; checkout must enforce eligibility on server |
+| Customer | Government photo ID + live selfie; human compares ID portrait, independently confirms live person | Account stays active for browsing; COD unlocks after approval; checkout must enforce eligibility on server |
 | Delivery rider | Government photo ID, selfie, driver’s license, vehicle OR/CR and NBI clearance (existing rider requirements) | Pending review until evidence and live identity confirmation approved |
 | Merchant | Owner's government photo ID, selfie, business permit, DTI/SEC registration and BIR 2303 (selfie added by D52, 2026-12-29) | Pending review until evidence and live identity confirmation approved; no storefront photo |
 

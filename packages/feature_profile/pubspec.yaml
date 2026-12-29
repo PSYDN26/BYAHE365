@@ -15,6 +15,7 @@ dependencies:
     path: ../byahe_maps
   byahe_ui:
     path: ../byahe_ui
+  camera: ^0.12.2
   feature_auth:
     path: ../feature_auth
   flutter:

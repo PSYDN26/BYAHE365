@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:js_interop';
+import 'dart:typed_data';
 
 import 'package:feature_profile/src/media/webp_photo.dart';
 import 'package:web/web.dart' as web;
@@ -35,7 +36,16 @@ Future<WebpPhoto?> pickWebp(
   input.remove();
   if (file == null) return null;
 
-  final url = web.URL.createObjectURL(file);
+  return _encode(file, maxSide: use.maxSide, quality: quality);
+}
+
+/// Canvas resize and encode. Null when the browser cannot read the picture.
+Future<WebpPhoto?> _encode(
+  web.Blob blob0, {
+  required int maxSide,
+  required int quality,
+}) async {
+  final url = web.URL.createObjectURL(blob0);
   final img = web.HTMLImageElement()..src = url;
   try {
     await img.decode().toDart;
@@ -46,7 +56,7 @@ Future<WebpPhoto?> pickWebp(
   final w0 = img.naturalWidth;
   final h0 = img.naturalHeight;
   final long = w0 > h0 ? w0 : h0;
-  final scale = long > use.maxSide ? use.maxSide / long : 1.0;
+  final scale = long > maxSide ? maxSide / long : 1.0;
   final w = (w0 * scale).round();
   final h = (h0 * scale).round();
   final canvas = web.HTMLCanvasElement()
@@ -77,7 +87,7 @@ Future<WebpPhoto?> pickWebp(
   return WebpPhoto(
     bytes: buf.toDart.asUint8List(),
     mimeType: blob.type,
-    originalBytes: file.size,
+    originalBytes: blob0.size,
   );
 }
 
@@ -86,3 +96,17 @@ Future<WebpPhoto?> recoverLostPhoto(
   PhotoUse use, {
   required int quality,
 }) async => null;
+
+Future<WebpPhoto> toWebp(Uint8List bytes, {required int maxSide}) async {
+  final done = await _encode(
+    web.Blob([bytes.toJS].toJS, web.BlobPropertyBag(type: 'image/jpeg')),
+    maxSide: maxSide,
+    quality: 80,
+  );
+  return done ??
+      WebpPhoto(
+        bytes: bytes,
+        mimeType: 'image/jpeg',
+        originalBytes: bytes.length,
+      );
+}

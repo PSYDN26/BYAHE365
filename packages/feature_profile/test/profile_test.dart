@@ -322,7 +322,37 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('COD not yet enabled'), findsOneWidget);
     expect(find.text('Valid government ID'), findsOneWidget);
-    expect(find.text('Selfie holding the ID'), findsOneWidget);
+    expect(find.text('Live selfie'), findsOneWidget);
+  });
+
+  testWidgets('customer sees the limits until staff check the ID', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          kycRepositoryProvider.overrideWithValue(_Kyc()),
+          myCodEligibleProvider.overrideWith((_) async => true),
+          myCodLimitsProvider.overrideWith(
+            (_) async =>
+                const CodLimits(maxOrderCentavos: 50000, maxOpenOrders: 1),
+          ),
+          authSessionProvider.overrideWithValue(
+            const AsyncData(
+              AuthSession(
+                userId: 'c1',
+                role: AppRole.customer,
+                status: AccountStatus.active,
+              ),
+            ),
+          ),
+        ],
+        child: MaterialApp(theme: buildByaheTheme(), home: const KycScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Cash on delivery enabled'), findsOneWidget);
+    expect(find.textContaining('per order, 1 open order at a time'), findsOne);
   });
 
   testWidgets('saved addresses list shows default badge and landmark', (

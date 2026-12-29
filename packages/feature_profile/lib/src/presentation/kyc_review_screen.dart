@@ -5,6 +5,7 @@ import 'package:byahe_core/byahe_core.dart';
 import 'package:byahe_ui/byahe_ui.dart';
 import 'package:feature_profile/src/domain/models.dart';
 import 'package:feature_profile/src/kyc_checks/kyc_hints.dart';
+import 'package:feature_profile/src/presentation/kyc_auto_card.dart';
 import 'package:feature_profile/src/presentation/kyc_hints_view.dart';
 import 'package:feature_profile/src/presentation/number_history.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -30,6 +31,10 @@ class KycReviewRepository {
   Future<Uint8List> photo(String path) =>
       _db.storage.from('kyc').download(path);
 
+  /// A link that works for one minute, for the full-screen photo.
+  Future<String> photoUrl(String path) =>
+      _db.storage.from('kyc').createSignedUrl(path, 60);
+
   /// [sendBack] = document id to reason. All other [documents] are approved.
   Future<void> review({
     required String userId,
@@ -49,6 +54,36 @@ class KycReviewRepository {
           'p_document_checked': documentChecked,
           'p_face_checked': faceChecked,
           'p_live_checked': liveChecked,
+        },
+      );
+
+  /// The automatic pass for customers (B365-081).
+  Future<KycAutoSettings> autoSettings() async {
+    final r = await _db
+        .schema('core')
+        .from('kyc_auto_settings')
+        .select(
+          'enabled, max_order_centavos, max_open_orders, hold_repeat_numbers',
+        )
+        .single();
+    return KycAutoSettings(
+      enabled: r['enabled'] as bool,
+      maxOrder: Money((r['max_order_centavos'] as num).toInt()),
+      maxOpenOrders: (r['max_open_orders'] as num).toInt(),
+      holdRepeatNumbers: r['hold_repeat_numbers'] as bool,
+    );
+  }
+
+  /// Executives and up (the server checks).
+  Future<void> saveAutoSettings(KycAutoSettings s) => _db
+      .schema('core')
+      .rpc<void>(
+        'admin_save_kyc_auto',
+        params: {
+          'p_enabled': s.enabled,
+          'p_max_order_centavos': s.maxOrder.centavos,
+          'p_max_open_orders': s.maxOpenOrders,
+          'p_hold_repeat_numbers': s.holdRepeatNumbers,
         },
       );
 
@@ -121,95 +156,107 @@ class _KycReviewScreenState extends ConsumerState<KycReviewScreen> {
         icon: const FaIcon(FA.arrowsRotate, size: 13),
         label: const Text('Refresh'),
       ),
-      child: ref
-          .watch(_queue)
-          .when(
-            loading: () => const LoadingView(),
-            error: (_, _) => const EmptyView(
-              icon: Icons.verified_user_rounded,
-              title: 'An active KYC reviewer with MFA is required.',
-            ),
-            data: (cases) => cases.isEmpty
-                ? const EmptyView(
-                    icon: Icons.verified_user_rounded,
-                    title: 'No complete submissions to review.',
-                  )
-                : ListView.separated(
-                    padding: const EdgeInsets.all(BSpace.lg),
-                    itemCount: cases.length,
-                    separatorBuilder: (_, _) =>
-                        const SizedBox(height: BSpace.sm),
-                    itemBuilder: (context, index) {
-                      final item = cases[index];
-                      final docs = (item['documents'] as List<dynamic>).length;
-                      return BCard(
-                        padding: const EdgeInsets.all(14),
-                        onTap: () async {
-                          await showDialog<void>(
-                            context: context,
-                            builder: (_) => _CaseDialog(item: item),
-                          );
-                          ref.invalidate(_queue);
-                        },
-                        child: Row(
-                          children: [
-                            const IconTile(
-                              FA.solidIdCard,
-                              size: 40,
-                              iconSize: 16,
-                            ),
-                            const SizedBox(width: BSpace.md),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Wrap(
-                                    spacing: BSpace.sm,
-                                    runSpacing: 4,
-                                    crossAxisAlignment:
-                                        WrapCrossAlignment.center,
-                                    children: [
-                                      Text(
-                                        item['public_id'] as String,
-                                        style: context.bText(
-                                          14,
-                                          weight: FontWeight.w800,
-                                        ),
-                                      ),
-                                      for (final label in _roleLabels(item))
-                                        Tag(label, size: 10),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    '$docs new document${docs == 1 ? '' : 's'} to check',
-                                    style: context.bText(
-                                      12,
-                                      color: context.colors.s500,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Tag(
-                              'Review',
-                              background: context.colors.cream,
-                              foreground: context.colors.orangeText,
-                            ),
-                            const SizedBox(width: BSpace.sm),
-                            FaIcon(
-                              FA.chevronRight,
-                              size: 12,
-                              color: context.colors.s400,
-                            ),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
-          ),
+      child: Column(
+        children: [
+          const KycAutoCard(),
+          Expanded(child: _list()),
+        ],
+      ),
     );
   }
+
+  Widget _list() => ref
+      .watch(_queue)
+      .when(
+        loading: () => const LoadingView(),
+        error: (_, _) => const EmptyView(
+          icon: Icons.verified_user_rounded,
+          title: 'An active KYC reviewer with MFA is required.',
+        ),
+        data: (cases) => cases.isEmpty
+            ? const EmptyView(
+                icon: Icons.verified_user_rounded,
+                title: 'No complete submissions to review.',
+              )
+            : ListView.separated(
+                padding: const EdgeInsets.all(BSpace.lg),
+                itemCount: cases.length,
+                separatorBuilder: (_, _) => const SizedBox(height: BSpace.sm),
+                itemBuilder: (context, index) {
+                  final item = cases[index];
+                  final docs = (item['documents'] as List<dynamic>).length;
+                  return BCard(
+                    padding: const EdgeInsets.all(14),
+                    onTap: () async {
+                      await showDialog<void>(
+                        context: context,
+                        builder: (_) => _CaseDialog(item: item),
+                      );
+                      ref.invalidate(_queue);
+                    },
+                    child: Row(
+                      children: [
+                        const IconTile(
+                          FA.solidIdCard,
+                          size: 40,
+                          iconSize: 16,
+                        ),
+                        const SizedBox(width: BSpace.md),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Wrap(
+                                spacing: BSpace.sm,
+                                runSpacing: 4,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  Text(
+                                    item['public_id'] as String,
+                                    style: context.bText(
+                                      14,
+                                      weight: FontWeight.w800,
+                                    ),
+                                  ),
+                                  for (final label in _roleLabels(item))
+                                    Tag(label, size: 10),
+                                  if (item['auto_passed'] == true)
+                                    Tag(
+                                      'Cash orders on, with limit',
+                                      background: context.colors.okBg,
+                                      foreground: context.colors.okText,
+                                      size: 10,
+                                    ),
+                                ],
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                '$docs new document${docs == 1 ? '' : 's'} to check',
+                                style: context.bText(
+                                  12,
+                                  color: context.colors.s500,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Tag(
+                          'Review',
+                          background: context.colors.cream,
+                          foreground: context.colors.orangeText,
+                        ),
+                        const SizedBox(width: BSpace.sm),
+                        FaIcon(
+                          FA.chevronRight,
+                          size: 12,
+                          color: context.colors.s400,
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+      );
 }
 
 class _CaseDialog extends ConsumerStatefulWidget {
@@ -244,11 +291,23 @@ class _CaseDialogState extends ConsumerState<_CaseDialog> {
     return fresh.isNotEmpty && {...fresh, ?_compare?['type']}.length == 2;
   }
 
+  /// Riders always need a video call or meeting; others only when the live
+  /// steps of the new selfie are not complete. The server decides the same.
+  bool get _needsLive {
+    final live = widget.item['live'] as Map<String, dynamic>?;
+    final selfieBack = _docs.any(
+      (d) => d['type'] == 'selfie' && _back.containsKey(d['id']),
+    );
+    if (live == null || selfieBack || _approving.isEmpty) return false;
+    return live['rider'] == true || (_needsFace && live['doubtful'] == true);
+  }
+
   bool get _complete =>
       _back.values.every((c) => c.text.trim().isNotEmpty) &&
       (_approving.isEmpty ||
           (_documentChecked &&
-              (!_needsFace || (_faceChecked && _liveChecked))));
+              (!_needsFace || _faceChecked) &&
+              (!_needsLive || _liveChecked)));
 
   @override
   void initState() {
@@ -293,7 +352,7 @@ class _CaseDialogState extends ConsumerState<_CaseDialog> {
             },
             documentChecked: _documentChecked,
             faceChecked: _needsFace && _faceChecked,
-            liveChecked: _needsFace && _liveChecked,
+            liveChecked: _needsLive && _liveChecked,
           );
       if (mounted) Navigator.pop(context);
     } on Object {
@@ -338,10 +397,33 @@ class _CaseDialogState extends ConsumerState<_CaseDialog> {
               ],
             ),
             const SizedBox(height: BSpace.sm),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(10),
-              child: Image.memory(photo, fit: BoxFit.contain),
+            Tooltip(
+              message: 'Open and zoom',
+              child: InkWell(
+                key: Key('zoom-${doc['type']}'),
+                onTap: () => showPhotoViewer(
+                  context,
+                  title: type?.text ?? 'Document',
+                  loadUrl: () => ref
+                      .read(kycReviewRepositoryProvider)
+                      .photoUrl(doc['path'] as String),
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: Image.memory(photo, fit: BoxFit.contain),
+                ),
+              ),
             ),
+            if (type == KycDocType.selfie &&
+                (doc['checks'] as Map?)?['live'] != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  'Big: straight. Middle: closer, then head turned. Right: '
+                  'under coral, green and blue light.',
+                  style: context.bText(11, color: context.colors.s500),
+                ),
+              ),
             if (isNew) ...[
               const SizedBox(height: BSpace.sm),
               KycHintsView(
@@ -426,6 +508,17 @@ class _CaseDialogState extends ConsumerState<_CaseDialog> {
                         ),
                       ),
                     ),
+                  if (widget.item['auto_passed'] == true)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: BSpace.md),
+                      child: Text(
+                        'The phone checks passed, so cash orders are already '
+                        'on with a limit. They do not compare the face with '
+                        'the ID, and they can be faked. Approve to remove '
+                        'the limit, or send a paper back to stop cash orders.',
+                        style: context.bText(13, color: context.colors.s600),
+                      ),
+                    ),
                   if (!snap.hasError && !ready)
                     LinearProgressIndicator(color: context.colors.green),
                   if (photos != null) ...[
@@ -453,20 +546,26 @@ class _CaseDialogState extends ConsumerState<_CaseDialog> {
                           ? (v) => setState(() => _faceChecked = v ?? false)
                           : null,
                     ),
+                  ],
+                  if (_needsLive)
                     CheckboxListTile(
+                      key: const Key('live-checked'),
                       contentPadding: EdgeInsets.zero,
                       value: _liveChecked,
                       title: const Text(
                         'I independently confirmed the live applicant',
                       ),
-                      subtitle: const Text(
-                        'In-person or live video review, not just a photo.',
+                      subtitle: Text(
+                        (widget.item['live'] as Map?)?['rider'] == true
+                            ? 'In person or in a video call. Every rider '
+                                  'needs this.'
+                            : 'In person or in a video call. The live steps '
+                                  'of this selfie are not complete.',
                       ),
                       onChanged: ready && !_busy
                           ? (v) => setState(() => _liveChecked = v ?? false)
                           : null,
                     ),
-                  ],
                 ],
               ),
             ),

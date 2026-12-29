@@ -111,14 +111,32 @@ class AddressDraft {
   final double? lng;
 }
 
-/// Identity and partner document types. Same names as `core.kyc_doc_type`.
-/// Consent text version saved with each KYC upload. kyc-v2 adds the free
-/// photo checks (see kycConsentText in kyc_screen.dart).
-const kycNoticeVersion = 'kyc-v2';
+/// Limits on cash orders while only the automatic check passed. Set by staff.
+@immutable
+class CodLimits {
+  const CodLimits({
+    required this.maxOrderCentavos,
+    required this.maxOpenOrders,
+  });
 
+  final int maxOrderCentavos;
+  final int maxOpenOrders;
+
+  String get text =>
+      'Until our staff check your ID: up to '
+      '${Money(maxOrderCentavos).format()} per order, '
+      '$maxOpenOrders open order${maxOpenOrders == 1 ? '' : 's'} at a time.';
+}
+
+/// Consent text version saved with each KYC upload (kycConsentText in
+/// kyc_screen.dart). kyc-v2 added the free photo checks, kyc-v3 the live
+/// selfie and the automatic pass for customers.
+const kycNoticeVersion = 'kyc-v3';
+
+/// Identity and partner document types. Same names as `core.kyc_doc_type`.
 enum KycDocType {
   governmentId('government_id', 'Valid government ID'),
-  selfie('selfie', 'Selfie holding the ID'),
+  selfie('selfie', 'Live selfie'),
   driversLicense('drivers_license', "Driver's license"),
   vehicleOrCr('vehicle_or_cr', 'Vehicle OR/CR'),
   nbiClearance('nbi_clearance', 'NBI clearance'),

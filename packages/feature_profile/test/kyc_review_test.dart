@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:byahe_core/byahe_core.dart';
 import 'package:byahe_ui/byahe_ui.dart';
 import 'package:feature_profile/feature_profile.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -36,6 +37,21 @@ class _Repo implements KycReviewRepository {
       {};
 
   @override
+  Future<String> photoUrl(String path) async => 'https://example.test/$path';
+
+  KycAutoSettings auto = const KycAutoSettings(
+    enabled: true,
+    maxOrder: Money(50000),
+    maxOpenOrders: 1,
+  );
+
+  @override
+  Future<KycAutoSettings> autoSettings() async => auto;
+
+  @override
+  Future<void> saveAutoSettings(KycAutoSettings s) async => auto = s;
+
+  @override
   Future<void> review({
     required String userId,
     required List<String> documents,
@@ -55,13 +71,24 @@ Map<String, dynamic> _item(
   List<String> types, {
   List<String> roles = const ['customer', 'delivery_rider'],
   String? compare,
+  bool rider = false,
+  bool doubtful = false,
+  bool autoPassed = false,
+  Map<String, dynamic>? selfieChecks,
 }) => {
+  'live': {'rider': rider, 'doubtful': doubtful},
+  'auto_passed': autoPassed,
   'user_id': 'u1',
   'public_id': 'BYAHE-R0001',
   'roles': roles,
   'documents': [
     for (final t in types)
-      {'id': 'd-$t', 'type': t, 'path': 'u1/$t.webp', 'checks': null},
+      {
+        'id': 'd-$t',
+        'type': t,
+        'path': 'u1/$t.webp',
+        'checks': t == 'selfie' ? selfieChecks : null,
+      },
   ],
   'compare': compare == null
       ? null
@@ -79,7 +106,11 @@ const _history = <String, dynamic>{
   ],
 };
 
-Future<void> _open(WidgetTester tester, _Repo repo) async {
+Future<void> _open(
+  WidgetTester tester,
+  _Repo repo, {
+  AppRole role = AppRole.adminManager,
+}) async {
   tester.view.physicalSize = const Size(1280, 4000);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -90,6 +121,15 @@ Future<void> _open(WidgetTester tester, _Repo repo) async {
         numberHistoryProvider.overrideWith(
           (ref, key) async => NumberHistory.fromJson(
             key.userId == 'u1' ? _history : const {},
+          ),
+        ),
+        authSessionProvider.overrideWithValue(
+          AsyncData(
+            AuthSession(
+              userId: 'staff',
+              role: role,
+              status: AccountStatus.active,
+            ),
           ),
         ),
       ],
@@ -129,7 +169,9 @@ void main() {
   });
 
   testWidgets('sends back only the bad paper, with its reason', (tester) async {
-    final repo = _Repo(_item(['government_id', 'selfie', 'nbi_clearance']));
+    final repo = _Repo(
+      _item(['government_id', 'selfie', 'nbi_clearance'], rider: true),
+    );
     await _open(tester, repo);
     await tester.tap(find.byKey(const Key('send-back-nbi_clearance')));
     await tester.pumpAndSettle();
@@ -159,7 +201,12 @@ void main() {
     tester,
   ) async {
     final repo = _Repo(
-      _item(['selfie'], roles: ['merchant'], compare: 'government_id'),
+      _item(
+        ['selfie'],
+        roles: ['merchant'],
+        compare: 'government_id',
+        doubtful: true,
+      ),
     );
     await _open(tester, repo);
     expect(find.text('Approved before'), findsOneWidget);
@@ -175,5 +222,57 @@ void main() {
   testWidgets('role papers alone need no face check', (tester) async {
     await _open(tester, _Repo(_item(['drivers_license'])));
     expect(find.text('I manually compared ID and selfie'), findsNothing);
+  });
+
+  testWidgets('a complete live selfie needs no video call', (tester) async {
+    final repo = _Repo(
+      _item(
+        ['government_id', 'selfie'],
+        roles: ['customer'],
+        autoPassed: true,
+        selfieChecks: {
+          'live': {'oval': true, 'closer': true, 'turn': true, 'colors': false},
+        },
+      ),
+    );
+    await _open(tester, repo);
+    expect(find.textContaining('cash orders are already on'), findsOneWidget);
+    expect(find.text('Turned head'), findsOneWidget);
+    expect(find.text('Color check not clear'), findsOneWidget);
+    expect(find.byKey(const Key('live-checked')), findsNothing);
+    await tester.tap(find.text('I checked the required documents'));
+    await tester.tap(find.text('I manually compared ID and selfie'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Approve'));
+    await tester.pumpAndSettle();
+    expect(repo.saved.single.live, isFalse);
+  });
+
+  testWidgets('a super admin changes the automatic check', (tester) async {
+    final repo = _Repo(_item(['drivers_license']));
+    await _open(tester, repo, role: AppRole.superAdmin);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('kyc-auto-edit')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('kyc-auto-pesos')), '50');
+    await tester.tap(find.byKey(const Key('kyc-auto-save')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Use ₱100 to'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('kyc-auto-pesos')), '800');
+    await tester.enterText(find.byKey(const Key('kyc-auto-open')), '2');
+    await tester.tap(find.byKey(const Key('kyc-auto-save')));
+    await tester.pumpAndSettle();
+    expect(repo.auto.maxOrder, const Money(80000));
+    expect(repo.auto.maxOpenOrders, 2);
+    expect(find.textContaining('2 open at a time'), findsOneWidget);
+  });
+
+  testWidgets('a manager sees the automatic check but cannot change it', (
+    tester,
+  ) async {
+    await _open(tester, _Repo(_item(['drivers_license'])));
+    expect(find.byKey(const Key('kyc-auto')), findsOneWidget);
+    expect(find.byKey(const Key('kyc-auto-edit')), findsNothing);
   });
 }

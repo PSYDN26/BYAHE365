@@ -29,6 +29,8 @@ The "Create account" button stays off until the two required boxes are ticked. S
 
 In-app version kyc-v2 (Dec 22 2026, `kycConsentText` in feature_profile kyc_screen.dart) adds: "Your phone also checks that the photo is clear, looks for a face, and reads the ID text to compare the name, age and expiry with your account. The ID text stays on your phone: we keep only the results and a protected code of the ID number to stop duplicate accounts. A person always makes the final decision. No facial recognition is used."
 
+In-app version kyc-v3 (Dec 29 2026, live selfie and automatic check): "Your ID and live selfie will be stored privately for authorized identity reviewers. They turn on cash on delivery or partner registration. Your phone also checks that the photo is clear, looks for a face, and reads the ID text to compare the name, age and expiry with your account. The ID text stays on your phone: we keep only the results and a protected code of the ID number to stop duplicate accounts. In the live selfie the app finds your face and checks that you move and that the light on your face changes. It does not compare your face with your ID or with other people: no facial recognition is used. For customers, if every check passes, the system turns on cash on delivery by itself, with a limit, until our staff look at your ID. In all other cases a person decides. Contact support for an alternative verification method or privacy requests."
+
 ## Large-order deposit (customer chat card)
 "This store asks for a deposit of ₱{amount} for orders of ₱{limit} or more. Pay **directly to the store** using the QR below, then tap **Add proof of deposit**. The deposit is deducted from your cash due. Unpaid orders cancel after 30 minutes."
 

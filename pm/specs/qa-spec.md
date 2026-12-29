@@ -1,8 +1,8 @@
 ---
 title: QA spec
-version: 0.29.0
+version: 0.30.0
 updated: 2026-12-29
-checksum: 3f5ed12bab13
+checksum: 9c31ac22abb6
 ---
 # QA spec
 
@@ -16,7 +16,7 @@ Add a row when a feature is added to the project spec, before anyone builds it. 
 | --- | --- | --- |
 | F-01: Project board | M-01, M-02 | `node --test pm/tests/pm.test.mjs` |
 | F-02: Accounts and roles | M-10 to M-13, M-64 to M-66, M-84, M-88, M-89 | pgTAP, widget tests, Playwright |
-| F-03: Identity checks | M-14, M-15, M-85, M-86 | pgTAP (incl. verify_person_once_test), widget tests (kyc_review_test) |
+| F-03: Identity checks | M-14, M-15, M-85, M-86, M-94 to M-97 | pgTAP (incl. verify_person_once_test, live_selfie_auto_pass_test), widget tests (kyc_review_test, live_selfie_screen_test, live_steps_test) |
 | F-04: Food and Pasalubong orders | M-20 to M-22, M-70 to M-72 for replacing missing items, M-77 and M-78 for preparation and arrival times, M-80 and M-81 for pick-up orders | Order E2E, pgTAP (incl. item_change_test, preparation_time_test, customer_pickup_test), widget tests (item_change_test, preparation_time_test, customer_pickup_test), Playwright |
 | F-05: Express parcels | M-23, M-82, M-83 | Order E2E, pgTAP |
 | F-06: Maps, fees and service areas | M-24, M-25, M-75 and M-76 for the pin and address | pgTAP, Deno and widget tests; pin_address_sync_test, pinned_address_test |
@@ -140,6 +140,10 @@ Run these on staging with test accounts. Write down the build label at the botto
 | M-91 | Delete a test account and keep it again. As staff open the person in User management, and a waiting person in Identity reviews | Both show how often the number made and deleted an account. A tap shows the days. It is orange from the second time |
 | M-92 | During the 30 days, sign up again with the number of the deleted account | The app says that the number already has an account. After signing in, the person can only keep the old account |
 | M-93 | Send a proof of deposit in an order chat. Open the chat in the Customer app, on the store web and as staff (Orders, Read chat), and tap the photo. In the Rider app, tap a photo if the chat shows one. Pinch, double-tap, use the + and - buttons, and the mouse wheel on a computer. Then hold the photo | The photo opens on the full screen, zooms until the reference number is easy to read, and X, Back or Esc returns to the chat. Holding the photo still opens the report menu |
+| M-94 | In the Customer app (Android, then iPhone) open My documents and take the live selfie indoors. Do it again outside in the sun, and on a cheap phone | Each step reacts within a few seconds. The colors change slowly. If a step does not work, Go on without this step appears after 15 seconds and the selfie is still sent |
+| M-95 | New customer number: send a clear ID with the same name as the account, and a full live selfie. Do not review it. Place an order under ₱500, then a second one, then one over ₱500 | Cash on delivery turns on without staff and shows the limits. The first order goes in. The second waits until the first is finished, and the big one is refused, each with a clear message |
+| M-96 | As staff open that person in Identity reviews. Check the big photo and the small ones, then approve. For a new rider do the same | Shows Cash orders on, with limit. After approval the limits are gone. The rider needs the video call box, the customer does not |
+| M-97 | As a super admin open Identity reviews, tap Change and turn the automatic check off. Then on again. Try the store website on a laptop with a camera: take the live selfie | Off: the customer in M-95 must wait for staff. The laptop finds the face and saves the selfie |
 
 ## Devices
 
@@ -165,6 +169,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 
 ## Change log
 
+- **0.30.0** (2026-12-29, claude-code): M-94 to M-97 live selfie and automatic cash orders
 - **0.29.0** (2026-12-29, claude-code): M-93 chat photos open and zoom
 - **0.28.0** (2026-12-29, claude-code): M-91 and M-92 use of a number
 - **0.27.0** (2026-12-29, claude-code): M-87 to M-90 bans

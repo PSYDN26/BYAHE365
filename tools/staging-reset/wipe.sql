@@ -16,13 +16,14 @@ declare
     'food.promotion_items', 'food.promotions', 'food.rider_cash_carry', 'food.rider_locations', 'food.rider_presence',
     'food.rider_remittances', 'food.store_category_links', 'food.store_devices', 'food.store_fee_ledger', 'food.store_hours',
     'food.store_ratings', 'food.support_messages', 'food.support_tickets', 'food.voucher_claims',
-    'food.voucher_uses', 'kyc_private.doc_checks'];
+    'food.voucher_uses', 'kyc_private.doc_checks',
+    'kyc_private.auto_passes', 'kyc_private.live_checks', 'food.store_moves'];
   -- Set-up the apps need, and staff: not emptied. Rows of removed logins still go
   -- (profiles, account_roles by cascade; stores by the delete below).
   keep text[] := array[
     'core.barangay_shapes', 'core.osm_house_numbers', 'core.osm_house_numbers_import',
     'core.osm_streets', 'core.osm_streets_import',
-    'core.account_roles', 'core.dispatch_settings', 'core.fare_configs', 'core.home_banners',
+    'core.account_roles', 'core.kyc_auto_settings', 'core.dispatch_settings', 'core.fare_configs', 'core.home_banners',
     'core.home_settings', 'core.osm_place_hidden', 'core.osm_places', 'core.osm_places_import',
     'core.overture_places', 'core.overture_places_import', 'core.profiles', 'core.promos', 'core.psgc',
     'core.service_areas', 'core.staff_invites', 'food.order_status_rules', 'food.store_categories',

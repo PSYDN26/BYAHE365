@@ -545,6 +545,9 @@ class MockBackend:
         if name == "my_cod_eligible":
             self._json(route, True)
             return
+        if name == "my_cod_status":
+            self._json(route, {"level": "full"})
+            return
         if name == "service_area_shapes":
             self._json(
                 route,

@@ -1,0 +1,38 @@
+{
+  "id": "B365-081",
+  "title": "Live selfie without the ID, and automatic cash orders",
+  "type": "feature",
+  "feature": "F-03",
+  "priority": "P1",
+  "blocked": "Sherwin to run M-94 to M-97 on staging",
+  "description": "Sherwin, 2026-12-29: a selfie with the ID in the hand scares people away from a new app. Chose a normal live selfie with face oval, distance and color checks. When the ID and the live checks pass, cash on delivery turns on without waiting for staff.",
+  "acceptance": [
+    "No ID in the hand; oval, closer, head turn and soft colors",
+    "A customer who passes every check can order with cash at once, within limits staff can change",
+    "Riders, stores, banned people and doubtful cases wait for staff",
+    "A failed step never locks a person out"
+  ],
+  "phase": "test",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-29T11:56:14.599Z",
+      "note": ""
+    },
+    {
+      "phase": "build",
+      "harness": "claude-code",
+      "at": "2026-12-29T11:56:29.284Z",
+      "note": "Database, live selfie page, staff page"
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-29T11:59:17.408Z",
+      "note": "Full pgTAP (1034), app tests and analyze pass locally; live selfie works in Chromium with a test camera. Not on real phones yet"
+    }
+  ],
+  "created": "2026-12-29T11:56:14.599Z",
+  "updated": "2026-12-29T11:59:17.481Z"
+}

@@ -31,6 +31,7 @@ class KycHints {
     this.adult,
     this.expired,
     this.idNumber,
+    this.live,
     this.engine = 'basic',
   });
 
@@ -41,6 +42,9 @@ class KycHints {
     name: NameMatch.fromWire(j['name']),
     adult: j['adult'] as bool?,
     expired: j['expired'] as bool?,
+    live: (j['live'] as Map<String, dynamic>?)?.map(
+      (k, v) => MapEntry(k, v == true),
+    ),
     engine: j['engine'] as String? ?? 'basic',
   );
 
@@ -55,6 +59,10 @@ class KycHints {
   /// only a keyed hash and the last 4), never stored in the hints.
   final String? idNumber;
 
+  /// The steps of the live selfie: oval, closer, turn, colors. Null for
+  /// other papers and for a selfie from the plain camera.
+  final Map<String, bool>? live;
+
   /// `mlkit` (text + face read on the phone) or `basic` (photo only).
   final String engine;
 
@@ -68,6 +76,7 @@ class KycHints {
     'name': ?name?.name,
     'adult': ?adult,
     'expired': ?expired,
+    'live': ?live,
   };
 
   KycHints merge(KycHints other) => KycHints(
@@ -78,6 +87,7 @@ class KycHints {
     adult: other.adult ?? adult,
     expired: other.expired ?? expired,
     idNumber: other.idNumber ?? idNumber,
+    live: other.live ?? live,
     engine: other.engine == 'mlkit' ? 'mlkit' : engine,
   );
 }

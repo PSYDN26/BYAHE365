@@ -64,6 +64,9 @@ insert into core.kyc_documents (user_id, doc_type, storage_path, status, reviewe
 select u, t, u || '/' || t || '-t.webp', 'approved', '00000000-0000-0000-0000-000000009a04', now(), 'kyc-v1'
 from unnest(array['00000000-0000-0000-0000-000000009a01', '00000000-0000-0000-0000-000000009a02']::uuid[]) u,
      unnest(array['government_id', 'selfie']::core.kyc_doc_type[]) t;
+-- Approved before B365-081 means that staff also met the person (its migration fills this in).
+insert into kyc_private.live_checks (doc_id) select id from core.kyc_documents
+where doc_type = 'selfie' and user_id = '00000000-0000-0000-0000-000000009a02';
 insert into core.kyc_documents (user_id, doc_type, storage_path, notice_version)
 select '00000000-0000-0000-0000-000000009a02', t, '00000000-0000-0000-0000-000000009a02/' || t || '-t.webp', 'kyc-v1'
 from unnest(array['drivers_license', 'vehicle_or_cr', 'nbi_clearance']::core.kyc_doc_type[]) t;

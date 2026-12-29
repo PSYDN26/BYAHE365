@@ -1,8 +1,8 @@
 ---
 title: Project spec
-version: 0.17.1
+version: 0.18.0
 updated: 2026-12-29
-checksum: 2fec98f1a0da
+checksum: c7c2f2eb1819
 ---
 # Project spec
 
@@ -77,13 +77,16 @@ Acceptance:
 
 ### F-03: Identity checks
 
-Staff check each person's documents before that person can order with cash, ride or sell.
+Each person's documents are checked before that person can order with cash, ride or sell.
 
 Acceptance:
 
 - A person sends an ID and a selfie one time, for all roles. Each role then adds only its own papers, by camera or upload.
 - Staff get one review per person, with all roles whose papers are complete.
-- A person on staff always decides. Automatic checks are only hints.
+- The selfie is a guided live selfie without the ID in the hand: oval, move closer, turn the head, soft screen colors. Any step can be skipped; staff then look closer. No facial recognition.
+- A customer whose ID and selfie checks all pass can order with cash at once, up to a limit per order and of open orders, until staff check the ID. A super admin can change the limits or turn this off (D55).
+- Never automatic: riders, stores, a banned number, an ID on another or banned account, a paper that staff sent back, or a number used for several accounts.
+- Staff decide on everyone in the end. A video call or meeting is needed for riders and doubtful selfies only.
 - Reviewers need an authenticator code.
 - Staff send back only the bad documents. Each shows its reason and can be sent again; the good ones stay approved.
 
@@ -287,6 +290,7 @@ Claude's picks (change on Sherwin's word): a voucher code is 4 to 20 letters or 
 
 ## Change log
 
+- **0.18.0** (2026-12-29, claude-code): F-03 live selfie and automatic check for customers (D55)
 - **0.17.1** (2026-12-29, claude-code): F-11 chat photos can be zoomed
 - **0.17.0** (2026-12-29, claude-code): Use of a number: accounts made and deleted (D54)
 - **0.16.0** (2026-12-29, claude-code): Bans by role or fully (D53)

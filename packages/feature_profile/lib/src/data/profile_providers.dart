@@ -60,3 +60,19 @@ final myCodEligibleProvider = FutureProvider<bool>((ref) {
       .schema('core')
       .rpc<bool>('my_cod_eligible');
 });
+
+/// The limits while cash orders are on without a staff check. Null when there
+/// are none (staff approved, or no cash orders yet).
+final myCodLimitsProvider = FutureProvider<CodLimits?>((ref) async {
+  if (!await ref.watch(myCodEligibleProvider.future)) return null;
+  final r = await ref
+      .watch(supabaseClientProvider)
+      .schema('core')
+      .rpc<Map<String, dynamic>>('my_cod_status');
+  return r['level'] == 'limited'
+      ? CodLimits(
+          maxOrderCentavos: (r['max_order_centavos'] as num).toInt(),
+          maxOpenOrders: (r['max_open_orders'] as num).toInt(),
+        )
+      : null;
+});

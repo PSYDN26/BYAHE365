@@ -7,6 +7,7 @@ import 'package:feature_profile/src/domain/models.dart';
 import 'package:feature_profile/src/domain/repositories.dart';
 import 'package:feature_profile/src/kyc_checks/kyc_analyzer.dart';
 import 'package:feature_profile/src/kyc_checks/kyc_hints.dart';
+import 'package:feature_profile/src/live_selfie/live_selfie_screen.dart';
 import 'package:feature_profile/src/media/webp_photo.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,14 +15,18 @@ import 'package:material_ui/material_ui.dart';
 
 /// Consent shown before each upload (version [kycNoticeVersion]).
 const kycConsentText =
-    'Your ID and any selfie will be stored privately for authorized '
-    'identity reviewers. Approval enables cash on delivery or partner '
+    'Your ID and live selfie will be stored privately for authorized '
+    'identity reviewers. They turn on cash on delivery or partner '
     'registration. Your phone also checks that the photo is clear, looks '
     'for a face, and reads the ID text to compare the name, age and expiry '
     'with your account. The ID text stays on your phone: we keep only the '
     'results and a protected code of the ID number to stop duplicate '
-    'accounts. A person always makes the final decision. No facial '
-    'recognition is used. Contact support for an alternative verification '
+    'accounts. In the live selfie the app finds your face and checks that '
+    'you move and that the light on your face changes. It does not compare '
+    'your face with your ID or with other people: no facial recognition is '
+    'used. For customers, if every check passes, the system turns on cash on '
+    'delivery by itself, with a limit, until our staff look at your ID. In '
+    'all other cases a person decides. Contact support for an alternative verification '
     'method or privacy requests.';
 
 /// A picture that Android kept for us after it closed the app mid-upload.
@@ -33,6 +38,7 @@ class KycScreen extends ConsumerStatefulWidget {
     super.key,
     this.recoverLost = recoverLostKycPhoto,
     this.analyze = analyzeKycPhoto,
+    this.liveSelfie = const LiveSelfieScreen(),
   });
 
   /// Finds an upload that Android cut off by closing the app (tests fake it).
@@ -46,6 +52,9 @@ class KycScreen extends ConsumerStatefulWidget {
     DateTime? today,
   })
   analyze;
+
+  /// The live selfie page (tests fake it).
+  final Widget liveSelfie;
 
   @override
   ConsumerState<KycScreen> createState() => _KycScreenState();
@@ -105,8 +114,9 @@ class _KycScreenState extends ConsumerState<KycScreen> {
   Future<void> _send(
     ScaffoldMessengerState messenger,
     KycDocType type,
-    WebpPhoto photo,
-  ) async {
+    WebpPhoto photo, {
+    LiveSelfie? live,
+  }) async {
     final repo = ref.read(kycRepositoryProvider);
     try {
       final docId = await repo.submit(
@@ -120,7 +130,7 @@ class _KycScreenState extends ConsumerState<KycScreen> {
       messenger.showSnackBar(
         SnackBar(content: Text('${type.text} sent for review.')),
       );
-      unawaited(_check(repo, docId, type, photo));
+      unawaited(_check(repo, docId, type, photo, live));
     } on AppFailure catch (f) {
       messenger.showSnackBar(SnackBar(content: Text(f.message)));
     }
@@ -133,6 +143,7 @@ class _KycScreenState extends ConsumerState<KycScreen> {
     String docId,
     KycDocType type,
     WebpPhoto photo,
+    LiveSelfie? live,
   ) async {
     try {
       String? name;
@@ -141,12 +152,23 @@ class _KycScreenState extends ConsumerState<KycScreen> {
       } on Object {
         name = null;
       }
-      final hints = await widget.analyze(
+      var hints = await widget.analyze(
         type,
-        photo.bytes,
+        live?.first ?? photo.bytes,
         accountName: name,
       );
+      if (live != null) {
+        hints = hints.merge(
+          KycHints(
+            face: live.result.oval ? true : null,
+            live: live.result.toJson(),
+            engine: hints.engine,
+          ),
+        );
+      }
       await repo.saveChecks(docId, hints.toJson(), idNumber: hints.idNumber);
+      // When every check passes, the server turns on cash orders now.
+      if (mounted) ref.invalidate(myCodEligibleProvider);
     } on Object {
       // Hints are optional.
     }
@@ -173,6 +195,15 @@ class _KycScreenState extends ConsumerState<KycScreen> {
     );
     if (agreed != true || !mounted) return;
     final selfie = type == KycDocType.selfie;
+    if (selfie) {
+      final done = await Navigator.of(context).push<LiveSelfieOutcome>(
+        MaterialPageRoute(builder: (_) => widget.liveSelfie),
+      );
+      if (done == null || !mounted) return;
+      if (done case LiveSelfieDone(selfie: final live)) {
+        return _send(messenger, type, live.photo, live: live);
+      }
+    }
     var source = selfie ? PhotoSource.camera : PhotoSource.gallery;
     if (!kIsWeb && !selfie) {
       final chosen = await showModalBottomSheet<PhotoSource>(
@@ -344,6 +375,7 @@ class _StatusSummaryCard extends ConsumerWidget {
     final isCustomer = role == AppRole.customer;
     final codAsync = isCustomer ? ref.watch(myCodEligibleProvider) : null;
     final codEligible = codAsync?.value ?? false;
+    final codLimits = isCustomer ? ref.watch(myCodLimitsProvider).value : null;
     final allDone =
         (totalCount > 0 && approvedCount == totalCount) || codEligible;
     return BCard(
@@ -440,12 +472,28 @@ class _StatusSummaryCard extends ConsumerWidget {
                             'checked once and count for all your roles.',
                   style: bText(12, color: BColors.s600, height: 1.45),
                 ),
-                if (showSelfieNote) ...[
+                if (codLimits case final l?) ...[
                   const SizedBox(height: 6),
                   Text(
-                    'Take a clear selfie holding your ID. A reviewer will '
-                    'compare the photos and arrange a live identity check. '
-                    'A selfie alone is not proof of liveness.',
+                    l.text,
+                    key: const Key('cod-limits'),
+                    style: bText(
+                      12,
+                      weight: FontWeight.w700,
+                      color: BColors.orangeText,
+                      height: 1.4,
+                    ),
+                  ),
+                ],
+                if (showSelfieNote && !allDone) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    isCustomer
+                        ? 'The selfie is a short live check. You do not hold '
+                              'your ID.'
+                        : 'The selfie is a short live check. You do not hold '
+                              'your ID. Riders also get a short video call or '
+                              'meeting with our staff.',
                     style: bText(11, color: BColors.s500, height: 1.4),
                   ),
                 ],
