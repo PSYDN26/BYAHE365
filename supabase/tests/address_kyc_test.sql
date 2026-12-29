@@ -18,11 +18,11 @@ values ('kyc','00000000-0000-0000-0000-0000000000d2/drivers_license-test.webp');
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000d1","role":"authenticated"}';
 
-select lives_ok($$insert into core.addresses (barangay_code, street, is_default) values ('1705205001', 'Rizal St. 12', true)$$, 'owner adds address');
+select lives_ok($$insert into core.addresses (barangay_code, street, is_default) values ('1705205051', 'Rizal St. 12', true)$$, 'owner adds address');
 select throws_ok($$insert into core.addresses (barangay_code, street) values ('1705205000', 'Rizal St. 13')$$, '23514', null, 'city code is not a barangay');
-select lives_ok($$insert into core.addresses (barangay_code, street, is_default) values ('1705205001', 'Del Pilar 3', true)$$, 'second default');
+select lives_ok($$insert into core.addresses (barangay_code, street, is_default) values ('1705205051', 'Del Pilar 3', true)$$, 'second default');
 select is((select count(*)::int from core.addresses where is_default), 1, 'only one default address');
-select throws_ok($$insert into core.addresses (user_id, barangay_code, street) values ('00000000-0000-0000-0000-0000000000d2', '1705205001', 'Hack St.')$$, '42501', null, 'cannot add address for someone else');
+select throws_ok($$insert into core.addresses (user_id, barangay_code, street) values ('00000000-0000-0000-0000-0000000000d2', '1705205051', 'Hack St.')$$, '42501', null, 'cannot add address for someone else');
 select lives_ok($$select core.update_my_profile('  Maria  ')$$, 'owner edits name');
 update core.addresses set location = 'SRID=4326;POINT(121.1803 13.4115)' where street = 'Rizal St. 12';
 select is((select round(lat::numeric, 4) || ',' || round(lng::numeric, 4) from core.addresses where street = 'Rizal St. 12'), '13.4115,121.1803', 'pin gives lat/lng columns');

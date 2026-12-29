@@ -80,6 +80,11 @@ class SavedAddress {
   String get oneLine => '$street, $barangayName, $cityName';
 }
 
+/// The server refused a pin that is not in the chosen barangay.
+const pinMismatchMessage =
+    'The pin is not in the barangay you chose. Move the pin or change the '
+    'barangay.';
+
 /// Draft used by the add/edit form.
 @immutable
 class AddressDraft {

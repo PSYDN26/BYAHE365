@@ -163,53 +163,39 @@ class MoveStoreScreen extends ConsumerStatefulWidget {
 
 class _MoveStoreScreenState extends ConsumerState<MoveStoreScreen> {
   final _form = GlobalKey<FormState>();
-  late final _street = TextEditingController(text: widget.address.now.street);
+  late final _place = PinnedAddressController(
+    street: widget.address.now.street,
+    barangayCode: widget.address.barangayCode,
+    pin: LatLng(widget.address.now.lat, widget.address.now.lng),
+  );
   final _reason = TextEditingController();
-  late String? _city = widget.address.cityCode;
-  late String? _barangay = widget.address.barangayCode;
-  late LatLng _pin = LatLng(widget.address.now.lat, widget.address.now.lng);
 
   bool get _needsApproval => _wasLive(widget.store);
 
   @override
   void dispose() {
-    _street.dispose();
+    _place.dispose();
     _reason.dispose();
     super.dispose();
   }
 
-  Future<void> _pickPin() async {
-    // Without the shapes the picker still works; the server checks the area.
-    ServiceAreaMap? area;
-    try {
-      area = await ref.read(serviceAreaProvider.future);
-    } on Object {
-      area = null;
-    }
-    if (!mounted) return;
-    final at = await PinPickerScreen.open(
-      context,
-      initial: _pin,
-      title: 'Pin the new spot',
-      serviceArea: area,
-      placeSearch: ref.read(placeSearchProvider),
-      onSuggestPlace: openSuggestPlace,
-      onReportPlace: openReportPlace,
-    );
-    if (at != null && mounted) setState(() => _pin = at);
-  }
-
   Future<void> _send() async {
     if (!_form.currentState!.validate()) return;
+    final problem = await _place.problemBeforeSave();
+    if (!mounted) return;
+    if (problem != null) {
+      showFailure(context, RejectedFailure(problem));
+      return;
+    }
     try {
       final waits = await ref
           .read(storeRepositoryProvider)
           .requestStoreMove(
             widget.store.id,
-            barangayCode: _barangay!,
-            street: _street.text.trim(),
-            lat: _pin.latitude,
-            lng: _pin.longitude,
+            barangayCode: _place.barangayCode!,
+            street: _place.street.text.trim(),
+            lat: _place.pin!.latitude,
+            lng: _place.pin!.longitude,
             reason: _needsApproval ? _reason.text.trim() : null,
           );
       ref
@@ -233,16 +219,6 @@ class _MoveStoreScreenState extends ConsumerState<MoveStoreScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final city = _city;
-    final cities = ref.watch(serviceCitiesProvider).value ?? const <Place>[];
-    final brgys = city == null
-        ? const <Place>[]
-        : ref.watch(barangaysProvider(city)).value ?? const <Place>[];
-    // A dropdown value must be in its list, also while the list still loads.
-    String? inList(String? code, List<Place> list) =>
-        list.any((p) => p.code == code) ? code : null;
-    final cityValue = inList(city, cities);
-    final brgyValue = inList(_barangay, brgys);
     return Scaffold(
       appBar: AppBar(
         title: Text(_needsApproval ? 'Move my store' : 'Change address'),
@@ -265,53 +241,11 @@ class _MoveStoreScreenState extends ConsumerState<MoveStoreScreen> {
                   style: context.bText(13, color: context.colors.s500),
                 ),
                 const SizedBox(height: BSpace.md),
-                DropdownButtonFormField<String>(
-                  key: ValueKey(('city', cityValue, cities.length)),
-                  initialValue: cityValue,
-                  decoration: const InputDecoration(labelText: 'City / town'),
-                  validator: (v) => v == null ? 'Please choose.' : null,
-                  items: [
-                    for (final c in cities)
-                      DropdownMenuItem(value: c.code, child: Text(c.name)),
-                  ],
-                  onChanged: (v) => setState(() {
-                    _city = v;
-                    _barangay = null;
-                  }),
-                ),
-                const SizedBox(height: BSpace.md),
-                DropdownButtonFormField<String>(
-                  key: ValueKey(('brgy', city, brgys.length)),
-                  initialValue: brgyValue,
-                  decoration: const InputDecoration(labelText: 'Barangay'),
-                  validator: (v) => v == null ? 'Please choose.' : null,
-                  items: [
-                    for (final b in brgys)
-                      DropdownMenuItem(value: b.code, child: Text(b.name)),
-                  ],
-                  onChanged: (v) => setState(() => _barangay = v),
-                ),
-                const SizedBox(height: BSpace.md),
-                TextFormField(
-                  key: const Key('store-move-street'),
-                  controller: _street,
-                  maxLength: 160,
-                  validator: (v) => (v ?? '').trim().length < 3
-                      ? 'Please add the street.'
-                      : null,
-                  decoration: const InputDecoration(
-                    labelText: 'Street, building',
-                  ),
-                ),
-                const SizedBox(height: BSpace.sm),
-                PinPreview(key: ValueKey(_pin), point: _pin),
-                const SizedBox(height: 8),
-                ActionButton(
-                  key: const Key('store-move-pin'),
-                  label: 'Move the pin',
-                  variant: ActionButtonVariant.outline,
-                  icon: Icons.add_location_alt_rounded,
-                  onPressed: _pickPin,
+                PinnedAddressFields(
+                  controller: _place,
+                  pinTitle: 'Pin the new spot',
+                  pinHint: 'Drop a pin so riders find your store.',
+                  streetLabel: 'Street, building',
                 ),
                 if (_needsApproval) ...[
                   const SizedBox(height: BSpace.sm),

@@ -1,8 +1,8 @@
 ---
 title: QA spec
-version: 0.19.0
+version: 0.20.0
 updated: 2026-12-29
-checksum: dba2426efee3
+checksum: d61f38f3b487
 ---
 # QA spec
 
@@ -19,7 +19,7 @@ Add a row when a feature is added to the project spec, before anyone builds it. 
 | F-03: Identity checks | M-14, M-15 | pgTAP, widget tests |
 | F-04: Food and Pasalubong orders | M-20 to M-22, M-70 to M-72 for replacing missing items | Order E2E, pgTAP (incl. item_change_test), widget tests (item_change_test), Playwright |
 | F-05: Express parcels | M-23 | Order E2E, pgTAP |
-| F-06: Maps, fees and service areas | M-24, M-25 | pgTAP, Deno and widget tests |
+| F-06: Maps, fees and service areas | M-24, M-25, M-75 and M-76 for the pin and address | pgTAP, Deno and widget tests; pin_address_sync_test, pinned_address_test |
 | F-07: Place search and community places | M-26 | pgTAP, widget tests |
 | F-08: Rider app | M-30, M-31, M-39, M-48 for the cash limit, M-50 for the route, M-56, M-57, M-67 and M-69 for jobs, job alerts and online status | Order E2E, pgTAP (incl. rider_cash_test, delivery_route_test, alerts_per_app_test), widget tests (rider_cash_test, rider_online_test, job_alert_test) |
 | F-09: Merchant web | M-32, M-33, M-49 and M-62 for modes, M-73 and M-74 for moving the store | Order E2E, pgTAP (merchant_modes_test, store_moves_test), widget tests (store_modes_test, store_move_test), Playwright |
@@ -121,6 +121,8 @@ Run these on staging with test accounts. Write down the build label at the botto
 | M-72 | Choose I pay the store directly, let the store confirm the payment, then mark one item as not available. Try once with a cheaper replacement and once with a dearer one | Cheaper: both sides see how much the store returns to the customer, and the rider still collects the delivery fee. Dearer: the rider collects the difference and pays it to the store at pick-up |
 | M-73 | With a live store that has one open order, open Store > Address, tap Move my store, change the street and the pin, write a reason and send it. As a manager, open Stores > Moves. Finish the order, then approve | The old address stays for customers while the move waits. Approve is off until the order is finished, and the open order keeps the old pick-up point. After approval the merchant gets a notification, and a new order uses the new address and fee |
 | M-74 | Send a move and take it back. Send it again and reject it as a manager with a reason. Then, with a new store that is not live yet, tap Change address | The address does not change, and the merchant reads the reason. The new store's address is saved at once with no approval |
+| M-75 | In the Customer app, add an address. Pin a spot, read the address under the pin while you move the map, tap Use this spot. Then choose a barangay on the other side of the city and tap Save | Street, barangay and city fill from the pin. The other barangay shows a red message and is not saved. "Use (barangay of the pin)" or moving the pin fixes it |
+| M-76 | Edit a saved address and move the pin to another barangay. Do the same in Express for the pick-up and drop-off, and in the merchant web for a new store and Move my store | The barangay changes with the pin everywhere. A street from the old spot does not stay. In Express the barangay of the pin is always part of the address |
 
 ## Devices
 
@@ -146,6 +148,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 
 ## Change log
 
+- **0.20.0** (2026-12-29, claude-code): M-75 and M-76 pin and address in sync
 - **0.19.0** (2026-12-29, claude-code): M-73 and M-74 moving a store
 - **0.18.0** (2026-12-29, claude-code): M-70 to M-72 replacing missing items
 - **0.17.0** (2026-12-29, claude-code): M-69 job alerts

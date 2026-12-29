@@ -34,6 +34,66 @@ final placeSearchProvider = Provider<PlaceSearcher>((ref) {
   };
 });
 
+/// Active delivery areas for early pin checks (ENH-002). Null when they cannot
+/// be loaded: the app then skips the early check and the server still refuses
+/// points outside the area.
+final serviceAreaProvider = FutureProvider<ServiceAreaMap?>((ref) async {
+  try {
+    final rows = await ref
+        .watch(supabaseClientProvider)
+        .schema('core')
+        .rpc<List<dynamic>>('service_area_shapes');
+    final map = ServiceAreaMap.fromRows(
+      rows.whereType<Map<String, dynamic>>().toList(),
+    );
+    return map.isEmpty ? null : map;
+  } on Object {
+    return null;
+  }
+});
+
+/// The address under a pin (`core.address_at`, no paid map API).
+final pinAddressProvider = Provider<PinAddressFinder>((ref) {
+  final client = ref.watch(supabaseClientProvider);
+  return (at) async {
+    try {
+      final r = await client
+          .schema('core')
+          .rpc<Map<String, dynamic>?>(
+            'address_at',
+            params: {'p_lat': at.latitude, 'p_lng': at.longitude},
+          );
+      return r == null ? null : PinAddress.fromJson(r);
+    } on Exception catch (_) {
+      throw const NetworkFailure();
+    }
+  };
+});
+
+/// A point inside a barangay, to open the map there. Null = not known.
+typedef BarangayCenter = Future<LatLng?> Function(String barangayCode);
+
+final barangayCenterProvider = Provider<BarangayCenter>((ref) {
+  final client = ref.watch(supabaseClientProvider);
+  return (code) async {
+    try {
+      final r = await client
+          .schema('core')
+          .rpc<Map<String, dynamic>?>(
+            'barangay_center',
+            params: {'p_code': code},
+          );
+      if (r == null) return null;
+      return LatLng(
+        (r['lat'] as num).toDouble(),
+        (r['lng'] as num).toDouble(),
+      );
+    } on Exception catch (_) {
+      return null; // The map opens on the town instead.
+    }
+  };
+});
+
 /// Categories people can suggest (same list as `core.place_category_ok`).
 const placeCategories = <String, String>{
   'restaurant': 'Restaurant',

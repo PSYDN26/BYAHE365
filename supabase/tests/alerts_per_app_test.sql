@@ -20,7 +20,7 @@ insert into core.device_tokens (token, user_id, platform, app) values
   ('token-a2-partner-0000000', '00000000-0000-0000-0000-00000000a5a2', 'android', 'partner');
 insert into food.stores (id, owner_id, status, name, barangay_code, street, location)
 values ('00000000-0000-0000-0000-0000000a5b01', '00000000-0000-0000-0000-00000000a5a3', 'live', 'Two Hats Grill',
-  '1705205001', 'Rizal St.', 'SRID=4326;POINT(121.18 13.41)');
+  '1705205051', 'Rizal St.', 'SRID=4326;POINT(121.18 13.41)');
 insert into core.fee_quotes (id, user_id, service, pickup, dropoff, distance_m, duration_s, fee_centavos,
   rider_pay_centavos, fare_version, polyline6)
 values ('00000000-0000-0000-0000-0000000a5c01', '00000000-0000-0000-0000-00000000a5a1', 'food',

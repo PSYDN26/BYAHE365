@@ -39,6 +39,12 @@ class _ExpressScreenState extends ConsumerState<ExpressScreen> {
   final _note = TextEditingController();
   LatLng? _pickup;
   LatLng? _dropoff;
+  // Barangay and city of each pin. Always sent with the typed street, so the
+  // address on the order can never be in another barangay than the pin.
+  String? _pickupArea;
+  String? _dropoffArea;
+  PinAddress? _pickupFound;
+  PinAddress? _dropoffFound;
   ParcelSize _size = ParcelSize.small;
   ExpressPayer _payer = ExpressPayer.sender;
   FeeQuote? _quote;
@@ -172,7 +178,11 @@ class _ExpressScreenState extends ConsumerState<ExpressScreen> {
     final area = await ref.read(serviceAreaProvider.future);
     if (!mounted) return;
     final address = choice?.$1;
+    final text = pickup ? _pickupText : _dropoffText;
+    final hadPin = (pickup ? _pickup : _dropoff) != null;
     LatLng? at;
+    PinAddress? found;
+    String? place;
     if (address != null) {
       at = LatLng(address.lat!, address.lng!);
       if (area != null && !area.contains(at)) {
@@ -187,23 +197,45 @@ class _ExpressScreenState extends ConsumerState<ExpressScreen> {
         );
         return;
       }
-      (pickup ? _pickupText : _dropoffText).text = address.oneLine;
+      text.text = address.street;
+      place = '${address.barangayName}, ${address.cityName}';
       if (!pickup) _landmark.text = address.landmark ?? '';
     } else {
-      at = await PinPickerScreen.open(
+      at = await pickPinOnMap(
         context,
+        ref,
         initial: pickup ? _pickup : _dropoff,
         title: pickup ? 'Pin the pick-up point' : 'Pin the drop-off point',
         startWithMyLocation: choice?.$2 ?? false,
         locationSource: widget.locationSource,
-        serviceArea: area,
-        placeSearch: ref.read(placeSearchProvider),
-        onSuggestPlace: openSuggestPlace,
-        onReportPlace: openReportPlace,
       );
+      if (at == null || !mounted) return;
+      try {
+        found = await ref.read(pinAddressProvider)(at);
+      } on Object catch (_) {
+        // Offline: the person types the whole address.
+      }
+      if (!mounted) return;
+      place = found?.area;
+      // Text typed for an earlier pin describes another spot.
+      if (hadPin || text.text.trim().isEmpty) {
+        text.text = found?.streetLine ?? '';
+        if (!pickup) {
+          _landmark.text = found?.near == null ? '' : 'Near ${found!.near}';
+        }
+      }
     }
-    if (at == null || !mounted) return;
-    setState(() => pickup ? _pickup = at : _dropoff = at);
+    setState(() {
+      if (pickup) {
+        _pickup = at;
+        _pickupArea = place;
+        _pickupFound = found;
+      } else {
+        _dropoff = at;
+        _dropoffArea = place;
+        _dropoffFound = found;
+      }
+    });
     await _requote();
   }
 
@@ -228,8 +260,8 @@ class _ExpressScreenState extends ConsumerState<ExpressScreen> {
             key: _key,
             quoteId: quote.id,
             details: ExpressDetails(
-              pickupText: _pickupText.text.trim(),
-              dropoffText: _dropoffText.text.trim(),
+              pickupText: _full(_pickupText, _pickupArea),
+              dropoffText: _full(_dropoffText, _dropoffArea),
               dropoffLandmark: _landmark.text.trim(),
               parcelDescription: _what.text.trim(),
               payer: _payer,
@@ -251,6 +283,41 @@ class _ExpressScreenState extends ConsumerState<ExpressScreen> {
       if (mounted) showFailure(context, e);
     }
   }
+
+  static String _full(TextEditingController street, String? area) =>
+      [street.text.trim(), ?area].where((s) => s.isNotEmpty).join(', ');
+
+  Widget _addressField(
+    String label,
+    TextEditingController text,
+    String? area,
+    PinAddress? found,
+    Key key,
+  ) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      FieldLabel(
+        label,
+        child: TextFormField(
+          key: key,
+          controller: text,
+          validator: _required,
+          onChanged: (_) => setState(() {}),
+          decoration: InputDecoration(
+            hintText: area == null
+                ? 'Street, barangay'
+                : 'House no., street, building',
+            helperText: area == null ? null : '$area (from the pin)',
+          ),
+        ),
+      ),
+      if (found != null && found.streetDiffers(text.text))
+        StreetHint(
+          address: found,
+          onUse: () => setState(() => text.text = found.streetLine!),
+        ),
+    ],
+  );
 
   String? _required(String? v) =>
       (v ?? '').trim().length < 3 ? 'Please fill this in.' : null;
@@ -331,7 +398,7 @@ class _ExpressScreenState extends ConsumerState<ExpressScreen> {
                           color: BColors.orangeText,
                           tag: 'PICK-UP',
                           set: _pickup != null,
-                          text: _pickupText.text,
+                          text: _full(_pickupText, _pickupArea),
                           onTap: () => _pick(pickup: true),
                         ),
                         Padding(
@@ -351,7 +418,7 @@ class _ExpressScreenState extends ConsumerState<ExpressScreen> {
                           color: BColors.green,
                           tag: 'DROP-OFF',
                           set: _dropoff != null,
-                          text: _dropoffText.text,
+                          text: _full(_dropoffText, _dropoffArea),
                           onTap: () => _pick(pickup: false),
                         ),
                       ],
@@ -413,28 +480,20 @@ class _ExpressScreenState extends ConsumerState<ExpressScreen> {
                       ),
                     ),
                   const SizedBox(height: 12),
-                  FieldLabel(
+                  _addressField(
                     'Pick-up address',
-                    child: TextFormField(
-                      controller: _pickupText,
-                      validator: _required,
-                      onChanged: (_) => setState(() {}),
-                      decoration: const InputDecoration(
-                        hintText: 'Street, barangay',
-                      ),
-                    ),
+                    _pickupText,
+                    _pickupArea,
+                    _pickupFound,
+                    const Key('express-pickup-text'),
                   ),
                   const SizedBox(height: 12),
-                  FieldLabel(
+                  _addressField(
                     'Drop-off address',
-                    child: TextFormField(
-                      controller: _dropoffText,
-                      validator: _required,
-                      onChanged: (_) => setState(() {}),
-                      decoration: const InputDecoration(
-                        hintText: 'Street, barangay',
-                      ),
-                    ),
+                    _dropoffText,
+                    _dropoffArea,
+                    _dropoffFound,
+                    const Key('express-dropoff-text'),
                   ),
                   const SizedBox(height: 12),
                   FieldLabel(

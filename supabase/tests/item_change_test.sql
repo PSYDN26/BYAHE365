@@ -14,7 +14,7 @@ update core.account_roles set status = 'active' where user_id in
   ('00000000-0000-0000-0000-0000000e1002', '00000000-0000-0000-0000-0000000e1003');
 insert into food.stores (id, owner_id, status, name, barangay_code, street, location)
 values ('00000000-0000-0000-0000-0000000e5001', '00000000-0000-0000-0000-0000000e1002', 'live',
-  'Swap Grill', '1705205001', 'Rizal St.', 'SRID=4326;POINT(121.1803 13.4115)');
+  'Swap Grill', '1705205051', 'Rizal St.', 'SRID=4326;POINT(121.1803 13.4115)');
 insert into food.store_hours (store_id, weekday, opens, closes)
 select '00000000-0000-0000-0000-0000000e5001', d, '00:00', '23:59:59' from generate_series(0, 6) d;
 insert into food.menu_items (id, store_id, name, price_centavos, is_available) values
@@ -23,7 +23,7 @@ insert into food.menu_items (id, store_id, name, price_centavos, is_available) v
   ('00000000-0000-0000-0000-0000000ef003', '00000000-0000-0000-0000-0000000e5001', 'Leche flan', 10000, true),
   ('00000000-0000-0000-0000-0000000ef004', '00000000-0000-0000-0000-0000000e5001', 'Sold out cake', 5000, false);
 insert into core.addresses (id, user_id, barangay_code, street, location) values
-  ('00000000-0000-0000-0000-0000000ead01', '00000000-0000-0000-0000-0000000e1001', '1705205001', 'Mabini St. 5', 'SRID=4326;POINT(121.1966 13.4235)');
+  ('00000000-0000-0000-0000-0000000ead01', '00000000-0000-0000-0000-0000000e1001', '1705205049', 'Mabini St. 5', 'SRID=4326;POINT(121.1966 13.4235)');
 insert into core.kyc_documents (user_id, doc_type, storage_path, status, reviewer_id, reviewed_at, notice_version)
 select '00000000-0000-0000-0000-0000000e1001', t, '00000000-0000-0000-0000-0000000e1001/' || t || '-t.webp', 'approved',
   '00000000-0000-0000-0000-0000000e1002', now(), 'kyc-v1'

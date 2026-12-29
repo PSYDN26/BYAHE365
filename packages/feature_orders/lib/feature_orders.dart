@@ -1,6 +1,8 @@
 /// Byahe365 stores, menus, cart, orders, merchant live orders and rider jobs.
 library;
 
+export 'package:feature_profile/feature_profile.dart' show serviceAreaProvider;
+
 export 'src/data/call_media.dart';
 export 'src/data/call_session.dart';
 export 'src/data/calls.dart';

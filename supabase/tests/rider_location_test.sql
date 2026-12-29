@@ -16,7 +16,7 @@ update core.account_roles set status = 'active' where user_id in (
   '00000000-0000-0000-0000-0000000006a2', '00000000-0000-0000-0000-0000000006a3', '00000000-0000-0000-0000-0000000006a4');
 insert into food.stores (id, owner_id, status, name, barangay_code, street, location)
 values ('00000000-0000-0000-0000-0000000006c1', '00000000-0000-0000-0000-0000000006a2', 'live', 'Store L',
-  '1705205001', 'Rizal St.', 'SRID=4326;POINT(121.18 13.41)');
+  '1705205051', 'Rizal St.', 'SRID=4326;POINT(121.18 13.41)');
 insert into core.fee_quotes (id, user_id, service, pickup, dropoff, distance_m, duration_s, fee_centavos, rider_pay_centavos, fare_version, polyline6)
 values ('00000000-0000-0000-0000-0000000006e1', '00000000-0000-0000-0000-0000000006a1', 'food',
   'SRID=4326;POINT(121.18 13.41)', 'SRID=4326;POINT(121.19 13.42)', 2000, 300, 4900, 3920, 1, '');

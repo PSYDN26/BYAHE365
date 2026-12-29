@@ -11,7 +11,7 @@ insert into auth.users (id, phone, raw_user_meta_data) values
   ('00000000-0000-0000-0000-00000000fd04', '639176100004', '{}');                            -- stranger
 insert into food.stores (id, owner_id, status, name, barangay_code, street, location)
 values ('00000000-0000-0000-0000-0000000fda01', '00000000-0000-0000-0000-00000000fd03', 'live', 'Call Grill',
-  '1705205001', 'Rizal St.', 'SRID=4326;POINT(121.18 13.41)');
+  '1705205051', 'Rizal St.', 'SRID=4326;POINT(121.18 13.41)');
 insert into core.fee_quotes (id, user_id, service, pickup, dropoff, distance_m, duration_s, fee_centavos,
   rider_pay_centavos, fare_version, polyline6)
 values ('00000000-0000-0000-0000-0000000fdb01', '00000000-0000-0000-0000-00000000fd01', 'food',

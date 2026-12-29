@@ -1,19 +1,32 @@
+import 'package:byahe_maps/byahe_maps.dart';
 import 'package:feature_orders/feature_orders.dart';
 import 'package:feature_profile/feature_profile.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+const _balite = PinAddress(
+  barangayCode: '1705205002',
+  barangay: 'Balite',
+  cityCode: '1705205000',
+  city: 'Calapan',
+  inService: true,
+  barangays: {'1705205002'},
+);
+
 class _FakeStores implements StoreRepository {
   StoreMove? move;
   final sent = <(String, String, double, String?)>[];
   final cancelled = <String>[];
+  PinAddress pinAt = _balite;
+
+  Future<PinAddress?> addressAt(LatLng at) async => pinAt;
 
   @override
   Future<StoreAddress> storeAddress(String storeId) async => StoreAddress(
     now: (street: 'Rizal St.', place: 'Balite, Calapan', lat: 13.4, lng: 121.2),
-    barangayCode: 'b1',
-    cityCode: 'c1',
+    barangayCode: '1705205002',
+    cityCode: '1705205000',
     move: move,
   );
 
@@ -69,12 +82,13 @@ Future<void> _pump(WidgetTester tester, _FakeStores repo, Store store) async {
         myStoreProvider.overrideWith((ref) async => store),
         serviceCitiesProvider.overrideWith(
           (ref) async => const [
-            Place(code: 'c1', name: 'Calapan', inService: true),
+            Place(code: '1705205000', name: 'Calapan', inService: true),
           ],
         ),
+        pinAddressProvider.overrideWithValue(repo.addressAt),
         barangaysProvider.overrideWith(
           (ref, city) async => const [
-            Place(code: 'b1', name: 'Balite', inService: true),
+            Place(code: '1705205002', name: 'Balite', inService: true),
           ],
         ),
       ],
@@ -98,7 +112,7 @@ void main() {
     await tester.tap(find.text('Move my store'));
     await tester.pumpAndSettle();
     await tester.enterText(
-      find.byKey(const Key('store-move-street')),
+      find.byKey(const Key('address-street')),
       'Mabini St.',
     );
     await tester.tap(find.byKey(const Key('store-move-send')));
@@ -111,7 +125,7 @@ void main() {
     );
     await tester.tap(find.byKey(const Key('store-move-send')));
     await tester.pumpAndSettle();
-    expect(repo.sent, [('b1', 'Mabini St.', 13.4, 'Bigger place')]);
+    expect(repo.sent, [('1705205002', 'Mabini St.', 13.4, 'Bigger place')]);
     // The old address stays on top of the waiting request.
     expect(find.text('Rizal St.'), findsOneWidget);
     expect(find.byKey(const Key('store-move-waiting')), findsOneWidget);
@@ -132,6 +146,27 @@ void main() {
     await tester.tap(find.text('Save address'));
     await tester.pumpAndSettle();
     expect(repo.sent.single.$4, isNull);
+  });
+
+  testWidgets('a pin in another barangay than the address is not sent', (
+    tester,
+  ) async {
+    final repo = _FakeStores()
+      ..pinAt = const PinAddress(
+        barangayCode: '1705205031',
+        barangay: 'Lalud',
+        cityCode: '1705205000',
+        city: 'Calapan',
+        inService: true,
+        barangays: {'1705205031'},
+      );
+    await _pump(tester, repo, _store(StoreStatus.pendingReview));
+    await tester.tap(find.text('Change address'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('pin-mismatch')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('store-move-send')));
+    await tester.pumpAndSettle();
+    expect(repo.sent, isEmpty);
   });
 
   testWidgets('a rejected move shows the reason and can be sent again', (

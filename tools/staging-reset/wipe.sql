@@ -20,6 +20,8 @@ declare
   -- Set-up the apps need, and staff: not emptied. Rows of removed logins still go
   -- (profiles, account_roles by cascade; stores by the delete below).
   keep text[] := array[
+    'core.barangay_shapes', 'core.osm_house_numbers', 'core.osm_house_numbers_import',
+    'core.osm_streets', 'core.osm_streets_import',
     'core.account_roles', 'core.dispatch_settings', 'core.fare_configs', 'core.home_banners',
     'core.home_settings', 'core.osm_place_hidden', 'core.osm_places', 'core.osm_places_import',
     'core.overture_places', 'core.overture_places_import', 'core.profiles', 'core.promos', 'core.psgc',

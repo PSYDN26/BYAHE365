@@ -1,8 +1,8 @@
 ---
 title: Project spec
-version: 0.10.0
+version: 0.11.0
 updated: 2026-12-29
-checksum: 550867cb7568
+checksum: be4345b77857
 ---
 # Project spec
 
@@ -115,6 +115,8 @@ Pins, road routes and service areas decide what can be delivered and for how muc
 Acceptance:
 
 - "Use my current location" puts a pin that the person still confirms.
+- The map shows the street, barangay and city under the pin while it moves, and the pin fills the address fields (D48). House numbers are typed.
+- A pin and a barangay that do not go together cannot be saved, in the app and on the server (150 m margin at barangay edges).
 - A point outside the service area is refused with a clear message.
 - Admins can draw areas and set their services and hours.
 - Stores set how far they deliver.
@@ -274,6 +276,7 @@ Claude's picks (change on Sherwin's word): a voucher code is 4 to 20 letters or 
 
 ## Change log
 
+- **0.11.0** (2026-12-29, claude-code): F-06: pin and address in sync (D48)
 - **0.10.0** (2026-12-29, claude-code): F-09: move a store with staff approval (D47)
 - **0.9.0** (2026-12-29, claude-code): F-04: replace a missing item one time (D46)
 - **0.8.1** (2026-12-29, claude-code): F-08 rider status in every header

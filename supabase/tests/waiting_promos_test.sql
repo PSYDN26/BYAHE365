@@ -15,7 +15,7 @@ update core.profiles set role = 'admin_manager' where id = '00000000-0000-0000-0
 update core.profiles set role = 'csr' where id = '00000000-0000-0000-0000-00000000ab05';
 insert into food.stores (id, owner_id, status, name, barangay_code, street, location)
 values ('00000000-0000-0000-0000-00000000cab2', '00000000-0000-0000-0000-00000000ab02', 'pending_review',
-  'Bagong Tindahan', '1705205001', 'Rizal St.', 'SRID=4326;POINT(121.1803 13.4115)');
+  'Bagong Tindahan', '1705205051', 'Rizal St.', 'SRID=4326;POINT(121.1803 13.4115)');
 insert into core.kyc_documents (user_id, doc_type, storage_path, notice_version, status, review_note) values
   ('00000000-0000-0000-0000-00000000ab01', 'government_id', '00000000-0000-0000-0000-00000000ab01/government_id-t.webp', 'kyc-v1', 'rejected', 'Blurry photo');
 

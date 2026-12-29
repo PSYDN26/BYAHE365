@@ -23,13 +23,13 @@ from unnest(array['government_id', 'selfie']::core.kyc_doc_type[]) t;
 
 insert into food.stores (id, owner_id, status, name, barangay_code, street, location, delivery_limit_m)
 values ('00000000-0000-0000-0000-0000000006d1', '00000000-0000-0000-0000-0000000006c2', 'live',
-  'Smart Area Kitchen', '1705205001', 'Rizal St. 9', 'SRID=4326;POINT(121.1803 13.4115)', 3000);
+  'Smart Area Kitchen', '1705205051', 'Rizal St. 9', 'SRID=4326;POINT(121.1803 13.4115)', 3000);
 insert into food.store_hours (store_id, weekday, opens, closes)
 select '00000000-0000-0000-0000-0000000006d1', d, '00:00', '23:59:59' from generate_series(0, 6) d;
 insert into food.menu_items (id, store_id, name, price_centavos) values
   ('00000000-0000-0000-0000-0000000006e1', '00000000-0000-0000-0000-0000000006d1', 'Pancit', 9900);
 insert into core.addresses (id, user_id, barangay_code, street, location) values
-  ('00000000-0000-0000-0000-0000000006a1', '00000000-0000-0000-0000-0000000006c1', '1705205001', 'Mabini St. 7', 'SRID=4326;POINT(121.1966 13.4235)');
+  ('00000000-0000-0000-0000-0000000006a1', '00000000-0000-0000-0000-0000000006c1', '1705205049', 'Mabini St. 7', 'SRID=4326;POINT(121.1966 13.4235)');
 
 -- Store column and setting defaults
 select col_default_is('food', 'stores', 'delivery_limit_m', '7000', 'default store limit is 7 km');

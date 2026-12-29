@@ -10,7 +10,7 @@ insert into auth.users (id, phone, raw_user_meta_data) values
   ('00000000-0000-0000-0000-00000000fe03', '639176200003', '{"signup_as":"merchant"}');
 insert into food.stores (id, owner_id, status, name, barangay_code, street, location)
 values ('00000000-0000-0000-0000-0000000fea01', '00000000-0000-0000-0000-00000000fe03', 'live', 'Ring Grill',
-  '1705205001', 'Rizal St', 'SRID=4326;POINT(121.18 13.41)');
+  '1705205051', 'Rizal St', 'SRID=4326;POINT(121.18 13.41)');
 insert into core.fee_quotes (id, user_id, service, pickup, dropoff, distance_m, duration_s, fee_centavos,
   rider_pay_centavos, fare_version, polyline6)
 values ('00000000-0000-0000-0000-0000000feb01', '00000000-0000-0000-0000-00000000fe01', 'food',

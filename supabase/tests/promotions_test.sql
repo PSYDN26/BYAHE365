@@ -16,9 +16,9 @@ update core.account_roles set status = 'active' where user_id in
 insert into food.stores (id, owner_id, status, name, barangay_code, street, location,
   deposit_threshold_centavos, deposit_kind, deposit_value)
 values ('00000000-0000-0000-0000-0000000e5001', '00000000-0000-0000-0000-0000000e0002', 'live',
-  'Promo Grill', '1705205001', 'Rizal St.', 'SRID=4326;POINT(121.1803 13.4115)', 100000, 'percent', 50),
+  'Promo Grill', '1705205051', 'Rizal St.', 'SRID=4326;POINT(121.1803 13.4115)', 100000, 'percent', 50),
   ('00000000-0000-0000-0000-0000000e5002', '00000000-0000-0000-0000-0000000e0004', 'live',
-  'Other Store', '1705205001', 'Rizal St.', 'SRID=4326;POINT(121.1803 13.4115)', null, null, null);
+  'Other Store', '1705205051', 'Rizal St.', 'SRID=4326;POINT(121.1803 13.4115)', null, null, null);
 insert into food.store_hours (store_id, weekday, opens, closes)
 select '00000000-0000-0000-0000-0000000e5001', d, '00:00', '23:59:59' from generate_series(0, 6) d;
 insert into food.menu_items (id, store_id, name, price_centavos) values
@@ -27,7 +27,7 @@ insert into food.menu_items (id, store_id, name, price_centavos) values
   ('00000000-0000-0000-0000-0000000ef003', '00000000-0000-0000-0000-0000000e5001', 'Lechon tray', 200000),
   ('00000000-0000-0000-0000-0000000ef009', '00000000-0000-0000-0000-0000000e5002', 'Not mine', 5000);
 insert into core.addresses (id, user_id, barangay_code, street, location) values
-  ('00000000-0000-0000-0000-0000000ead01', '00000000-0000-0000-0000-0000000e0001', '1705205001', 'Mabini St. 5', 'SRID=4326;POINT(121.1966 13.4235)');
+  ('00000000-0000-0000-0000-0000000ead01', '00000000-0000-0000-0000-0000000e0001', '1705205049', 'Mabini St. 5', 'SRID=4326;POINT(121.1966 13.4235)');
 insert into core.kyc_documents (user_id, doc_type, storage_path, status, reviewer_id, reviewed_at, notice_version)
 select '00000000-0000-0000-0000-0000000e0001', t, '00000000-0000-0000-0000-0000000e0001/' || t || '-t.webp', 'approved',
   '00000000-0000-0000-0000-0000000e0002', now(), 'kyc-v1'

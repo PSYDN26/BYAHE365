@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Loads place rows into staging through the Supabase Management API
 (database/query), in batches, then swaps them live in one call.
-Usage: load_places.py rows.json [osm|overture]
+Usage: load_places.py rows.json [osm|overture|streets|numbers]
 Env: SUPABASE_ACCESS_TOKEN, PROJECT_REF. Never prints the token."""
 import json
 import os
@@ -12,6 +12,13 @@ import urllib.request
 API = "https://api.supabase.com/v1/projects/{ref}/database/query"
 BATCH = 1500
 TAG = "$places_j$"
+# target: (table and function prefix in core, fewest rows we accept)
+TARGETS = {
+    "osm": ("osm_places", 100),
+    "overture": ("overture_places", 100),
+    "streets": ("osm_streets", 100),
+    "numbers": ("osm_house_numbers", 1),
+}
 
 
 def query(sql):
@@ -37,19 +44,20 @@ def query(sql):
 
 
 def main(path, target="osm"):
-    if target not in ("osm", "overture"):
-        sys.exit("target must be osm or overture")
+    if target not in TARGETS:
+        sys.exit("target must be one of " + ", ".join(TARGETS))
+    name, fewest = TARGETS[target]
     rows = json.load(open(path, encoding="utf-8"))
-    if len(rows) < 100:
+    if len(rows) < fewest:
         sys.exit(f"only {len(rows)} rows: refusing to load")
-    query(f"truncate core.{target}_places_import")
+    query(f"truncate core.{name}_import")
     loaded = 0
     for i in range(0, len(rows), BATCH):
         chunk = json.dumps(rows[i:i + BATCH], ensure_ascii=False)
         if TAG in chunk:
             sys.exit("unexpected quote tag in data")
-        loaded += query(f"select core.{target}_places_load({TAG}{chunk}{TAG}::jsonb) as n")[0]["n"]
-    live = query(f"select core.{target}_places_swap() as n")[0]["n"]
+        loaded += query(f"select core.{name}_load({TAG}{chunk}{TAG}::jsonb) as n")[0]["n"]
+    live = query(f"select core.{name}_swap() as n")[0]["n"]
     print(f"rows read {len(rows)}, loaded {loaded}, live {live}")
 
 
