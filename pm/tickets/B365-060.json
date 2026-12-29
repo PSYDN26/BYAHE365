@@ -4,14 +4,14 @@
   "type": "bug",
   "feature": "F-18",
   "priority": "P1",
-  "blocked": "",
+  "blocked": "Sherwin to run M-61 on staging",
   "description": "",
   "acceptance": [
     "All promotions of a store end when its owner's account is deleted",
     "Staff no longer see promotions of deleted stores",
     "Past orders keep their discount record"
   ],
-  "phase": "build",
+  "phase": "test",
   "history": [
     {
       "phase": "backlog",
@@ -24,8 +24,14 @@
       "harness": "claude-code",
       "at": "2026-12-29T06:21:48.168Z",
       "note": "Started: read-only check of promotions on staging"
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-29T06:49:46.941Z",
+      "note": "Local pgTAP suite passed (37 files, 582 checks; 7 new in promotions_test). Migration 20261229003000 on staging with run 52467193202."
     }
   ],
   "created": "2026-12-29T06:21:41.282Z",
-  "updated": "2026-12-29T06:21:48.169Z"
+  "updated": "2026-12-29T06:49:46.996Z"
 }
