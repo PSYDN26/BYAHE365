@@ -1,8 +1,8 @@
 ---
 title: QA spec
-version: 0.25.0
+version: 0.26.0
 updated: 2026-12-29
-checksum: e9346e4ab138
+checksum: 4a808dc039cf
 ---
 # QA spec
 
@@ -16,7 +16,7 @@ Add a row when a feature is added to the project spec, before anyone builds it. 
 | --- | --- | --- |
 | F-01: Project board | M-01, M-02 | `node --test pm/tests/pm.test.mjs` |
 | F-02: Accounts and roles | M-10 to M-13, M-64 to M-66, M-84 | pgTAP, widget tests, Playwright |
-| F-03: Identity checks | M-14, M-15 | pgTAP, widget tests |
+| F-03: Identity checks | M-14, M-15, M-85, M-86 | pgTAP (incl. verify_person_once_test), widget tests (kyc_review_test) |
 | F-04: Food and Pasalubong orders | M-20 to M-22, M-70 to M-72 for replacing missing items, M-77 and M-78 for preparation and arrival times, M-80 and M-81 for pick-up orders | Order E2E, pgTAP (incl. item_change_test, preparation_time_test, customer_pickup_test), widget tests (item_change_test, preparation_time_test, customer_pickup_test), Playwright |
 | F-05: Express parcels | M-23, M-82, M-83 | Order E2E, pgTAP |
 | F-06: Maps, fees and service areas | M-24, M-25, M-75 and M-76 for the pin and address | pgTAP, Deno and widget tests; pin_address_sync_test, pinned_address_test |
@@ -131,6 +131,8 @@ Run these on staging with test accounts. Write down the build label at the botto
 | M-82 | In the new Customer APK, open Express. Book a parcel as the recipient: your own name and number as Recipient, another person at the pick-up, Sender pays | The choices are Sender and Recipient, with no "(me)". The order shows Cash paid by Sender |
 | M-83 | Book a parcel with a Sender name and phone, and take it with the new Rider APK. Book another and leave both empty. Try a wrong Sender phone | The rider sees Sender with the name and number, and Recipient below it. Without them the booking still works and no Sender line shows. The wrong number is refused on the form |
 | M-84 | With one number that is a rider and a customer, open Account in the new Customer APK, then in the new Rider APK. Repeat after an application as a merchant | The Customer app says Customer and lists Delivery rider with its status. The Rider app says Delivery rider and lists Customer. Merchant reads Not approved yet until staff approve it |
+| M-85 | With one number, apply as a rider and add the customer role. Send all five papers. As a reviewer, tick Send this one back on the NBI clearance only, with a reason | Identity reviews shows the person one time, with both roles. The rider sees the reason on the NBI only and sends only that. Cash orders already work in the Customer app. After the NBI is approved the rider role opens |
+| M-86 | Apply as a store on a new number. Send the papers, but send back the selfie only. Send a new selfie, then review again | The store page asks for ID, selfie and three business papers. In the second review the approved ID shows beside the new selfie, and Approve waits for the face and live checks |
 
 ## Devices
 
@@ -156,6 +158,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 
 ## Change log
 
+- **0.26.0** (2026-12-29, claude-code): M-85 and M-86 one identity review per person
 - **0.25.0** (2026-12-29, claude-code): M-84 account roles per app
 - **0.24.0** (2026-12-29, claude-code): M-83 sender contact on a parcel
 - **0.23.0** (2026-12-29, claude-code): M-82 booking a parcel as the recipient

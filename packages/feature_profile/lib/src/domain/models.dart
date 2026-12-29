@@ -138,7 +138,8 @@ enum KycDocType {
     return null;
   }
 
-  /// Documents each partner role must send.
+  /// Papers each role needs. ID and selfie are the same for every role: the
+  /// person is verified once (D52), then a role adds only its own papers.
   static List<KycDocType> requiredFor(AppRole role) => switch (role) {
     AppRole.customer => const [governmentId, selfie],
     AppRole.deliveryRider => const [
@@ -150,6 +151,7 @@ enum KycDocType {
     ],
     AppRole.merchant => const [
       governmentId,
+      selfie,
       businessPermit,
       dtiOrSec,
       bir2303,

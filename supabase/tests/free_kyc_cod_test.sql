@@ -4,7 +4,7 @@ create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 select plan(16);
 select is(core.kyc_required_documents('customer')::text,'{government_id,selfie}','customer ID and selfie');
-select is(core.kyc_required_documents('merchant')::text,'{government_id,business_permit,dti_or_sec,bir_2303}','merchant document only');
+select is(core.kyc_required_documents('merchant')::text,'{government_id,selfie,business_permit,dti_or_sec,bir_2303}','stores send ID, selfie and business papers');
 select is(cardinality(core.kyc_required_documents('delivery_rider')),5,'rider evidence unchanged');
 
 insert into auth.users(id,phone,raw_user_meta_data) values
@@ -33,22 +33,22 @@ set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000e2","r
 select throws_ok($$select core.kyc_review_queue()$$,'42501','kyc_reviewer_required','reviewer requires MFA');
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000e2","role":"authenticated","aal":"aal2"}';
 select is(jsonb_array_length(core.kyc_review_queue()),1,'MFA reviewer sees complete synthetic case');
-select throws_ok($$select core.review_kyc_case(
- '00000000-0000-0000-0000-0000000000e1','customer',array[]::uuid[],true,true,true,true,'')$$,
+select throws_ok($$select core.review_kyc_person(
+ '00000000-0000-0000-0000-0000000000e1',array[]::uuid[],'{}',true,true,true)$$,
  '40001','kyc_case_changed','review must bind exact evidence IDs');
-select throws_ok($$select core.review_kyc_case(
- '00000000-0000-0000-0000-0000000000e1','customer',
+select throws_ok($$select core.review_kyc_person(
+ '00000000-0000-0000-0000-0000000000e1',
  array(select (x->>'id')::uuid from jsonb_array_elements(core.kyc_review_queue()->0->'documents') x),
- true,true,false,true,'')$$,'23514','kyc_checks_required','face comparison required');
-select throws_ok($$select core.review_kyc_case(
- '00000000-0000-0000-0000-0000000000e1','customer',
+ '{}',true,false,true)$$,'23514','kyc_checks_required','face comparison required');
+select throws_ok($$select core.review_kyc_person(
+ '00000000-0000-0000-0000-0000000000e1',
  array(select (x->>'id')::uuid from jsonb_array_elements(core.kyc_review_queue()->0->'documents') x),
- true,true,true,false,'')$$,'23514','kyc_checks_required','live check required');
+ '{}',true,true,false)$$,'23514','kyc_checks_required','live check required');
 -- Testing the human attestations with a synthetic case: no actual person is approved.
-select lives_ok($$select core.review_kyc_case(
- '00000000-0000-0000-0000-0000000000e1','customer',
+select lives_ok($$select core.review_kyc_person(
+ '00000000-0000-0000-0000-0000000000e1',
  array(select (x->>'id')::uuid from jsonb_array_elements(core.kyc_review_queue()->0->'documents') x),
- true,true,true,true,'')$$,'authorized synthetic review with required attestations');
+ '{}',true,true,true)$$,'authorized synthetic review with required attestations');
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000e1","role":"authenticated","aal":"aal1"}';
 select is(core.my_cod_eligible(),true,'completed review enables COD');
 reset role;

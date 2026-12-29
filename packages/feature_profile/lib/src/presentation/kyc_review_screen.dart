@@ -8,15 +8,80 @@ import 'package:feature_profile/src/kyc_checks/kyc_hints.dart';
 import 'package:feature_profile/src/presentation/kyc_hints_view.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
+import 'package:supabase_flutter/supabase_flutter.dart'
+    show PostgrestException, SupabaseClient;
 
-final _queue = FutureProvider<List<Map<String, dynamic>>>((ref) async {
-  final data = await ref
-      .watch(supabaseClientProvider)
+/// What the reviewer page needs from the server (tests fake it).
+class KycReviewRepository {
+  const KycReviewRepository(this._db);
+
+  final SupabaseClient _db;
+
+  /// One entry per person: `roles`, the new `documents`, and `compare` (the
+  /// approved ID or selfie to hold next to the new one).
+  Future<List<Map<String, dynamic>>> queue() async {
+    final data = await _db
+        .schema('core')
+        .rpc<List<dynamic>>('kyc_review_queue');
+    return data.cast<Map<String, dynamic>>();
+  }
+
+  Future<Uint8List> photo(String path) =>
+      _db.storage.from('kyc').download(path);
+
+  /// [sendBack] = document id to reason. All other [documents] are approved.
+  Future<void> review({
+    required String userId,
+    required List<String> documents,
+    required Map<String, String> sendBack,
+    required bool documentChecked,
+    required bool faceChecked,
+    required bool liveChecked,
+  }) => _db
       .schema('core')
-      .rpc<List<dynamic>>('kyc_review_queue');
-  return data.cast<Map<String, dynamic>>();
-});
+      .rpc<void>(
+        'review_kyc_person',
+        params: {
+          'p_user': userId,
+          'p_documents': documents,
+          'p_send_back': sendBack,
+          'p_document_checked': documentChecked,
+          'p_face_checked': faceChecked,
+          'p_live_checked': liveChecked,
+        },
+      );
+
+  /// The server hashes the number and lists other accounts that use it.
+  Future<Map<String, dynamic>> checkNumber(String docId, String number) async {
+    try {
+      return await _db
+          .schema('core')
+          .rpc<Map<String, dynamic>>(
+            'kyc_check_id_number',
+            params: {'p_doc': docId, 'p_id_number': number},
+          );
+    } on PostgrestException catch (e) {
+      throw RejectedFailure(
+        e.message == 'bad_id_number'
+            ? 'Type 6 to 20 letters or digits, with at least 4 digits.'
+            : 'Could not check this number.',
+      );
+    }
+  }
+}
+
+final kycReviewRepositoryProvider = Provider<KycReviewRepository>(
+  (ref) => KycReviewRepository(ref.watch(supabaseClientProvider)),
+);
+
+final _queue = FutureProvider<List<Map<String, dynamic>>>(
+  (ref) => ref.watch(kycReviewRepositoryProvider).queue(),
+);
+
+List<String> _roleLabels(Map<String, dynamic> item) => [
+  for (final r in item['roles'] as List<dynamic>)
+    AppRole.fromWire(r as String)?.label ?? r,
+];
 
 /// Restricted reviewer portal; PostgreSQL checks active role and AAL2 again.
 /// New submissions appear by themselves (checked every 20 s).
@@ -49,7 +114,7 @@ class _KycReviewScreenState extends ConsumerState<KycReviewScreen> {
   Widget build(BuildContext context) {
     return WebPage(
       title: 'Identity reviews',
-      subtitle: 'Verify submitted IDs and selfies with MFA (AAL2)',
+      subtitle: 'One review per person. Send back only the bad papers.',
       trailing: OutlinedButton.icon(
         onPressed: () => ref.invalidate(_queue),
         icon: const FaIcon(FA.arrowsRotate, size: 13),
@@ -75,9 +140,6 @@ class _KycReviewScreenState extends ConsumerState<KycReviewScreen> {
                         const SizedBox(height: BSpace.sm),
                     itemBuilder: (context, index) {
                       final item = cases[index];
-                      final roleWire = item['role'] as String;
-                      final roleLabel =
-                          AppRole.fromWire(roleWire)?.label ?? roleWire;
                       final docs = (item['documents'] as List<dynamic>).length;
                       return BCard(
                         padding: const EdgeInsets.all(14),
@@ -100,7 +162,11 @@ class _KycReviewScreenState extends ConsumerState<KycReviewScreen> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Row(
+                                  Wrap(
+                                    spacing: BSpace.sm,
+                                    runSpacing: 4,
+                                    crossAxisAlignment:
+                                        WrapCrossAlignment.center,
                                     children: [
                                       Text(
                                         item['public_id'] as String,
@@ -109,13 +175,13 @@ class _KycReviewScreenState extends ConsumerState<KycReviewScreen> {
                                           weight: FontWeight.w800,
                                         ),
                                       ),
-                                      const SizedBox(width: BSpace.sm),
-                                      Tag(roleLabel, size: 10),
+                                      for (final label in _roleLabels(item))
+                                        Tag(label, size: 10),
                                     ],
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
-                                    '$docs document${docs == 1 ? '' : 's'} submitted',
+                                    '$docs new document${docs == 1 ? '' : 's'} to check',
                                     style: context.bText(
                                       12,
                                       color: context.colors.s500,
@@ -155,78 +221,78 @@ class _CaseDialog extends ConsumerStatefulWidget {
 }
 
 class _CaseDialogState extends ConsumerState<_CaseDialog> {
-  final _reason = TextEditingController();
   late final List<Map<String, dynamic>> _docs;
+  late final Map<String, dynamic>? _compare;
   late final Future<List<Uint8List>> _photos;
+
+  /// Papers to send back, each with its reason.
+  final Map<String, TextEditingController> _back = {};
   bool _documentChecked = false;
   bool _faceChecked = false;
   bool _liveChecked = false;
   bool _busy = false;
 
-  bool get _merchant => widget.item['role'] == 'merchant';
+  Iterable<Map<String, dynamic>> get _approving =>
+      _docs.where((d) => !_back.containsKey(d['id']));
 
-  /// Face and live checks only when a new ID or selfie is in the case (an
-  /// ID approved for another role of the same number is not shown again).
-  bool get _skipFace =>
-      _merchant ||
-      !_docs.any((d) => d['type'] == 'government_id' || d['type'] == 'selfie');
+  /// Compare the face when this review leaves both the ID and the selfie
+  /// approved, and at least one of them is new (the server checks this too).
+  bool get _needsFace {
+    const both = {'government_id', 'selfie'};
+    final fresh = _approving.map((d) => d['type']).where(both.contains).toSet();
+    return fresh.isNotEmpty && {...fresh, ?_compare?['type']}.length == 2;
+  }
+
+  bool get _complete =>
+      _back.values.every((c) => c.text.trim().isNotEmpty) &&
+      (_approving.isEmpty ||
+          (_documentChecked &&
+              (!_needsFace || (_faceChecked && _liveChecked))));
 
   @override
   void initState() {
     super.initState();
     _docs = (widget.item['documents'] as List<dynamic>)
         .cast<Map<String, dynamic>>();
-    final storage = ref.read(supabaseClientProvider).storage.from('kyc');
-    _photos = Future.wait(
-      _docs.map((d) => storage.download(d['path'] as String)),
-    );
+    _compare = widget.item['compare'] as Map<String, dynamic>?;
+    final repo = ref.read(kycReviewRepositoryProvider);
+    _photos = Future.wait([
+      for (final d in [..._docs, ?_compare]) repo.photo(d['path'] as String),
+    ]);
   }
 
   @override
   void dispose() {
-    _reason.dispose();
+    for (final c in _back.values) {
+      c.dispose();
+    }
     super.dispose();
   }
 
-  /// Reviewer typed the ID number from the photo: the server hashes it and
-  /// lists other accounts with the same number.
-  Future<Map<String, dynamic>> _checkNumber(String docId, String number) async {
-    try {
-      final r = await ref
-          .read(supabaseClientProvider)
-          .schema('core')
-          .rpc<Map<String, dynamic>>(
-            'kyc_check_id_number',
-            params: {'p_doc': docId, 'p_id_number': number},
-          );
-      return r;
-    } on PostgrestException catch (e) {
-      throw RejectedFailure(
-        e.message == 'bad_id_number'
-            ? 'Type 6 to 20 letters or digits, with at least 4 digits.'
-            : 'Could not check this number.',
-      );
+  void _toggleBack(String id) => setState(() {
+    final had = _back.remove(id);
+    if (had == null) {
+      _back[id] = TextEditingController();
+    } else {
+      // The field is still on screen in this frame.
+      WidgetsBinding.instance.addPostFrameCallback((_) => had.dispose());
     }
-  }
+  });
 
-  Future<void> _review(bool approve) async {
+  Future<void> _review() async {
     setState(() => _busy = true);
     try {
       await ref
-          .read(supabaseClientProvider)
-          .schema('core')
-          .rpc<void>(
-            'review_kyc_case',
-            params: {
-              'p_user': widget.item['user_id'],
-              'p_role': widget.item['role'],
-              'p_documents': _docs.map((d) => d['id'] as String).toList(),
-              'p_approve': approve,
-              'p_document_checked': _documentChecked,
-              'p_face_checked': !_skipFace && _faceChecked,
-              'p_live_checked': !_skipFace && _liveChecked,
-              'p_note': _reason.text.trim(),
+          .read(kycReviewRepositoryProvider)
+          .review(
+            userId: widget.item['user_id'] as String,
+            documents: [for (final d in _docs) d['id'] as String],
+            sendBack: {
+              for (final e in _back.entries) e.key: e.value.text.trim(),
             },
+            documentChecked: _documentChecked,
+            faceChecked: _needsFace && _faceChecked,
+            liveChecked: _needsFace && _liveChecked,
           );
       if (mounted) Navigator.pop(context);
     } on Object {
@@ -240,15 +306,82 @@ class _CaseDialogState extends ConsumerState<_CaseDialog> {
     }
   }
 
+  Widget _photoCard(
+    Map<String, dynamic> doc,
+    Uint8List photo, {
+    required bool isNew,
+  }) {
+    final id = doc['id'] as String;
+    final type = KycDocType.fromWire(doc['type']);
+    final reason = _back[id];
+    return Padding(
+      padding: const EdgeInsets.only(bottom: BSpace.md),
+      child: BCard(
+        padding: const EdgeInsets.all(12),
+        border: reason == null
+            ? context.colors.s200
+            : context.colors.dangerLine,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(child: Eyebrow(type?.text ?? 'Document')),
+                if (!isNew)
+                  Tag(
+                    'Approved before',
+                    background: context.colors.okBg,
+                    foreground: context.colors.okText,
+                    size: 10,
+                  ),
+              ],
+            ),
+            const SizedBox(height: BSpace.sm),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: Image.memory(photo, fit: BoxFit.contain),
+            ),
+            if (isNew) ...[
+              const SizedBox(height: BSpace.sm),
+              KycHintsView(
+                checks: doc['checks'] as Map<String, dynamic>?,
+                onCheckNumber: type?.isPhotoId ?? false
+                    ? (n) => ref
+                          .read(kycReviewRepositoryProvider)
+                          .checkNumber(id, n)
+                    : null,
+              ),
+              CheckboxListTile(
+                key: Key('send-back-${doc['type']}'),
+                contentPadding: EdgeInsets.zero,
+                value: reason != null,
+                title: const Text('Send this one back'),
+                onChanged: _busy ? null : (_) => _toggleBack(id),
+              ),
+              if (reason != null)
+                TextField(
+                  key: Key('reason-${doc['type']}'),
+                  controller: reason,
+                  maxLength: 300,
+                  onChanged: (_) => setState(() {}),
+                  decoration: const InputDecoration(
+                    labelText: 'What is wrong? The applicant sees this',
+                  ),
+                ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final roleWire = widget.item['role'] as String;
-    final roleLabel = AppRole.fromWire(roleWire)?.label ?? roleWire;
     return FutureBuilder<List<Uint8List>>(
       future: _photos,
       builder: (context, snap) {
         final photos = snap.data;
-        final ready = photos != null && photos.length == _docs.length;
+        final ready = photos != null && photos.length >= _docs.length;
         return AlertDialog(
           title: Row(
             children: [
@@ -263,7 +396,7 @@ class _CaseDialogState extends ConsumerState<_CaseDialog> {
                       style: context.bText(17, weight: FontWeight.w800),
                     ),
                     Text(
-                      roleLabel,
+                      _roleLabels(widget.item).join(', '),
                       style: context.bText(12, color: context.colors.s500),
                     ),
                   ],
@@ -292,48 +425,12 @@ class _CaseDialogState extends ConsumerState<_CaseDialog> {
                     ),
                   if (!snap.hasError && !ready)
                     LinearProgressIndicator(color: context.colors.green),
-                  if (photos != null)
-                    for (var i = 0; i < photos.length; i++) ...[
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: BSpace.md),
-                        child: BCard(
-                          padding: const EdgeInsets.all(12),
-                          border: context.colors.s200,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Eyebrow(
-                                KycDocType.fromWire(_docs[i]['type'])?.text ??
-                                    'Document',
-                              ),
-                              const SizedBox(height: BSpace.sm),
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(10),
-                                child: Image.memory(
-                                  photos[i],
-                                  fit: BoxFit.contain,
-                                ),
-                              ),
-                              const SizedBox(height: BSpace.sm),
-                              KycHintsView(
-                                checks:
-                                    _docs[i]['checks'] as Map<String, dynamic>?,
-                                onCheckNumber:
-                                    KycDocType.fromWire(
-                                          _docs[i]['type'],
-                                        )?.isPhotoId ??
-                                        false
-                                    ? (n) => _checkNumber(
-                                        _docs[i]['id'] as String,
-                                        n,
-                                      )
-                                    : null,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
+                  if (photos != null) ...[
+                    if (_compare case final old?)
+                      _photoCard(old, photos.last, isNew: false),
+                    for (final (i, doc) in _docs.indexed)
+                      _photoCard(doc, photos[i], isNew: true),
+                  ],
                   const Eyebrow('Reviewer attestations'),
                   const SizedBox(height: BSpace.xs),
                   CheckboxListTile(
@@ -344,7 +441,7 @@ class _CaseDialogState extends ConsumerState<_CaseDialog> {
                         ? (v) => setState(() => _documentChecked = v ?? false)
                         : null,
                   ),
-                  if (!_skipFace) ...[
+                  if (_needsFace) ...[
                     CheckboxListTile(
                       contentPadding: EdgeInsets.zero,
                       value: _faceChecked,
@@ -367,15 +464,6 @@ class _CaseDialogState extends ConsumerState<_CaseDialog> {
                           : null,
                     ),
                   ],
-                  const SizedBox(height: BSpace.sm),
-                  TextField(
-                    controller: _reason,
-                    maxLength: 300,
-                    onChanged: (_) => setState(() {}),
-                    decoration: const InputDecoration(
-                      labelText: 'Reason for requesting resubmission',
-                    ),
-                  ),
                 ],
               ),
             ),
@@ -385,24 +473,18 @@ class _CaseDialogState extends ConsumerState<_CaseDialog> {
               onPressed: _busy ? null : () => Navigator.pop(context),
               child: const Text('Cancel'),
             ),
-            TextButton(
-              style: TextButton.styleFrom(
-                foregroundColor: context.colors.danger,
-              ),
-              onPressed: !_busy && ready && _reason.text.trim().isNotEmpty
-                  ? () => unawaited(_review(false))
-                  : null,
-              child: const Text('Request resubmission'),
-            ),
             FilledButton(
-              onPressed:
-                  !_busy &&
-                      ready &&
-                      _documentChecked &&
-                      (_skipFace || (_faceChecked && _liveChecked))
-                  ? () => unawaited(_review(true))
+              onPressed: !_busy && ready && _complete
+                  ? () => unawaited(_review())
                   : null,
-              child: const Text('Approve'),
+              child: Text(
+                _back.isEmpty
+                    ? 'Approve'
+                    : _approving.isEmpty
+                    ? 'Send back'
+                    : 'Approve ${_approving.length}, '
+                          'send back ${_back.length}',
+              ),
             ),
           ],
         );

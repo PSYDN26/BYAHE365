@@ -1,8 +1,8 @@
 ---
 title: Project spec
-version: 0.14.0
+version: 0.15.0
 updated: 2026-12-29
-checksum: 00551f93cea6
+checksum: 8767e8e93e5b
 ---
 # Project spec
 
@@ -80,10 +80,11 @@ Staff check each person's documents before that person can order with cash, ride
 
 Acceptance:
 
-- Each role sees only the documents that it needs, and can take a photo or upload one.
+- A person sends an ID and a selfie one time, for all roles. Each role then adds only its own papers, by camera or upload.
+- Staff get one review per person, with all roles whose papers are complete.
 - A person on staff always decides. Automatic checks are only hints.
 - Reviewers need an authenticator code.
-- A refused document shows the reason and can be sent again.
+- Staff send back only the bad documents. Each shows its reason and can be sent again; the good ones stay approved.
 
 ### F-04: Food and Pasalubong orders
 
@@ -282,6 +283,7 @@ Claude's picks (change on Sherwin's word): a voucher code is 4 to 20 letters or 
 
 ## Change log
 
+- **0.15.0** (2026-12-29, claude-code): F-03: verify the person once, send back only the bad papers (D52)
 - **0.14.0** (2026-12-29, claude-code): F-05: optional name and phone of the person at the pick-up
 - **0.13.1** (2026-12-29, claude-code): F-05: the person who books can be the sender or the recipient
 - **0.13.0** (2026-12-29, claude-code): F-04, F-09, F-10: customer pick-up orders and store fees (D50)
