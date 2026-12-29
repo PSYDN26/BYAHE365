@@ -7,6 +7,7 @@ import 'package:feature_orders/src/data/order_providers.dart';
 import 'package:feature_orders/src/domain/models.dart';
 import 'package:feature_orders/src/domain/repositories.dart';
 import 'package:feature_orders/src/presentation/deposit_qr.dart';
+import 'package:feature_orders/src/presentation/merchant/store_move.dart';
 import 'package:feature_orders/src/presentation/widgets.dart';
 import 'package:feature_profile/feature_profile.dart';
 import 'package:flutter/services.dart';
@@ -463,6 +464,11 @@ class _StoreSettingsState extends ConsumerState<StoreSettings> {
               ),
             ],
           ),
+        ),
+        SectionCard(
+          title: 'Address',
+          icon: FA.locationDot,
+          child: StoreAddressSection(store: s),
         ),
         SectionCard(
           title: 'About',

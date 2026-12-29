@@ -4,6 +4,7 @@ import 'package:feature_orders/src/data/supabase_order_repository.dart';
 import 'package:feature_orders/src/data/supabase_store_repository.dart';
 import 'package:feature_orders/src/domain/models.dart';
 import 'package:feature_orders/src/domain/repositories.dart';
+import 'package:feature_orders/src/domain/store_move.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 final storeRepositoryProvider = Provider<StoreRepository>(
@@ -235,4 +236,12 @@ final depositQrForOrderProvider = FutureProvider.autoDispose
 final myDepositQrProvider = FutureProvider.autoDispose
     .family<DepositQr?, String>(
       (ref, storeId) => ref.watch(storeRepositoryProvider).depositQr(storeId),
+    );
+
+/// The merchant's own store address with the latest move request (B365-070).
+// ignore: specify_nonobvious_property_types, Riverpod 3 has no public family type name.
+final myStoreAddressProvider = FutureProvider.autoDispose
+    .family<StoreAddress, String>(
+      (ref, storeId) =>
+          ref.watch(storeRepositoryProvider).storeAddress(storeId),
     );

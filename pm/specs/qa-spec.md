@@ -1,8 +1,8 @@
 ---
 title: QA spec
-version: 0.18.0
+version: 0.19.0
 updated: 2026-12-29
-checksum: 8e680e64eb5c
+checksum: dba2426efee3
 ---
 # QA spec
 
@@ -22,7 +22,7 @@ Add a row when a feature is added to the project spec, before anyone builds it. 
 | F-06: Maps, fees and service areas | M-24, M-25 | pgTAP, Deno and widget tests |
 | F-07: Place search and community places | M-26 | pgTAP, widget tests |
 | F-08: Rider app | M-30, M-31, M-39, M-48 for the cash limit, M-50 for the route, M-56, M-57, M-67 and M-69 for jobs, job alerts and online status | Order E2E, pgTAP (incl. rider_cash_test, delivery_route_test, alerts_per_app_test), widget tests (rider_cash_test, rider_online_test, job_alert_test) |
-| F-09: Merchant web | M-32, M-33, M-49 and M-62 for modes | Order E2E, pgTAP (merchant_modes_test), widget tests (store_modes_test), Playwright |
+| F-09: Merchant web | M-32, M-33, M-49 and M-62 for modes, M-73 and M-74 for moving the store | Order E2E, pgTAP (merchant_modes_test, store_moves_test), widget tests (store_modes_test, store_move_test), Playwright |
 | F-10: Admin and support web | M-34, M-45 for fares, M-47 for rider assign, M-63 for dark mode | pgTAP (incl. fare_admin_test, assign_rider_test), widget tests, Playwright |
 | F-11: Chat and calls | M-35 for chat, M-52 for calls, M-68 for ringing while the app is closed, M-53 for the relay usage card | pgTAP (chat_test, calls_test, calls_ring_test), widget tests (calls_test, call_alerts_test, relay_usage_test), Deno (turn_test) |
 | F-12: Alerts and notifications | M-36 and M-43, need Firebase; M-46 for the in-app list; M-60 for the credit alert | pgTAP for the queue, the list and the progress notification (notification_list_test, order_progress_notification_test), Deno (fcm_test), pgTAP otp_guard_test for system alerts, widget tests (notifications_test) |
@@ -119,6 +119,8 @@ Run these on staging with test accounts. Write down the build label at the botto
 | M-70 | Order two items. As the store, tick one and tap Mark not available. As the customer, open the alert, tap Replace or add items, ask in the chat, choose another item and send it. As the store, confirm | The customer reads Ask the store first and that only one change is possible. The store has no Accept button until the customer answers, then checks the new items and accepts in one tap. The customer cannot change the order again. The rider gets the job after that, with only the final items and the right cash |
 | M-71 | Mark one item again on two new orders. On the first, tap Continue without it. On the second, do nothing for 10 minutes. On a third order, mark every item and do nothing | The first two continue without the item and the store is told that it can accept. The third is cancelled and both sides are told |
 | M-72 | Choose I pay the store directly, let the store confirm the payment, then mark one item as not available. Try once with a cheaper replacement and once with a dearer one | Cheaper: both sides see how much the store returns to the customer, and the rider still collects the delivery fee. Dearer: the rider collects the difference and pays it to the store at pick-up |
+| M-73 | With a live store that has one open order, open Store > Address, tap Move my store, change the street and the pin, write a reason and send it. As a manager, open Stores > Moves. Finish the order, then approve | The old address stays for customers while the move waits. Approve is off until the order is finished, and the open order keeps the old pick-up point. After approval the merchant gets a notification, and a new order uses the new address and fee |
+| M-74 | Send a move and take it back. Send it again and reject it as a manager with a reason. Then, with a new store that is not live yet, tap Change address | The address does not change, and the merchant reads the reason. The new store's address is saved at once with no approval |
 
 ## Devices
 
@@ -144,6 +146,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 
 ## Change log
 
+- **0.19.0** (2026-12-29, claude-code): M-73 and M-74 moving a store
 - **0.18.0** (2026-12-29, claude-code): M-70 to M-72 replacing missing items
 - **0.17.0** (2026-12-29, claude-code): M-69 job alerts
 - **0.16.0** (2026-12-29, claude-code): M-68 calls ring when the app is closed

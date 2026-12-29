@@ -65,7 +65,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             FA.store,
             'Store',
             MyStoreView(),
-            subtitle: 'Store details, open hours and deposit rule',
+            subtitle: 'Store details, address, open hours and deposit rule',
           ),
         ],
       };
@@ -139,7 +139,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           FA.store,
           'Stores',
           StoresReview(),
-          subtitle: 'New, live and paused stores',
+          subtitle: 'New, live and paused stores, and move requests',
         ),
         _Item(
           FA.qrcode,

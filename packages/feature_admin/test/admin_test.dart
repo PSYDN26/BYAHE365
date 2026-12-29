@@ -125,6 +125,31 @@ class _FakeAdminRepo implements AdminRepository {
   final savedAreas = <({String name, int points, int? id})>[];
   final qrReviews = <(String, bool, String?)>[];
 
+  final moveReviews = <(String, bool, String?)>[];
+
+  @override
+  Future<List<StoreMoveRow>> storeMoves(StoreMoveStatus status) async => [
+    if (status == StoreMoveStatus.pending)
+      for (final (id, open) in [('m1', 0), ('m2', 2)])
+        StoreMoveRow(
+          id: id,
+          storeName: 'Store $id',
+          status: status,
+          reason: 'Bigger place',
+          from: (street: 'Rizal St.', place: 'Balite', lat: 13.41, lng: 121.18),
+          to: (street: 'Mabini St.', place: 'Lalud', lat: 13.42, lng: 121.19),
+          movedM: 1550,
+          openOrders: open,
+        ),
+  ];
+
+  @override
+  Future<void> reviewStoreMove(
+    String moveId, {
+    required bool approve,
+    String? note,
+  }) async => moveReviews.add((moveId, approve, note));
+
   @override
   Future<List<DepositQr>> depositQrs(QrStatus status) async => [
     if (status == QrStatus.pending)
@@ -301,6 +326,7 @@ class _FakeAdminRepo implements AdminRepository {
     'partners_pending': 3,
     'kyc_pending': 5,
     'stores_pending': 2,
+    'store_moves_pending': 2,
     'reports_open': 1,
     'orders_active': 4,
     'orders_late': 2,
@@ -832,6 +858,31 @@ void main() {
     await tester.tap(find.byKey(const Key('qr-approve-s1')));
     await tester.pump();
     expect(repo.qrReviews, [('s1', true, null)]);
+  });
+
+  testWidgets('Stores → Moves approves a move, not one with open orders', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 1800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final repo = _FakeAdminRepo();
+    await tester.pumpWidget(_wrap(const StoresReview(), repo: repo));
+    await tester.pump();
+    await tester.pump();
+    await tester.tap(find.text('Moves'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Rizal St., Balite'), findsNWidgets(2));
+    expect(find.text('Mabini St., Lalud'), findsNWidgets(2));
+    expect(find.textContaining('moves 1.6 km'), findsNWidgets(2));
+    expect(find.byKey(const Key('move-open-orders-m2')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('move-approve-m2')));
+    await tester.pump();
+    expect(repo.moveReviews, isEmpty);
+    await tester.tap(find.byKey(const Key('move-approve-m1')));
+    await tester.pump();
+    expect(repo.moveReviews, [('m1', true, null)]);
   });
 
   test('fare preview matches core.compute_fee rounding', () {

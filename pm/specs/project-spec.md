@@ -1,8 +1,8 @@
 ---
 title: Project spec
-version: 0.9.0
+version: 0.10.0
 updated: 2026-12-29
-checksum: fc83825285b2
+checksum: 550867cb7568
 ---
 # Project spec
 
@@ -153,6 +153,7 @@ Acceptance:
 - The merchant edits categories, items, photos, hours and delivery range.
 - History shows orders and earnings by day.
 - A device can be set to POS, front-of-house or one-phone mode.
+- The merchant asks to move the store with a new address, pin and reason. The old address stays until staff approve (D47).
 
 ### F-10: Admin and support web
 
@@ -273,6 +274,7 @@ Claude's picks (change on Sherwin's word): a voucher code is 4 to 20 letters or 
 
 ## Change log
 
+- **0.10.0** (2026-12-29, claude-code): F-09: move a store with staff approval (D47)
 - **0.9.0** (2026-12-29, claude-code): F-04: replace a missing item one time (D46)
 - **0.8.1** (2026-12-29, claude-code): F-08 rider status in every header
 - **0.8.0** (2026-12-29, claude-code): Account deletion by role, 30-day wait and keep periods (D44)

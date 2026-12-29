@@ -5,6 +5,7 @@ import 'package:byahe_ui/byahe_ui.dart';
 import 'package:feature_admin/src/admin_data.dart';
 import 'package:feature_admin/src/late_orders.dart';
 import 'package:feature_admin/src/relay_usage.dart';
+import 'package:feature_admin/src/store_moves_review.dart';
 import 'package:feature_orders/feature_orders.dart';
 import 'package:feature_profile/feature_profile.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -90,6 +91,13 @@ class AdminDashboard extends ConsumerWidget {
             'Stores waiting',
             c['stores_pending'],
             FA.store,
+            context.colors.orangeText,
+            context.colors.cream,
+          ),
+          (
+            'Store moves',
+            c['store_moves_pending'],
+            FA.locationDot,
             context.colors.orangeText,
             context.colors.cream,
           ),
@@ -712,6 +720,9 @@ final _storesProvider =
 
 const _storeStatuses = ['pending_review', 'live', 'paused'];
 
+/// Tab after the statuses: requests to move a store (B365-070).
+const _movesTab = 3;
+
 class StoresReview extends ConsumerStatefulWidget {
   const StoresReview({super.key});
 
@@ -721,13 +732,16 @@ class StoresReview extends ConsumerStatefulWidget {
 
 class _StoresReviewState extends ConsumerState<StoresReview> {
   String _status = 'pending_review';
+  bool _moves = false;
 
   @override
   Widget build(BuildContext context) {
     final list = ref.watch(_storesProvider(_status));
     final repo = ref.read(adminRepositoryProvider);
-    final tabIndex = _storeStatuses.indexOf(_status);
+    final tabIndex = _moves ? _movesTab : _storeStatuses.indexOf(_status);
     final count = list.value?.length ?? 0;
+    final moves =
+        ref.watch(adminCountsProvider).value?['store_moves_pending'] ?? 0;
     void refresh() {
       ref
         ..invalidate(_storesProvider(_status))
@@ -737,137 +751,156 @@ class _StoresReviewState extends ConsumerState<StoresReview> {
     return Column(
       children: [
         UnderTabs(
-          const ['Waiting', 'Live', 'Paused'],
+          const ['Waiting', 'Live', 'Paused', 'Moves'],
           tabIndex,
-          (i) => setState(() => _status = _storeStatuses[i]),
-          counts: count > 0 ? {tabIndex: count} : const {},
+          (i) => setState(() {
+            _moves = i == _movesTab;
+            if (!_moves) _status = _storeStatuses[i];
+          }),
+          counts: {
+            if (!_moves && count > 0) tabIndex: count,
+            if (moves > 0) _movesTab: moves,
+          },
         ),
         Expanded(
-          child: list.when(
-            loading: () => const LoadingView(),
-            error: (e, _) => ErrorView(
-              message: failureText(e, 'Could not load stores.'),
-              onRetry: () async => refresh(),
-            ),
-            data: (rows) => rows.isEmpty
-                ? const EmptyView(
-                    icon: Icons.storefront_rounded,
-                    title: 'No stores here',
-                  )
-                : RefreshIndicator(
-                    onRefresh: () async => refresh(),
-                    child: ListView.separated(
-                      padding: const EdgeInsets.all(BSpace.lg),
-                      itemCount: rows.length,
-                      separatorBuilder: (_, _) =>
-                          const SizedBox(height: BSpace.sm),
-                      itemBuilder: (context, index) {
-                        final s = rows[index];
-                        final pasalubong = s['kind'] == 'pasalubong';
-                        return BCard(
-                          child: Row(
-                            children: [
-                              IconTile(
-                                pasalubong ? FA.gift : FA.store,
-                                size: 42,
-                                iconSize: 16,
-                                radius: 12,
-                              ),
-                              const SizedBox(width: BSpace.md),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
+          child: _moves
+              ? const StoreMovesReview()
+              : list.when(
+                  loading: () => const LoadingView(),
+                  error: (e, _) => ErrorView(
+                    message: failureText(e, 'Could not load stores.'),
+                    onRetry: () async => refresh(),
+                  ),
+                  data: (rows) => rows.isEmpty
+                      ? const EmptyView(
+                          icon: Icons.storefront_rounded,
+                          title: 'No stores here',
+                        )
+                      : RefreshIndicator(
+                          onRefresh: () async => refresh(),
+                          child: ListView.separated(
+                            padding: const EdgeInsets.all(BSpace.lg),
+                            itemCount: rows.length,
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(height: BSpace.sm),
+                            itemBuilder: (context, index) {
+                              final s = rows[index];
+                              final pasalubong = s['kind'] == 'pasalubong';
+                              return BCard(
+                                child: Row(
                                   children: [
+                                    IconTile(
+                                      pasalubong ? FA.gift : FA.store,
+                                      size: 42,
+                                      iconSize: 16,
+                                      radius: 12,
+                                    ),
+                                    const SizedBox(width: BSpace.md),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Wrap(
+                                            spacing: BSpace.sm,
+                                            runSpacing: BSpace.xs,
+                                            crossAxisAlignment:
+                                                WrapCrossAlignment.center,
+                                            children: [
+                                              Text(
+                                                s['name'] as String,
+                                                style: context.bText(
+                                                  14,
+                                                  weight: FontWeight.w800,
+                                                ),
+                                              ),
+                                              Tag(
+                                                pasalubong
+                                                    ? 'Pasalubong'
+                                                    : 'Food',
+                                                size: 10,
+                                              ),
+                                            ],
+                                          ),
+                                          const SizedBox(height: 4),
+                                          Text(
+                                            '${s['street']} · ${s['phone'] ?? 'no phone'}',
+                                            style: context.bText(
+                                              12,
+                                              color: context.colors.s500,
+                                            ),
+                                          ),
+                                          if (s['owner_status'] !=
+                                              'active') ...[
+                                            const SizedBox(height: 4),
+                                            Text(
+                                              'Owner not approved yet. Approve their '
+                                              'documents in Identity reviews too.',
+                                              key: const Key(
+                                                'store-owner-pending',
+                                              ),
+                                              style: context.bText(
+                                                12,
+                                                weight: FontWeight.w700,
+                                                color:
+                                                    context.colors.orangeText,
+                                              ),
+                                            ),
+                                          ],
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(width: BSpace.md),
                                     Wrap(
                                       spacing: BSpace.sm,
                                       runSpacing: BSpace.xs,
-                                      crossAxisAlignment:
-                                          WrapCrossAlignment.center,
                                       children: [
-                                        Text(
-                                          s['name'] as String,
-                                          style: context.bText(
-                                            14,
-                                            weight: FontWeight.w800,
+                                        if (_status != 'live')
+                                          ActionButton(
+                                            label: 'Make live',
+                                            expand: false,
+                                            onPressed: () =>
+                                                _run(context, () async {
+                                                  await repo.setStoreStatus(
+                                                    s['id'] as String,
+                                                    'live',
+                                                  );
+                                                  refresh();
+                                                }),
                                           ),
-                                        ),
-                                        Tag(
-                                          pasalubong ? 'Pasalubong' : 'Food',
-                                          size: 10,
-                                        ),
+                                        if (_status != 'paused')
+                                          ActionButton(
+                                            label: 'Pause',
+                                            expand: false,
+                                            variant:
+                                                ActionButtonVariant.outline,
+                                            onPressed: () =>
+                                                _run(context, () async {
+                                                  final note = await askText(
+                                                    context,
+                                                    'Why pause this store?',
+                                                  );
+                                                  if (note == null ||
+                                                      note.isEmpty) {
+                                                    return;
+                                                  }
+                                                  await repo.setStoreStatus(
+                                                    s['id'] as String,
+                                                    'paused',
+                                                    note: note,
+                                                  );
+                                                  refresh();
+                                                }),
+                                          ),
                                       ],
                                     ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      '${s['street']} · ${s['phone'] ?? 'no phone'}',
-                                      style: context.bText(
-                                        12,
-                                        color: context.colors.s500,
-                                      ),
-                                    ),
-                                    if (s['owner_status'] != 'active') ...[
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        'Owner not approved yet. Approve their '
-                                        'documents in Identity reviews too.',
-                                        key: const Key('store-owner-pending'),
-                                        style: context.bText(
-                                          12,
-                                          weight: FontWeight.w700,
-                                          color: context.colors.orangeText,
-                                        ),
-                                      ),
-                                    ],
                                   ],
                                 ),
-                              ),
-                              const SizedBox(width: BSpace.md),
-                              Wrap(
-                                spacing: BSpace.sm,
-                                runSpacing: BSpace.xs,
-                                children: [
-                                  if (_status != 'live')
-                                    ActionButton(
-                                      label: 'Make live',
-                                      expand: false,
-                                      onPressed: () => _run(context, () async {
-                                        await repo.setStoreStatus(
-                                          s['id'] as String,
-                                          'live',
-                                        );
-                                        refresh();
-                                      }),
-                                    ),
-                                  if (_status != 'paused')
-                                    ActionButton(
-                                      label: 'Pause',
-                                      expand: false,
-                                      variant: ActionButtonVariant.outline,
-                                      onPressed: () => _run(context, () async {
-                                        final note = await askText(
-                                          context,
-                                          'Why pause this store?',
-                                        );
-                                        if (note == null || note.isEmpty) {
-                                          return;
-                                        }
-                                        await repo.setStoreStatus(
-                                          s['id'] as String,
-                                          'paused',
-                                          note: note,
-                                        );
-                                        refresh();
-                                      }),
-                                    ),
-                                ],
-                              ),
-                            ],
+                              );
+                            },
                           ),
-                        );
-                      },
-                    ),
-                  ),
-          ),
+                        ),
+                ),
         ),
       ],
     );

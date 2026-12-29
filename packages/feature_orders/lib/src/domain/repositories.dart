@@ -1,5 +1,6 @@
 import 'package:byahe_core/byahe_core.dart';
 import 'package:feature_orders/src/domain/models.dart';
+import 'package:feature_orders/src/domain/store_move.dart';
 
 abstract interface class StoreRepository {
   Future<List<Store>> liveStores(StoreKind kind);
@@ -50,6 +51,22 @@ abstract interface class StoreRepository {
 
   /// Short-lived link to a QR picture the caller may see.
   Future<String> depositQrUrl(String path);
+
+  /// The own store's full address and the latest move request (B365-070).
+  Future<StoreAddress> storeAddress(String storeId);
+
+  /// Asks to move the store. True when it waits for staff approval, false
+  /// when it was saved at once (the store was never live).
+  Future<bool> requestStoreMove(
+    String storeId, {
+    required String barangayCode,
+    required String street,
+    required double lat,
+    required double lng,
+    String? reason,
+  });
+
+  Future<void> cancelStoreMove(String moveId);
 }
 
 /// [RejectedFailure.code] when row security hides an order from this person.

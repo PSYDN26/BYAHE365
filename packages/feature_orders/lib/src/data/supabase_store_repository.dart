@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:byahe_core/byahe_core.dart';
 import 'package:feature_orders/src/domain/models.dart';
 import 'package:feature_orders/src/domain/repositories.dart';
+import 'package:feature_orders/src/domain/store_move.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 const _storeCols =
@@ -36,10 +37,27 @@ class SupabaseStoreRepository implements StoreRepository {
         '22023' when e.message == 'bad_name' => const RejectedFailure(
           'Write the account name (2 to 80 letters).',
         ),
+        '22023' when e.message == 'nothing_changed' => const RejectedFailure(
+          'This is the same address. Change the address or the pin first.',
+        ),
+        '22023' when e.message == 'reason_needed' => const RejectedFailure(
+          'Please write the reason.',
+        ),
+        '22023' when e.message == 'bad_address' => const RejectedFailure(
+          'Please check the street and barangay.',
+        ),
+        '22023' when e.message == 'already_pending' => const RejectedFailure(
+          'You already have a move waiting for approval.',
+        ),
+        '22023' when e.message == 'already_decided' => const RejectedFailure(
+          'This request is already closed.',
+        ),
         '22023' => const RejectedFailure('Please check the store pin.'),
         'PGRST301' || 'PGRST302' => const AuthFailure(),
         _ => const NetworkFailure(),
       };
+    } on AppFailure {
+      rethrow;
     } on StorageException catch (_) {
       throw const RejectedFailure('Photo upload failed. Use a smaller photo.');
     } on AuthException catch (_) {
@@ -279,5 +297,43 @@ class SupabaseStoreRepository implements StoreRepository {
   @override
   Future<String> depositQrUrl(String path) => _guard(
     () => _client.storage.from('deposit-qr').createSignedUrl(path, 600),
+  );
+
+  @override
+  Future<StoreAddress> storeAddress(String storeId) => _guard(() async {
+    final r = await _food.rpc<Map<String, dynamic>?>(
+      'my_store_address',
+      params: {'p_store_id': storeId},
+    );
+    if (r == null) throw const RejectedFailure('This is not your store.');
+    return StoreAddress.fromJson(r);
+  });
+
+  @override
+  Future<bool> requestStoreMove(
+    String storeId, {
+    required String barangayCode,
+    required String street,
+    required double lat,
+    required double lng,
+    String? reason,
+  }) => _guard(() async {
+    final r = await _food.rpc<String>(
+      'request_store_move',
+      params: {
+        'p_store_id': storeId,
+        'p_barangay_code': barangayCode,
+        'p_street': street,
+        'p_lat': lat,
+        'p_lng': lng,
+        'p_reason': reason,
+      },
+    );
+    return r == 'pending';
+  });
+
+  @override
+  Future<void> cancelStoreMove(String moveId) => _guard(
+    () => _food.rpc<void>('cancel_store_move', params: {'p_move_id': moveId}),
   );
 }

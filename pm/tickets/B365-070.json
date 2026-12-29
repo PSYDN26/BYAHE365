@@ -1,0 +1,35 @@
+{
+  "id": "B365-070",
+  "title": "Merchant can ask to move the store, staff approve",
+  "type": "feature",
+  "feature": "F-09",
+  "priority": "P2",
+  "blocked": "",
+  "description": "",
+  "acceptance": [
+    "Merchant sends a new address, pin and reason; the old address stays until a manager approves"
+  ],
+  "phase": "test",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-29T07:13:51.601Z",
+      "note": ""
+    },
+    {
+      "phase": "build",
+      "harness": "claude-code",
+      "at": "2026-12-29T07:19:59.930Z",
+      "note": "Started"
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-29T07:27:35.190Z",
+      "note": "pgTAP 729, Flutter tests of orders, admin, profile and web, and analyze pass; screens checked in a preview with sample data. Not yet tried on staging"
+    }
+  ],
+  "created": "2026-12-29T07:13:51.601Z",
+  "updated": "2026-12-29T07:27:35.192Z"
+}

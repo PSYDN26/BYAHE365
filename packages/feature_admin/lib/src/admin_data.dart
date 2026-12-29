@@ -1,5 +1,6 @@
 import 'package:byahe_core/byahe_core.dart';
-import 'package:feature_orders/feature_orders.dart' show DepositQr, QrStatus;
+import 'package:feature_orders/feature_orders.dart'
+    show DepositQr, QrStatus, StoreMoveStatus, StoreSpot;
 import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -117,6 +118,58 @@ class ReportRow {
   final DateTime createdAt;
 }
 
+/// A merchant's request to move the store, with both pins (B365-070).
+@immutable
+class StoreMoveRow {
+  const StoreMoveRow({
+    required this.id,
+    required this.storeName,
+    required this.status,
+    required this.reason,
+    required this.from,
+    required this.to,
+    required this.movedM,
+    this.inServiceArea = true,
+    this.openOrders = 0,
+    this.acceptingOrders = true,
+    this.reviewNote,
+  });
+
+  factory StoreMoveRow.fromRow(Map<String, dynamic> r) {
+    StoreSpot spot(String p) => (
+      street: r['${p}_street'] as String,
+      place: r['${p}_place'] as String? ?? '',
+      lat: (r['${p}_lat'] as num).toDouble(),
+      lng: (r['${p}_lng'] as num).toDouble(),
+    );
+    return StoreMoveRow(
+      id: r['id'] as String,
+      storeName: r['store_name'] as String,
+      status: StoreMoveStatus.values.byName(r['status'] as String),
+      reason: r['reason'] as String,
+      from: spot('old'),
+      to: spot('new'),
+      movedM: r['moved_m'] as int,
+      inServiceArea: r['in_service_area'] as bool,
+      openOrders: r['open_orders'] as int,
+      acceptingOrders: r['accepting_orders'] as bool,
+      reviewNote: r['review_note'] as String?,
+    );
+  }
+
+  final String id;
+  final String storeName;
+  final StoreMoveStatus status;
+  final String reason;
+  final StoreSpot from;
+  final StoreSpot to;
+  final int movedM;
+  final bool inServiceArea;
+  final int openOrders;
+  final bool acceptingOrders;
+  final String? reviewNote;
+}
+
 class AdminRepository {
   AdminRepository(this._client);
   final SupabaseClient _client;
@@ -135,6 +188,16 @@ class AdminRepository {
         ),
         'owner_not_active' => const RejectedFailure(
           'Approve the merchant account first.',
+        ),
+        'open_orders' => const RejectedFailure(
+          'This store still has open orders. Approve the move when they are '
+          'finished.',
+        ),
+        'already_decided' => const RejectedFailure(
+          'This request is already closed. Refresh the list.',
+        ),
+        'outside_service_area' => const RejectedFailure(
+          'The new pin is outside our service area.',
         ),
         'note_needed' => const RejectedFailure('Please write the reason.'),
         'bad_name' => const RejectedFailure(
@@ -410,6 +473,29 @@ class AdminRepository {
 
   Future<String> depositQrUrl(String path) => _guard(
     () => _client.storage.from('deposit-qr').createSignedUrl(path, 600),
+  );
+
+  Future<List<StoreMoveRow>> storeMoves(StoreMoveStatus status) =>
+      _guard(() async {
+        final rows = await _food.rpc<List<dynamic>>(
+          'admin_store_moves',
+          params: {'p_status': status.name},
+        );
+        return [
+          for (final r in rows.whereType<Map<String, dynamic>>())
+            StoreMoveRow.fromRow(r),
+        ];
+      });
+
+  Future<void> reviewStoreMove(
+    String moveId, {
+    required bool approve,
+    String? note,
+  }) => _guard(
+    () => _food.rpc<void>(
+      'admin_review_store_move',
+      params: {'p_move_id': moveId, 'p_approve': approve, 'p_note': note},
+    ),
   );
 
   Future<List<ServiceAreaRow>> serviceAreas() => _guard(() async {

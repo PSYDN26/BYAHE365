@@ -34,6 +34,7 @@ export const RULE_ERRORS: Record<string, [number, string]> = {
   no_riders_online: [409, "No riders are online near you right now. Please try again in a few minutes."],
   service_not_offered: [422, "This service is not available in this area yet."],
   area_closed: [409, "Delivery in this area is closed right now. Please try again during service hours."],
+  quote_mismatch: [409, "The delivery fee changed. Please check the new fee."],
   outside_service_area: [422, "We do not deliver there yet."],
 };
 
