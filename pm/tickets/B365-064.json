@@ -36,8 +36,14 @@
       "harness": "claude-code",
       "at": "2026-12-29T06:42:58.212Z",
       "note": "CI end-to-end test expected the old question (run 52464564317); updated to POS first, then Change mode. Staging web deployed (run 52464561446)"
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-29T07:45:07.037Z",
+      "note": "Merchant end-to-end test passed in CI run 52471824455. Run 52473953560 failed later on the Store page subtitle changed by B365-070; test text updated, next CI run confirms it"
     }
   ],
   "created": "2026-12-29T06:25:13.164Z",
-  "updated": "2026-12-29T06:42:58.215Z"
+  "updated": "2026-12-29T07:45:07.040Z"
 }

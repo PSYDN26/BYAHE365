@@ -1593,7 +1593,7 @@ class ByaheWebPlaywrightSuite(unittest.TestCase):
 
             # Store settings.
             click_semantics(page, "Store", exact=True)
-            wait_for_text(page, "Store details, open hours and deposit rule")
+            wait_for_text(page, "Store details, address, open hours and deposit rule")
             wait_for_text(page, "Calapan Grill")
 
             self._assert_clean(backend, cerrs, perrs)
