@@ -1,8 +1,8 @@
 ---
 title: QA spec
-version: 0.26.0
+version: 0.26.1
 updated: 2026-12-29
-checksum: 4a808dc039cf
+checksum: a73c6da0fe27
 ---
 # QA spec
 
@@ -158,6 +158,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 
 ## Change log
 
+- **0.26.1** (2026-12-29, claude-code): Removed doubled coverage rows
 - **0.26.0** (2026-12-29, claude-code): M-85 and M-86 one identity review per person
 - **0.25.0** (2026-12-29, claude-code): M-84 account roles per app
 - **0.24.0** (2026-12-29, claude-code): M-83 sender contact on a parcel
