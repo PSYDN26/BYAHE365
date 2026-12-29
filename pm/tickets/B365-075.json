@@ -1,0 +1,38 @@
+{
+  "id": "B365-075",
+  "title": "Add the pick-up person's name and number to a parcel",
+  "type": "feature",
+  "feature": "F-05",
+  "priority": "P2",
+  "blocked": "Sherwin to run M-83 with the new Customer and Rider APKs",
+  "description": "Sherwin, 2026-12-29: chose optional fields. When the recipient books, the rider had no contact for the person who hands over the parcel.",
+  "acceptance": [
+    "The parcel form has an optional Sender name and Sender phone",
+    "The rider sees them on the order",
+    "A booking without them still works",
+    "They are erased together with the recipient's details"
+  ],
+  "phase": "test",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-29T10:20:01.417Z",
+      "note": ""
+    },
+    {
+      "phase": "build",
+      "harness": "claude-code",
+      "at": "2026-12-29T10:20:01.468Z",
+      "note": "Two order fields, parcel form and order page"
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-29T10:20:01.517Z",
+      "note": "pgTAP 863, order end-to-end, feature_orders 153 tests and analyze pass locally"
+    }
+  ],
+  "created": "2026-12-29T10:20:01.417Z",
+  "updated": "2026-12-29T10:20:01.569Z"
+}

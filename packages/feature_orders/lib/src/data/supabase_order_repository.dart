@@ -11,7 +11,8 @@ const _orderCols =
     'items_total_centavos, delivery_fee_centavos, rider_pay_centavos, '
     'deposit_centavos, cash_due_centavos, if_missing, pickup_text, '
     'dropoff_text, dropoff_landmark, note, parcel_size, parcel_description, '
-    'payer, recipient_name, recipient_phone, placed_at, version, '
+    'payer, recipient_name, recipient_phone, sender_name, sender_phone, '
+    'placed_at, version, '
     'discount_centavos, store_paid_by, change_turn, change_until, '
     'prep_minutes, ready_due_at, eta_at, fulfilment, '
     'booking_fee_centavos, convenience_fee_centavos';

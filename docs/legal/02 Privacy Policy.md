@@ -19,6 +19,7 @@ Data Protection Officer (DPO): **[DPO FULL NAME]** · dpo@byahe365.com · [PHONE
 | Name, mobile number, email, password (stored only as a secure hash) | All users | Create and protect your account; OTP checks |
 | Delivery addresses and map pins | Customers | Deliver orders; compute the delivery fee |
 | Order details (items, prices, notes, status, times) | Customers, merchants | Run orders, support, records required by law |
+| Name and phone of the recipient, and of the person at the pick-up if given (parcels) | Customers, about the people they name | Hand the parcel over |
 | **Live location (GPS)** | Riders: only while online and **during an active delivery** (with a visible notice). Customers: only when you choose to use your location. | Matching, tracking, cheapest-route fee, safety, fraud checks |
 | Chat messages, images, call logs (who, when, length; **no audio**) | Customers, riders, merchant staff | Order communication, safety, complaint handling |
 | Deposit proofs and merchant deposit QR | Customers, merchants | Large-order deposits |

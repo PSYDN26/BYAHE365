@@ -283,6 +283,12 @@ class OrderDetail extends ConsumerWidget {
                 ),
                 if (o.parcelDescription != null)
                   KeyValueRow('Item', o.parcelDescription!),
+                if (o.senderName != null || o.senderPhone != null)
+                  KeyValueRow(
+                    'Sender',
+                    [?o.senderName, ?o.senderPhone].join(' · '),
+                    key: const Key('order-parcel-sender'),
+                  ),
                 KeyValueRow(
                   'Recipient',
                   [?o.recipientName, ?o.recipientPhone].join(' · '),

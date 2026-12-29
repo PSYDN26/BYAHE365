@@ -10,6 +10,7 @@ import 'package:feature_orders/src/presentation/order_routes.dart';
 import 'package:feature_orders/src/presentation/service_status.dart';
 import 'package:feature_orders/src/presentation/widgets.dart';
 import 'package:feature_profile/feature_profile.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -34,6 +35,8 @@ class _ExpressScreenState extends ConsumerState<ExpressScreen> {
   final _dropoffText = TextEditingController();
   final _landmark = TextEditingController();
   final _what = TextEditingController();
+  final _senderName = TextEditingController();
+  final _senderPhone = TextEditingController();
   final _name = TextEditingController();
   final _phone = TextEditingController();
   final _note = TextEditingController();
@@ -59,6 +62,8 @@ class _ExpressScreenState extends ConsumerState<ExpressScreen> {
       _dropoffText,
       _landmark,
       _what,
+      _senderName,
+      _senderPhone,
       _name,
       _phone,
       _note,
@@ -265,6 +270,10 @@ class _ExpressScreenState extends ConsumerState<ExpressScreen> {
               dropoffLandmark: _landmark.text.trim(),
               parcelDescription: _what.text.trim(),
               payer: _payer,
+              senderName: _senderName.text.trim().isEmpty
+                  ? null
+                  : _senderName.text.trim(),
+              senderPhone: PhoneNumber.tryParse(_senderPhone.text)?.e164,
               recipientName: _name.text.trim(),
               recipientPhone: PhoneNumber.tryParse(_phone.text)!.e164,
               note: _note.text.trim(),
@@ -561,8 +570,38 @@ class _ExpressScreenState extends ConsumerState<ExpressScreen> {
                   ),
                   const SizedBox(height: 4),
                   FieldLabel(
+                    'Sender name (optional)',
+                    child: TextFormField(
+                      key: const Key('express-sender-name'),
+                      controller: _senderName,
+                      inputFormatters: [LengthLimitingTextInputFormatter(80)],
+                      decoration: const InputDecoration(
+                        hintText: 'Who gives the parcel to the rider',
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  FieldLabel(
+                    'Sender phone (optional)',
+                    child: TextFormField(
+                      key: const Key('express-sender-phone'),
+                      controller: _senderPhone,
+                      keyboardType: TextInputType.phone,
+                      validator: (v) =>
+                          (v ?? '').trim().isEmpty ||
+                              PhoneNumber.tryParse(v!) != null
+                          ? null
+                          : 'Use a PH mobile number, like 0917 123 4567.',
+                      decoration: const InputDecoration(
+                        hintText: '09XX XXX XXXX',
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  FieldLabel(
                     'Recipient name',
                     child: TextFormField(
+                      key: const Key('express-recipient-name'),
                       controller: _name,
                       validator: _required,
                       decoration: const InputDecoration(hintText: 'Full name'),
@@ -572,6 +611,7 @@ class _ExpressScreenState extends ConsumerState<ExpressScreen> {
                   FieldLabel(
                     'Recipient phone',
                     child: TextFormField(
+                      key: const Key('express-recipient-phone'),
                       controller: _phone,
                       keyboardType: TextInputType.phone,
                       validator: (v) => PhoneNumber.tryParse(v ?? '') == null

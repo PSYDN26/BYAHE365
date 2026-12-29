@@ -1,8 +1,8 @@
 ---
 title: Project spec
-version: 0.13.1
+version: 0.14.0
 updated: 2026-12-29
-checksum: 1a4516748b9b
+checksum: 00551f93cea6
 ---
 # Project spec
 
@@ -108,6 +108,7 @@ Acceptance:
 
 - The fee uses the shortest road route and the parcel size.
 - The person who books chooses who pays the rider: the sender or the recipient. They can be either one, so no text calls them the sender.
+- The booking can name the person at the pick-up (name and phone, both optional), and the rider sees them with the recipient (D51).
 - A rider takes the parcel from pick-up to delivered.
 
 ### F-06: Maps, fees and service areas
@@ -281,6 +282,7 @@ Claude's picks (change on Sherwin's word): a voucher code is 4 to 20 letters or 
 
 ## Change log
 
+- **0.14.0** (2026-12-29, claude-code): F-05: optional name and phone of the person at the pick-up
 - **0.13.1** (2026-12-29, claude-code): F-05: the person who books can be the sender or the recipient
 - **0.13.0** (2026-12-29, claude-code): F-04, F-09, F-10: customer pick-up orders and store fees (D50)
 - **0.12.0** (2026-12-29, claude-code): F-04, F-08, F-09: preparation and arrival times, New order voice (D49)

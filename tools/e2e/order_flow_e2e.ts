@@ -280,13 +280,14 @@ try {
   const ex = await place({
     service: "express", pickup_text: "Rizal St. office", dropoff_text: "Mabini St. 5 gate",
     recipient_name: "E2E Recipient", recipient_phone: "+639990000001", payer: "recipient",
-    parcel_description: "Documents",
+    sender_name: "E2E Sender", sender_phone: "+639990000002", parcel_description: "Documents",
   });
   check(ex.status === 201 && ex.body.status === "placed", "Express parcel is placed", ex);
   const exId = ex.body.order_id as string;
-  const [exo] = await sql`select store_id, cash_due_centavos, delivery_fee_centavos, payer::text from food.orders where id = ${exId}`;
+  const [exo] = await sql`select store_id, cash_due_centavos, delivery_fee_centavos, payer::text, sender_name, sender_phone from food.orders where id = ${exId}`;
   check(exo?.store_id === null && exo?.cash_due_centavos === exo?.delivery_fee_centavos && exo?.payer === "recipient",
     "Express: no store, cash due = delivery fee, recipient pays", exo);
+  check(exo?.sender_name === "E2E Sender" && exo?.sender_phone === "+639990000002", "Express: the pick-up person is on the order", exo);
   check((await moveId(tm, exId, "placed", "accepted")).status >= 400, "Express: a merchant cannot move a parcel");
   const exGrab = await call("rider-grab", tr, { order_id: exId });
   check(exGrab.status === 200, "Express: rider takes the parcel", exGrab);

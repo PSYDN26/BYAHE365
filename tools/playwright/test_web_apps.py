@@ -280,6 +280,8 @@ SAMPLE_ORDER_ACTIVE = {
     "payer": None,
     "recipient_name": None,
     "recipient_phone": None,
+    "sender_name": None,
+    "sender_phone": None,
     "placed_at": NOW_ISO,
     "version": 2,
 }

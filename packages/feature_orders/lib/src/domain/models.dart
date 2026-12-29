@@ -351,6 +351,8 @@ class Order {
     this.payer,
     this.recipientName,
     this.recipientPhone,
+    this.senderName,
+    this.senderPhone,
     this.items = const [],
     this.discount = Money.zero,
     this.customerPaidStore = false,
@@ -397,6 +399,8 @@ class Order {
       },
       recipientName: r['recipient_name'] as String?,
       recipientPhone: r['recipient_phone'] as String?,
+      senderName: r['sender_name'] as String?,
+      senderPhone: r['sender_phone'] as String?,
       placedAt: DateTime.parse(r['placed_at'] as String),
       version: r['version'] as int? ?? 1,
       discount: Money(r['discount_centavos'] as int? ?? 0),
@@ -531,6 +535,10 @@ class Order {
   final ExpressPayer? payer;
   final String? recipientName;
   final String? recipientPhone;
+
+  /// Express: who hands the parcel over at the pick-up (optional, B365-075).
+  final String? senderName;
+  final String? senderPhone;
   final DateTime placedAt;
   final int version;
   final List<OrderItem> items;
@@ -560,6 +568,8 @@ class Order {
     payer: payer,
     recipientName: recipientName,
     recipientPhone: recipientPhone,
+    senderName: senderName,
+    senderPhone: senderPhone,
     placedAt: placedAt,
     version: version,
     items: list,
@@ -605,6 +615,8 @@ class ExpressDetails {
     required this.payer,
     required this.recipientName,
     required this.recipientPhone,
+    this.senderName,
+    this.senderPhone,
     this.dropoffLandmark,
     this.parcelDescription,
     this.note,
@@ -619,6 +631,12 @@ class ExpressDetails {
 
   /// E.164 (+639…).
   final String recipientPhone;
+
+  /// The person at the pick-up, when the booker gives one (B365-075).
+  final String? senderName;
+
+  /// E.164 (+639…).
+  final String? senderPhone;
   final String? note;
 
   Map<String, Object?> toJson() => {
@@ -629,6 +647,8 @@ class ExpressDetails {
     'payer': payer.name,
     'recipient_name': recipientName,
     'recipient_phone': recipientPhone,
+    'sender_name': senderName,
+    'sender_phone': senderPhone,
     'note': note,
   };
 }

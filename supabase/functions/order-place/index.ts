@@ -2,7 +2,7 @@
 // Food / Pasalubong body: { store_id, quote_id, address_id, items:[{menu_item_id, qty, note?}], if_missing?: "remove"|"call_me", note?, voucher_id?, pay_store?: "rider"|"customer" }
 // Pick-up at the store: the same with fulfilment: "pickup" and no quote_id or address_id (B365-073)
 // Express body (the quote service decides the flow): { quote_id, pickup_text, dropoff_text, dropoff_landmark?, parcel_description,
-//                 payer: "sender"|"recipient", recipient_name, recipient_phone, note? }
+//                 payer: "sender"|"recipient", recipient_name, recipient_phone, sender_name?, sender_phone?, note? }
 // Prices are never taken from the app: the SQL function reads the menu and the quote.
 import { action, fromSql, isUuid, sha256Hex } from "../_shared/action.ts";
 import { db } from "../_shared/db.ts";
