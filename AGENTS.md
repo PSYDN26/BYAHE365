@@ -153,7 +153,7 @@ Cloudflare Turnstile site key + secret · staging Auth settings confirmation (Ph
 - 2026-12-29 Claude: B365-061 dark mode switch for super admins on the staff web; theme colours moved to `BPalette` (`context.colors`).
 - 2026-12-29 Claude: B365-064 live stores open in POS without asking (D43); a new sign-in no longer sees the store, profile or addresses of the account before it.
 - 2026-12-29 Claude: B365-060 a store's promotions end when its owner deletes the account (migration 20261229003000); new read-only staging step `diagnose-promotions`.
-- 2026-12-29 Claude: B365-063 account deletion by role or whole account, 30-day wait, keep periods (D44, migration 20261229004000, new function `data-retention`); closes B365-037.
+- 2026-12-29 Claude: B365-063 account deletion by role or whole account, 30-day wait, keep periods (D44, migration 20261229004000, new function `data-retention`); closes B365-037. ON STAGING: migrations push run 52467193202, functions run 52467504452, crons run 52467721345. Also removed a needless `!` in customer home_screen that failed the CI analyze step.
 - 2026-12-29 Claude: B365-059 route confirmation removed for Food, Express, Pasalubong; the shortest road route sets the price and the map line (D42, migration 20261229002000).
 - 2026-12-29 Claude: B365-058 low Semaphore credit alert told once instead of every hour (migration 20261229001000); new read-only staging step `diagnose-alerts`.
 - 2026-12-28 Claude: B365-057 staff see the real reason when a job hand-over or cash record is refused; own-order riders not offered; order list refreshes with the late panel.
