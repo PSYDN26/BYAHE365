@@ -436,7 +436,8 @@ class _StatusSummaryCard extends ConsumerWidget {
                   isCustomer
                       ? 'Verify your identity to enable cash on delivery. '
                             'You can browse before approval.'
-                      : 'Send a clear photo of each required document for review.',
+                      : 'Send a clear photo of each document. Your ID and selfie are '
+                            'checked once and count for all your roles.',
                   style: bText(12, color: BColors.s600, height: 1.45),
                 ),
                 if (showSelfieNote) ...[

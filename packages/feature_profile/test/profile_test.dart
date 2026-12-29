@@ -128,7 +128,7 @@ void main() {
     ]);
     expect(
       KycDocType.requiredFor(AppRole.merchant),
-      isNot(contains(KycDocType.selfie)),
+      containsAll([KycDocType.governmentId, KycDocType.selfie]),
     );
     expect(
       KycDocType.requiredFor(AppRole.merchant),

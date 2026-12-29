@@ -72,10 +72,10 @@ insert into storage.objects (bucket_id, name)
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-000000009a04","role":"authenticated","aal":"aal2"}';
 select is((select jsonb_array_length(c -> 'documents') from jsonb_array_elements(core.kyc_review_queue()) c
-  where c ->> 'role' = 'delivery_rider'), 3, 'rider case shows only the 3 new documents');
-select lives_ok($$select core.review_kyc_case('00000000-0000-0000-0000-000000009a02', 'delivery_rider',
+  where c ->> 'user_id' = '00000000-0000-0000-0000-000000009a02'), 3, 'rider case shows only the 3 new documents');
+select lives_ok($$select core.review_kyc_person('00000000-0000-0000-0000-000000009a02',
   array(select id from core.kyc_documents where user_id = '00000000-0000-0000-0000-000000009a02' and status = 'submitted'),
-  true, true, false, false, null)$$, 'no face check needed when ID and selfie were approved before');
+  '{}', true, false, false)$$, 'no face check needed when ID and selfie were approved before');
 reset role;
 select ok(core.has_role('00000000-0000-0000-0000-000000009a02', 'delivery_rider'), 'rider role is active after review');
 select ok(not core.has_role('00000000-0000-0000-0000-000000009a02', 'merchant'), 'merchant role is still pending');

@@ -1,0 +1,39 @@
+{
+  "id": "B365-078",
+  "title": "Verify the person once, for all roles",
+  "type": "feature",
+  "feature": "F-03",
+  "priority": "P1",
+  "blocked": "Sherwin to run M-85 and M-86 on staging",
+  "description": "Sherwin, 2026-12-29: asked if identity reviews repeat. Approved papers did count for every role, but one bad paper sent all of them back, and a store owner's later selfie was reviewed without the ID. Chose: verify the person once.",
+  "acceptance": [
+    "ID and selfie are sent and checked one time for all roles, stores too",
+    "Each role adds only its own papers",
+    "Staff see one review per person",
+    "Only the bad paper is sent back, with its reason",
+    "Staff see the approved ID beside a new selfie"
+  ],
+  "phase": "test",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-29T11:18:21.905Z",
+      "note": ""
+    },
+    {
+      "phase": "build",
+      "harness": "claude-code",
+      "at": "2026-12-29T11:18:21.952Z",
+      "note": "Database rules, review page, store papers"
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-29T11:18:21.997Z",
+      "note": "Full pgTAP, feature_profile, feature_auth, feature_admin and web tests and analyze pass locally"
+    }
+  ],
+  "created": "2026-12-29T11:18:21.905Z",
+  "updated": "2026-12-29T11:18:22.043Z"
+}

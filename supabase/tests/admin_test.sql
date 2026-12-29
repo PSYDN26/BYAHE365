@@ -34,11 +34,11 @@ set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000a9","r
 select throws_ok($$select core.admin_set_role_status('00000000-0000-0000-0000-0000000000c9', 'delivery_rider', 'active')$$,
   '23514', 'documents_missing', 'rider needs approved documents');
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000a9","role":"authenticated","aal":"aal2"}';
-select throws_ok($$select core.review_kyc_case('00000000-0000-0000-0000-0000000000c9', 'delivery_rider',
-  array(select id from core.kyc_documents where user_id = '00000000-0000-0000-0000-0000000000c9'), false, true, true, true, '')$$,
+select throws_ok($$select core.review_kyc_person('00000000-0000-0000-0000-0000000000c9',
+  array(select id from core.kyc_documents where user_id = '00000000-0000-0000-0000-0000000000c9'), jsonb_build_object('00000000-0000-0000-0000-00000000aa05', ' '), true, true, true)$$,
   '23514', 'kyc_reason_required', 'rejecting needs a reason');
-select lives_ok($$select core.review_kyc_case('00000000-0000-0000-0000-0000000000c9', 'delivery_rider',
-  array(select id from core.kyc_documents where user_id = '00000000-0000-0000-0000-0000000000c9'), true, true, true, true, null)$$,
+select lives_ok($$select core.review_kyc_person('00000000-0000-0000-0000-0000000000c9',
+  array(select id from core.kyc_documents where user_id = '00000000-0000-0000-0000-0000000000c9'), '{}', true, true, true)$$,
   'MFA manager approves the rider case');
 select is((select status::text from core.account_roles where user_id = '00000000-0000-0000-0000-0000000000c9' and role = 'delivery_rider'), 'active', 'rider is active after review');
 select throws_ok($$select food.admin_set_store_status('00000000-0000-0000-0000-00000000c0a9', 'live')$$,
