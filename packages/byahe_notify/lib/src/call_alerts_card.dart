@@ -62,9 +62,8 @@ class _CallAlertsCardState extends ConsumerState<CallAlertsCard> {
 
   static String _text(CallBlock b) => switch (b) {
     CallBlock.notifications when kIsWeb =>
-      'Notifications are off, so calls and new orders do not ring when this '
-          'page is in the background. If no question shows, allow '
-          'notifications for this site in your browser settings.',
+      'Turn on notifications for this site, so calls and orders alert you '
+          'when this page is in the background.',
     CallBlock.notifications =>
       'Notifications are off, so calls do not ring. Please allow them.',
     CallBlock.microphone =>

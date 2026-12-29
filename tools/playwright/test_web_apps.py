@@ -1398,6 +1398,13 @@ class ByaheWebPlaywrightSuite(unittest.TestCase):
             click_semantics(page, "Express")
             wait_for_text(page, "Express")
 
+            # The browser has notifications off: the card says so and can be
+            # hidden (B365-066).
+            wait_for_text(page, "Turn on notifications for this site")
+            page.screenshot(path=str(SCREENSHOT_DIR / "04b_customer_call_alerts_card.png"))
+            click_semantics(page, "Hide", exact=True)
+            assert "Turn on notifications" not in semantics_text(page)
+
             click_semantics(page, "Profile")
             wait_for_text(page, "Juan Dela Cruz")
             wait_for_text(page, "BYAHE-C0001")
