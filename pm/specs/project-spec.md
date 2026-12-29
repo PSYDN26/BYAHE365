@@ -1,8 +1,8 @@
 ---
 title: Project spec
-version: 0.7.0
+version: 0.8.0
 updated: 2026-12-29
-checksum: 7ec86772ddfc
+checksum: d448f2afe79b
 ---
 # Project spec
 
@@ -270,6 +270,7 @@ Claude's picks (change on Sherwin's word): a voucher code is 4 to 20 letters or 
 
 ## Change log
 
+- **0.8.0** (2026-12-29, claude-code): Account deletion by role, 30-day wait and keep periods (D44)
 - **0.7.0** (2026-12-29, claude-code): F-10 dark mode for super admins
 - **0.6.0** (2026-12-29, claude-code): D42: no route confirmation; the shortest road route sets the price and the map line
 - **0.5.0** (2026-12-26, claude-code): F-13: two ways to pay the store (D40)

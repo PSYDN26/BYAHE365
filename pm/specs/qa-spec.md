@@ -1,8 +1,8 @@
 ---
 title: QA spec
-version: 0.13.0
+version: 0.14.0
 updated: 2026-12-29
-checksum: 1c1671789357
+checksum: 99d4df57469d
 ---
 # QA spec
 
@@ -138,6 +138,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 
 ## Change log
 
+- **0.14.0** (2026-12-29, claude-code): M-64 to M-66 account deletion; M-13 changed
 - **0.13.0** (2026-12-29, claude-code): M-63 dark mode for super admins
 - **0.12.0** (2026-12-29, claude-code): M-62 POS opens by default
 - **0.11.0** (2026-12-29, claude-code): M-61 promotions end when the store owner deletes the account
