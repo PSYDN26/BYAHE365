@@ -80,7 +80,7 @@ class _LateOrdersPanelState extends ConsumerState<LateOrdersPanel> {
         child: Text(
           failureText(e, 'Could not check for late orders.'),
           key: const Key('late-error'),
-          style: bText(12, color: BColors.orangeText),
+          style: context.bText(12, color: context.colors.orangeText),
         ),
       ),
       data: (rows) {
@@ -89,28 +89,28 @@ class _LateOrdersPanelState extends ConsumerState<LateOrdersPanel> {
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
           child: BCard(
             key: const Key('late-panel'),
-            color: const Color(0xFFFEE4E2),
-            border: BColors.danger,
+            color: context.colors.dangerBg,
+            border: context.colors.danger,
             padding: const EdgeInsets.all(12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
-                    const FaIcon(
+                    FaIcon(
                       FA.triangleExclamation,
                       size: 14,
-                      color: BColors.danger,
+                      color: context.colors.danger,
                     ),
                     const SizedBox(width: BSpace.sm),
                     Text(
                       rows.length == 1
                           ? '1 late order'
                           : '${rows.length} late orders',
-                      style: bText(
+                      style: context.bText(
                         14,
                         weight: FontWeight.w800,
-                        color: BColors.danger,
+                        color: context.colors.danger,
                       ),
                     ),
                   ],
@@ -155,11 +155,11 @@ class _LateRow extends ConsumerWidget {
                 children: [
                   TextSpan(
                     text: order.code,
-                    style: bText(13, weight: FontWeight.w800),
+                    style: context.bText(13, weight: FontWeight.w800),
                   ),
                   TextSpan(
                     text: '  ${order.reason} · ${order.minutes} min',
-                    style: bText(13, color: BColors.s600),
+                    style: context.bText(13, color: context.colors.s600),
                   ),
                 ],
               ),
@@ -306,7 +306,7 @@ class _AssignRiderDialogState extends ConsumerState<AssignRiderDialog> {
               Text(
                 e,
                 key: const Key('assign-error'),
-                style: bText(13, color: BColors.orangeText),
+                style: context.bText(13, color: context.colors.orangeText),
               ),
           ],
         ),

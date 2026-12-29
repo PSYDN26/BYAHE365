@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:byahe_core/byahe_core.dart';
 import 'package:byahe_ui/byahe_ui.dart';
+import 'package:byahe_web/src/app/dark_mode.dart';
 import 'package:feature_admin/feature_admin.dart';
 import 'package:feature_auth/feature_auth.dart';
 import 'package:feature_orders/feature_orders.dart';
@@ -189,12 +190,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     if (role != AppRole.merchant) return _shell(context, ready, role);
     // Modes start once the store is live; before that the merchant sets up
     // the store and menu on any device.
-    final store = ref.watch(myStoreProvider).value;
-    if (store == null || store.status != StoreStatus.live) {
+    if (ref.watch(myLiveStoreIdProvider) == null) {
       _mode = null;
       return _shell(context, ready, role);
     }
-    // Merchants pick POS, front of house or one-phone mode per device.
+    // Opens in POS; Change mode offers front of house and one phone.
     return StoreModeGate(
       onLogOut: () => unawaited(ref.read(authRepositoryProvider).signOut()),
       builder: (context, mode) {
@@ -234,7 +234,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           : role == AppRole.merchant
           ? (_mode == null ? 'Merchant' : 'Merchant · ${_mode!.label}')
           : role.label,
-      badgeColor: role == AppRole.merchant ? BColors.orangeText : BColors.green,
+      badgeColor: role == AppRole.merchant
+          ? context.colors.orangeText
+          : context.colors.green,
+      darkMode: ref.watch(darkModeOnProvider),
+      onDarkMode: ref.watch(canUseDarkModeProvider)
+          ? (on) => unawaited(
+              ref.read(darkModeChoiceProvider.notifier).set(on: on),
+            )
+          : null,
       actions: [
         if (ready) ...[
           if (_mode != null)

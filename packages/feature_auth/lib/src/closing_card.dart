@@ -44,7 +44,7 @@ class ClosingCard extends ConsumerWidget {
                   Text(
                     'Your ${closingName(c.scope)} will be erased on '
                     '${c.eraseDate}.',
-                    style: bText(14, weight: FontWeight.w800),
+                    style: context.bText(14, weight: FontWeight.w800),
                   ),
                   const SizedBox(height: 4),
                   Text(
@@ -55,7 +55,11 @@ class ClosingCard extends ConsumerWidget {
                         : 'Until then you can change your mind.'
                               '${c.scope == ClosingScope.merchant ? ' Ended '
                                         'promotions do not start again.' : ''}',
-                    style: bText(13, color: BColors.s600, height: 1.5),
+                    style: context.bText(
+                      13,
+                      color: context.colors.s600,
+                      height: 1.5,
+                    ),
                   ),
                   const SizedBox(height: BSpace.md),
                   ActionButton(

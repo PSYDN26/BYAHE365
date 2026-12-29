@@ -1,5 +1,5 @@
 // Closes the signed-in person's account, or only their rider or merchant role
-// (Apple 5.1.1(v), Google Play policy; keep periods: D43).
+// (Apple 5.1.1(v), Google Play policy; keep periods: D44).
 // POST {scope: "account" | "delivery_rider" | "merchant", password}
 //
 // Day 0 locks it (core.request_deletion). The data-retention function and the

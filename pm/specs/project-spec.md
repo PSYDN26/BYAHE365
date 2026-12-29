@@ -1,8 +1,8 @@
 ---
 title: Project spec
-version: 0.6.0
+version: 0.7.0
 updated: 2026-12-29
-checksum: 0d090cafe174
+checksum: 7ec86772ddfc
 ---
 # Project spec
 
@@ -161,6 +161,7 @@ Acceptance:
 - Admins manage the homepage, store categories, service areas, ads and delivery fares.
 - Staff can assign a rider, and late orders stand out.
 - Every staff change is recorded in the audit log.
+- A super admin can switch the site to dark mode; merchants, other staff and sign-in pages stay light.
 
 ### F-11: Chat and calls
 
@@ -236,7 +237,7 @@ Acceptance:
 
 - Privacy Policy, Terms and account deletion have public pages.
 - A lawyer has reviewed the drafts in `docs/legal`.
-- Every record of a deleted account is erased on the date in section 5 of the Privacy Policy (D43).
+- Every record of a deleted account is erased on the date in section 5 of the Privacy Policy (D44).
 
 ### F-18: Merchant promotions
 
@@ -269,6 +270,7 @@ Claude's picks (change on Sherwin's word): a voucher code is 4 to 20 letters or 
 
 ## Change log
 
+- **0.7.0** (2026-12-29, claude-code): F-10 dark mode for super admins
 - **0.6.0** (2026-12-29, claude-code): D42: no route confirmation; the shortest road route sets the price and the map line
 - **0.5.0** (2026-12-26, claude-code): F-13: two ways to pay the store (D40)
 - **0.4.1** (2026-12-26, claude-code): F-18 rules from Sherwin

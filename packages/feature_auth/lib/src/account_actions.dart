@@ -26,7 +26,7 @@ class AccountActions extends ConsumerWidget {
       if (allowDelete) ...[
         const SizedBox(height: BSpace.sm),
         TextButton(
-          style: TextButton.styleFrom(foregroundColor: BColors.danger),
+          style: TextButton.styleFrom(foregroundColor: context.colors.danger),
           onPressed: () => unawaited(context.push(AuthPaths.deleteAccount)),
           child: const Text('Delete account'),
         ),

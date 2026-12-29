@@ -100,7 +100,7 @@ class RelayUsageCard extends ConsumerWidget {
             ? 'Usage is not set up yet. Calls use the relay.'
             : 'Not set up yet. Calls use free direct connections only.',
         key: const Key('relay-not-set'),
-        style: bText(13, color: BColors.s600),
+        style: context.bText(13, color: context.colors.s600),
       ),
       AsyncData(:final value) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -109,7 +109,7 @@ class RelayUsageCard extends ConsumerWidget {
             '${RelayUsage.gb(value.bytes ?? 0)} GB of '
             '${RelayUsage.gb(value.freeBytes)} GB free',
             key: const Key('relay-used'),
-            style: bText(18, weight: FontWeight.w900),
+            style: context.bText(18, weight: FontWeight.w900),
           ),
           const SizedBox(height: BSpace.sm),
           ClipRRect(
@@ -117,14 +117,16 @@ class RelayUsageCard extends ConsumerWidget {
             child: LinearProgressIndicator(
               value: value.share,
               minHeight: 8,
-              backgroundColor: BColors.s100,
-              color: value.share >= 0.8 ? BColors.danger : BColors.green,
+              backgroundColor: context.colors.s100,
+              color: value.share >= 0.8
+                  ? context.colors.danger
+                  : context.colors.green,
             ),
           ),
           const SizedBox(height: 6),
           Text(
             '${value.month}. Over the free amount costs US\$0.05 per GB.',
-            style: bText(11, color: BColors.s600),
+            style: context.bText(11, color: context.colors.s600),
           ),
         ],
       ),
@@ -133,7 +135,7 @@ class RelayUsageCard extends ConsumerWidget {
           Expanded(
             child: Text(
               'Could not load relay usage.',
-              style: bText(13, color: BColors.s600),
+              style: context.bText(13, color: context.colors.s600),
             ),
           ),
           TextButton(
@@ -147,13 +149,13 @@ class RelayUsageCard extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsets.only(top: BSpace.lg),
       child: BCard(
-        border: BColors.s200,
+        border: context.colors.s200,
         padding: const EdgeInsets.all(18),
         child: Row(
           children: [
-            const IconTile(
+            IconTile(
               FA.phoneVolume,
-              background: BColors.mint,
+              background: context.colors.mint,
               size: 40,
               iconSize: 16,
             ),
@@ -164,10 +166,10 @@ class RelayUsageCard extends ConsumerWidget {
                 children: [
                   Text(
                     'Call relay this month',
-                    style: bText(
+                    style: context.bText(
                       12,
                       weight: FontWeight.w700,
-                      color: BColors.s500,
+                      color: context.colors.s500,
                     ),
                   ),
                   const SizedBox(height: 4),

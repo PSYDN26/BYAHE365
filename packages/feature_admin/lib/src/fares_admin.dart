@@ -59,7 +59,7 @@ class FaresAdmin extends ConsumerWidget {
                   ? 'A change applies to new quotes at once. Orders already '
                         'placed keep their fee.'
                   : 'Only executives can change fares.',
-              style: bText(13, color: BColors.s500),
+              style: context.bText(13, color: context.colors.s500),
             ),
             const SizedBox(height: 12),
             for (final service in _serviceNames.keys)
@@ -113,7 +113,10 @@ class _ServiceCard extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: Text(name, style: bText(16, weight: FontWeight.w800)),
+                  child: Text(
+                    name,
+                    style: context.bText(16, weight: FontWeight.w800),
+                  ),
                 ),
                 if (onEdit != null)
                   TextButton.icon(
@@ -127,7 +130,7 @@ class _ServiceCard extends StatelessWidget {
             if (active == null)
               Text(
                 'No active fare: quotes for this service fail.',
-                style: bText(13, color: BColors.orangeText),
+                style: context.bText(13, color: context.colors.orangeText),
               )
             else ...[
               Text(
@@ -135,21 +138,21 @@ class _ServiceCard extends StatelessWidget {
                 '${_km(active.baseDistanceM)}, then ${active.perKm} per km. '
                 'Rider gets ${active.riderShareBp / 100}%. Longest trip '
                 '${_km(active.maxDistanceM)}.',
-                style: bText(13),
+                style: context.bText(13),
               ),
               if (active.service == 'express')
                 Text(
                   'Parcel size add-on: medium '
                   '${active.sizeAddon['medium']}, large '
                   '${active.sizeAddon['large']}.',
-                  style: bText(13),
+                  style: context.bText(13),
                 ),
               const SizedBox(height: 6),
               Text(
                 'Examples: 2 km ${active.feeFor(2000)} · 5 km '
                 '${active.feeFor(5000)} · 10 km ${active.feeFor(10000)}',
                 key: Key('fare-examples-${active.service}'),
-                style: bText(12, color: BColors.s500),
+                style: context.bText(12, color: context.colors.s500),
               ),
             ],
             if (old.isNotEmpty)
@@ -157,7 +160,7 @@ class _ServiceCard extends StatelessWidget {
                 tilePadding: EdgeInsets.zero,
                 title: Text(
                   'Earlier versions (${old.length})',
-                  style: bText(13, weight: FontWeight.w700),
+                  style: context.bText(13, weight: FontWeight.w700),
                 ),
                 children: [
                   for (final v in old)
@@ -349,7 +352,7 @@ class _FareEditDialogState extends ConsumerState<FareEditDialog> {
                   '${d.feeFor(5000)} · 10 km ${d.feeFor(10000)} '
                   '(now ${widget.current.feeFor(5000)} for 5 km)',
                   key: const Key('fare-preview'),
-                  style: bText(12, color: BColors.s500),
+                  style: context.bText(12, color: context.colors.s500),
                 ),
               if (_error case final e?)
                 Padding(
@@ -357,7 +360,7 @@ class _FareEditDialogState extends ConsumerState<FareEditDialog> {
                   child: Text(
                     e,
                     key: const Key('fare-error'),
-                    style: bText(13, color: BColors.orangeText),
+                    style: context.bText(13, color: context.colors.orangeText),
                   ),
                 ),
             ],

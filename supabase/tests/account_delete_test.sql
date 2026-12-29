@@ -1,5 +1,5 @@
 -- pgTAP: closing an account or one role, the 30-day wait, and what is erased
--- when (B365-063, D43 "Balanced").
+-- when (B365-063, D44 "Balanced").
 begin;
 update core.dispatch_settings set pause_without_riders = false;
 create extension if not exists pgtap with schema extensions;

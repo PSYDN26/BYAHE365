@@ -68,7 +68,7 @@ class PromotionsManager extends ConsumerWidget {
               child: Text(
                 'Discounts you give on chosen items. Your store pays the '
                 'discount; the delivery fee and the rider pay stay the same.',
-                style: bText(13, color: BColors.s600),
+                style: context.bText(13, color: context.colors.s600),
               ),
             ),
             const SizedBox(width: BSpace.md),
@@ -189,7 +189,7 @@ class PromotionCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: BSpace.md),
       child: BCard(
-        border: p.live ? BColors.green : BColors.s200,
+        border: p.live ? context.colors.green : context.colors.s200,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -198,13 +198,13 @@ class PromotionCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     p.title,
-                    style: bText(15, weight: FontWeight.w900),
+                    style: context.bText(15, weight: FontWeight.w900),
                   ),
                 ),
                 Tag(
                   '${p.percent}% off',
-                  background: BColors.cream,
-                  foreground: BColors.orangeText,
+                  background: context.colors.cream,
+                  foreground: context.colors.orangeText,
                 ),
               ],
             ),
@@ -216,15 +216,19 @@ class PromotionCard extends StatelessWidget {
                 Tag(p.kind.label),
                 Tag(
                   p.stateLabel,
-                  background: p.live ? BColors.okBg : BColors.s100,
-                  foreground: p.live ? BColors.okText : BColors.s600,
+                  background: p.live
+                      ? context.colors.okBg
+                      : context.colors.s100,
+                  foreground: p.live
+                      ? context.colors.okText
+                      : context.colors.s600,
                 ),
                 if (p.storeName != null) Tag(p.storeName!),
                 if (p.code != null)
                   Tag(
                     'Code ${p.code}',
-                    background: BColors.s100,
-                    foreground: BColors.ink,
+                    background: context.colors.s100,
+                    foreground: context.colors.ink,
                   ),
               ],
             ),
@@ -233,11 +237,14 @@ class PromotionCard extends StatelessWidget {
               '${_day(p.startsOn)} to ${_day(p.endsOn)} · '
               '${p.itemIds.length} item${p.itemIds.length == 1 ? '' : 's'}'
               '${p.kind == PromoKind.voucher ? ' · ${p.claims} claimed, ${p.uses} used' : ''}',
-              style: bText(12, color: BColors.s600),
+              style: context.bText(12, color: context.colors.s600),
             ),
             if (rules.isNotEmpty) ...[
               const SizedBox(height: 4),
-              Text(rules.join(' · '), style: bText(12, color: BColors.s600)),
+              Text(
+                rules.join(' · '),
+                style: context.bText(12, color: context.colors.s600),
+              ),
             ],
             if (!ended) ...[
               const SizedBox(height: 10),
@@ -445,7 +452,7 @@ class _PromotionFormDialogState extends ConsumerState<PromotionFormDialog> {
                   Expanded(
                     child: Text(
                       _editing ? 'Edit promotion' : 'Add promotion',
-                      style: bText(18, weight: FontWeight.w900),
+                      style: context.bText(18, weight: FontWeight.w900),
                     ),
                   ),
                   IconButton(
@@ -554,7 +561,7 @@ class _PromotionFormDialogState extends ConsumerState<PromotionFormDialog> {
                     const SizedBox(height: 16),
                     Text(
                       'Voucher rules (leave blank for no limit)',
-                      style: bText(13, weight: FontWeight.w800),
+                      style: context.bText(13, weight: FontWeight.w800),
                     ),
                     const SizedBox(height: 8),
                     Row(
@@ -611,7 +618,7 @@ class _PromotionFormDialogState extends ConsumerState<PromotionFormDialog> {
                   const SizedBox(height: 12),
                   Text(
                     'Items in this promotion',
-                    style: bText(13, weight: FontWeight.w800),
+                    style: context.bText(13, weight: FontWeight.w800),
                   ),
                   const SizedBox(height: 6),
                   menu.when(
@@ -624,7 +631,10 @@ class _PromotionFormDialogState extends ConsumerState<PromotionFormDialog> {
                     data: (m) => m.items.isEmpty
                         ? Text(
                             'Add items to your menu first.',
-                            style: bText(12, color: BColors.s600),
+                            style: context.bText(
+                              12,
+                              color: context.colors.s600,
+                            ),
                           )
                         : Column(
                             children: [
@@ -666,7 +676,7 @@ class _PromotionFormDialogState extends ConsumerState<PromotionFormDialog> {
                 child: Text(
                   _error!,
                   key: const Key('promo-error'),
-                  style: bText(13, color: BColors.danger),
+                  style: context.bText(13, color: context.colors.danger),
                 ),
               ),
             Padding(

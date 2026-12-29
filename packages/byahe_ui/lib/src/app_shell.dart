@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 
 import 'package:byahe_ui/src/brand.dart';
 import 'package:byahe_ui/src/kit.dart';
+import 'package:byahe_ui/src/palette.dart';
 import 'package:byahe_ui/src/tokens.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:material_ui/material_ui.dart';
@@ -45,7 +46,7 @@ class MobileShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: BColors.bg,
+    backgroundColor: context.colors.bg,
     appBar: PreferredSize(
       preferredSize: const Size.fromHeight(56),
       child: ClipRect(
@@ -69,7 +70,7 @@ class MobileShell extends StatelessWidget {
                         const SizedBox(width: BSpace.sm),
                         Tag(
                           badge!.toUpperCase(),
-                          foreground: BColors.green,
+                          foreground: context.colors.green,
                           size: 10,
                         ),
                       ],
@@ -134,9 +135,9 @@ class PillNav extends StatelessWidget {
     child: Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.colors.surface,
         borderRadius: BorderRadius.circular(BRadius.pill),
-        border: Border.all(color: BColors.s100),
+        border: Border.all(color: context.colors.s100),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -190,7 +191,7 @@ class _PillButton extends StatelessWidget {
               boxShadow: active
                   ? [
                       BoxShadow(
-                        color: BColors.green.withValues(alpha: 0.33),
+                        color: context.colors.green.withValues(alpha: 0.33),
                         blurRadius: 14,
                         offset: const Offset(0, 4),
                       ),
@@ -200,7 +201,7 @@ class _PillButton extends StatelessWidget {
             child: FaIcon(
               item.icon,
               size: item.center ? 20 : 16,
-              color: active ? Colors.white : BColors.s500,
+              color: active ? Colors.white : context.colors.s500,
             ),
           ),
         ),
@@ -228,7 +229,7 @@ class AvatarButton extends StatelessWidget {
           shape: BoxShape.circle,
           boxShadow: [
             BoxShadow(
-              color: BColors.green.withValues(alpha: 0.31),
+              color: context.colors.green.withValues(alpha: 0.31),
               blurRadius: 10,
               offset: const Offset(0, 4),
             ),
@@ -257,9 +258,12 @@ class SectionHead extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title, style: bText(15, weight: FontWeight.w800)),
+              Text(title, style: context.bText(15, weight: FontWeight.w800)),
               if (subtitle != null)
-                Text(subtitle!, style: bText(11, color: BColors.s400)),
+                Text(
+                  subtitle!,
+                  style: context.bText(11, color: context.colors.s400),
+                ),
             ],
           ),
         ),
@@ -268,7 +272,11 @@ class SectionHead extends StatelessWidget {
             onPressed: onAll,
             child: Text(
               'See all',
-              style: bText(12, weight: FontWeight.w700, color: BColors.green),
+              style: context.bText(
+                12,
+                weight: FontWeight.w700,
+                color: context.colors.green,
+              ),
             ),
           ),
       ],
@@ -307,8 +315,10 @@ class DesktopShell extends StatelessWidget {
     required this.name,
     this.subtitle,
     this.badge,
-    this.badgeColor = BColors.orangeText,
+    this.badgeColor,
     this.actions = const [],
+    this.darkMode = false,
+    this.onDarkMode,
     super.key,
   });
 
@@ -319,8 +329,13 @@ class DesktopShell extends StatelessWidget {
   final String name;
   final String? subtitle;
   final String? badge;
-  final Color badgeColor;
+  final Color? badgeColor;
   final List<SideAction> actions;
+
+  /// Dark mode switch above the person footer; hidden when [onDarkMode] is
+  /// null.
+  final bool darkMode;
+  final ValueChanged<bool>? onDarkMode;
 
   @override
   Widget build(BuildContext context) {
@@ -328,7 +343,7 @@ class DesktopShell extends StatelessWidget {
     final side = _SideMenu(shell: this, inDrawer: !wide);
     if (wide) {
       return Scaffold(
-        backgroundColor: BColors.bg,
+        backgroundColor: context.colors.bg,
         body: Row(
           children: [
             side,
@@ -338,7 +353,7 @@ class DesktopShell extends StatelessWidget {
       );
     }
     return Scaffold(
-      backgroundColor: BColors.bg,
+      backgroundColor: context.colors.bg,
       appBar: AppBar(
         title: const BrandLockup(size: 30),
         actions: [
@@ -346,7 +361,7 @@ class DesktopShell extends StatelessWidget {
             IconButton(
               tooltip: a.label,
               onPressed: a.onTap,
-              icon: FaIcon(a.icon, size: 16, color: BColors.s600),
+              icon: FaIcon(a.icon, size: 16, color: context.colors.s600),
             ),
         ],
       ),
@@ -365,11 +380,12 @@ class _SideMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = shell;
+    final badgeColor = s.badgeColor ?? context.colors.orangeText;
     return Container(
       width: 256,
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(right: BorderSide(color: BColors.s200)),
+      decoration: BoxDecoration(
+        color: context.colors.surface,
+        border: Border(right: BorderSide(color: context.colors.s200)),
       ),
       child: SafeArea(
         child: Column(
@@ -378,8 +394,8 @@ class _SideMenu extends StatelessWidget {
             Container(
               width: double.infinity,
               padding: const EdgeInsets.fromLTRB(20, 28, 20, 20),
-              decoration: const BoxDecoration(
-                border: Border(bottom: BorderSide(color: BColors.s100)),
+              decoration: BoxDecoration(
+                border: Border(bottom: BorderSide(color: context.colors.s100)),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -393,9 +409,9 @@ class _SideMenu extends StatelessWidget {
                         vertical: 3,
                       ),
                       decoration: BoxDecoration(
-                        color: s.badgeColor.withValues(alpha: 0.15),
+                        color: badgeColor.withValues(alpha: 0.15),
                         border: Border.all(
-                          color: s.badgeColor.withValues(alpha: 0.31),
+                          color: badgeColor.withValues(alpha: 0.31),
                         ),
                         borderRadius: BorderRadius.circular(6),
                       ),
@@ -406,17 +422,17 @@ class _SideMenu extends StatelessWidget {
                             width: 6,
                             height: 6,
                             decoration: BoxDecoration(
-                              color: s.badgeColor,
+                              color: badgeColor,
                               shape: BoxShape.circle,
                             ),
                           ),
                           const SizedBox(width: 5),
                           Text(
                             s.badge!.toUpperCase(),
-                            style: bText(
+                            style: context.bText(
                               11,
                               weight: FontWeight.w700,
-                              color: s.badgeColor,
+                              color: badgeColor,
                               letterSpacing: 0.5,
                             ),
                           ),
@@ -435,10 +451,10 @@ class _SideMenu extends StatelessWidget {
                     padding: const EdgeInsets.fromLTRB(8, 0, 8, 10),
                     child: Text(
                       'MENU',
-                      style: bText(
+                      style: context.bText(
                         10,
                         weight: FontWeight.w700,
-                        color: BColors.s400,
+                        color: context.colors.s400,
                         letterSpacing: 1.2,
                       ),
                     ),
@@ -455,10 +471,29 @@ class _SideMenu extends StatelessWidget {
                 ],
               ),
             ),
+            if (s.onDarkMode != null)
+              Material(
+                type: MaterialType.transparency,
+                child: SwitchListTile(
+                  key: const Key('dark-mode-switch'),
+                  contentPadding: const EdgeInsets.fromLTRB(26, 0, 16, 0),
+                  secondary: FaIcon(
+                    s.darkMode ? FA.solidMoon : FA.moon,
+                    size: 15,
+                    color: context.colors.s500,
+                  ),
+                  title: Text(
+                    'Dark mode',
+                    style: context.bText(13, color: context.colors.s700),
+                  ),
+                  value: s.darkMode,
+                  onChanged: s.onDarkMode,
+                ),
+              ),
             Container(
               padding: const EdgeInsets.fromLTRB(20, 16, 12, 24),
-              decoration: const BoxDecoration(
-                border: Border(top: BorderSide(color: BColors.s100)),
+              decoration: BoxDecoration(
+                border: Border(top: BorderSide(color: context.colors.s100)),
               ),
               child: Row(
                 children: [
@@ -472,12 +507,15 @@ class _SideMenu extends StatelessWidget {
                           s.name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: bText(13, weight: FontWeight.w800),
+                          style: context.bText(13, weight: FontWeight.w800),
                         ),
                         if (s.subtitle != null)
                           Text(
                             s.subtitle!,
-                            style: bText(11, color: BColors.s500),
+                            style: context.bText(
+                              11,
+                              color: context.colors.s500,
+                            ),
                           ),
                       ],
                     ),
@@ -487,7 +525,11 @@ class _SideMenu extends StatelessWidget {
                       IconButton(
                         tooltip: a.label,
                         onPressed: a.onTap,
-                        icon: FaIcon(a.icon, size: 14, color: BColors.s500),
+                        icon: FaIcon(
+                          a.icon,
+                          size: 14,
+                          color: context.colors.s500,
+                        ),
                       ),
                 ],
               ),
@@ -513,7 +555,7 @@ class _SideRow extends StatelessWidget {
       selected: on,
       button: true,
       child: Material(
-        color: on ? BColors.mint : Colors.transparent,
+        color: on ? context.colors.mint : Colors.transparent,
         borderRadius: BorderRadius.circular(12),
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
@@ -527,23 +569,25 @@ class _SideRow extends StatelessWidget {
                   height: 34,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: on ? BColors.green : Colors.transparent,
+                    color: on ? context.colors.fill : Colors.transparent,
                     borderRadius: BorderRadius.circular(9),
                   ),
                   child: FaIcon(
                     item.icon,
                     size: 15,
-                    color: on ? Colors.white : BColors.s500,
+                    color: on ? Colors.white : context.colors.s500,
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     item.label,
-                    style: bText(
+                    style: context.bText(
                       13,
                       weight: on ? FontWeight.w700 : FontWeight.w500,
-                      color: on ? BColors.greenDark : BColors.s700,
+                      color: on
+                          ? context.colors.greenDark
+                          : context.colors.s700,
                     ),
                   ),
                 ),
@@ -551,8 +595,8 @@ class _SideRow extends StatelessWidget {
                   Container(
                     width: 6,
                     height: 6,
-                    decoration: const BoxDecoration(
-                      color: BColors.orange,
+                    decoration: BoxDecoration(
+                      color: context.colors.orange,
                       shape: BoxShape.circle,
                     ),
                   ),
@@ -589,9 +633,9 @@ class WebPage extends StatelessWidget {
     children: [
       Container(
         padding: const EdgeInsets.fromLTRB(24, 20, 24, 16),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          border: Border(bottom: BorderSide(color: BColors.s100)),
+        decoration: BoxDecoration(
+          color: context.colors.surface,
+          border: Border(bottom: BorderSide(color: context.colors.s100)),
         ),
         child: Row(
           children: [
@@ -599,9 +643,15 @@ class WebPage extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: bText(20, weight: FontWeight.w900)),
+                  Text(
+                    title,
+                    style: context.bText(20, weight: FontWeight.w900),
+                  ),
                   if (subtitle != null)
-                    Text(subtitle!, style: bText(12, color: BColors.s500)),
+                    Text(
+                      subtitle!,
+                      style: context.bText(12, color: context.colors.s500),
+                    ),
                 ],
               ),
             ),

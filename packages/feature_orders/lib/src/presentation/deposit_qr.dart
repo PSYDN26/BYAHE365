@@ -97,7 +97,7 @@ class _DepositQrSectionState extends ConsumerState<DepositQrSection> {
             Text(
               'Customers pay the deposit to this QR (GCash, Maya or bank). '
               'Byahe365 checks it first. A new picture or name is checked again.',
-              style: bText(12, color: BColors.s500),
+              style: context.bText(12, color: context.colors.s500),
             ),
             const SizedBox(height: 8),
             if (q != null) ...[
@@ -107,15 +107,15 @@ class _DepositQrSectionState extends ConsumerState<DepositQrSection> {
                     qrStatusText(q.status),
                     key: const Key('deposit-qr-status'),
                     background: q.status == QrStatus.approved
-                        ? BColors.mint
+                        ? context.colors.mint
                         : q.status == QrStatus.rejected
-                        ? const Color(0xFFFFEDD5)
-                        : BColors.s100,
+                        ? context.colors.warmBg
+                        : context.colors.s100,
                     foreground: q.status == QrStatus.approved
-                        ? BColors.greenDark
+                        ? context.colors.greenDark
                         : q.status == QrStatus.rejected
-                        ? BColors.orangeText
-                        : BColors.s500,
+                        ? context.colors.orangeText
+                        : context.colors.s500,
                     size: 11,
                   ),
                 ],
@@ -125,7 +125,7 @@ class _DepositQrSectionState extends ConsumerState<DepositQrSection> {
                   padding: const EdgeInsets.only(top: 6),
                   child: Text(
                     'Reason: ${q.reviewNote}',
-                    style: bText(12, color: BColors.orangeText),
+                    style: context.bText(12, color: context.colors.orangeText),
                   ),
                 ),
               const SizedBox(height: 8),
@@ -191,7 +191,7 @@ class DepositQrCard extends ConsumerWidget {
               child: Text(
                 'Ask the store in the chat where to send the deposit.',
                 key: const Key('deposit-qr-none'),
-                style: bText(12, color: BColors.s500),
+                style: context.bText(12, color: context.colors.s500),
               ),
             )
           : Padding(
@@ -203,7 +203,7 @@ class DepositQrCard extends ConsumerWidget {
                   children: [
                     Text(
                       'Pay the deposit to this QR',
-                      style: bText(14, weight: FontWeight.w800),
+                      style: context.bText(14, weight: FontWeight.w800),
                     ),
                     const SizedBox(height: 8),
                     Image.network(
@@ -211,19 +211,19 @@ class DepositQrCard extends ConsumerWidget {
                       height: 220,
                       errorBuilder: (_, _, _) => Text(
                         'The QR picture could not load. Pull to refresh.',
-                        style: bText(12, color: BColors.s500),
+                        style: context.bText(12, color: context.colors.s500),
                       ),
                     ),
                     const SizedBox(height: 8),
                     Text(
                       'Account name: ${q.accountName}',
-                      style: bText(13, weight: FontWeight.w700),
+                      style: context.bText(13, weight: FontWeight.w700),
                     ),
                     Text(
                       'Checked by Byahe365. Check the name before you pay, then '
                       'add your proof in the chat.',
                       textAlign: TextAlign.center,
-                      style: bText(11, color: BColors.s500),
+                      style: context.bText(11, color: context.colors.s500),
                     ),
                   ],
                 ),

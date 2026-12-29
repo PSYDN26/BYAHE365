@@ -56,7 +56,7 @@ class AuthScaffold extends ConsumerWidget {
     final spots = ref.watch(authSpotsProvider).value ?? kFallbackSpots;
     final canPop = showBack && Navigator.of(context).canPop();
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: context.colors.surface,
       body: Stack(
         children: [
           Positioned(
@@ -100,14 +100,20 @@ class AuthScaffold extends ConsumerWidget {
                                 Text(
                                   title,
                                   textAlign: TextAlign.center,
-                                  style: bText(22, weight: FontWeight.w800),
+                                  style: context.bText(
+                                    22,
+                                    weight: FontWeight.w800,
+                                  ),
                                 ),
                                 if (subtitle != null) ...[
                                   const SizedBox(height: BSpace.sm),
                                   Text(
                                     subtitle!,
                                     textAlign: TextAlign.center,
-                                    style: bText(14, color: BColors.s500),
+                                    style: context.bText(
+                                      14,
+                                      color: context.colors.s500,
+                                    ),
                                   ),
                                 ],
                                 const SizedBox(height: 28),
@@ -151,14 +157,14 @@ class AuthSwitchLink extends StatelessWidget {
         child: Text.rich(
           TextSpan(
             text: '$question ',
-            style: bText(13, color: BColors.s500),
+            style: context.bText(13, color: context.colors.s500),
             children: [
               TextSpan(
                 text: link,
-                style: bText(
+                style: context.bText(
                   13,
                   weight: FontWeight.w800,
-                  color: BColors.orangeText,
+                  color: context.colors.orangeText,
                 ),
               ),
             ],

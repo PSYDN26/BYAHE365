@@ -83,12 +83,15 @@ class ServiceAreasAdmin extends ConsumerWidget {
                         children: [
                           Text(
                             'Service areas',
-                            style: bText(15, weight: FontWeight.w800),
+                            style: context.bText(15, weight: FontWeight.w800),
                           ),
                           Text(
                             'Pick-up, drop-off and new stores must be inside an '
                             'active area. Changes apply to new quotes at once.',
-                            style: bText(12, color: BColors.s500),
+                            style: context.bText(
+                              12,
+                              color: context.colors.s500,
+                            ),
                           ),
                         ],
                       ),
@@ -142,7 +145,7 @@ class ServiceAreasAdmin extends ConsumerWidget {
                     child: Center(
                       child: Text(
                         'No service areas yet. Deliveries are off until you add one.',
-                        style: bText(13, color: BColors.s500),
+                        style: context.bText(13, color: context.colors.s500),
                       ),
                     ),
                   )
@@ -151,8 +154,10 @@ class ServiceAreasAdmin extends ConsumerWidget {
                     Container(
                       key: Key('area-row-${row.id}'),
                       padding: const EdgeInsets.symmetric(vertical: 10),
-                      decoration: const BoxDecoration(
-                        border: Border(top: BorderSide(color: BColors.s100)),
+                      decoration: BoxDecoration(
+                        border: Border(
+                          top: BorderSide(color: context.colors.s100),
+                        ),
                       ),
                       child: Row(
                         children: [
@@ -162,12 +167,18 @@ class ServiceAreasAdmin extends ConsumerWidget {
                               children: [
                                 Text(
                                   row.name,
-                                  style: bText(14, weight: FontWeight.w700),
+                                  style: context.bText(
+                                    14,
+                                    weight: FontWeight.w700,
+                                  ),
                                 ),
                                 Text(
                                   '${row.areaKm2.toStringAsFixed(1)} km² · '
                                   '${row.isActive ? 'Active' : 'Off'}',
-                                  style: bText(12, color: BColors.s500),
+                                  style: context.bText(
+                                    12,
+                                    color: context.colors.s500,
+                                  ),
                                 ),
                                 Text(
                                   key: Key('area-rules-${row.id}'),
@@ -176,7 +187,10 @@ class ServiceAreasAdmin extends ConsumerWidget {
                                   ' · ${row.hoursText}'
                                   ' · ${row.ridersOnline} rider'
                                   '${row.ridersOnline == 1 ? '' : 's'} online',
-                                  style: bText(12, color: BColors.s500),
+                                  style: context.bText(
+                                    12,
+                                    color: context.colors.s500,
+                                  ),
                                 ),
                               ],
                             ),
@@ -184,19 +198,19 @@ class ServiceAreasAdmin extends ConsumerWidget {
                           IconButton(
                             key: Key('area-edit-rules-${row.id}'),
                             tooltip: 'Services and hours',
-                            icon: const FaIcon(
+                            icon: FaIcon(
                               FA.clock,
                               size: 14,
-                              color: BColors.s500,
+                              color: context.colors.s500,
                             ),
                             onPressed: () => _rules(context, ref, row),
                           ),
                           IconButton(
                             tooltip: 'Redraw',
-                            icon: const FaIcon(
+                            icon: FaIcon(
                               FA.pen,
                               size: 14,
-                              color: BColors.s500,
+                              color: context.colors.s500,
                             ),
                             onPressed: () => _edit(context, ref, row),
                           ),
@@ -308,7 +322,7 @@ class _AreaRulesDialogState extends ConsumerState<AreaRulesDialog> {
         children: [
           Text(
             'Services in this area',
-            style: bText(13, weight: FontWeight.w700),
+            style: context.bText(13, weight: FontWeight.w700),
           ),
           const SizedBox(height: 6),
           Wrap(
@@ -356,7 +370,7 @@ class _AreaRulesDialogState extends ConsumerState<AreaRulesDialog> {
           const SizedBox(height: 6),
           Text(
             'Manila time. Closing after midnight is OK (for example 18:00 to 02:00).',
-            style: bText(11, color: BColors.s500),
+            style: context.bText(11, color: context.colors.s500),
           ),
         ],
       ),
@@ -439,7 +453,7 @@ class _DispatchSettingsCardState extends ConsumerState<DispatchSettingsCard> {
             children: [
               Text(
                 'Riders and dispatch',
-                style: bText(15, weight: FontWeight.w800),
+                style: context.bText(15, weight: FontWeight.w800),
               ),
               SwitchListTile(
                 key: const Key('dispatch-pause'),
@@ -455,7 +469,7 @@ class _DispatchSettingsCardState extends ConsumerState<DispatchSettingsCard> {
               Text(
                 'Riders see jobs within ${km.toStringAsFixed(km == km.roundToDouble() ? 0 : 1)} km of them',
                 key: const Key('dispatch-radius-label'),
-                style: bText(13),
+                style: context.bText(13),
               ),
               Slider(
                 key: const Key('dispatch-radius'),
@@ -569,7 +583,7 @@ class _ServiceAreaEditorState extends ConsumerState<ServiceAreaEditor> {
                     : 'Tap the map to add corners in order around the area. '
                           '${_points.length} corners so far.',
                 key: const Key('area-help'),
-                style: bText(12, color: BColors.s500),
+                style: context.bText(12, color: context.colors.s500),
               ),
             ],
           ),

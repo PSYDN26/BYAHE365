@@ -1,4 +1,4 @@
--- B365-063 Account deletion with set keep periods (D43, Sherwin 2026-12-29:
+-- B365-063 Account deletion with set keep periods (D44, Sherwin 2026-12-29:
 -- "Balanced"). Replaces core.delete_account (20261224001000).
 --
 --   Day 0   core.request_deletion: one role (rider or merchant) or the whole

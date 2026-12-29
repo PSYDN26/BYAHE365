@@ -101,13 +101,13 @@ class _PlaceReviewState extends ConsumerState<PlaceReview> {
           children: [
             Text(
               'Place suggestions',
-              style: bText(15, weight: FontWeight.w800),
+              style: context.bText(15, weight: FontWeight.w800),
             ),
             Text(
               'Places people want added to search. Nothing shows to anyone '
               'until you approve it. The checks are free hints, not proof: '
               'open Google Maps and look before you approve.',
-              style: bText(12, color: BColors.s500),
+              style: context.bText(12, color: context.colors.s500),
             ),
             const SizedBox(height: BSpace.md),
             SegmentedButton<String>(
@@ -204,7 +204,10 @@ class _PlaceReviewState extends ConsumerState<PlaceReview> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Text(r.name, style: bText(14, weight: FontWeight.w800)),
+                        Text(
+                          r.name,
+                          style: context.bText(14, weight: FontWeight.w800),
+                        ),
                         Text(
                           '${r.reports} report${r.reports == 1 ? '' : 's'} · '
                           '${r.reasons.map((x) => placeReportReasons[x] ?? x).join(', ')}'
@@ -214,7 +217,7 @@ class _PlaceReviewState extends ConsumerState<PlaceReview> {
                               : r.reports >= 3
                               ? ' · Hidden from search until checked'
                               : ''}',
-                          style: bText(12, color: BColors.s500),
+                          style: context.bText(12, color: context.colors.s500),
                         ),
                         const SizedBox(height: BSpace.sm),
                         Wrap(
@@ -315,14 +318,17 @@ class _SuggestionCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(s.name, style: bText(15, weight: FontWeight.w800)),
+                      Text(
+                        s.name,
+                        style: context.bText(15, weight: FontWeight.w800),
+                      ),
                       Text(
                         [
                           placeCategories[s.category] ?? s.category,
                           if (s.barangay case final b?) 'near ${b['name']}',
                           ?s.landmark,
                         ].join(' · '),
-                        style: bText(12, color: BColors.s500),
+                        style: context.bText(12, color: context.colors.s500),
                       ),
                     ],
                   ),
@@ -334,16 +340,21 @@ class _SuggestionCard extends StatelessWidget {
                     vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    color: (s.score >= 50 ? BColors.green : BColors.orangeText)
-                        .withValues(alpha: .12),
+                    color:
+                        (s.score >= 50
+                                ? context.colors.green
+                                : context.colors.orangeText)
+                            .withValues(alpha: .12),
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
                     'Score ${s.score}/100',
-                    style: bText(
+                    style: context.bText(
                       12,
                       weight: FontWeight.w800,
-                      color: s.score >= 50 ? BColors.green : BColors.orangeText,
+                      color: s.score >= 50
+                          ? context.colors.green
+                          : context.colors.orangeText,
                     ),
                   ),
                 ),
@@ -362,10 +373,10 @@ class _SuggestionCard extends StatelessWidget {
                           ? Icons.check_circle_rounded
                           : Icons.remove_circle_outline,
                       size: 16,
-                      color: ok ? BColors.green : BColors.s400,
+                      color: ok ? context.colors.green : context.colors.s400,
                     ),
                     const SizedBox(width: 6),
-                    Expanded(child: Text(text, style: bText(12))),
+                    Expanded(child: Text(text, style: context.bText(12))),
                   ],
                 ),
               ),
@@ -373,14 +384,17 @@ class _SuggestionCard extends StatelessWidget {
               Text(
                 'Possible duplicate of approved place ${near(d)}',
                 key: Key('place-duplicate-${s.id}'),
-                style: bText(
+                style: context.bText(
                   12,
-                  color: BColors.orangeText,
+                  color: context.colors.orangeText,
                   weight: FontWeight.w700,
                 ),
               ),
             if (s.reviewNote case final n?)
-              Text('Note: $n', style: bText(12, color: BColors.s500)),
+              Text(
+                'Note: $n',
+                style: context.bText(12, color: context.colors.s500),
+              ),
             const SizedBox(height: BSpace.sm),
             Wrap(
               spacing: 8,
@@ -402,7 +416,7 @@ class _SuggestionCard extends StatelessWidget {
                 if (pending && s.own)
                   Text(
                     'Your own suggestion: another staff member must review it.',
-                    style: bText(12, color: BColors.s500),
+                    style: context.bText(12, color: context.colors.s500),
                   ),
                 if (pending && !s.own) ...[
                   if (s.duplicate case final d?)

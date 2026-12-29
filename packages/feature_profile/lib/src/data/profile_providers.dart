@@ -17,13 +17,17 @@ final kycRepositoryProvider = Provider<KycRepository>(
   (ref) => SupabaseKycRepository(ref.watch(supabaseClientProvider)),
 );
 
+// The my... providers load again when another person signs in on this device.
+
 /// Re-read after edits with `ref.invalidate(...)`.
-final myProfileProvider = FutureProvider<Profile>(
-  (ref) => ref.watch(profileRepositoryProvider).myProfile(),
-);
-final myAddressesProvider = FutureProvider<List<SavedAddress>>(
-  (ref) => ref.watch(addressRepositoryProvider).list(),
-);
+final myProfileProvider = FutureProvider<Profile>((ref) {
+  ref.watch(authSessionProvider.select((s) => s.value?.userId));
+  return ref.watch(profileRepositoryProvider).myProfile();
+});
+final myAddressesProvider = FutureProvider<List<SavedAddress>>((ref) {
+  ref.watch(authSessionProvider.select((s) => s.value?.userId));
+  return ref.watch(addressRepositoryProvider).list();
+});
 final serviceCitiesProvider = FutureProvider<List<Place>>(
   (ref) => ref.watch(placeRepositoryProvider).serviceCities(),
 );
@@ -32,14 +36,16 @@ final serviceCitiesProvider = FutureProvider<List<Place>>(
 final barangaysProvider = FutureProvider.family<List<Place>, String>(
   (ref, cityCode) => ref.watch(placeRepositoryProvider).barangays(cityCode),
 );
-final myKycProvider = FutureProvider<List<KycDocument>>(
-  (ref) => ref.watch(kycRepositoryProvider).mine(),
-);
+final myKycProvider = FutureProvider<List<KycDocument>>((ref) {
+  ref.watch(authSessionProvider.select((s) => s.value?.userId));
+  return ref.watch(kycRepositoryProvider).mine();
+});
 
 /// Server-side COD eligibility; fail closed if it cannot be confirmed.
-final myCodEligibleProvider = FutureProvider<bool>(
-  (ref) => ref
+final myCodEligibleProvider = FutureProvider<bool>((ref) {
+  ref.watch(authSessionProvider.select((s) => s.value?.userId));
+  return ref
       .watch(supabaseClientProvider)
       .schema('core')
-      .rpc<bool>('my_cod_eligible'),
-);
+      .rpc<bool>('my_cod_eligible');
+});

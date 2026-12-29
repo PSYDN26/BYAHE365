@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:byahe_core/byahe_core.dart';
 import 'package:byahe_notify/byahe_notify.dart';
 import 'package:byahe_ui/byahe_ui.dart';
+import 'package:byahe_web/src/app/dark_mode.dart';
 import 'package:byahe_web/src/app/router.dart';
 import 'package:feature_orders/feature_orders.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -28,7 +29,9 @@ class PartnersWebApp extends ConsumerWidget {
     return MaterialApp.router(
       title: 'Byahe365 Partners',
       debugShowCheckedModeBanner: false,
-      theme: buildByaheTheme(),
+      theme: ref.watch(darkModeOnProvider)
+          ? buildByaheTheme(BPalette.dark)
+          : buildByaheTheme(),
       routerConfig: router,
       scaffoldMessengerKey: messengerKey,
       builder: (context, child) => StageBanner(

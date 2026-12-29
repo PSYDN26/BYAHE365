@@ -153,7 +153,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final canProof =
         order?.status == OrderStatus.awaitingDeposit && side == _Side.customer;
     return Scaffold(
-      backgroundColor: BColors.s50,
+      backgroundColor: context.colors.s50,
       body: SafeArea(
         child: Column(
           children: [
@@ -210,7 +210,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               ),
               Container(
                 padding: const EdgeInsets.fromLTRB(12, 8, 8, 10),
-                color: Colors.white,
+                color: context.colors.surface,
                 child: Row(
                   children: [
                     if (canProof)
@@ -218,7 +218,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         key: const Key('chat-deposit-proof'),
                         tooltip: 'Add proof of deposit',
                         icon: const FaIcon(FA.receipt, size: 18),
-                        color: BColors.orangeText,
+                        color: context.colors.orangeText,
                         onPressed: () => unawaited(_sendProof()),
                       ),
                     Expanded(
@@ -234,7 +234,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                           counterText: '',
                           isDense: true,
                           filled: true,
-                          fillColor: BColors.s50,
+                          fillColor: context.colors.s50,
                           contentPadding: const EdgeInsets.symmetric(
                             horizontal: 14,
                             vertical: 12,
@@ -249,7 +249,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                           ),
                           focusedBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(22),
-                            borderSide: const BorderSide(color: BColors.green),
+                            borderSide: BorderSide(color: context.colors.green),
                           ),
                         ),
                       ),
@@ -263,7 +263,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(14),
-                color: Colors.white,
+                color: context.colors.surface,
                 child: ActionButton(
                   key: const Key('chat-report'),
                   label: 'Report a problem or suspicious activity',
@@ -350,9 +350,9 @@ class _Head extends StatelessWidget {
     };
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(bottom: BorderSide(color: BColors.s100)),
+      decoration: BoxDecoration(
+        color: context.colors.surface,
+        border: Border(bottom: BorderSide(color: context.colors.s100)),
       ),
       child: Row(
         children: [
@@ -366,8 +366,8 @@ class _Head extends StatelessWidget {
             width: 38,
             height: 38,
             alignment: Alignment.center,
-            decoration: const BoxDecoration(
-              color: BColors.green,
+            decoration: BoxDecoration(
+              color: context.colors.fill,
               shape: BoxShape.circle,
             ),
             child: FaIcon(
@@ -388,14 +388,14 @@ class _Head extends StatelessWidget {
                 Text(
                   name,
                   overflow: TextOverflow.ellipsis,
-                  style: bText(15, weight: FontWeight.w800),
+                  style: context.bText(15, weight: FontWeight.w800),
                 ),
                 Text(
                   o == null
                       ? 'Order chat'
                       : 'Order #${o.code} · ${o.status.label}',
                   overflow: TextOverflow.ellipsis,
-                  style: bText(11, color: BColors.s500),
+                  style: context.bText(11, color: context.colors.s500),
                 ),
               ],
             ),
@@ -404,7 +404,7 @@ class _Head extends StatelessWidget {
             button: true,
             label: 'Report a problem',
             child: Material(
-              color: BColors.s50,
+              color: context.colors.s50,
               borderRadius: BorderRadius.circular(12),
               child: InkWell(
                 key: const Key('chat-flag'),
@@ -416,12 +416,12 @@ class _Head extends StatelessWidget {
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: BColors.s200),
+                    border: Border.all(color: context.colors.s200),
                   ),
-                  child: const FaIcon(
+                  child: FaIcon(
                     FA.solidFlag,
                     size: 15,
-                    color: BColors.danger,
+                    color: context.colors.danger,
                   ),
                 ),
               ),
@@ -460,23 +460,23 @@ class _Gate extends StatelessWidget {
       text =
           'Closed. The order is ${o.status.label.toLowerCase()}. You can still read it and report a problem.';
     }
-    final fg = open ? BColors.greenDark : const Color(0xFF9A3412);
+    final fg = open ? context.colors.greenDark : context.colors.warmText;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      color: open ? BColors.mint : const Color(0xFFFFF7ED),
+      color: open ? context.colors.mint : context.colors.warmSoft,
       child: Row(
         children: [
           FaIcon(
             open ? FA.solidClock : FA.lock,
             size: 11,
-            color: open ? BColors.green : BColors.orangeText,
+            color: open ? context.colors.green : context.colors.orangeText,
           ),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               text,
-              style: bText(11, weight: FontWeight.w600, color: fg),
+              style: context.bText(11, weight: FontWeight.w600, color: fg),
             ),
           ),
         ],
@@ -504,14 +504,14 @@ class _QuickReplies extends StatelessWidget {
             child: ActionChip(
               label: Text(
                 q,
-                style: bText(
+                style: context.bText(
                   12,
                   weight: FontWeight.w700,
-                  color: BColors.greenDark,
+                  color: context.colors.greenDark,
                 ),
               ),
-              backgroundColor: Colors.white,
-              side: const BorderSide(color: BColors.s200),
+              backgroundColor: context.colors.surface,
+              side: BorderSide(color: context.colors.s200),
               onPressed: () => onTap(q),
             ),
           ),
@@ -547,7 +547,7 @@ class _SendButtonState extends State<_SendButton> {
     button: true,
     label: 'Send',
     child: Material(
-      color: BColors.green,
+      color: context.colors.fill,
       shape: const CircleBorder(),
       child: InkWell(
         key: const Key('chat-send'),
@@ -598,13 +598,17 @@ class _Bubble extends ConsumerWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
-            color: BColors.mint,
+            color: context.colors.mint,
             borderRadius: BorderRadius.circular(10),
           ),
           child: Text(
             m.body ?? '',
             textAlign: TextAlign.center,
-            style: bText(11, weight: FontWeight.w700, color: BColors.greenDark),
+            style: context.bText(
+              11,
+              weight: FontWeight.w700,
+              color: context.colors.greenDark,
+            ),
           ),
         ),
       );
@@ -625,8 +629,8 @@ class _Bubble extends ConsumerWidget {
           margin: const EdgeInsets.only(bottom: 8),
           padding: const EdgeInsets.fromLTRB(12, 9, 12, 7),
           decoration: BoxDecoration(
-            color: mine ? BColors.green : Colors.white,
-            border: mine ? null : Border.all(color: BColors.s200),
+            color: mine ? context.colors.fill : context.colors.surface,
+            border: mine ? null : Border.all(color: context.colors.s200),
             borderRadius: BorderRadius.only(
               topLeft: const Radius.circular(16),
               topRight: const Radius.circular(16),
@@ -640,19 +644,19 @@ class _Bubble extends ConsumerWidget {
               if (!mine && showSender)
                 Text(
                   who,
-                  style: bText(
+                  style: context.bText(
                     10,
                     weight: FontWeight.w800,
-                    color: BColors.s500,
+                    color: context.colors.s500,
                   ),
                 ),
               if (m.photoPath != null) _ChatPhoto(m.photoPath!),
               if (m.body != null)
                 Text(
                   m.body!,
-                  style: bText(
+                  style: context.bText(
                     14,
-                    color: mine ? Colors.white : BColors.s900,
+                    color: mine ? Colors.white : context.colors.s900,
                     height: 1.35,
                   ),
                 ),
@@ -661,9 +665,9 @@ class _Bubble extends ConsumerWidget {
                 alignment: Alignment.centerRight,
                 child: Text(
                   time,
-                  style: bText(
+                  style: context.bText(
                     10,
-                    color: mine ? const Color(0xB3FFFFFF) : BColors.s400,
+                    color: mine ? const Color(0xB3FFFFFF) : context.colors.s400,
                   ),
                 ),
               ),

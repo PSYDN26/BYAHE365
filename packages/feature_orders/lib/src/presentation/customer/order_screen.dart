@@ -32,7 +32,7 @@ class OrderScreen extends ConsumerWidget {
     final order = ref.watch(orderProvider(orderId));
     final o = order.value;
     return Scaffold(
-      backgroundColor: BColors.s50,
+      backgroundColor: context.colors.s50,
       body: SafeArea(
         child: Column(
           children: [
@@ -87,21 +87,21 @@ class OrderDetail extends ConsumerWidget {
     // Merchants and riders act on the order: their buttons go on top.
     final role = ref.watch(authSessionProvider).value?.role;
     final worker = role != null && role != AppRole.customer;
-    const warmBg = Color(0xFFFFF7ED);
-    const warmLine = Color(0xFFFED7AA);
-    const warmText = Color(0xFF9A3412);
+    final warmBg = context.colors.warmSoft;
+    final warmLine = context.colors.warmLine;
+    final warmText = context.colors.warmText;
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
         if (role == AppRole.deliveryRider &&
             o.status.isActive &&
             o.customerId == ref.watch(authSessionProvider).value?.userId)
-          const _Banner(
-            key: Key('rider-own-order'),
+          _Banner(
+            key: const Key('rider-own-order'),
             background: warmBg,
             line: warmLine,
             icon: FontAwesomeIcons.circleExclamation,
-            iconColor: BColors.orangeText,
+            iconColor: context.colors.orangeText,
             textColor: warmText,
             title: 'This is your own order',
             text:
@@ -118,7 +118,7 @@ class OrderDetail extends ConsumerWidget {
             background: warmBg,
             line: warmLine,
             icon: FontAwesomeIcons.moneyBillWave,
-            iconColor: BColors.orangeText,
+            iconColor: context.colors.orangeText,
             textColor: warmText,
             title: 'Large order: deposit ${o.deposit.format()}',
             text:
@@ -133,7 +133,7 @@ class OrderDetail extends ConsumerWidget {
             background: warmBg,
             line: warmLine,
             icon: FontAwesomeIcons.circleExclamation,
-            iconColor: BColors.orangeText,
+            iconColor: context.colors.orangeText,
             textColor: warmText,
             title: 'Some items are not available',
             text: o.ifMissing == IfMissing.callMe
@@ -141,12 +141,12 @@ class OrderDetail extends ConsumerWidget {
                 : 'They were removed and the total is updated.',
           ),
         if (o.riderId != null && o.status.isActive)
-          const _Banner(
-            background: Color(0xFFF0FDF4),
-            line: Color(0xFFBBF7D0),
+          _Banner(
+            background: context.colors.okSoft,
+            line: context.colors.okLine,
             icon: FontAwesomeIcons.motorcycle,
-            iconColor: BColors.green,
-            textColor: BColors.green,
+            iconColor: context.colors.green,
+            textColor: context.colors.green,
             title: 'Your rider',
             text: 'A rider has your order. Chat with them below.',
           ),
@@ -200,7 +200,10 @@ class OrderDetail extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Order Status', style: bText(14, weight: FontWeight.w800)),
+              Text(
+                'Order Status',
+                style: context.bText(14, weight: FontWeight.w800),
+              ),
               const SizedBox(height: 16),
               OrderProgress(order: o),
             ],
@@ -213,7 +216,7 @@ class OrderDetail extends ConsumerWidget {
             children: [
               Text(
                 o.isExpress ? 'Parcel Details' : 'Order Items',
-                style: bText(14, weight: FontWeight.w800),
+                style: context.bText(14, weight: FontWeight.w800),
               ),
               const SizedBox(height: 10),
               if (o.isExpress) ...[
@@ -237,11 +240,11 @@ class OrderDetail extends ConsumerWidget {
                 KeyValueRow(
                   'Store discount (already in the prices)',
                   (Money.zero - o.discount).format(),
-                  valueColor: BColors.okText,
+                  valueColor: context.colors.okText,
                   key: const Key('order-discount'),
                 ),
               _MoneyLine('Delivery fee', o.deliveryFee),
-              const Divider(height: 16, color: BColors.s100),
+              Divider(height: 16, color: context.colors.s100),
               if (o.deposit.centavos > 0) ...[
                 KeyValueRow(
                   'Order total',
@@ -267,15 +270,15 @@ class OrderDetail extends ConsumerWidget {
                   Expanded(
                     child: Text(
                       'Cash to pay the rider',
-                      style: bText(14, weight: FontWeight.w900),
+                      style: context.bText(14, weight: FontWeight.w900),
                     ),
                   ),
                   Text(
                     o.cashDue.format(),
-                    style: bText(
+                    style: context.bText(
                       14,
                       weight: FontWeight.w900,
-                      color: BColors.green,
+                      color: context.colors.green,
                     ),
                   ),
                 ],
@@ -292,14 +295,14 @@ class OrderDetail extends ConsumerWidget {
                 icon: o.isExpress
                     ? FontAwesomeIcons.boxOpen
                     : FontAwesomeIcons.store,
-                color: BColors.orangeText,
+                color: context.colors.orangeText,
                 title: o.isExpress ? 'Pick-up' : 'From',
                 text: o.pickupText,
               ),
               const SizedBox(height: 14),
               _Place(
                 icon: FontAwesomeIcons.locationDot,
-                color: BColors.green,
+                color: context.colors.green,
                 title: o.isExpress ? 'Drop-off' : 'Delivery Address',
                 text: [o.dropoffText, ?o.dropoffLandmark].join('\n'),
               ),
@@ -307,7 +310,7 @@ class OrderDetail extends ConsumerWidget {
                 const SizedBox(height: 14),
                 _Place(
                   icon: FontAwesomeIcons.noteSticky,
-                  color: BColors.s500,
+                  color: context.colors.s500,
                   title: 'Note',
                   text: o.note!,
                 ),
@@ -366,11 +369,15 @@ class _Banner extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: bText(12, weight: FontWeight.w800, color: textColor),
+                style: context.bText(
+                  12,
+                  weight: FontWeight.w800,
+                  color: textColor,
+                ),
               ),
               Text(
                 text,
-                style: bText(13, color: textColor, height: 1.4),
+                style: context.bText(13, color: textColor, height: 1.4),
               ),
             ],
           ),
@@ -397,30 +404,34 @@ class _ItemRow extends StatelessWidget {
             child: Text(
               '${item.name} × ${item.qty}'
               '${item.discountPercent > 0 ? '  (-${item.discountPercent}%)' : ''}',
-              style: bText(
-                13,
-                color: off ? BColors.s400 : BColors.s700,
-              ).copyWith(decoration: strike),
+              style: context
+                  .bText(
+                    13,
+                    color: off ? context.colors.s400 : context.colors.s700,
+                  )
+                  .copyWith(decoration: strike),
             ),
           ),
           if (off) ...[
             Text(
               'Not available',
-              style: bText(
+              style: context.bText(
                 11,
                 weight: FontWeight.w700,
-                color: const Color(0xFFDC2626),
+                color: context.colors.dangerText,
               ),
             ),
             const SizedBox(width: 8),
           ],
           Text(
             item.total.format(),
-            style: bText(
-              13,
-              weight: FontWeight.w800,
-              color: off ? BColors.s400 : BColors.green,
-            ).copyWith(decoration: strike),
+            style: context
+                .bText(
+                  13,
+                  weight: FontWeight.w800,
+                  color: off ? context.colors.s400 : context.colors.green,
+                )
+                .copyWith(decoration: strike),
           ),
         ],
       ),
@@ -440,11 +451,18 @@ class _MoneyLine extends StatelessWidget {
     child: Row(
       children: [
         Expanded(
-          child: Text(label, style: bText(13, color: BColors.s700)),
+          child: Text(
+            label,
+            style: context.bText(13, color: context.colors.s700),
+          ),
         ),
         Text(
           amount.format(),
-          style: bText(13, weight: FontWeight.w800, color: BColors.green),
+          style: context.bText(
+            13,
+            weight: FontWeight.w800,
+            color: context.colors.green,
+          ),
         ),
       ],
     ),
@@ -472,11 +490,14 @@ class _Place extends StatelessWidget {
         children: [
           FaIcon(icon, size: 13, color: color),
           const SizedBox(width: 8),
-          Text(title, style: bText(14, weight: FontWeight.w800)),
+          Text(title, style: context.bText(14, weight: FontWeight.w800)),
         ],
       ),
       const SizedBox(height: 8),
-      Text(text, style: bText(13, color: BColors.s500, height: 1.5)),
+      Text(
+        text,
+        style: context.bText(13, color: context.colors.s500, height: 1.5),
+      ),
     ],
   );
 }
@@ -495,7 +516,11 @@ class OrderProgress extends StatelessWidget {
         order.status == OrderStatus.declined
             ? 'The store could not take this order. You pay nothing.'
             : 'This order was cancelled.',
-        style: bText(13, weight: FontWeight.w700, color: BColors.danger),
+        style: context.bText(
+          13,
+          weight: FontWeight.w700,
+          color: context.colors.danger,
+        ),
       );
     }
     final pasa = order.service == ServiceKind.pasalubong;
@@ -576,12 +601,12 @@ class _Step extends StatelessWidget {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: done
-                    ? BColors.green
+                    ? context.colors.fill
                     : (active
-                          ? BColors.green.withValues(alpha: 0.13)
-                          : BColors.s100),
+                          ? context.colors.green.withValues(alpha: 0.13)
+                          : context.colors.s100),
                 border: active
-                    ? Border.all(color: BColors.orange, width: 2)
+                    ? Border.all(color: context.colors.orange, width: 2)
                     : null,
               ),
               child: FaIcon(
@@ -589,7 +614,7 @@ class _Step extends StatelessWidget {
                 size: 12,
                 color: done
                     ? Colors.white
-                    : (active ? BColors.green : BColors.s400),
+                    : (active ? context.colors.green : context.colors.s400),
               ),
             ),
             if (!last)
@@ -598,7 +623,7 @@ class _Step extends StatelessWidget {
                   width: 2,
                   constraints: const BoxConstraints(minHeight: 24),
                   margin: const EdgeInsets.symmetric(vertical: 4),
-                  color: done ? BColors.green : BColors.s100,
+                  color: done ? context.colors.fill : context.colors.s100,
                 ),
               ),
           ],
@@ -609,10 +634,12 @@ class _Step extends StatelessWidget {
             padding: const EdgeInsets.only(top: 7),
             child: Text(
               label,
-              style: bText(
+              style: context.bText(
                 13,
                 weight: done || active ? FontWeight.w700 : FontWeight.w500,
-                color: done || active ? BColors.s900 : BColors.s400,
+                color: done || active
+                    ? context.colors.s900
+                    : context.colors.s400,
               ),
             ),
           ),
@@ -764,7 +791,9 @@ class _OrderActionsState extends ConsumerState<OrderActions> {
               child: const Text('No'),
             ),
             FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: BColors.danger),
+              style: FilledButton.styleFrom(
+                backgroundColor: context.colors.danger,
+              ),
               onPressed: () => Navigator.pop(context, true),
               child: Text(s.label),
             ),

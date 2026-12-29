@@ -20,7 +20,8 @@ String _ago(DateTime? t) {
   return '${d.inDays} d ago';
 }
 
-/// Shows the mode picker until this device holds a mode, then [builder].
+/// Opens in POS (or the mode this device holds) through [builder]. The mode
+/// picker shows after Change mode or while POS is in use elsewhere.
 /// Checks every minute that no other device took the mode over.
 class StoreModeGate extends ConsumerStatefulWidget {
   const StoreModeGate({
@@ -64,7 +65,9 @@ class _StoreModeGateState extends ConsumerState<StoreModeGate> {
       error: (e, _) => Scaffold(
         body: ErrorView(
           message: failureText(e, 'Could not check this device.'),
-          onRetry: () async => ref.invalidate(storeModeProvider),
+          onRetry: () async => ref
+            ..invalidate(myStoreProvider)
+            ..invalidate(storeModeProvider),
         ),
       ),
       data: (m) => m == null

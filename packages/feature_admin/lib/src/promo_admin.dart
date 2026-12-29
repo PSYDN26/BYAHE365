@@ -254,14 +254,14 @@ class PromoAdmin extends ConsumerWidget {
                       children: [
                         Text(
                           'Ads & infomercials',
-                          style: bText(15, weight: FontWeight.w800),
+                          style: context.bText(15, weight: FontWeight.w800),
                         ),
                         Text(
                           'Shown to riders and merchants while their '
                           'application waits. Ads need a picture; '
                           'infomercials are video links (YouTube, Facebook, '
                           'Vimeo, TikTok).',
-                          style: bText(12, color: BColors.s500),
+                          style: context.bText(12, color: context.colors.s500),
                         ),
                       ],
                     ),
@@ -300,7 +300,10 @@ class PromoAdmin extends ConsumerWidget {
                         child: Center(
                           child: Text(
                             'No ads yet. Tap Add to make the first one.',
-                            style: bText(13, color: BColors.s500),
+                            style: context.bText(
+                              13,
+                              color: context.colors.s500,
+                            ),
                           ),
                         ),
                       )
@@ -388,8 +391,8 @@ class _PromoTile extends StatelessWidget {
     return Container(
       key: Key('promo-row-${promo.id}'),
       padding: const EdgeInsets.symmetric(vertical: 12),
-      decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: BColors.s100)),
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: context.colors.s100)),
       ),
       child: Row(
         children: [
@@ -403,12 +406,16 @@ class _PromoTile extends StatelessWidget {
                       promo.photoUrl!,
                       fit: BoxFit.cover,
                       errorBuilder: (_, _, _) =>
-                          const ColoredBox(color: BColors.mint),
+                          ColoredBox(color: context.colors.mint),
                     )
-                  : const ColoredBox(
-                      color: BColors.mint,
+                  : ColoredBox(
+                      color: context.colors.mint,
                       child: Center(
-                        child: FaIcon(FA.play, size: 14, color: BColors.green),
+                        child: FaIcon(
+                          FA.play,
+                          size: 14,
+                          color: context.colors.green,
+                        ),
                       ),
                     ),
             ),
@@ -418,10 +425,13 @@ class _PromoTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(promo.title, style: bText(13, weight: FontWeight.w700)),
+                Text(
+                  promo.title,
+                  style: context.bText(13, weight: FontWeight.w700),
+                ),
                 Text(
                   '${promo.isVideo ? 'Infomercial' : 'Ad'} · $who · $areaName',
-                  style: bText(11, color: BColors.s500),
+                  style: context.bText(11, color: context.colors.s500),
                 ),
               ],
             ),
@@ -441,7 +451,7 @@ class _PromoTile extends StatelessWidget {
             key: Key('promo-delete-${promo.id}'),
             tooltip: 'Delete',
             onPressed: onDelete,
-            icon: const FaIcon(FA.trashCan, size: 14, color: BColors.danger),
+            icon: FaIcon(FA.trashCan, size: 14, color: context.colors.danger),
           ),
         ],
       ),
@@ -603,7 +613,10 @@ class _PromoEditorState extends State<PromoEditor> {
                   },
                 ),
                 const SizedBox(height: BSpace.md),
-                Text('Who sees it', style: bText(12, weight: FontWeight.w700)),
+                Text(
+                  'Who sees it',
+                  style: context.bText(12, weight: FontWeight.w700),
+                ),
                 CheckboxListTile(
                   key: const Key('promo-riders'),
                   contentPadding: EdgeInsets.zero,
@@ -659,7 +672,7 @@ class _PromoEditorState extends State<PromoEditor> {
                   Text(
                     _error!,
                     key: const Key('promo-error'),
-                    style: bText(12, color: BColors.danger),
+                    style: context.bText(12, color: context.colors.danger),
                   ),
               ],
             ),

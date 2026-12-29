@@ -1,0 +1,37 @@
+{
+  "id": "B365-064",
+  "title": "Merchant is asked to pick a mode and told to set up the store",
+  "type": "bug",
+  "feature": "F-09",
+  "priority": "P1",
+  "blocked": "Sherwin to run M-62 on staging",
+  "description": "",
+  "acceptance": [
+    "A merchant with a live store lands in POS without being asked",
+    "The mode choice shows only from Change mode, or when POS is in use on another device",
+    "Signing in with another account in the same browser never uses the store of the account before"
+  ],
+  "phase": "test",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-29T06:25:13.164Z",
+      "note": ""
+    },
+    {
+      "phase": "build",
+      "harness": "claude-code",
+      "at": "2026-12-29T06:27:58.873Z",
+      "note": "POS claimed by default; store and profile data reload per signed-in account"
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-29T06:27:58.915Z",
+      "note": "Analyze clean; widget and unit tests of all changed packages and the 3 apps pass locally (4 new in store_modes_test)"
+    }
+  ],
+  "created": "2026-12-29T06:25:13.164Z",
+  "updated": "2026-12-29T06:27:58.959Z"
+}

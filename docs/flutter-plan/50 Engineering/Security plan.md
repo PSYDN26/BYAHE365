@@ -53,7 +53,7 @@ status: proposed
 | Chat text | 180 days after the order (longer while a report or ticket is open) |
 | Chat images, deposit proofs | 90 days |
 | KYC images | Partner: while active + 1 year. Customer: erased 30 days after deletion |
-| All other records | Privacy Policy section 5 (D43) |
+| All other records | Privacy Policy section 5 (D44) |
 | Orders (no name after account delete) | 10 years (tax), confirm with accountant |
 
 ## 5. Mobile app hardening

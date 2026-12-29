@@ -76,64 +76,64 @@ class AdminDashboard extends ConsumerWidget {
             'Partners waiting',
             c['partners_pending'],
             FA.idCard,
-            BColors.orangeText,
-            BColors.cream,
+            context.colors.orangeText,
+            context.colors.cream,
           ),
           (
             'Documents to check',
             c['kyc_pending'],
             FA.fileLines,
-            BColors.orangeText,
-            BColors.cream,
+            context.colors.orangeText,
+            context.colors.cream,
           ),
           (
             'Stores waiting',
             c['stores_pending'],
             FA.store,
-            BColors.orangeText,
-            BColors.cream,
+            context.colors.orangeText,
+            context.colors.cream,
           ),
           (
             'Open reports',
             c['reports_open'],
             FA.flag,
-            BColors.danger,
-            const Color(0xFFFEE4E2),
+            context.colors.danger,
+            context.colors.dangerBg,
           ),
           (
             'Active orders',
             c['orders_active'],
             FA.receipt,
-            BColors.green,
-            BColors.mint,
+            context.colors.green,
+            context.colors.mint,
           ),
           (
             'Late orders',
             c['orders_late'],
             FA.triangleExclamation,
-            BColors.danger,
-            const Color(0xFFFEE4E2),
+            context.colors.danger,
+            context.colors.dangerBg,
           ),
           (
             'Open support',
             c['support_open'],
             FA.headset,
-            BColors.orangeText,
-            BColors.cream,
+            context.colors.orangeText,
+            context.colors.cream,
           ),
           (
             'Orders today',
             c['orders_today'],
             FA.calendarDay,
-            BColors.green,
-            BColors.mint,
+            context.colors.green,
+            context.colors.mint,
           ),
           (
             'Delivered today',
             c['delivered_today'],
             FA.circleCheck,
-            BColors.okText,
-            BColors.okBg,
+            context.colors.okText,
+            context.colors.okBg,
           ),
         ];
         final alerts = ref.watch(opsAlertsProvider).value ?? const [];
@@ -154,14 +154,14 @@ class AdminDashboard extends ConsumerWidget {
                   Padding(
                     padding: const EdgeInsets.only(bottom: BSpace.md),
                     child: BCard(
-                      color: BColors.cream,
-                      border: BColors.orange,
+                      color: context.colors.cream,
+                      border: context.colors.orange,
                       child: Row(
                         children: [
-                          const IconTile(
+                          IconTile(
                             FA.triangleExclamation,
-                            color: BColors.orangeText,
-                            background: Colors.white,
+                            color: context.colors.orangeText,
+                            background: context.colors.surface,
                             size: 40,
                             iconSize: 16,
                           ),
@@ -172,12 +172,18 @@ class AdminDashboard extends ConsumerWidget {
                               children: [
                                 Text(
                                   a.text,
-                                  style: bText(14, weight: FontWeight.w800),
+                                  style: context.bText(
+                                    14,
+                                    weight: FontWeight.w800,
+                                  ),
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
                                   _ago(a.at),
-                                  style: bText(11, color: BColors.s600),
+                                  style: context.bText(
+                                    11,
+                                    color: context.colors.s600,
+                                  ),
                                 ),
                               ],
                             ),
@@ -216,7 +222,7 @@ class AdminDashboard extends ConsumerWidget {
                         SizedBox(
                           width: width,
                           child: BCard(
-                            border: BColors.s200,
+                            border: context.colors.s200,
                             padding: const EdgeInsets.all(18),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -232,15 +238,18 @@ class AdminDashboard extends ConsumerWidget {
                                 const SizedBox(height: BSpace.md),
                                 Text(
                                   '${n ?? 0}',
-                                  style: bText(28, weight: FontWeight.w900),
+                                  style: context.bText(
+                                    28,
+                                    weight: FontWeight.w900,
+                                  ),
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
                                   label,
-                                  style: bText(
+                                  style: context.bText(
                                     12,
                                     weight: FontWeight.w700,
-                                    color: BColors.s500,
+                                    color: context.colors.s500,
                                   ),
                                 ),
                               ],
@@ -330,17 +339,23 @@ class _PartnersReviewState extends ConsumerState<PartnersReview> {
                       final merchant = p.role == AppRole.merchant;
                       return BCard(
                         padding: const EdgeInsets.all(12),
-                        color: selected ? BColors.mint : Colors.white,
-                        border: selected ? BColors.green : BColors.s100,
+                        color: selected
+                            ? context.colors.mint
+                            : context.colors.surface,
+                        border: selected
+                            ? context.colors.green
+                            : context.colors.s100,
                         onTap: () => setState(() => _open = p),
                         child: Row(
                           children: [
                             IconTile(
                               merchant ? FA.store : FA.motorcycle,
-                              color: selected ? Colors.white : BColors.green,
+                              color: selected
+                                  ? Colors.white
+                                  : context.colors.green,
                               background: selected
-                                  ? BColors.green
-                                  : BColors.mint,
+                                  ? context.colors.fill
+                                  : context.colors.mint,
                               size: 38,
                               iconSize: 15,
                             ),
@@ -356,7 +371,7 @@ class _PartnersReviewState extends ConsumerState<PartnersReview> {
                                           p.name ?? p.publicId,
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
-                                          style: bText(
+                                          style: context.bText(
                                             13,
                                             weight: FontWeight.w800,
                                           ),
@@ -367,9 +382,9 @@ class _PartnersReviewState extends ConsumerState<PartnersReview> {
                                         merchant ? 'Merchant' : 'Rider',
                                         size: 9,
                                         background: selected
-                                            ? Colors.white
-                                            : BColors.s100,
-                                        foreground: BColors.s700,
+                                            ? context.colors.surface
+                                            : context.colors.s100,
+                                        foreground: context.colors.s700,
                                       ),
                                     ],
                                   ),
@@ -378,7 +393,10 @@ class _PartnersReviewState extends ConsumerState<PartnersReview> {
                                     '${p.publicId} · ${p.phone ?? 'no phone'} · ${_ago(p.createdAt)}',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: bText(11, color: BColors.s500),
+                                    style: context.bText(
+                                      11,
+                                      color: context.colors.s500,
+                                    ),
                                   ),
                                 ],
                               ),
@@ -456,30 +474,38 @@ class _PartnerDetail extends ConsumerWidget {
     final needed = KycDocType.requiredFor(partner.role);
     final merchant = partner.role == AppRole.merchant;
     final (statusLabel, statusBg, statusFg) = switch (partner.status) {
-      AccountStatus.active => ('Active', BColors.okBg, BColors.okText),
+      AccountStatus.active => (
+        'Active',
+        context.colors.okBg,
+        context.colors.okText,
+      ),
       AccountStatus.suspended => (
         'Suspended',
-        const Color(0xFFFEE4E2),
-        BColors.danger,
+        context.colors.dangerBg,
+        context.colors.danger,
       ),
       AccountStatus.pendingReview => (
         'Waiting review',
-        BColors.cream,
-        BColors.orangeText,
+        context.colors.cream,
+        context.colors.orangeText,
       ),
-      AccountStatus.deleted => ('Deleted', BColors.s100, BColors.s600),
+      AccountStatus.deleted => (
+        'Deleted',
+        context.colors.s100,
+        context.colors.s600,
+      ),
     };
     return ListView(
       padding: const EdgeInsets.all(BSpace.lg),
       children: [
         BCard(
-          border: BColors.s200,
+          border: context.colors.s200,
           child: Row(
             children: [
               InitialsAvatar(
                 partner.name ?? partner.publicId,
                 size: 48,
-                color: merchant ? BColors.orange : BColors.green,
+                color: merchant ? BColors.orange : context.colors.fill,
               ),
               const SizedBox(width: BSpace.md),
               Expanded(
@@ -493,12 +519,12 @@ class _PartnerDetail extends ConsumerWidget {
                       children: [
                         Text(
                           partner.name ?? partner.publicId,
-                          style: bText(17, weight: FontWeight.w800),
+                          style: context.bText(17, weight: FontWeight.w800),
                         ),
                         Tag(
                           merchant ? 'Merchant' : 'Rider',
-                          background: BColors.s100,
-                          foreground: BColors.s700,
+                          background: context.colors.s100,
+                          foreground: context.colors.s700,
                         ),
                         Tag(
                           statusLabel,
@@ -510,7 +536,7 @@ class _PartnerDetail extends ConsumerWidget {
                     const SizedBox(height: 4),
                     Text(
                       '${partner.publicId} · ${partner.phone ?? 'no phone'} · joined ${_ago(partner.createdAt)}',
-                      style: bText(12, color: BColors.s500),
+                      style: context.bText(12, color: context.colors.s500),
                     ),
                   ],
                 ),
@@ -522,13 +548,13 @@ class _PartnerDetail extends ConsumerWidget {
         const Eyebrow('Required documents'),
         const SizedBox(height: BSpace.sm),
         docs.when(
-          loading: () => const LinearProgressIndicator(color: BColors.green),
+          loading: () => LinearProgressIndicator(color: context.colors.green),
           error: (e, _) => BCard(
-            color: const Color(0xFFFEF2F2),
-            border: const Color(0xFFFECACA),
+            color: context.colors.dangerSoft,
+            border: context.colors.dangerLine,
             child: Text(
               failureText(e, 'Could not load documents.'),
-              style: bText(13, color: BColors.danger),
+              style: context.bText(13, color: context.colors.danger),
             ),
           ),
           data: (list) => Column(
@@ -541,32 +567,32 @@ class _PartnerDetail extends ConsumerWidget {
                     final (icon, fg, bg, label) = switch (d?.status) {
                       'approved' => (
                         FA.circleCheck,
-                        BColors.okText,
-                        BColors.okBg,
+                        context.colors.okText,
+                        context.colors.okBg,
                         'Approved',
                       ),
                       'submitted' => (
                         FA.clock,
-                        BColors.orangeText,
-                        BColors.cream,
+                        context.colors.orangeText,
+                        context.colors.cream,
                         'Submitted',
                       ),
                       'rejected' => (
                         FA.circleExclamation,
-                        BColors.danger,
-                        const Color(0xFFFEE4E2),
+                        context.colors.danger,
+                        context.colors.dangerBg,
                         'Rejected',
                       ),
                       null => (
                         FA.fileArrowUp,
-                        BColors.s500,
-                        BColors.s100,
+                        context.colors.s500,
+                        context.colors.s100,
                         'Not sent yet',
                       ),
                       final other => (
                         FA.fileLines,
-                        BColors.s600,
-                        BColors.s100,
+                        context.colors.s600,
+                        context.colors.s100,
                         other,
                       ),
                     };
@@ -590,14 +616,20 @@ class _PartnerDetail extends ConsumerWidget {
                                 children: [
                                   Text(
                                     t.text,
-                                    style: bText(13, weight: FontWeight.w800),
+                                    style: context.bText(
+                                      13,
+                                      weight: FontWeight.w800,
+                                    ),
                                   ),
                                   if (d?.note != null &&
                                       d!.note!.trim().isNotEmpty) ...[
                                     const SizedBox(height: 2),
                                     Text(
                                       d.note!,
-                                      style: bText(12, color: BColors.s600),
+                                      style: context.bText(
+                                        12,
+                                        color: context.colors.s600,
+                                      ),
                                     ),
                                   ],
                                 ],
@@ -615,8 +647,8 @@ class _PartnerDetail extends ConsumerWidget {
         ),
         const SizedBox(height: BSpace.sm),
         BCard(
-          color: BColors.s50,
-          border: BColors.s200,
+          color: context.colors.s50,
+          border: context.colors.s200,
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -627,7 +659,11 @@ class _PartnerDetail extends ConsumerWidget {
                   'Documents are checked in Identity reviews by a manager with MFA. '
                   'This role goes live when every document is approved. '
                   'Other roles of the same number are not changed.',
-                  style: bText(12, color: BColors.s600, height: 1.5),
+                  style: context.bText(
+                    12,
+                    color: context.colors.s600,
+                    height: 1.5,
+                  ),
                 ),
               ),
             ],
@@ -750,7 +786,7 @@ class _StoresReviewState extends ConsumerState<StoresReview> {
                                       children: [
                                         Text(
                                           s['name'] as String,
-                                          style: bText(
+                                          style: context.bText(
                                             14,
                                             weight: FontWeight.w800,
                                           ),
@@ -764,7 +800,10 @@ class _StoresReviewState extends ConsumerState<StoresReview> {
                                     const SizedBox(height: 4),
                                     Text(
                                       '${s['street']} · ${s['phone'] ?? 'no phone'}',
-                                      style: bText(12, color: BColors.s500),
+                                      style: context.bText(
+                                        12,
+                                        color: context.colors.s500,
+                                      ),
                                     ),
                                     if (s['owner_status'] != 'active') ...[
                                       const SizedBox(height: 4),
@@ -772,10 +811,10 @@ class _StoresReviewState extends ConsumerState<StoresReview> {
                                         'Owner not approved yet. Approve their '
                                         'documents in Identity reviews too.',
                                         key: const Key('store-owner-pending'),
-                                        style: bText(
+                                        style: context.bText(
                                           12,
                                           weight: FontWeight.w700,
-                                          color: BColors.orangeText,
+                                          color: context.colors.orangeText,
                                         ),
                                       ),
                                     ],
@@ -876,12 +915,12 @@ class _OrdersSupportState extends ConsumerState<OrdersSupport> {
                   child: TextField(
                     controller: _controller,
                     decoration: InputDecoration(
-                      prefixIcon: const Padding(
-                        padding: EdgeInsets.all(14),
+                      prefixIcon: Padding(
+                        padding: const EdgeInsets.all(14),
                         child: FaIcon(
                           FA.magnifyingGlass,
                           size: 14,
-                          color: BColors.s400,
+                          color: context.colors.s400,
                         ),
                       ),
                       prefixIconConstraints: const BoxConstraints(),
@@ -958,7 +997,7 @@ class _OrdersSupportState extends ConsumerState<OrdersSupport> {
                                       children: [
                                         Text(
                                           o['code'] as String,
-                                          style: bText(
+                                          style: context.bText(
                                             14,
                                             weight: FontWeight.w800,
                                           ),
@@ -974,15 +1013,18 @@ class _OrdersSupportState extends ConsumerState<OrdersSupport> {
                                           Money(
                                             o['cash_due_centavos'] as int,
                                           ).format(),
-                                          style: bText(
+                                          style: context.bText(
                                             13,
                                             weight: FontWeight.w800,
-                                            color: BColors.green,
+                                            color: context.colors.green,
                                           ),
                                         ),
                                         Text(
                                           ' · ${_ago(DateTime.parse(o['placed_at'] as String))}',
-                                          style: bText(12, color: BColors.s500),
+                                          style: context.bText(
+                                            12,
+                                            color: context.colors.s500,
+                                          ),
                                         ),
                                       ],
                                     ),
@@ -998,10 +1040,10 @@ class _OrdersSupportState extends ConsumerState<OrdersSupport> {
                                   tooltip: o['rider_id'] == null
                                       ? 'Assign rider'
                                       : 'Change rider',
-                                  icon: const FaIcon(
+                                  icon: FaIcon(
                                     FA.motorcycle,
                                     size: 14,
-                                    color: BColors.green,
+                                    color: context.colors.green,
                                   ),
                                   onPressed: () async {
                                     final saved = await showAssignRider(
@@ -1020,10 +1062,10 @@ class _OrdersSupportState extends ConsumerState<OrdersSupport> {
                                 OrderStatus.fromWire(o['status'] as String),
                               ),
                               const SizedBox(width: BSpace.sm),
-                              const FaIcon(
+                              FaIcon(
                                 FA.chevronRight,
                                 size: 12,
-                                color: BColors.s400,
+                                color: context.colors.s400,
                               ),
                             ],
                           ),
@@ -1074,10 +1116,10 @@ class ReportsReview extends ConsumerWidget {
                       child: BCard(
                         child: Row(
                           children: [
-                            const IconTile(
+                            IconTile(
                               FA.flag,
-                              color: BColors.danger,
-                              background: Color(0xFFFEE4E2),
+                              color: context.colors.danger,
+                              background: context.colors.dangerBg,
                               size: 40,
                               iconSize: 15,
                             ),
@@ -1094,15 +1136,15 @@ class ReportsReview extends ConsumerWidget {
                                     children: [
                                       Text(
                                         r.reason,
-                                        style: bText(
+                                        style: context.bText(
                                           14,
                                           weight: FontWeight.w800,
                                         ),
                                       ),
-                                      const Tag(
+                                      Tag(
                                         'OPEN',
-                                        background: BColors.cream,
-                                        foreground: BColors.orangeText,
+                                        background: context.colors.cream,
+                                        foreground: context.colors.orangeText,
                                         size: 10,
                                       ),
                                     ],
@@ -1110,7 +1152,10 @@ class ReportsReview extends ConsumerWidget {
                                   const SizedBox(height: 3),
                                   Text(
                                     'Order ${r.orderCode ?? r.orderId} · ${_ago(r.createdAt)}',
-                                    style: bText(12, color: BColors.s500),
+                                    style: context.bText(
+                                      12,
+                                      color: context.colors.s500,
+                                    ),
                                   ),
                                 ],
                               ),
@@ -1146,7 +1191,11 @@ class ReportsReview extends ConsumerWidget {
                   const SizedBox(height: BSpace.sm),
                   Text(
                     'Admin can read the full thread of a reported order; other threads stay private.',
-                    style: bText(12, color: BColors.s500, height: 1.5),
+                    style: context.bText(
+                      12,
+                      color: context.colors.s500,
+                      height: 1.5,
+                    ),
                   ),
                 ],
               ),
@@ -1191,11 +1240,14 @@ class StoreCategoriesAdmin extends ConsumerWidget {
                         children: [
                           Text(
                             'Store categories',
-                            style: bText(15, weight: FontWeight.w800),
+                            style: context.bText(15, weight: FontWeight.w800),
                           ),
                           Text(
                             'Customers filter stores with these chips. A store picks up to 3.',
-                            style: bText(12, color: BColors.s500),
+                            style: context.bText(
+                              12,
+                              color: context.colors.s500,
+                            ),
                           ),
                         ],
                       ),
@@ -1228,7 +1280,7 @@ class StoreCategoriesAdmin extends ConsumerWidget {
                     child: Center(
                       child: Text(
                         'No categories yet.',
-                        style: bText(13, color: BColors.s500),
+                        style: context.bText(13, color: context.colors.s500),
                       ),
                     ),
                   )
@@ -1236,8 +1288,10 @@ class StoreCategoriesAdmin extends ConsumerWidget {
                   for (var i = 0; i < rows.length; i++)
                     Container(
                       padding: const EdgeInsets.symmetric(vertical: 10),
-                      decoration: const BoxDecoration(
-                        border: Border(top: BorderSide(color: BColors.s100)),
+                      decoration: BoxDecoration(
+                        border: Border(
+                          top: BorderSide(color: context.colors.s100),
+                        ),
                       ),
                       child: Row(
                         children: [
@@ -1247,7 +1301,10 @@ class StoreCategoriesAdmin extends ConsumerWidget {
                                 Flexible(
                                   child: Text(
                                     rows[i]['name'] as String,
-                                    style: bText(14, weight: FontWeight.w700),
+                                    style: context.bText(
+                                      14,
+                                      weight: FontWeight.w700,
+                                    ),
                                   ),
                                 ),
                                 const SizedBox(width: BSpace.sm),
@@ -1256,11 +1313,11 @@ class StoreCategoriesAdmin extends ConsumerWidget {
                                       ? 'Active'
                                       : 'Hidden',
                                   background: (rows[i]['is_active'] as bool)
-                                      ? BColors.mint
-                                      : BColors.s100,
+                                      ? context.colors.mint
+                                      : context.colors.s100,
                                   foreground: (rows[i]['is_active'] as bool)
-                                      ? BColors.greenDark
-                                      : BColors.s500,
+                                      ? context.colors.greenDark
+                                      : context.colors.s500,
                                   size: 10,
                                 ),
                               ],
@@ -1268,10 +1325,10 @@ class StoreCategoriesAdmin extends ConsumerWidget {
                           ),
                           IconButton(
                             tooltip: 'Rename',
-                            icon: const FaIcon(
+                            icon: FaIcon(
                               FA.pen,
                               size: 14,
-                              color: BColors.s500,
+                              color: context.colors.s500,
                             ),
                             onPressed: () => _run(context, () async {
                               final name = await askText(
@@ -1355,8 +1412,8 @@ class _StaffRolesState extends ConsumerState<StaffRoles> {
       padding: const EdgeInsets.all(BSpace.lg),
       children: [
         BCard(
-          color: BColors.s50,
-          border: BColors.s200,
+          color: context.colors.s50,
+          border: context.colors.s200,
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -1366,7 +1423,11 @@ class _StaffRolesState extends ConsumerState<StaffRoles> {
                 child: Text(
                   'Find a person by mobile number or BYAHE id, then set the role. '
                   'Only super admins can do this. Every change is logged.',
-                  style: bText(13, color: BColors.s600, height: 1.5),
+                  style: context.bText(
+                    13,
+                    color: context.colors.s600,
+                    height: 1.5,
+                  ),
                 ),
               ),
             ],
@@ -1380,16 +1441,16 @@ class _StaffRolesState extends ConsumerState<StaffRoles> {
               Expanded(
                 child: TextField(
                   controller: _query,
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     prefixIcon: Padding(
-                      padding: EdgeInsets.all(14),
+                      padding: const EdgeInsets.all(14),
                       child: FaIcon(
                         FA.magnifyingGlass,
                         size: 14,
-                        color: BColors.s400,
+                        color: context.colors.s400,
                       ),
                     ),
-                    prefixIconConstraints: BoxConstraints(),
+                    prefixIconConstraints: const BoxConstraints(),
                     labelText: '09xx xxx xxxx or BYAHE-XXXXXX',
                   ),
                   onSubmitted: (_) => unawaited(_search()),
@@ -1425,7 +1486,10 @@ class _StaffRolesState extends ConsumerState<StaffRoles> {
                             Flexible(
                               child: Text(
                                 p.name ?? p.publicId,
-                                style: bText(14, weight: FontWeight.w800),
+                                style: context.bText(
+                                  14,
+                                  weight: FontWeight.w800,
+                                ),
                               ),
                             ),
                             const SizedBox(width: BSpace.sm),
@@ -1435,7 +1499,7 @@ class _StaffRolesState extends ConsumerState<StaffRoles> {
                         const SizedBox(height: 2),
                         Text(
                           '${p.publicId} · ${p.phone ?? 'no phone'}',
-                          style: bText(12, color: BColors.s500),
+                          style: context.bText(12, color: context.colors.s500),
                         ),
                       ],
                     ),
@@ -1445,9 +1509,9 @@ class _StaffRolesState extends ConsumerState<StaffRoles> {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       decoration: BoxDecoration(
-                        color: BColors.s50,
+                        color: context.colors.s50,
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: BColors.s200),
+                        border: Border.all(color: context.colors.s200),
                       ),
                       child: DropdownButton<AppRole>(
                         value: p.role,
@@ -1457,7 +1521,10 @@ class _StaffRolesState extends ConsumerState<StaffRoles> {
                               value: r,
                               child: Text(
                                 r.label,
-                                style: bText(13, weight: FontWeight.w600),
+                                style: context.bText(
+                                  13,
+                                  weight: FontWeight.w600,
+                                ),
                               ),
                             ),
                         ],

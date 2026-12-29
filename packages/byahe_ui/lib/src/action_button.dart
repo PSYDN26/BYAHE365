@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:byahe_ui/src/kit.dart';
+import 'package:byahe_ui/src/palette.dart';
 import 'package:byahe_ui/src/tokens.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -41,8 +42,6 @@ class ActionButton extends StatefulWidget {
   State<ActionButton> createState() => _ActionButtonState();
 }
 
-const _dangerText = Color(0xFFDC2626);
-
 class _ActionButtonState extends State<ActionButton> {
   bool _busy = false;
 
@@ -74,8 +73,8 @@ class _ActionButtonState extends State<ActionButton> {
   Widget build(BuildContext context) {
     final enabled = widget.onPressed != null && !_busy;
     final fg = switch (widget.variant) {
-      ActionButtonVariant.outline => BColors.green,
-      ActionButtonVariant.danger => _dangerText,
+      ActionButtonVariant.outline => context.colors.green,
+      ActionButtonVariant.danger => context.colors.dangerText,
       _ => Colors.white,
     };
     final child = _busy
@@ -104,13 +103,13 @@ class _ActionButtonState extends State<ActionButton> {
       button = OutlinedButton(
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(kMinTouchTarget, 50),
-          backgroundColor: const Color(0xFFFEF2F2),
-          foregroundColor: _dangerText,
+          backgroundColor: context.colors.dangerSoft,
+          foregroundColor: context.colors.dangerText,
           side: BorderSide(
-            color: enabled ? const Color(0xFFFECACA) : BColors.s300,
+            color: enabled ? context.colors.dangerLine : context.colors.s300,
             width: 1.5,
           ),
-          textStyle: bText(14, weight: FontWeight.w700),
+          textStyle: context.bText(14, weight: FontWeight.w700),
         ),
         onPressed: onPressed,
         child: child,
@@ -119,11 +118,12 @@ class _ActionButtonState extends State<ActionButton> {
       button = OutlinedButton(
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(kMinTouchTarget, 50),
+          foregroundColor: context.colors.green,
           side: BorderSide(
-            color: enabled ? BColors.green : BColors.s300,
+            color: enabled ? context.colors.green : context.colors.s300,
             width: 1.5,
           ),
-          textStyle: bText(15, weight: FontWeight.w800),
+          textStyle: context.bText(15, weight: FontWeight.w800),
         ),
         onPressed: onPressed,
         child: child,
@@ -138,7 +138,7 @@ class _ActionButtonState extends State<ActionButton> {
       button = DecoratedBox(
         decoration: BoxDecoration(
           gradient: enabled || _busy ? gradient : null,
-          color: enabled || _busy ? null : BColors.s300,
+          color: enabled || _busy ? null : context.colors.s300,
           borderRadius: radius,
           boxShadow: enabled
               ? [
@@ -159,7 +159,7 @@ class _ActionButtonState extends State<ActionButton> {
             shadowColor: Colors.transparent,
             minimumSize: const Size(kMinTouchTarget, 50),
             shape: RoundedRectangleBorder(borderRadius: radius),
-            textStyle: bText(15, weight: FontWeight.w800),
+            textStyle: context.bText(15, weight: FontWeight.w800),
           ),
           onPressed: onPressed,
           child: child,

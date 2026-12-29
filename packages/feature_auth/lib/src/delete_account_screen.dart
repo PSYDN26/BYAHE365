@@ -15,7 +15,7 @@ import 'package:material_ui/material_ui.dart';
 /// log in first, to prove the number is theirs.
 ///
 /// What is erased and kept here must match docs/legal/02 Privacy Policy.md
-/// section 5 (decision D43).
+/// section 5 (decision D44).
 class DeleteAccountScreen extends ConsumerStatefulWidget {
   const DeleteAccountScreen({super.key});
 
@@ -86,8 +86,8 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
         if (_done case final done?) ...[
           BCard(
             key: const Key('delete-done'),
-            color: BColors.okBg,
-            border: BColors.okBg,
+            color: context.colors.okBg,
+            border: context.colors.okBg,
             child: Text(
               done.scope == ClosingScope.account
                   ? 'Your account is closed and you are signed out. We erase '
@@ -95,7 +95,11 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
                         'that date.'
                   : 'Your ${closingName(done.scope)} is closed. We erase it '
                         'on ${done.eraseDate}. You can keep it until then.',
-              style: bText(14, weight: FontWeight.w700, color: BColors.okText),
+              style: context.bText(
+                14,
+                weight: FontWeight.w700,
+                color: context.colors.okText,
+              ),
             ),
           ),
           const SizedBox(height: BSpace.lg),
@@ -106,7 +110,7 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
             key: const Key('delete-staff'),
             child: Text(
               'Staff accounts are removed by the super admin.',
-              style: bText(13, color: BColors.s600, height: 1.5),
+              style: context.bText(13, color: context.colors.s600, height: 1.5),
             ),
           )
         else if (!closing.contains(ClosingScope.account) &&
@@ -126,7 +130,7 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
             Text(
               'Log in with your mobile number and password to prove the '
               'account is yours. You come back here after.',
-              style: bText(13, color: BColors.s600, height: 1.5),
+              style: context.bText(13, color: context.colors.s600, height: 1.5),
             ),
             const SizedBox(height: BSpace.md),
             ActionButton(
@@ -215,22 +219,28 @@ class _Choice extends StatelessWidget {
           key: Key('scope-${scope.wire}'),
           onTap: onTap,
           child: BCard(
-            border: selected ? BColors.danger : null,
+            border: selected ? context.colors.danger : null,
             child: Row(
               children: [
                 Icon(
                   selected
                       ? Icons.radio_button_checked_rounded
                       : Icons.radio_button_off_rounded,
-                  color: selected ? BColors.danger : BColors.s500,
+                  color: selected ? context.colors.danger : context.colors.s500,
                 ),
                 const SizedBox(width: BSpace.md),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(title, style: bText(14, weight: FontWeight.w800)),
-                      Text(note, style: bText(12, color: BColors.s500)),
+                      Text(
+                        title,
+                        style: context.bText(14, weight: FontWeight.w800),
+                      ),
+                      Text(
+                        note,
+                        style: context.bText(12, color: context.colors.s500),
+                      ),
                     ],
                   ),
                 ),
@@ -292,31 +302,39 @@ class _WhatHappens extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _part('Right away', now),
-          _part('Erased after 30 days', erased),
-          _part('Kept, then erased', kept),
+          _part(context, 'Right away', now),
+          _part(context, 'Erased after 30 days', erased),
+          _part(context, 'Kept, then erased', kept),
           Text(
             'Finish or cancel open orders first. You can change your mind '
             'within 30 days. After that it cannot be undone.'
             '${rider ? ' If you hold Byahe365 cash as a rider, hand it in: '
                       'we erase your data after that.' : ''}',
-            style: bText(12, color: BColors.s500, height: 1.45),
+            style: context.bText(12, color: context.colors.s500, height: 1.45),
           ),
         ],
       ),
     );
   }
 
-  Widget _part(String title, List<String> lines) => Padding(
-    padding: const EdgeInsets.only(bottom: BSpace.md),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(title, style: bText(14, weight: FontWeight.w800)),
-        const SizedBox(height: 4),
-        for (final l in lines)
-          Text('• $l', style: bText(13, color: BColors.s600, height: 1.5)),
-      ],
-    ),
-  );
+  Widget _part(BuildContext context, String title, List<String> lines) =>
+      Padding(
+        padding: const EdgeInsets.only(bottom: BSpace.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title, style: context.bText(14, weight: FontWeight.w800)),
+            const SizedBox(height: 4),
+            for (final l in lines)
+              Text(
+                '• $l',
+                style: context.bText(
+                  13,
+                  color: context.colors.s600,
+                  height: 1.5,
+                ),
+              ),
+          ],
+        ),
+      );
 }

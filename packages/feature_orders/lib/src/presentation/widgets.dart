@@ -24,12 +24,14 @@ class StatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (bg, fg) = switch (status) {
-      OrderStatus.delivered => (BColors.okBg, BColors.okText),
+      OrderStatus.delivered => (context.colors.okBg, context.colors.okText),
       OrderStatus.declined ||
-      OrderStatus.cancelled => (const Color(0xFFFEE4E2), BColors.danger),
-      OrderStatus.placed ||
-      OrderStatus.awaitingDeposit => (BColors.cream, BColors.orangeText),
-      _ => (BColors.mint, BColors.greenDark),
+      OrderStatus.cancelled => (context.colors.dangerBg, context.colors.danger),
+      OrderStatus.placed || OrderStatus.awaitingDeposit => (
+        context.colors.cream,
+        context.colors.orangeText,
+      ),
+      _ => (context.colors.mint, context.colors.greenDark),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -58,7 +60,7 @@ class MoneyRow extends StatelessWidget {
     final style = TextStyle(
       fontWeight: bold ? FontWeight.w800 : FontWeight.w500,
       fontSize: bold ? 16 : 14,
-      color: bold ? BColors.ink : BColors.s700,
+      color: bold ? context.colors.ink : context.colors.s700,
     );
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
@@ -88,8 +90,8 @@ class Photo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final placeholder = ColoredBox(
-      color: BColors.mint,
-      child: Icon(icon, color: BColors.green, size: size * 0.45),
+      color: context.colors.mint,
+      child: Icon(icon, color: context.colors.green, size: size * 0.45),
     );
     return ClipRRect(
       borderRadius: BorderRadius.circular(12),
@@ -151,7 +153,7 @@ class QtyButton extends StatelessWidget {
             height: 28,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: filled ? color : Colors.white,
+              color: filled ? color : context.colors.surface,
               borderRadius: BorderRadius.circular(8),
               border: Border.all(color: color, width: 1.5),
             ),
@@ -195,11 +197,14 @@ class SectionCard extends StatelessWidget {
           Row(
             children: [
               if (icon != null) ...[
-                FaIcon(icon, size: 12, color: BColors.green),
+                FaIcon(icon, size: 12, color: context.colors.green),
                 const SizedBox(width: 6),
               ],
               Expanded(
-                child: Text(title, style: bText(13, weight: FontWeight.w800)),
+                child: Text(
+                  title,
+                  style: context.bText(13, weight: FontWeight.w800),
+                ),
               ),
               ?trailing,
             ],
@@ -236,11 +241,11 @@ class ChoiceBox extends StatelessWidget {
     selected: selected,
     button: onTap != null,
     child: Material(
-      color: selected ? BColors.mint : Colors.white,
+      color: selected ? context.colors.mint : context.colors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
         side: BorderSide(
-          color: selected ? BColors.green : BColors.s200,
+          color: selected ? context.colors.green : context.colors.s200,
           width: 1.5,
         ),
       ),
@@ -257,10 +262,14 @@ class ChoiceBox extends StatelessWidget {
                     height: 20,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: selected ? BColors.green : Colors.white,
+                      color: selected
+                          ? context.colors.fill
+                          : context.colors.surface,
                       borderRadius: BorderRadius.circular(6),
                       border: Border.all(
-                        color: selected ? BColors.green : BColors.s300,
+                        color: selected
+                            ? context.colors.green
+                            : context.colors.s300,
                         width: 1.5,
                       ),
                     ),
@@ -277,11 +286,14 @@ class ChoiceBox extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title, style: bText(13, weight: FontWeight.w800)),
+                    Text(
+                      title,
+                      style: context.bText(13, weight: FontWeight.w800),
+                    ),
                     if (subtitle != null)
                       Text(
                         subtitle!,
-                        style: bText(11, color: BColors.s500),
+                        style: context.bText(11, color: context.colors.s500),
                       ),
                   ],
                 ),
