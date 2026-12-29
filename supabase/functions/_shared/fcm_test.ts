@@ -47,3 +47,10 @@ Deno.test("a missed call replaces the ringing alert", () => {
   const m = buildMessage({ ...base, data: { type: "call_missed", call_id: "c1" } });
   assertEquals(m.android.notification.tag, "call-c1");
 });
+
+Deno.test("a new order uses the voice channel, other alerts do not", () => {
+  const m = buildMessage({ ...base, alert: true, data: { sound: "new_order" } });
+  assertEquals(m.android.notification.channel_id, "byahe_new_order");
+  assertEquals(m.android.notification.sound, "new_order");
+  assertEquals(m.apns.payload.aps.sound, "alert.caf");
+});

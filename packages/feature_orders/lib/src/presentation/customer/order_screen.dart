@@ -14,6 +14,7 @@ import 'package:feature_orders/src/presentation/customer/rate_store_card.dart';
 import 'package:feature_orders/src/presentation/deposit_qr.dart';
 import 'package:feature_orders/src/presentation/merchant/live_orders_screen.dart';
 import 'package:feature_orders/src/presentation/order_routes.dart';
+import 'package:feature_orders/src/presentation/order_times.dart';
 import 'package:feature_orders/src/presentation/rider/route_card.dart';
 import 'package:feature_orders/src/presentation/support_screens.dart';
 import 'package:feature_orders/src/presentation/tracking.dart';
@@ -138,6 +139,15 @@ class OrderDetail extends ConsumerWidget {
           ),
         // Whose turn it is comes before every button.
         if (o.changeTurn != null) ItemChangeCard(order: o, role: role),
+        if (o.hasArrival && !worker) ArrivalCard(order: o),
+        if (o.isCooking && worker)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: KitchenTime(o.readyDueAt!),
+            ),
+          ),
         if (worker) ...[
           ?merchantTools,
           OrderActions(order: o),
@@ -554,11 +564,19 @@ class _Place extends StatelessWidget {
   );
 }
 
-/// Vertical step list (prototype tracking): done = green, current = ring.
+/// Vertical step list (prototype tracking), with the times the store gave: done = green, current = ring.
 class OrderProgress extends StatelessWidget {
   const OrderProgress({required this.order, super.key});
 
   final Order order;
+
+  String? _note(BuildContext context, OrderStatus step) => switch (step) {
+    OrderStatus.preparing when order.isCooking =>
+      'Ready about ${clockText(context, order.readyDueAt!)}',
+    OrderStatus.delivered when order.hasArrival =>
+      'Estimated arrival ${arrivalWindow(context, order.etaAt!)}',
+    _ => null,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -615,6 +633,7 @@ class OrderProgress extends StatelessWidget {
           _Step(
             icon: steps[i].$3,
             label: steps[i].$2,
+            note: _note(context, steps[i].$1),
             done: i < at || (i == at && i == steps.length - 1),
             active: i == at && i != steps.length - 1,
             last: i == steps.length - 1,
@@ -631,10 +650,14 @@ class _Step extends StatelessWidget {
     required this.done,
     required this.active,
     required this.last,
+    this.note,
   });
 
   final FaIconData icon;
   final String label;
+
+  /// A small line under the label, e.g. the estimated arrival.
+  final String? note;
   final bool done;
   final bool active;
   final bool last;
@@ -684,15 +707,29 @@ class _Step extends StatelessWidget {
         Expanded(
           child: Padding(
             padding: const EdgeInsets.only(top: 7),
-            child: Text(
-              label,
-              style: context.bText(
-                13,
-                weight: done || active ? FontWeight.w700 : FontWeight.w500,
-                color: done || active
-                    ? context.colors.s900
-                    : context.colors.s400,
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: context.bText(
+                    13,
+                    weight: done || active ? FontWeight.w700 : FontWeight.w500,
+                    color: done || active
+                        ? context.colors.s900
+                        : context.colors.s400,
+                  ),
+                ),
+                if (note != null)
+                  Text(
+                    note!,
+                    style: context.bText(
+                      12,
+                      weight: FontWeight.w700,
+                      color: context.colors.green,
+                    ),
+                  ),
+              ],
             ),
           ),
         ),
@@ -829,12 +866,24 @@ class _OrderActionsState extends ConsumerState<OrderActions> {
   /// One key per (order version, target). A network retry reuses it.
   final _keys = <String, IdempotencyKey>{};
 
+  /// Minutes the restaurant chose, before Accept.
+  int? _prep;
+
+  bool _needsPrep(OrderStep s) =>
+      s.to == OrderStatus.accepted && widget.order.needsPrepTime;
+
   IdempotencyKey _keyFor(OrderStep s) => _keys.putIfAbsent(
-    '${widget.order.id}:${widget.order.version}:${s.to.wire}',
+    '${widget.order.id}:${widget.order.version}:${s.to.wire}'
+    ':${_needsPrep(s) ? _prep : ''}',
     IdempotencyKey.generate,
   );
 
   Future<void> _run(OrderStep s) async {
+    if (_needsPrep(s) &&
+        !await confirmPrepTime(context, widget.order, _prep!)) {
+      return;
+    }
+    if (!mounted) return;
     if (s.confirm != null) {
       final ok = await showDialog<bool>(
         context: context,
@@ -865,6 +914,7 @@ class _OrderActionsState extends ConsumerState<OrderActions> {
             orderId: widget.order.id,
             from: widget.order.status,
             to: s.to,
+            prepMinutes: _needsPrep(s) ? _prep : null,
           );
       // The live stream updates the screen; refresh in case realtime is slow.
       ref.invalidate(orderProvider(widget.order.id));
@@ -884,13 +934,17 @@ class _OrderActionsState extends ConsumerState<OrderActions> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (final s in steps) ...[
+          if (_needsPrep(s)) ...[
+            PrepTimeField(onChanged: (m) => setState(() => _prep = m)),
+            const SizedBox(height: BSpace.sm),
+          ],
           ActionButton(
             key: Key('move-${s.to.wire}'),
             label: s.label,
             variant: s.danger
                 ? ActionButtonVariant.danger
                 : ActionButtonVariant.primary,
-            onPressed: () => _run(s),
+            onPressed: _needsPrep(s) && _prep == null ? null : () => _run(s),
           ),
           const SizedBox(height: BSpace.sm),
         ],

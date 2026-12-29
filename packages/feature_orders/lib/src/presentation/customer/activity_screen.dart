@@ -5,6 +5,7 @@ import 'package:byahe_ui/byahe_ui.dart';
 import 'package:feature_orders/src/data/order_providers.dart';
 import 'package:feature_orders/src/domain/models.dart';
 import 'package:feature_orders/src/presentation/order_routes.dart';
+import 'package:feature_orders/src/presentation/order_times.dart';
 import 'package:feature_orders/src/presentation/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -175,6 +176,15 @@ class _OrderCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: bText(11, color: BColors.s500),
                 ),
+                if (o.hasArrival)
+                  Text(
+                    'Arrives about ${arrivalWindow(context, o.etaAt!)}',
+                    style: bText(
+                      11,
+                      weight: FontWeight.w700,
+                      color: BColors.green,
+                    ),
+                  ),
                 const SizedBox(height: 4),
                 Row(
                   children: [

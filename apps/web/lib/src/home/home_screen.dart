@@ -190,7 +190,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     if (role != AppRole.merchant) return _shell(context, ready, role);
     // Modes start once the store is live; before that the merchant sets up
     // the store and menu on any device.
-    if (ref.watch(myLiveStoreIdProvider) == null) {
+    final storeId = ref.watch(myLiveStoreIdProvider);
+    if (storeId == null) {
       _mode = null;
       return _shell(context, ready, role);
     }
@@ -202,7 +203,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           _mode = mode;
           _index = 0;
         }
-        return _shell(context, ready, role);
+        final shell = _shell(context, ready, role);
+        // The front-of-house device does not accept orders, so it is quiet.
+        return mode == StoreMode.foh
+            ? shell
+            : NewOrderRinger(storeId: storeId, child: shell);
       },
     );
   }

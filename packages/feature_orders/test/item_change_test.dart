@@ -67,6 +67,7 @@ class _Repo implements OrderRepository {
   final sent = <({String key, List<({String menuItemId, int qty})> items})>[];
   Money? expected;
   List<String>? confirmedWithout;
+  int? prep;
   AppFailure? previewFails;
 
   @override
@@ -97,7 +98,11 @@ class _Repo implements OrderRepository {
     required IdempotencyKey key,
     required String orderId,
     List<String> missingItemIds = const [],
-  }) async => confirmedWithout = missingItemIds;
+    int? prepMinutes,
+  }) async {
+    confirmedWithout = missingItemIds;
+    prep = prepMinutes;
+  }
 
   @override
   Future<OrderTracking> tracking(String orderId) async =>
@@ -348,8 +353,14 @@ void main() {
       expect(find.byKey(const Key('move-accepted')), findsNothing);
       await _tap(tester, find.byKey(const Key('have-c')));
       expect(find.text('Not available, will be removed'), findsOneWidget);
+      // Nothing happens without a preparation time (B365-072).
       await _tap(tester, find.byKey(const Key('confirm-new-items')));
+      expect(find.byKey(const Key('prep-confirm')), findsNothing);
+      await _tap(tester, find.text('15 min'));
+      await _tap(tester, find.byKey(const Key('confirm-new-items')));
+      await _tap(tester, find.byKey(const Key('prep-confirm')));
       expect(repo.confirmedWithout, ['c']);
+      expect(repo.prep, 15);
     });
 
     testWidgets('with nothing left it can only decline', (tester) async {

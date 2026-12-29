@@ -30,7 +30,11 @@ class PushHandler extends ConsumerWidget {
         onOpen(m);
         return;
       }
-      if (m.data['channel'] == 'alert') unawaited(playAlert());
+      if (m.data['sound'] == 'new_order') {
+        unawaited(playNewOrder());
+      } else if (m.data['channel'] == 'alert') {
+        unawaited(playAlert());
+      }
       messengerKey.currentState
         ?..hideCurrentSnackBar()
         ..showSnackBar(

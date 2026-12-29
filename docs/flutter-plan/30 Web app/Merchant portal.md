@@ -28,4 +28,4 @@ Change mode and Log out: menu rail and Profile, in every mode.
 | Promotions | Add / pause / end: type auto or voucher, voucher code, start and end date, discount %, items covered; status (scheduled, live, ended). See D39 | new |
 
 ## Alerts
-[[Alerts and notifications]]. The browser must allow sound: ask once ("Turn on sound"). No action on a new order in 3 minutes → admin alert.
+[[Alerts and notifications]]. The voice says "New order" on every page until the store answers (D49). The browser must allow sound: ask once ("Turn on sound"). No action on a new order in 3 minutes → admin alert.

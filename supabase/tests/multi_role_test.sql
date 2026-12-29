@@ -132,7 +132,8 @@ select is((select data ->> 'to_app' from core.notification_outbox where title li
 create function pg_temp.mv(k int, u text, f text, t text) returns text language sql as $$
   select coalesce(r -> 'body' ->> 'code', r -> 'body' ->> 'status') from food.order_move(
     ('00000000-0000-0000-0000-000000009a' || u)::uuid, ('018f0000-0000-7000-8000-0000000098' || lpad(k::text, 2, '0'))::uuid,
-    (select id from oo), f::food.order_status, t::food.order_status) r
+    (select id from oo), f::food.order_status, t::food.order_status,
+    p_prep_minutes => case when t = 'accepted' then 10 end) r
 $$;
 select is(pg_temp.mv(1, '01', 'placed', 'accepted'), 'not_allowed', 'another customer cannot accept it');
 select is(food.mark_items_unavailable('00000000-0000-0000-0000-000000009a02', (select id from oo), '{}') ->> 'http_status',
@@ -140,7 +141,7 @@ select is(food.mark_items_unavailable('00000000-0000-0000-0000-000000009a02', (s
 select is(pg_temp.mv(2, '02', 'placed', 'accepted'), 'accepted', 'the owner accepts as the store');
 select is((select actor::text from food.order_events where order_id = (select id from oo) and to_status = 'accepted'),
   'merchant', 'the step is saved under the store role');
-select is((select data ->> 'to_app' from core.notification_outbox where body like '%Your order was accepted.'
+select is((select data ->> 'to_app' from core.notification_outbox where body like '%The store confirmed your order.%'
   and data ->> 'order_id' = (select id::text from oo)), 'customer', 'the customer alert goes to the Customer app');
 
 -- Chat: each side is told apart.

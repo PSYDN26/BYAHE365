@@ -257,6 +257,8 @@ enum OrderStatus {
       this == delivered || this == declined || this == cancelled;
 }
 
+DateTime? _time(Object? v) => v is String ? DateTime.parse(v) : null;
+
 enum IfMissing { remove, callMe }
 
 /// Whose turn it is in the one-time item change (B365-069), while the order
@@ -354,6 +356,9 @@ class Order {
     this.customerPaidStore = false,
     this.changeTurn,
     this.changeUntil,
+    this.prepMinutes,
+    this.readyDueAt,
+    this.etaAt,
   });
 
   factory Order.fromRow(Map<String, dynamic> r) {
@@ -394,10 +399,10 @@ class Order {
       discount: Money(r['discount_centavos'] as int? ?? 0),
       customerPaidStore: r['store_paid_by'] == 'customer',
       changeTurn: ChangeTurn.fromWire(r['change_turn']),
-      changeUntil: switch (r['change_until']) {
-        final String s => DateTime.parse(s),
-        _ => null,
-      },
+      changeUntil: _time(r['change_until']),
+      prepMinutes: r['prep_minutes'] as int?,
+      readyDueAt: _time(r['ready_due_at']),
+      etaAt: _time(r['eta_at']),
       items: items is List
           ? [
               for (final i in items)
@@ -432,6 +437,27 @@ class Order {
 
   /// The customer can choose until this time.
   final DateTime? changeUntil;
+
+  /// Restaurant food (B365-072): the minutes the store gave at Accept. The
+  /// three times are null on other services and on older orders.
+  final int? prepMinutes;
+  final DateTime? readyDueAt;
+
+  /// Start of the 10-minute arrival window.
+  final DateTime? etaAt;
+
+  /// Accepting this order needs a preparation time.
+  bool get needsPrepTime => service == ServiceKind.food;
+
+  /// The kitchen works on it and the store gave a time.
+  bool get isCooking =>
+      readyDueAt != null &&
+      (status == OrderStatus.accepted || status == OrderStatus.preparing);
+
+  /// Show the customer when the order arrives.
+  bool get hasArrival =>
+      etaAt != null && (isCooking || status == OrderStatus.ready || isOnTheWay);
+  bool get isOnTheWay => status == OrderStatus.pickedUp;
 
   /// The store marked an item and the customer chooses what to do.
   bool get customerChoosing =>
@@ -521,6 +547,9 @@ class Order {
     customerPaidStore: customerPaidStore,
     changeTurn: changeTurn,
     changeUntil: changeUntil,
+    prepMinutes: prepMinutes,
+    readyDueAt: readyDueAt,
+    etaAt: etaAt,
   );
 }
 
@@ -625,6 +654,7 @@ class PoolJob {
     required this.distanceMeters,
     required this.placedAt,
     this.storeCash = Money.zero,
+    this.readyDueAt,
   });
 
   factory PoolJob.fromRow(Map<String, dynamic> r) => PoolJob(
@@ -642,9 +672,13 @@ class PoolJob {
     distanceMeters: r['distance_m'] as int? ?? 0,
     placedAt: DateTime.parse(r['placed_at'] as String),
     storeCash: Money(r['store_cash_centavos'] as int? ?? 0),
+    readyDueAt: _time(r['ready_due_at']),
   );
 
   final String orderId;
+
+  /// When the food is ready; null when it is ready or has no time.
+  final DateTime? readyDueAt;
 
   /// B365-051: cash the rider pays the store at pick-up.
   final Money storeCash;

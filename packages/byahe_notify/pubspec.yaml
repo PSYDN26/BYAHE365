@@ -28,6 +28,8 @@ dev_dependencies:
     sdk: flutter
 
 flutter:
+  assets:
+    - assets/sounds/
   plugin:
     platforms:
       # Incoming calls while the app is closed (B365-066).

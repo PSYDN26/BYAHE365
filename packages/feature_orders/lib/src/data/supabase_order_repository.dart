@@ -12,7 +12,8 @@ const _orderCols =
     'deposit_centavos, cash_due_centavos, if_missing, pickup_text, '
     'dropoff_text, dropoff_landmark, note, parcel_size, parcel_description, '
     'payer, recipient_name, recipient_phone, placed_at, version, '
-    'discount_centavos, store_paid_by, change_turn, change_until';
+    'discount_centavos, store_paid_by, change_turn, change_until, '
+    'prep_minutes, ready_due_at, eta_at';
 
 const _activeWire = [
   'awaiting_deposit',
@@ -114,12 +115,14 @@ class SupabaseOrderRepository implements OrderRepository {
     required OrderStatus from,
     required OrderStatus to,
     String? note,
+    int? prepMinutes,
   }) async {
     final r = await _write('order-move', key, {
       'order_id': orderId,
       'from': from.wire,
       'to': to.wire,
       'note': ?note,
+      'prep_minutes': ?prepMinutes,
     });
     return OrderStatus.fromWire(r['status'] as String);
   }
@@ -199,10 +202,12 @@ class SupabaseOrderRepository implements OrderRepository {
     required IdempotencyKey key,
     required String orderId,
     List<String> missingItemIds = const [],
+    int? prepMinutes,
   }) => _rule('store_confirm_items', {
     'p_order': orderId,
     'p_key': key.value,
     'p_missing': missingItemIds,
+    'p_prep_minutes': ?prepMinutes,
   });
 
   @override

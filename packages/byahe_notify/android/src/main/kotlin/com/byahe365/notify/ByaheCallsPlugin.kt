@@ -42,6 +42,7 @@ class ByaheCallsPlugin :
         channel = MethodChannel(b.binaryMessenger, "byahe_notify/calls")
         channel.setMethodCallHandler(this)
         CallNotifier.createChannel(context)
+        NewOrderSound.createChannel(context)
         ScreenState.watch(context)
     }
 
@@ -105,6 +106,10 @@ class ByaheCallsPlugin :
             "startRing" -> {
                 CallNotifier.stop(context)
                 startRing()
+                result.success(null)
+            }
+            "newOrder" -> {
+                NewOrderSound.play(context)
                 result.success(null)
             }
             "stopRing" -> {

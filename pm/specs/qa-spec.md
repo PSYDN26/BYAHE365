@@ -1,8 +1,8 @@
 ---
 title: QA spec
-version: 0.20.0
+version: 0.21.0
 updated: 2026-12-29
-checksum: d61f38f3b487
+checksum: 10590971d258
 ---
 # QA spec
 
@@ -17,12 +17,12 @@ Add a row when a feature is added to the project spec, before anyone builds it. 
 | F-01: Project board | M-01, M-02 | `node --test pm/tests/pm.test.mjs` |
 | F-02: Accounts and roles | M-10 to M-13, M-64 to M-66 | pgTAP, widget tests, Playwright |
 | F-03: Identity checks | M-14, M-15 | pgTAP, widget tests |
-| F-04: Food and Pasalubong orders | M-20 to M-22, M-70 to M-72 for replacing missing items | Order E2E, pgTAP (incl. item_change_test), widget tests (item_change_test), Playwright |
+| F-04: Food and Pasalubong orders | M-20 to M-22, M-70 to M-72 for replacing missing items, M-77 and M-78 for preparation and arrival times | Order E2E, pgTAP (incl. item_change_test, preparation_time_test), widget tests (item_change_test, preparation_time_test), Playwright |
 | F-05: Express parcels | M-23 | Order E2E, pgTAP |
 | F-06: Maps, fees and service areas | M-24, M-25, M-75 and M-76 for the pin and address | pgTAP, Deno and widget tests; pin_address_sync_test, pinned_address_test |
 | F-07: Place search and community places | M-26 | pgTAP, widget tests |
 | F-08: Rider app | M-30, M-31, M-39, M-48 for the cash limit, M-50 for the route, M-56, M-57, M-67 and M-69 for jobs, job alerts and online status | Order E2E, pgTAP (incl. rider_cash_test, delivery_route_test, alerts_per_app_test), widget tests (rider_cash_test, rider_online_test, job_alert_test) |
-| F-09: Merchant web | M-32, M-33, M-49 and M-62 for modes, M-73 and M-74 for moving the store | Order E2E, pgTAP (merchant_modes_test, store_moves_test), widget tests (store_modes_test, store_move_test), Playwright |
+| F-09: Merchant web | M-32, M-33, M-49 and M-62 for modes, M-73 and M-74 for moving the store, M-79 for the new order voice | Order E2E, pgTAP (merchant_modes_test, store_moves_test), widget tests (store_modes_test, store_move_test), Playwright |
 | F-10: Admin and support web | M-34, M-45 for fares, M-47 for rider assign, M-63 for dark mode | pgTAP (incl. fare_admin_test, assign_rider_test), widget tests, Playwright |
 | F-11: Chat and calls | M-35 for chat, M-52 for calls, M-68 for ringing while the app is closed, M-53 for the relay usage card | pgTAP (chat_test, calls_test, calls_ring_test), widget tests (calls_test, call_alerts_test, relay_usage_test), Deno (turn_test) |
 | F-12: Alerts and notifications | M-36 and M-43, need Firebase; M-46 for the in-app list; M-60 for the credit alert | pgTAP for the queue, the list and the progress notification (notification_list_test, order_progress_notification_test), Deno (fcm_test), pgTAP otp_guard_test for system alerts, widget tests (notifications_test) |
@@ -123,6 +123,9 @@ Run these on staging with test accounts. Write down the build label at the botto
 | M-74 | Send a move and take it back. Send it again and reject it as a manager with a reason. Then, with a new store that is not live yet, tap Change address | The address does not change, and the merchant reads the reason. The new store's address is saved at once with no approval |
 | M-75 | In the Customer app, add an address. Pin a spot, read the address under the pin while you move the map, tap Use this spot. Then choose a barangay on the other side of the city and tap Save | Street, barangay and city fill from the pin. The other barangay shows a red message and is not saved. "Use (barangay of the pin)" or moving the pin fixes it |
 | M-76 | Edit a saved address and move the pin to another barangay. Do the same in Express for the pick-up and drop-off, and in the merchant web for a new store and Move my store | The barangay changes with the pin everywhere. A street from the old spot does not stay. In Express the barangay of the pin is always part of the address |
+| M-77 | Place a Food order. As the restaurant, tap Accept without a time, then choose 20 min and confirm the message. Watch the customer's order page and the rider's Jobs. Do nothing more for 10 minutes | Accept needs a time. The customer gets a confirmation with the time and sees the estimated arrival. The rider sees the job only after 10 minutes |
+| M-78 | Accept one Food order with 25 min and mark it ready early. Accept another with 5 min. Accept a third with Custom | The first shows to riders as soon as it is ready, and the arrival time gets earlier. The second shows to riders at once. The third takes the typed minutes (1 to 120) |
+| M-79 | Open the merchant web on the Menu page and place an order. Then accept or decline it. Reload the page and place another before you click anything | The voice says "New order" with beeps on every store page and repeats until you answer. After the reload an orange bar asks you to tap for sound if the browser blocks it |
 
 ## Devices
 
@@ -148,6 +151,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 
 ## Change log
 
+- **0.21.0** (2026-12-29, claude-code): M-77 to M-79 preparation times and New order voice
 - **0.20.0** (2026-12-29, claude-code): M-75 and M-76 pin and address in sync
 - **0.19.0** (2026-12-29, claude-code): M-73 and M-74 moving a store
 - **0.18.0** (2026-12-29, claude-code): M-70 to M-72 replacing missing items

@@ -53,7 +53,7 @@ create function pg_temp.mark(o uuid, variadic items text[]) returns jsonb langua
 $$;
 create function pg_temp.accept(o uuid) returns text language sql as $$
   select coalesce(r -> 'body' ->> 'code', r -> 'body' ->> 'status') from
-    food.order_move('00000000-0000-0000-0000-0000000e1002', gen_random_uuid(), o, 'placed', 'accepted') r
+    food.order_move('00000000-0000-0000-0000-0000000e1002', gen_random_uuid(), o, 'placed', 'accepted', p_prep_minutes => 10) r
 $$;
 create function pg_temp.flan(qty int) returns jsonb language sql as $$
   select jsonb_build_array(jsonb_build_object('menu_item_id', '00000000-0000-0000-0000-0000000ef003', 'qty', qty))
@@ -99,10 +99,10 @@ select is(pg_temp.mark((select id from o1), 'Inasal') -> 'body' ->> 'code', 'che
 select is(food.store_confirm_items((select id from o1), gen_random_uuid()) -> 'body' ->> 'code', 'not_allowed', 'the customer cannot confirm');
 select is(pg_temp.told('3', 'Pick up at'), 0, 'riders hear nothing before Accept');
 select pg_temp.act('2');
-select is(food.store_confirm_items((select id from o1), gen_random_uuid()) -> 'body' ->> 'status', 'accepted', 'the store confirms and accepts in one step');
+select is(food.store_confirm_items((select id from o1), gen_random_uuid(), p_prep_minutes => 10) -> 'body' ->> 'status', 'accepted', 'the store confirms and accepts in one step');
 select is((select cash_due_centavos - delivery_fee_centavos from food.orders where id = (select id from o1)), 35000, 'the rider collects the new total');
 select is(pg_temp.told('3', 'Pick up at'), 1, 'then riders get the job');
-select is(pg_temp.told('1', 'Your order was accepted'), 1, 'the customer hears it is accepted');
+select is(pg_temp.told('1', 'The store confirmed your order'), 1, 'the customer hears it is accepted');
 
 -- 2. Continue without; more missing later is only removed.
 create temp table o2 as select pg_temp.place(2) id;
@@ -124,7 +124,7 @@ select food.customer_change_items((select id from o3), gen_random_uuid(), pg_tem
 select is((select cash_due_centavos - delivery_fee_centavos from food.orders where id = (select id from o3)), 11000, 'costs more: the rider collects the difference');
 select is((select food.store_cash(o) from food.orders o where id = (select id from o3)), 11000, 'and pays it to the store at pick-up');
 select pg_temp.act('2');
-select is(food.store_confirm_items((select id from o3), gen_random_uuid(), array[pg_temp.line((select id from o3), 'Leche flan')]) -> 'body' ->> 'status',
+select is(food.store_confirm_items((select id from o3), gen_random_uuid(), array[pg_temp.line((select id from o3), 'Leche flan')], 10) -> 'body' ->> 'status',
   'accepted', 'the store accepts without the new item it does not have');
 select is(pg_temp.told('1', 'Accepted without: Leche flan'), 1, 'the customer is told what was left out');
 select is((select items_total_centavos from food.orders where id = (select id from o3)), 15000, 'and it is not in the total');

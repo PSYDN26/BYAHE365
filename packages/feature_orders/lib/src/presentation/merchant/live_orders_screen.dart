@@ -1,12 +1,12 @@
 import 'dart:async';
 
 import 'package:byahe_core/byahe_core.dart';
-import 'package:byahe_notify/byahe_notify.dart';
 import 'package:byahe_ui/byahe_ui.dart';
 import 'package:feature_orders/src/data/order_providers.dart';
 import 'package:feature_orders/src/domain/models.dart';
 import 'package:feature_orders/src/presentation/customer/order_screen.dart';
 import 'package:feature_orders/src/presentation/order_routes.dart';
+import 'package:feature_orders/src/presentation/order_times.dart';
 import 'package:feature_orders/src/presentation/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -105,21 +105,6 @@ class _Board extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final orders = ref.watch(storeOrdersProvider(store.id));
-    // Loud alert when a new order arrives while the board is open.
-    ref.listen(storeOrdersProvider(store.id), (prev, next) {
-      Set<String> fresh(List<Order>? l) => {
-        for (final o in l ?? const <Order>[])
-          if (o.status == OrderStatus.awaitingDeposit ||
-              (o.status == OrderStatus.placed && !o.customerChoosing))
-            // Rings again when the customer answers an item change.
-            '${o.id}:${o.changeTurn?.name}',
-      };
-      final before = fresh(prev?.value);
-      if (prev?.value != null &&
-          fresh(next.value).difference(before).isNotEmpty) {
-        unawaited(playAlert());
-      }
-    });
     final wide = MediaQuery.sizeOf(context).width >= 900;
     return orders.when(
       loading: () => const LoadingView(),
@@ -382,6 +367,7 @@ class _OrderTileState extends State<_OrderTile>
                   runSpacing: 4,
                   children: [
                     Tag(o.itemsTotal.format(), size: 10),
+                    if (o.isCooking) KitchenTime(o.readyDueAt!),
                     if (o.deposit.centavos > 0)
                       Tag(
                         o.status == OrderStatus.awaitingDeposit
@@ -490,9 +476,16 @@ class NewItemsCheck extends ConsumerStatefulWidget {
 
 class _NewItemsCheckState extends ConsumerState<NewItemsCheck> {
   final _out = <String>{};
+  int? _prep;
   IdempotencyKey _key = IdempotencyKey.generate();
 
+  bool get _needsPrep => widget.order.needsPrepTime;
+
   Future<void> _confirm() async {
+    if (_needsPrep && !await confirmPrepTime(context, widget.order, _prep!)) {
+      return;
+    }
+    if (!mounted) return;
     try {
       await ref
           .read(orderRepositoryProvider)
@@ -500,6 +493,7 @@ class _NewItemsCheckState extends ConsumerState<NewItemsCheck> {
             key: _key,
             orderId: widget.order.id,
             missingItemIds: _out.toList(),
+            prepMinutes: _needsPrep ? _prep : null,
           );
     } on RejectedFailure catch (e) {
       _key = IdempotencyKey.generate();
@@ -560,12 +554,22 @@ class _NewItemsCheckState extends ConsumerState<NewItemsCheck> {
                 'Nothing is left. Decline the order instead.',
                 style: bText(12, color: BColors.danger),
               )
-            else
+            else ...[
+              if (_needsPrep) ...[
+                PrepTimeField(
+                  onChanged: (m) => setState(() {
+                    _prep = m;
+                    _key = IdempotencyKey.generate();
+                  }),
+                ),
+                const SizedBox(height: 8),
+              ],
               ActionButton(
                 key: const Key('confirm-new-items'),
                 label: 'Confirm items and accept order',
-                onPressed: _confirm,
+                onPressed: _needsPrep && _prep == null ? null : _confirm,
               ),
+            ],
           ],
         ),
       ),

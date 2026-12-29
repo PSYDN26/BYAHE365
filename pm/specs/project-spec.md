@@ -1,8 +1,8 @@
 ---
 title: Project spec
-version: 0.11.0
+version: 0.12.0
 updated: 2026-12-29
-checksum: be4345b77857
+checksum: 9ea990302a86
 ---
 # Project spec
 
@@ -95,6 +95,7 @@ Acceptance:
 - An order moves from placed to delivered, and every side sees the same status.
 - When an item is missing, the total drops and the customer sees which item.
 - The customer can then replace it, add items or continue without it, one time per order, after a message to ask the store first. The store checks the new items, and that check accepts the order. Riders see only the final list.
+- A restaurant accepts a Food order only with a preparation time (5, 10, 15, 20, 25 or its own minutes) and confirms it (D49). The customer gets a confirmation, and the order shows the estimated arrival until it is delivered.
 - With no answer in 10 minutes the order continues without the item, or is cancelled when nothing is left.
 - A double tap or a lost connection never makes two orders.
 
@@ -138,6 +139,7 @@ Riders go online, take nearby jobs, deliver and see what they earned.
 Acceptance:
 
 - Only an approved and online rider sees jobs, and the first to take a job gets it.
+- A Food order shows to riders when 10 minutes of preparation are left, or when the restaurant marks it ready (D49).
 - The customer sees the rider move while the delivery is active.
 - Riders see their history and earnings.
 - The header shows the rider's Online or Offline status on every tab and page, except the full-screen call and delete-account pages.
@@ -151,7 +153,7 @@ Stores take orders, manage the menu and see their earnings.
 
 Acceptance:
 
-- A new order blinks and makes a sound until it is accepted.
+- A new order blinks, and a voice says "New order" on every store page until it is accepted or declined.
 - The merchant edits categories, items, photos, hours and delivery range.
 - History shows orders and earnings by day.
 - A device can be set to POS, front-of-house or one-phone mode.
@@ -276,6 +278,7 @@ Claude's picks (change on Sherwin's word): a voucher code is 4 to 20 letters or 
 
 ## Change log
 
+- **0.12.0** (2026-12-29, claude-code): F-04, F-08, F-09: preparation and arrival times, New order voice (D49)
 - **0.11.0** (2026-12-29, claude-code): F-06: pin and address in sync (D48)
 - **0.10.0** (2026-12-29, claude-code): F-09: move a store with staff approval (D47)
 - **0.9.0** (2026-12-29, claude-code): F-04: replace a missing item one time (D46)

@@ -118,6 +118,9 @@ export function buildMessage(p: Push) {
   // A missed call takes the place of its ringing alert.
   const key = p.data.type === "call_missed" ? `call-${p.data.call_id}` : p.collapse;
   const tag = key && key.length <= 64 ? key : undefined;
+  // Stores hear a voice, "New order" (B365-072). The channel is made by
+  // packages/byahe_notify.
+  const newOrder = p.alert && p.data.sound === "new_order";
   return {
     token: p.token,
     notification: { title: p.title, body: p.body },
@@ -125,8 +128,8 @@ export function buildMessage(p: Push) {
     android: {
       priority: "HIGH",
       notification: {
-        channel_id: p.alert ? "byahe_alert" : "byahe_default",
-        sound: p.alert ? "alert" : "default",
+        channel_id: newOrder ? "byahe_new_order" : p.alert ? "byahe_alert" : "byahe_default",
+        sound: newOrder ? "new_order" : p.alert ? "alert" : "default",
         ...(tag ? { tag } : {}),
       },
     },

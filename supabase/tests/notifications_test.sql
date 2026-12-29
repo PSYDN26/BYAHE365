@@ -31,6 +31,7 @@ select is((select channel from core.notification_outbox where user_id = '0000000
 select is((select count(*)::int from core.notification_outbox where user_id = '00000000-0000-0000-0000-0000000000e1'), 0,
   'customer is not told about their own action');
 
+update food.orders set status = 'accepted' where id = '00000000-0000-0000-0000-0000000000f2';
 insert into food.order_events (order_id, from_status, to_status, actor_id, actor)
 values ('00000000-0000-0000-0000-0000000000f2', 'placed', 'accepted', '00000000-0000-0000-0000-0000000000e2', 'merchant');
 select is((select body from core.notification_outbox where user_id = '00000000-0000-0000-0000-0000000000e1'),

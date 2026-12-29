@@ -7,6 +7,7 @@ import 'package:feature_orders/src/data/rider_cash.dart';
 import 'package:feature_orders/src/data/rider_online.dart';
 import 'package:feature_orders/src/domain/models.dart';
 import 'package:feature_orders/src/presentation/order_routes.dart';
+import 'package:feature_orders/src/presentation/order_times.dart';
 import 'package:feature_orders/src/presentation/rider/cash_card.dart';
 import 'package:feature_orders/src/presentation/service_status.dart';
 import 'package:feature_orders/src/presentation/tracking.dart';
@@ -490,6 +491,13 @@ class _JobCard extends StatelessWidget {
               ),
             ],
           ),
+          if (j.readyDueAt != null) ...[
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: KitchenTime(j.readyDueAt!),
+            ),
+          ],
           const SizedBox(height: 10),
           ActionButton(
             key: Key('grab-${j.orderId}'),

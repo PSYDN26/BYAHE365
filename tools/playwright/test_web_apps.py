@@ -28,6 +28,7 @@ import socketserver
 import threading
 import time
 import unittest
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlparse
@@ -348,6 +349,10 @@ class MockBackend:
         self.forbidden_calls: list[str] = []
         self.captured_requests: list[tuple[str, str]] = []
 
+        # Columns of the active order that a test changes (B365-072).
+        self.order_changes: dict[str, Any] = {}
+        self.order_moves: list[dict[str, Any]] = []
+
     def attach(self, page: Page) -> None:
         page.route("**/*", self._handle)
 
@@ -387,6 +392,21 @@ class MockBackend:
             return
 
         self.captured_requests.append((req.method, parsed.path + (f"?{parsed.query}" if parsed.query else "")))
+
+        # Accept with a preparation time, as food.order_move answers it.
+        if parsed.path.endswith("/functions/v1/order-move") and req.method == "POST":
+            move = json.loads(req.post_data or "{}")
+            self.order_moves.append(move)
+            now = datetime.now(timezone.utc)
+            prep = move.get("prep_minutes") or 0
+            self.order_changes = {
+                "status": move["to"],
+                "prep_minutes": prep,
+                "ready_due_at": (now + timedelta(minutes=prep)).isoformat(),
+                "eta_at": (now + timedelta(minutes=prep + 8)).isoformat(),
+            }
+            self._json(route, {"order_id": move["order_id"], "status": move["to"]})
+            return
 
         # HARD SAFETY GUARD: never permit live OTP / SMS / signup calls.
         for forbidden in FORBIDDEN_SMS_PATTERNS:
@@ -849,7 +869,7 @@ class MockBackend:
             if "delivered" in status_filter:
                 self._json(route, [SAMPLE_ORDER_DELIVERED])
             else:
-                self._json(route, [SAMPLE_ORDER_ACTIVE])
+                self._json(route, [{**SAMPLE_ORDER_ACTIVE, **self.order_changes}])
             return
 
         if table == "order_items":
@@ -1697,6 +1717,64 @@ class ByaheWebPlaywrightSuite(unittest.TestCase):
                 page_errors=perrs,
                 forbidden_calls=backend.forbidden_calls,
                 screenshot=shot_dash,
+            )
+        finally:
+            ctx.close()
+
+    def test_09_ops_merchant_new_order_voice_and_preparation_time(self) -> None:
+        """B365-072: the voice plays until Accept, and Accept needs a time."""
+        ctx, page, backend, cerrs, perrs = self._open_page(self.ops_server.url)
+        try:
+            backend.order_changes = {"status": "placed"}
+            page.evaluate(
+                """() => {
+                  window.__voice = [];
+                  const start = AudioBufferSourceNode.prototype.start;
+                  AudioBufferSourceNode.prototype.start = function (...a) {
+                    window.__voice.push(this.buffer.duration);
+                    return start.apply(this, a);
+                  };
+                }"""
+            )
+            click_semantics(page, "Log in", exact=True)
+            wait_for_text(page, "Welcome back")
+            fill_input_by_index(page, 0, "09172222222")
+            fill_input_by_index(page, 1, "TestPass123")
+            click_semantics(page, "Log in", exact=True)
+            wait_for_text(page, "Ringing")
+            page.wait_for_function("window.__voice.length >= 1", timeout=8000)
+            page.wait_for_function("window.__voice.length >= 2", timeout=20000)
+            voice = page.evaluate("window.__voice")
+            assert all(2.5 < d < 3.5 for d in voice), f"not the new-order file: {voice}"
+
+            click_semantics(page, "BY-000123")
+            wait_for_text(page, "How long to prepare?")
+            click_semantics(page, "20 min", exact=True)
+            shot = str(SCREENSHOT_DIR / "14_merchant_preparation_time.png")
+            page.screenshot(path=shot)
+            click_semantics(page, "Accept", exact=True)
+            wait_for_text(page, "Preparation: 20 minutes")
+            assert not backend.order_moves, "accepted before the confirmation"
+            page.screenshot(path=str(SCREENSHOT_DIR / "15_merchant_confirm_time.png"))
+            click_semantics(page, "Accept order", exact=True)
+            wait_for_text(page, "Ready in", timeout_s=20)
+            assert [m.get("prep_minutes") for m in backend.order_moves] == [20]
+
+            # Accepted: quiet.
+            page.wait_for_timeout(1000)
+            before = page.evaluate("window.__voice.length")
+            page.wait_for_timeout(13000)
+            assert page.evaluate("window.__voice.length") == before, "still rings after Accept"
+
+            self._assert_clean(backend, cerrs, perrs)
+            self._record(
+                "ops_merchant_new_order_voice_and_preparation_time",
+                "apps/web",
+                passed=True,
+                console_errors=cerrs,
+                page_errors=perrs,
+                forbidden_calls=backend.forbidden_calls,
+                screenshot=shot,
             )
         finally:
             ctx.close()

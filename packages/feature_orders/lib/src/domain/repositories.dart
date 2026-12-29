@@ -97,12 +97,14 @@ abstract interface class OrderRepository {
   });
 
   /// Moves an order from the status the user saw to the next one.
+  /// [prepMinutes] is needed when a restaurant accepts (B365-072).
   Future<OrderStatus> move({
     required IdempotencyKey key,
     required String orderId,
     required OrderStatus from,
     required OrderStatus to,
     String? note,
+    int? prepMinutes,
   });
 
   Future<Money> markItemsUnavailable({
@@ -132,6 +134,7 @@ abstract interface class OrderRepository {
     required IdempotencyKey key,
     required String orderId,
     List<String> missingItemIds = const [],
+    int? prepMinutes,
   });
 
   Future<void> grab({required IdempotencyKey key, required String orderId});

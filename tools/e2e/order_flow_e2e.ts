@@ -225,7 +225,9 @@ try {
   check(o?.cash_due_centavos === o?.items_total_centavos + o?.delivery_fee_centavos, "cash due = items + delivery fee", o);
 
   // 2) Merchant, rider: the whole way to delivered.
-  const move = (t: string, from: string, to: string) => call("order-move", t, { order_id: orderId, from, to });
+  const move = (t: string, from: string, to: string) => call("order-move", t, { order_id: orderId, from, to, ...(to === "accepted" ? { prep_minutes: 10 } : {}) });
+  const noTime = await call("order-move", tm, { order_id: orderId, from: "placed", to: "accepted" });
+  check(noTime.status === 422 && noTime.body.code === "prep_time_needed", "a restaurant cannot accept without a preparation time", noTime);
   check((await move(tm, "placed", "accepted")).status === 200, "merchant accepts");
   const grab = await call("rider-grab", tr, { order_id: orderId });
   check(grab.status === 200, "rider grabs the job", grab);
@@ -270,7 +272,7 @@ try {
     return await call("order-place", tc, { ...rest, quote_id: qq.body.quote_id });
   };
   const moveId = (t: string, id: string, from: string, to: string) =>
-    call("order-move", t, { order_id: id, from, to });
+    call("order-move", t, { order_id: id, from, to, ...(to === "accepted" ? { prep_minutes: 10 } : {}) });
   const [extra] = await sql`insert into food.menu_items (store_id, name, price_centavos)
     values (${store_id}, 'Halo-halo', 9000) returning id`;
 
@@ -328,7 +330,7 @@ try {
   check(prev.status === 200 && prev.body?.body?.items_total_centavos === 22900, "customer sees the new total first", prev);
   const sent = await foodRpc(tc, "customer_change_items", { p_order: miId, p_key: crypto.randomUUID(), p_items: swap, p_expected: 22900 });
   check(sent.body?.http_status === 200 && sent.body.body.change_turn === "store", "customer sends the replacement", sent);
-  const conf = await foodRpc(tm, "store_confirm_items", { p_order: miId, p_key: crypto.randomUUID(), p_missing: [] });
+  const conf = await foodRpc(tm, "store_confirm_items", { p_order: miId, p_key: crypto.randomUUID(), p_missing: [], p_prep_minutes: 15 });
   check(conf.body?.http_status === 200 && conf.body.body.status === "accepted", "store confirms and the order is accepted", conf);
   check((await moveId(tc, miId, "accepted", "cancelled")).status >= 400, "customer cannot cancel after the store accepts");
   check((await moveId(tm, miId, "accepted", "cancelled")).status === 200, "merchant can cancel an accepted order");
