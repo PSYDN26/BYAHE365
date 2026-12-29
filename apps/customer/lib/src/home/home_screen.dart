@@ -579,7 +579,7 @@ class _ServiceTile extends StatelessWidget {
                   top: -13,
                   child: Tag(
                     badge!,
-                    background: badgeColor!,
+                    background: badgeColor,
                     foreground: Colors.white,
                     size: 9,
                   ),
