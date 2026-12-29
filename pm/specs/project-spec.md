@@ -71,7 +71,8 @@ Acceptance:
 - Sign-up sends one SMS code. Later sign-ins use a password.
 - A number that is already registered is told so, and can add a role.
 - Staff sign in by email after using a set-up code, and hold no other role.
-- An account can be deleted in the app and on a public web page.
+- A person can delete the whole account, or only the rider or merchant role, in the app and on a public web page. The password is needed.
+- A deleted account closes at once, can be kept for 30 days, and is then erased.
 
 ### F-03: Identity checks
 
@@ -235,7 +236,7 @@ Acceptance:
 
 - Privacy Policy, Terms and account deletion have public pages.
 - A lawyer has reviewed the drafts in `docs/legal`.
-- Personal documents are deleted when their retention period ends.
+- Every record of a deleted account is erased on the date in section 5 of the Privacy Policy (D43).
 
 ### F-18: Merchant promotions
 

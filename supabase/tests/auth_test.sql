@@ -28,7 +28,9 @@ insert into core.audit_log (actor_id, action) values ('00000000-0000-0000-0000-0
 select throws_ok($$update core.audit_log set action = 'x'$$, '42501', null, 'audit log cannot be changed');
 
 -- Account deletion clears personal data
-select is(core.delete_account('00000000-0000-0000-0000-0000000000c1') ->> 'ok', 'true', 'deletion succeeds');
+select is(core.request_deletion('00000000-0000-0000-0000-0000000000c1', 'account') ->> 'ok', 'true', 'deletion succeeds');
+update core.account_deletions set erase_after = now() where user_id = '00000000-0000-0000-0000-0000000000c1';
+select core.erase_closed();
 select is((select status::text from core.profiles where id = '00000000-0000-0000-0000-0000000000c1'), 'deleted', 'account marked deleted');
 select is((select phone from core.profiles where id = '00000000-0000-0000-0000-0000000000c1'), null, 'phone cleared');
 

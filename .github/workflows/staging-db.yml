@@ -173,6 +173,7 @@ jobs:
           done
           supabase functions deploy otp-ticket --remote="$PROJECT_REF" --use-api --yes --log-level info --no-verify-jwt
           supabase functions deploy staff-setup --remote="$PROJECT_REF" --use-api --yes --log-level info --no-verify-jwt
+          supabase functions deploy data-retention --remote="$PROJECT_REF" --use-api --yes --log-level info --no-verify-jwt
 
       - name: Deploy Edge Functions that call outside services
         if: inputs.step == 'functions-external'
@@ -236,7 +237,8 @@ jobs:
           }
           job notify-send '* * * * *'
           job ops-watch '7 * * * *'
-          body=$(jq -n '{query: "select jobname, schedule, active from cron.job where jobname in ('"'"'notify-send'"'"','"'"'ops-watch'"'"') order by 1"}')
+          job data-retention '20 19 * * *'
+          body=$(jq -n '{query: "select jobname, schedule, active from cron.job where jobname in ('"'"'notify-send'"'"','"'"'ops-watch'"'"','"'"'data-retention'"'"') order by 1"}')
           curl -fsS -X POST "https://api.supabase.com/v1/projects/$PROJECT_REF/database/query" \
             -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" -d "$body" | jq -c '.[]'
           echo "CRON_SECRET set (masked); crons above are on."

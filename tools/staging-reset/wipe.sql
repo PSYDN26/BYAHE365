@@ -5,14 +5,15 @@ do $reset$
 declare
   -- Made by people: emptied.
   wipe text[] := array[
-    'core.addresses', 'core.audit_log', 'core.community_place_history', 'core.community_places',
+    'core.account_deletions', 'core.addresses', 'core.audit_log', 'core.banned_keys', 'core.closed_partners',
+    'core.erase_files', 'core.community_place_history', 'core.community_places',
     'core.device_tokens', 'core.fee_quotes', 'core.home_featured', 'core.idempotency_keys',
     'core.kyc_documents', 'core.notification_outbox', 'core.ops_alerts', 'core.otp_sends',
     'core.otp_tickets', 'core.place_reports', 'core.place_suggestions', 'core.route_cache',
     'core.user_blocks',
     'food.call_signals', 'food.calls', 'food.deposit_qrs', 'food.menu_categories', 'food.menu_items',
     'food.message_reports', 'food.order_events', 'food.order_items', 'food.order_messages', 'food.orders',
-    'food.promotion_items', 'food.promotions', 'food.rider_locations', 'food.rider_presence',
+    'food.promotion_items', 'food.promotions', 'food.rider_cash_carry', 'food.rider_locations', 'food.rider_presence',
     'food.rider_remittances', 'food.store_category_links', 'food.store_devices', 'food.store_hours',
     'food.store_ratings', 'food.support_messages', 'food.support_tickets', 'food.voucher_claims',
     'food.voucher_uses', 'kyc_private.doc_checks'];

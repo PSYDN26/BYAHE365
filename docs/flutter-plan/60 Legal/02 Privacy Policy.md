@@ -1,6 +1,6 @@
 ---
 tags: [legal, public, privacy]
-updated: 2026-12-19
+updated: 2026-12-29
 status: DRAFT — for lawyer review. Not yet in force.
 ---
 # Byahe365 Privacy Policy
@@ -51,14 +51,35 @@ We do not collect data from children. Users must be 18 or older.
 We **never sell** your personal data. Our processors sign data processing terms and must protect your data. Some processors store data outside the Philippines (for example Singapore). We use contracts and security measures to protect it, as the Data Privacy Act requires.
 
 ## 5. How long we keep it
+You can delete your whole account, or only your rider or merchant role, in the app (**Profile → Delete account**) or on the web page [DELETE PAGE LINK]. The account closes at once. **For 30 days you can log in and keep it.** After that we erase it, and it cannot be undone. If a rider still holds Byahe365 cash, we erase the data after the cash is handed in.
+
+| Data | While you use Byahe365 | After you delete |
+|---|---|---|
+| Name, mobile number, password | While the account is open | Erased after 30 days |
+| Saved addresses and map pins | Until you remove them | Erased after 30 days |
+| App sign-ins and push tokens | While signed in | Removed at once |
+| Customer ID documents | While the account is open | Erased after 30 days |
+| Rider and merchant ID documents | While the partner role is open | 1 year, then erased |
+| Rider and merchant name, number and business details | While the partner role is open | 2 years, staff only, for claims |
+| Orders (items, prices, dates, store, rider pay) | While the account is open | 7 years, for tax, without the customer's name. The exact address, pin, notes and receiver details are erased after 30 days; only the barangay stays |
+| Rider cash records | While the account is open | 7 years |
+| Store page, menu, pictures, deposit QR | While the store is open | Hidden at once, erased after 30 days. The store name stays on past orders |
+| Ratings | While the account is open | Stars stay without your name; notes are erased after 30 days |
+| Approved place suggestions | Kept on the map | Kept, without your name |
+
+These periods are the same for everyone, with or without deletion:
+
 | Data | How long |
 |---|---|
-| Account data | While your account is open |
-| GPS trail points | 90 days |
-| Chat text | 180 days after the order (longer if under a report or legal hold) |
-| Chat images, deposit proofs | 90 days |
-| Rider/merchant ID documents | While the partner account is active + 1 year |
-| Order and invoice records | As required by tax law (up to 10 years), with your name removed after account deletion where the law allows |
+| Live rider location | 1 day |
+| Call records (no audio) and app alerts | 30 days |
+| Chat photos and deposit proofs | 90 days after the order |
+| Chat text | 180 days after the order |
+| Support tickets and reports | 2 years after they are closed |
+| Staff action log | 2 years |
+| Code of the number and ID of a banned person (a keyed hash, not the number) | 5 years, to stop a new account |
+
+Records of an open report, support ticket or legal case are kept until it is closed.
 
 ## 6. Your rights
 You have the right to: be informed; access your data; object; correct; delete or block; **data portability** (get a copy in a common format); withdraw consent; and file a complaint with the NPC (privacy.gov.ph).

@@ -15,7 +15,7 @@ Add a row when a feature is added to the project spec, before anyone builds it. 
 | Feature | Manual | Automated |
 | --- | --- | --- |
 | F-01: Project board | M-01, M-02 | `node --test pm/tests/pm.test.mjs` |
-| F-02: Accounts and roles | M-10 to M-13 | pgTAP, widget tests, Playwright |
+| F-02: Accounts and roles | M-10 to M-13, M-62 to M-64 | pgTAP, widget tests, Playwright |
 | F-03: Identity checks | M-14, M-15 | pgTAP, widget tests |
 | F-04: Food and Pasalubong orders | M-20 to M-22 | Order E2E, pgTAP, Playwright |
 | F-05: Express parcels | M-23 | Order E2E, pgTAP |
@@ -30,7 +30,7 @@ Add a row when a feature is added to the project spec, before anyone builds it. 
 | F-14: Homepage and ads | M-38 | pgTAP, widget tests |
 | F-15: Support and ratings | M-44 for support tickets, M-51 for ratings | pgTAP (support_tickets_test, store_ratings_test), widget tests (support_test, rate_store_test), order E2E |
 | F-16: Launch | M-40, M-41 | CI checks Play rules on every Android build |
-| F-17: Legal and privacy | M-13, M-42 | pgTAP for deletion |
+| F-17: Legal and privacy | M-13, M-42 | pgTAP for deletion, bans and every keep period (account_delete_test); end-to-end run of the daily clean-up with files and sign-in (order_flow_e2e) |
 | F-18: Merchant promotions | M-54, M-61 for a deleted store | pgTAP (promotions_test: end on account deletion, pricing, dates, voucher rules, no stacking, place_order), widget tests (promotions_test: form, card, sale price, store strip, checkout voucher) |
 
 ## Manual tests
@@ -51,7 +51,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 | M-10 | Sign up with a new number, enter the code, close and reopen the app | The person stays signed in |
 | M-11 | Sign up again with the same number | The app says that the number has an account and leads to sign-in |
 | M-12 | Sign in to the Rider app with a customer account and apply as a rider | No new code is needed, and the waiting page shows the documents to send |
-| M-13 | Delete an account that has a finished order | The account is gone, and the order stays without the person's name |
+| M-13 | In Profile, delete an account that has a finished order. Try a wrong password first, then the right one | The wrong password is refused. Then the person is signed out and sees the erase date, 30 days away |
 | M-14 | Send each document by camera and from the gallery on a rider and a customer phone | Every upload works, also when Android closes the app while the camera is open |
 | M-15 | As a reviewer with an authenticator, refuse one document and approve the rest | The applicant sees the reason without a refresh, sends it again and is approved |
 
@@ -108,6 +108,9 @@ Run these on staging with test accounts. Write down the build label at the botto
 | M-59 | As staff, open Orders with a late order placed by a customer who is also a rider; tap Assign rider. Then give another late order to a different rider, and give a third one to that same, now busy rider from a dialog opened before | The customer is not in the list of riders; the first hand-over works; the refused one says that rider already has a job, not "No connection"; the orders below the red panel match it |
 | M-60 | With the Semaphore balance under the alert limit, tap Resolve on the credit alert in the staff dashboard, then look again the next day | The credit alert does not come back by itself. It comes again only when the balance is half of the last one told, or after 7 days, and there is never more than one credit card |
 | M-61 | As a merchant, start one automatic discount and one voucher, then delete the merchant account in Profile. As staff, open Promotions | No promotion of that store is on the staff list. Promotions of other stores are still there |
+| M-62 | Sign in again to the account from M-13 and tap Keep my account | The account works again with its name, addresses and orders |
+| M-63 | With a number that is a customer and a rider, delete only the rider role | The Rider app shows the closing page with Keep my rider account. The Customer app still works |
+| M-64 | With a number that is a customer and a merchant, close only the store, then keep it | The store disappears from the Customer app at once and comes back after Keep my store. Its promotions stay ended |
 
 ## Devices
 

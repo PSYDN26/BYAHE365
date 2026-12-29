@@ -2,17 +2,20 @@ import 'dart:async';
 
 import 'package:byahe_core/byahe_core.dart';
 import 'package:byahe_ui/byahe_ui.dart';
-import 'package:feature_auth/src/account_actions.dart';
 import 'package:feature_auth/src/auth_redirect.dart';
+import 'package:feature_auth/src/closing_card.dart';
 import 'package:feature_auth/src/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Public page to delete a Byahe365 account: `/#/delete-account` on the
-/// customer web. Google Play asks for a web link as well as the in-app
-/// button. Signed out: explains and asks to log in first (to prove the
-/// number is theirs). Signed in: the same confirm and delete as Profile.
+/// Page to delete a Byahe365 account or only its rider or merchant role:
+/// Profile → Delete account in every app, and `/#/delete-account` on the web
+/// (Google Play asks for a public link). Signed out it explains and asks to
+/// log in first, to prove the number is theirs.
+///
+/// What is erased and kept here must match docs/legal/02 Privacy Policy.md
+/// section 5 (decision D43).
 class DeleteAccountScreen extends ConsumerStatefulWidget {
   const DeleteAccountScreen({super.key});
 
@@ -22,68 +25,108 @@ class DeleteAccountScreen extends ConsumerStatefulWidget {
 }
 
 class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
-  bool _deleted = false;
+  final _password = TextEditingController();
+  ClosingScope _scope = ClosingScope.account;
+  AccountClosing? _done;
+
+  @override
+  void dispose() {
+    _password.dispose();
+    super.dispose();
+  }
+
+  Future<void> _delete() async {
+    if (_password.text.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Enter your password first.')),
+      );
+      return;
+    }
+    AccountClosing? closing;
+    final ok = await runWithMessage(context, () async {
+      closing = await ref
+          .read(authRepositoryProvider)
+          .deleteAccount(scope: _scope, password: _password.text);
+    });
+    if (!mounted) return;
+    _password.clear();
+    if (ok) {
+      ref.invalidate(closingsProvider);
+      setState(() {
+        _done = closing;
+        _scope = ClosingScope.account;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final session = ref.watch(authSessionProvider).value;
-    final line = bText(13, color: BColors.s600, height: 1.5);
+    final signedIn = session != null;
+    final closings = signedIn
+        ? ref.watch(closingsProvider).value ?? const <AccountClosing>[]
+        : const <AccountClosing>[];
+    final closing = {for (final c in closings) c.scope};
+    // Partner roles that can close alone: another role must stay.
+    final roles = session?.roles ?? const <AppRole, AccountStatus>{};
+    final open = [
+      for (final e in roles.entries)
+        if (e.value != AccountStatus.deleted) e.key,
+    ];
+    final alone = open.length < 2
+        ? const <ClosingScope>[]
+        : [for (final r in open) ?ClosingScope.ofRole(r)];
+    final staff = roles.keys.any((r) => r.isStaff);
+    final canPop = signedIn && Navigator.of(context).canPop();
     return AuthScaffold(
       title: 'Delete your account',
       subtitle: 'Byahe365 customer and partner accounts',
-      showBack: false,
+      showBack: canPop,
       children: [
-        if (_deleted)
+        if (_done case final done?) ...[
           BCard(
             key: const Key('delete-done'),
             color: BColors.okBg,
             border: BColors.okBg,
             child: Text(
-              'Your account was deleted. You are signed out.',
+              done.scope == ClosingScope.account
+                  ? 'Your account is closed and you are signed out. We erase '
+                        'it on ${done.eraseDate}. To keep it, log in before '
+                        'that date.'
+                  : 'Your ${closingName(done.scope)} is closed. We erase it '
+                        'on ${done.eraseDate}. You can keep it until then.',
               style: bText(14, weight: FontWeight.w700, color: BColors.okText),
-            ),
-          )
-        else ...[
-          BCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'What is removed',
-                  style: bText(14, weight: FontWeight.w800),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '• Your name and mobile number\n'
-                  '• Saved addresses and app sign-ins\n'
-                  '• Customer ID photos\n'
-                  '• Your rider or merchant roles (your store is paused)',
-                  style: line,
-                ),
-                const SizedBox(height: BSpace.md),
-                Text('What is kept', style: bText(14, weight: FontWeight.w800)),
-                const SizedBox(height: 4),
-                Text(
-                  '• Order records, without your name, as tax law requires\n'
-                  '• Rider and merchant ID documents: 1 year, then removed\n'
-                  '• Chat and reports only as our Privacy Policy says',
-                  style: line,
-                ),
-                const SizedBox(height: BSpace.md),
-                Text(
-                  'Finish or cancel open orders first. Deleting cannot be '
-                  'undone.',
-                  style: bText(12, color: BColors.s500, height: 1.45),
-                ),
-              ],
             ),
           ),
           const SizedBox(height: BSpace.lg),
-          if (session == null) ...[
+        ],
+        if (closings.isNotEmpty) const ClosingCard(all: true),
+        if (staff)
+          BCard(
+            key: const Key('delete-staff'),
+            child: Text(
+              'Staff accounts are removed by the super admin.',
+              style: bText(13, color: BColors.s600, height: 1.5),
+            ),
+          )
+        else if (!closing.contains(ClosingScope.account) &&
+            (signedIn || _done == null)) ...[
+          if (alone.isNotEmpty) ...[
+            for (final s in [...alone, ClosingScope.account])
+              _Choice(
+                scope: s,
+                selected: _scope == s,
+                onTap: () => setState(() => _scope = s),
+              ),
+            const SizedBox(height: BSpace.sm),
+          ],
+          _WhatHappens(scope: _scope),
+          const SizedBox(height: BSpace.lg),
+          if (!signedIn) ...[
             Text(
               'Log in with your mobile number and password to prove the '
               'account is yours. You come back here after.',
-              style: line,
+              style: bText(13, color: BColors.s600, height: 1.5),
             ),
             const SizedBox(height: BSpace.md),
             ActionButton(
@@ -103,26 +146,177 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
             if (session.publicId != null)
               Center(child: Chip(label: Text('Your ID: ${session.publicId}'))),
             const SizedBox(height: BSpace.md),
+            PasswordField(
+              key: const Key('delete-password'),
+              controller: _password,
+              label: 'Your password, to confirm',
+            ),
+            const SizedBox(height: BSpace.md),
             ActionButton(
               key: const Key('delete-confirm'),
-              label: 'Delete my account',
+              label: switch (_scope) {
+                ClosingScope.account => 'Delete my whole account',
+                ClosingScope.rider => 'Stop being a rider',
+                ClosingScope.merchant => 'Close my store',
+              },
               icon: Icons.delete_forever_rounded,
               variant: ActionButtonVariant.danger,
-              onPressed: () async {
-                final ok = await confirmAndDeleteAccount(context, ref);
-                if (ok && mounted) setState(() => _deleted = true);
-              },
-            ),
-            const SizedBox(height: BSpace.sm),
-            TextButton(
-              onPressed: () => unawaited(
-                ref.read(authRepositoryProvider).signOut(),
-              ),
-              child: const Text('Not now, log out'),
+              onPressed: _delete,
             ),
           ],
+        ],
+        if (signedIn) ...[
+          const SizedBox(height: BSpace.sm),
+          TextButton(
+            onPressed: () => canPop
+                ? Navigator.of(context).pop()
+                : unawaited(ref.read(authRepositoryProvider).signOut()),
+            child: Text(canPop ? 'Back' : 'Log out'),
+          ),
         ],
       ],
     );
   }
+}
+
+class _Choice extends StatelessWidget {
+  const _Choice({
+    required this.scope,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final ClosingScope scope;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final (title, note) = switch (scope) {
+      ClosingScope.rider => (
+        'Stop being a rider',
+        'Your other Byahe365 use stays.',
+      ),
+      ClosingScope.merchant => (
+        'Close my store',
+        'Your other Byahe365 use stays.',
+      ),
+      ClosingScope.account => (
+        'Delete my whole account',
+        'Customer, rider and merchant use all end.',
+      ),
+    };
+    return Padding(
+      padding: const EdgeInsets.only(bottom: BSpace.sm),
+      child: Semantics(
+        button: true,
+        selected: selected,
+        child: InkWell(
+          key: Key('scope-${scope.wire}'),
+          onTap: onTap,
+          child: BCard(
+            border: selected ? BColors.danger : null,
+            child: Row(
+              children: [
+                Icon(
+                  selected
+                      ? Icons.radio_button_checked_rounded
+                      : Icons.radio_button_off_rounded,
+                  color: selected ? BColors.danger : BColors.s500,
+                ),
+                const SizedBox(width: BSpace.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title, style: bText(14, weight: FontWeight.w800)),
+                      Text(note, style: bText(12, color: BColors.s500)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _WhatHappens extends StatelessWidget {
+  const _WhatHappens({required this.scope});
+
+  final ClosingScope scope;
+
+  @override
+  Widget build(BuildContext context) {
+    final account = scope == ClosingScope.account;
+    final rider = scope != ClosingScope.merchant;
+    final merchant = scope != ClosingScope.rider;
+    final now = switch (scope) {
+      ClosingScope.account => [
+        'Your account closes and you are signed out',
+        'If you have a store, it is hidden and its promotions end',
+      ],
+      ClosingScope.rider => ['You get no more jobs'],
+      ClosingScope.merchant => [
+        'Your store is hidden from customers',
+        'Its promotions end and do not start again',
+      ],
+    };
+    final erased = [
+      if (account) ...[
+        'Your name, mobile number and password',
+        'Saved addresses, and the exact address on old orders',
+        'Customer ID photos',
+      ],
+      if (scope == ClosingScope.rider) 'Your rider profile and last location',
+      if (merchant) 'Store page, menu, pictures and deposit QR, if any',
+    ];
+    final cash = rider ? ' and rider cash records' : '';
+    final nameless = account ? ', without your name' : '';
+    final who = switch (scope) {
+      ClosingScope.account => 'Rider and merchant',
+      ClosingScope.rider => 'Rider',
+      ClosingScope.merchant => 'Merchant',
+    };
+    final kept = [
+      'Orders$cash: 7 years, for tax$nameless',
+      '$who ID photos: 1 year',
+      '$who name, number and business details: 2 years, for claims',
+      'Order chat: 180 days. Chat photos: 90 days',
+      'Support tickets and reports: 2 years after closing',
+      'If you were banned: a scrambled code of your number and ID, 5 years',
+    ];
+    return BCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _part('Right away', now),
+          _part('Erased after 30 days', erased),
+          _part('Kept, then erased', kept),
+          Text(
+            'Finish or cancel open orders first. You can change your mind '
+            'within 30 days. After that it cannot be undone.'
+            '${rider ? ' If you hold Byahe365 cash as a rider, hand it in: '
+                      'we erase your data after that.' : ''}',
+            style: bText(12, color: BColors.s500, height: 1.45),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _part(String title, List<String> lines) => Padding(
+    padding: const EdgeInsets.only(bottom: BSpace.md),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: bText(14, weight: FontWeight.w800)),
+        const SizedBox(height: 4),
+        for (final l in lines)
+          Text('• $l', style: bText(13, color: BColors.s600, height: 1.5)),
+      ],
+    ),
+  );
 }

@@ -23,7 +23,7 @@ if (!/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(API) || !/@(127\.0\.0\.
 
 const ROUTING_PORT = 8765;
 const FUNCTIONS = { "quote-create": 8101, "order-place": 8102, "order-move": 8103, "rider-grab": 8104, "account-delete": 8105,
-  "order-items-unavailable": 8106 } as const;
+  "order-items-unavailable": 8106, "data-retention": 8107 } as const;
 type Fn = keyof typeof FUNCTIONS;
 const fnDir = new URL("../../supabase/functions/", import.meta.url);
 const run = Date.now().toString(36);
@@ -84,6 +84,8 @@ for (const [name, port] of Object.entries(FUNCTIONS)) {
         DENO_SERVE_ADDRESS: `tcp:127.0.0.1:${port}`,
         SUPABASE_URL: API,
         SUPABASE_SERVICE_ROLE_KEY: SERVICE,
+        SUPABASE_ANON_KEY: ANON,
+        CRON_SECRET: "e2e-cron",
         SUPABASE_DB_URL: DB_URL,
         ROUTING_URL: `http://127.0.0.1:${ROUTING_PORT}`,
         ROUTING_TOKEN: "e2e",
@@ -112,6 +114,15 @@ async function foodRpc(token: string, fn: string, body: unknown) {
   const r = await fetch(`${API}/rest/v1/rpc/${fn}`, {
     method: "POST",
     headers: { apikey: ANON, Authorization: `Bearer ${token}`, "Content-Profile": "food", "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  return { status: r.status, body: await r.json().catch(() => null) };
+}
+
+async function rpcCore(token: string, fn: string, body: unknown) {
+  const r = await fetch(`${API}/rest/v1/rpc/${fn}`, {
+    method: "POST",
+    headers: { apikey: ANON, Authorization: `Bearer ${token}`, "Content-Profile": "core", "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
   return { status: r.status, body: await r.json().catch(() => null) };
@@ -341,21 +352,50 @@ try {
     and status not in ('delivered', 'cancelled', 'declined')`;
   check(open === 0, "no open orders left for the customer", open);
 
-  // 5) Account deletion works for a customer who has orders (it used to fail:
-  //    orders point at the auth user). Order kept, person signed out for good.
-  const del = await call("account-delete", tc, {});
-  check(del.status === 200 && del.body.deleted === true, "customer with a past order can delete the account", del);
-  const [p] = await sql`select status::text, phone from core.profiles where id = ${customer.id}`;
-  check(p?.status === "deleted" && p?.phone === null, "profile marked deleted, number cleared", p);
+  // 5) Account deletion (B365-063): password, 30-day lock, keep, then the
+  //    daily job erases it with its files and its sign-in. The order stays.
+  const signIn = () =>
+    fetch(`${API}/auth/v1/token?grant_type=password`, {
+      method: "POST",
+      headers: { apikey: ANON, "Content-Type": "application/json" },
+      body: JSON.stringify({ email: customer.email, password: customer.password }),
+    }).then(async (r) => ({ status: r.status, token: (await r.json()).access_token as string }));
+  check((await call("account-delete", tc, {})).status === 400, "an old app without a password is told to update");
+  check((await call("account-delete", tc, { scope: "account", password: "Wrong-pass-1" })).status === 403, "a wrong password does not delete");
+  const del = await call("account-delete", tc, { scope: "account", password: customer.password });
+  check(del.status === 200 && del.body.closing === true, "customer with a past order can delete the account", del);
+  const signedBack = await signIn();
+  check(signedBack.status === 200, "can sign in again within 30 days", signedBack.status);
+  const keep = await rpcCore(signedBack.token, "keep_account", { p_scope: "account" });
+  check(keep.status < 300, "and keep the account", keep);
+  const [kept] = await sql`select status::text from core.profiles where id = ${customer.id}`;
+  check(kept?.status === "active", "the kept account is active", kept);
+
+  const file = `${customer.id}/selfie-e2e.webp`;
+  const up = await fetch(`${API}/storage/v1/object/kyc/${file}`, {
+    method: "POST",
+    headers: { apikey: SERVICE, Authorization: `Bearer ${SERVICE}`, "Content-Type": "image/webp" },
+    body: new Uint8Array([1, 2, 3]),
+  });
+  await up.body?.cancel();
+  check(up.status === 200, "an ID photo is stored", up.status);
+  await call("account-delete", (await signIn()).token, { scope: "account", password: customer.password });
+  await sql`update core.account_deletions set erase_after = now() where user_id = ${customer.id}`;
+  const retention = (secret: string) =>
+    fetch(`http://127.0.0.1:${FUNCTIONS["data-retention"]}/`, { method: "POST", headers: { "x-cron-secret": secret } })
+      .then(async (r) => ({ status: r.status, body: await r.json() }));
+  check((await retention("wrong")).status === 401, "the clean-up needs the cron secret");
+  const ret = await retention("e2e-cron");
+  check(ret.status === 200 && ret.body.sign_ins === 1 && ret.body.files >= 1, "the daily clean-up runs", ret);
+  const [p] = await sql`select status::text, phone, display_name from core.profiles where id = ${customer.id}`;
+  check(p?.status === "deleted" && p?.phone === null && p?.display_name === null, "name and number are erased", p);
+  const [{ left }] = await sql`select count(*)::int as left from storage.objects where name = ${file}`;
+  check(left === 0, "the ID photo file is gone", left);
+  const [au] = await sql`select email, phone, raw_user_meta_data from auth.users where id = ${customer.id}`;
+  check(!!au && au.email !== customer.email && !JSON.stringify(au).includes(run), "the sign-in holds no personal data", au);
   const [{ n }] = await sql`select count(*)::int as n from food.orders where id = ${orderId}`;
   check(n === 1, "the order record is kept", n);
-  const relogin = await fetch(`${API}/auth/v1/token?grant_type=password`, {
-    method: "POST",
-    headers: { apikey: ANON, "Content-Type": "application/json" },
-    body: JSON.stringify({ email: customer.email, password: customer.password }),
-  });
-  await relogin.body?.cancel();
-  check(relogin.status >= 400, "a deleted account cannot sign in again", relogin.status);
+  check((await signIn()).status >= 400, "an erased account cannot sign in again");
 } finally {
   await sql.end();
   for (const p of procs) {

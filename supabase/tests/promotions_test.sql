@@ -159,7 +159,7 @@ set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000e0009","role":"authenticated"}';
 select is(jsonb_array_length(food.admin_promotions()), 4, 'staff see the promotions of both stores');
 reset role;
-select is(core.delete_account('00000000-0000-0000-0000-0000000e0002') ->> 'ok', 'true', 'the owner deletes the account');
+select is(core.request_deletion('00000000-0000-0000-0000-0000000e0002', 'account') ->> 'ok', 'true', 'the owner deletes the account');
 select is((select count(*)::int from food.promotions where store_id = '00000000-0000-0000-0000-0000000e5001'
   and status = 'ended'), 3, 'all their promotions end, active or paused');
 select is((select status from food.promotions where id = '00000000-0000-0000-0000-0000000e9002'), 'active',

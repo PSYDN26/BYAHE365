@@ -115,8 +115,38 @@ class FakeAuthRepository implements AuthRepository {
   /// The session the next [refreshSession] brings (e.g. just approved).
   AuthSession? nextRefresh;
 
+  /// Open deletions that [closings] answers with.
+  List<AccountClosing> open = [];
+
   @override
-  Future<void> deleteAccount() => _step('deleteAccount', () => emit(null));
+  Future<AccountClosing> deleteAccount({
+    required ClosingScope scope,
+    required String password,
+  }) async {
+    final closing = AccountClosing(
+      scope: scope,
+      eraseOn: DateTime.utc(2027, 1, 28),
+    );
+    await _step('deleteAccount:${scope.wire}:$password', () {
+      open = [...open, closing];
+      if (scope == ClosingScope.account) emit(null);
+    });
+    return closing;
+  }
+
+  @override
+  Future<List<AccountClosing>> closings() async => open;
+
+  @override
+  Future<void> keepAccount(ClosingScope scope) =>
+      _step('keepAccount:${scope.wire}', () {
+        open = [...open.where((c) => c.scope != scope)];
+        final next = nextRefresh;
+        if (next != null) {
+          nextRefresh = null;
+          emit(next);
+        }
+      });
 
   @override
   Future<AccountStatus> addRole(AppRole role) async {

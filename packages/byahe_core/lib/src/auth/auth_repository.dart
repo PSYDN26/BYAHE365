@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:byahe_core/src/auth/account_closing.dart';
 import 'package:byahe_core/src/auth/app_role.dart';
 import 'package:byahe_core/src/auth/phone_number.dart';
 import 'package:byahe_core/src/errors/app_failure.dart';
@@ -159,8 +160,19 @@ abstract interface class AuthRepository {
   /// (after sign-up, or after an admin approves the account).
   Future<void> refreshSession();
 
-  /// Deletes the account on the server, then signs out.
-  Future<void> deleteAccount();
+  /// Locks the account, or only one partner role, after a password check.
+  /// It is erased after 30 days (the answer has the date). Deleting the
+  /// whole account also signs out.
+  Future<AccountClosing> deleteAccount({
+    required ClosingScope scope,
+    required String password,
+  });
+
+  /// Open deletions of the signed-in account.
+  Future<List<AccountClosing>> closings();
+
+  /// Undoes a deletion before its erase date.
+  Future<void> keepAccount(ClosingScope scope);
 
   /// Adds a role to the signed-in account (no SMS code: the user signed in
   /// with their password). Customer is active at once; rider and merchant
@@ -339,14 +351,62 @@ class SupabaseAuthRepository implements AuthRepository {
   });
 
   @override
-  Future<void> deleteAccount() => _guard(() async {
+  Future<AccountClosing> deleteAccount({
+    required ClosingScope scope,
+    required String password,
+  }) async {
+    late AccountClosing closing;
+    await _guard(() async {
+      try {
+        final res = await _client.functions.invoke(
+          'account-delete',
+          body: {'scope': scope.wire, 'password': password},
+        );
+        closing = AccountClosing.fromJson(res.data as Map<String, dynamic>);
+      } on FunctionException catch (e) {
+        // e.g. 409 open_orders: "Finish or cancel your open orders first…"
+        throw deleteAccountFailure(e.details);
+      }
+      if (scope == ClosingScope.account) {
+        await _auth.signOut();
+      } else {
+        await _auth.refreshSession();
+      }
+      return null;
+    });
+    return closing;
+  }
+
+  @override
+  Future<List<AccountClosing>> closings() async {
+    var list = <AccountClosing>[];
+    await _guard(() async {
+      final rows = await _client
+          .schema('core')
+          .rpc<List<dynamic>>('my_closings');
+      list = [
+        for (final r in rows)
+          AccountClosing.fromJson(r as Map<String, dynamic>),
+      ];
+      return null;
+    });
+    return list;
+  }
+
+  @override
+  Future<void> keepAccount(ClosingScope scope) => _guard(() async {
     try {
-      await _client.functions.invoke('account-delete');
-    } on FunctionException catch (e) {
-      // e.g. 409 open_orders: "Finish or cancel your open orders first…"
-      throw deleteAccountFailure(e.details);
+      await _client
+          .schema('core')
+          .rpc<void>('keep_account', params: {'p_scope': scope.wire});
+    } on PostgrestException catch (e) {
+      if (!e.message.contains('nothing_to_keep')) rethrow;
+      throw const RejectedFailure(
+        'This was already erased or kept. Please log in again.',
+        code: 'nothing_to_keep',
+      );
     }
-    await _auth.signOut();
+    await _auth.refreshSession();
     return null;
   });
 

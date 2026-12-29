@@ -49,10 +49,11 @@ status: proposed
 ## 4. Keep data only as long as needed
 | Data | Keep |
 |---|---|
-| GPS trail points | 90 days |
-| Chat text | 180 days after the order (reports: until closed + 1 year) |
+| Live rider location | 1 day |
+| Chat text | 180 days after the order (longer while a report or ticket is open) |
 | Chat images, deposit proofs | 90 days |
-| KYC images | While the partner is active + 1 year |
+| KYC images | Partner: while active + 1 year. Customer: erased 30 days after deletion |
+| All other records | Privacy Policy section 5 (D43) |
 | Orders (no name after account delete) | 10 years (tax), confirm with accountant |
 
 ## 5. Mobile app hardening

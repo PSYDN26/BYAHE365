@@ -4,6 +4,7 @@ import 'package:byahe_core/byahe_core.dart';
 import 'package:byahe_ui/byahe_ui.dart';
 import 'package:feature_auth/src/auth_config.dart';
 import 'package:feature_auth/src/auth_redirect.dart';
+import 'package:feature_auth/src/closing_card.dart';
 import 'package:feature_auth/src/turnstile/turnstile.dart';
 import 'package:feature_auth/src/waiting_room.dart';
 import 'package:feature_auth/src/widgets.dart';
@@ -865,6 +866,10 @@ class _PendingScreenState extends ConsumerState<PendingScreen>
         'Account on hold',
         'Please contact Byahe365 support.',
       ),
+      AccountStatus.deleted => (
+        'You deleted this account',
+        'You can still keep it until the date below.',
+      ),
       AccountStatus.pendingReview => (
         'We are checking your application',
         'We will send you a message when your account is approved.',
@@ -884,6 +889,10 @@ class _PendingScreenState extends ConsumerState<PendingScreen>
             child: Chip(label: Text('Your ID: ${session!.publicId}')),
           ),
         const SizedBox(height: BSpace.lg),
+        if (session?.status == AccountStatus.deleted) ...[
+          ClosingCard(only: ClosingScope.ofRole(session?.role)),
+          const SizedBox(height: BSpace.lg),
+        ],
         if (session?.status == AccountStatus.pendingReview &&
             (session?.role == AppRole.deliveryRider ||
                 session?.role == AppRole.merchant)) ...[

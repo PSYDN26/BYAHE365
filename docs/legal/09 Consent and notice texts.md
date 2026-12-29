@@ -36,8 +36,9 @@ In-app version kyc-v2 (Dec 22 2026, `kycConsentText` in feature_profile kyc_scre
 "Chat and calls are open while your order is active. Keep it about the order. Numbers are hidden. [Report] [Block] · Community Rules"
 
 ## Delete account
-"Deleting your account removes your profile, addresses, saved items and chats. We keep order records the law requires (with your name removed where allowed). This cannot be undone."
-[Delete my account] (needs OTP)
+"Your account closes now and you are signed out. We erase it after 30 days. Until then you can log in and keep it. After that it cannot be undone. We keep orders 7 years for tax, without your name. Rider and merchant ID photos stay 1 year, and their name and business details 2 years, for claims. Finish open orders first. If you hold Byahe365 cash as a rider, hand it in."
+The person can also choose "Stop being a rider" or "Close my store" and keep the rest.
+[Delete my whole account] (needs the password)
 
 ## Merchant QR upload
 "Upload your **official** business deposit QR. Byahe365 checks it before customers can see it. Deposits go straight to you."

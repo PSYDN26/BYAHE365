@@ -19,7 +19,7 @@ Dashboard → Project Settings → Data API → Exposed schemas: add `core` and 
 ## 2. Edge Functions
 ```
 supabase functions deploy sms-send --no-verify-jwt     # called by Auth, signed with the hook secret
-supabase functions deploy account-delete               # called by signed-in users
+supabase functions deploy account-delete               # called by signed-in users (closes an account or one role; asks for the password)
 supabase functions deploy staff-mfa-prepare            # KYC reviewers: internal email so TOTP can enroll
 supabase functions deploy quote-create                 # server delivery fee
 supabase functions deploy call-ice                     # in-app calls: relay (TURN) login for the two people on a call
@@ -27,6 +27,7 @@ supabase functions deploy turn-usage                   # admin dashboard: relay 
 supabase functions deploy otp-ticket --no-verify-jwt   # before every SMS code: Turnstile (web), IP + device limits
 supabase functions deploy staff-setup --no-verify-jwt  # staff first sign-in: email + one-time code + own password (5 tries per code)
 supabase functions deploy ops-watch --no-verify-jwt    # hourly cron: Semaphore credit check (x-cron-secret)
+supabase functions deploy data-retention --no-verify-jwt # daily cron: erases closed accounts and records past their date (x-cron-secret)
 ```
 Deploy `otp-ticket` together with migration `20261221007000_otp_guard_and_ops_alerts.sql`
 and the new apps: from then on the Send SMS hook refuses codes without a ticket,
@@ -42,7 +43,7 @@ so older app builds can no longer sign up until updated.
 | `ROUTING_TOKEN` | Long random text; the same value is set on the routing Worker |
 | `TURNSTILE_SECRET_KEY` | Cloudflare → Turnstile → widget secret. Unset = web check skipped (staging only). Build web with `--dart-define=TURNSTILE_SITE_KEY=<site key>` |
 | `SEMAPHORE_LOW_CREDIT` | Optional. Alert below this balance (default 1000) |
-| `CRON_SECRET` | Long random text; also in Vault as `cron_secret` (notify-send, ops-watch) |
+| `CRON_SECRET` | Long random text; also in Vault as `cron_secret` (notify-send, ops-watch, data-retention) |
 
 `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and `SUPABASE_DB_URL` are given to
 functions automatically.
