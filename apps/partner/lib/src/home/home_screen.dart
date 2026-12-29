@@ -11,7 +11,13 @@ class HomeTab extends Notifier<int> {
   static const jobs = 1;
 
   @override
-  int build() => jobs;
+  int build() {
+    // A job opened from an alert is on the Jobs tab.
+    ref.listen(wantedJobProvider, (_, id) {
+      if (id != null) state = jobs;
+    });
+    return jobs;
+  }
 
   // Notifier state is the public surface the shell and alerts write.
   // ignore: use_setters_to_change_properties

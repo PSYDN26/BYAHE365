@@ -11,6 +11,7 @@ Future<void> main() async {
   final status = await initBackend(env);
   runApp(
     ProviderScope(
+      retry: retryUnlessRefused,
       overrides: [
         appEnvProvider.overrideWithValue(env),
         backendStatusProvider.overrideWithValue(status),

@@ -1,8 +1,8 @@
 ---
 title: QA spec
-version: 0.15.0
+version: 0.16.0
 updated: 2026-12-29
-checksum: 6e78c02f0c6a
+checksum: 2185644f6f7d
 ---
 # QA spec
 
@@ -21,7 +21,7 @@ Add a row when a feature is added to the project spec, before anyone builds it. 
 | F-05: Express parcels | M-23 | Order E2E, pgTAP |
 | F-06: Maps, fees and service areas | M-24, M-25 | pgTAP, Deno and widget tests |
 | F-07: Place search and community places | M-26 | pgTAP, widget tests |
-| F-08: Rider app | M-30, M-31, M-39, M-48 for the cash limit, M-50 for the route, M-56, M-57 and M-67 for jobs and online status | Order E2E, pgTAP (incl. rider_cash_test, delivery_route_test, alerts_per_app_test), widget tests (rider_cash_test, rider_online_test) |
+| F-08: Rider app | M-30, M-31, M-39, M-48 for the cash limit, M-50 for the route, M-56, M-57, M-67 and M-69 for jobs, job alerts and online status | Order E2E, pgTAP (incl. rider_cash_test, delivery_route_test, alerts_per_app_test), widget tests (rider_cash_test, rider_online_test, job_alert_test) |
 | F-09: Merchant web | M-32, M-33, M-49 and M-62 for modes | Order E2E, pgTAP (merchant_modes_test), widget tests (store_modes_test), Playwright |
 | F-10: Admin and support web | M-34, M-45 for fares, M-47 for rider assign, M-63 for dark mode | pgTAP (incl. fare_admin_test, assign_rider_test), widget tests, Playwright |
 | F-11: Chat and calls | M-35 for chat, M-52 for calls, M-53 for the relay usage card | pgTAP (chat_test, calls_test), widget tests (calls_test, relay_usage_test), Deno (turn_test) |
@@ -114,6 +114,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 | M-65 | With a number that is a customer and a rider, delete only the rider role | The Rider app shows the closing page with Keep my rider account. The Customer app still works |
 | M-66 | With a number that is a customer and a merchant, close only the store, then keep it | The store disappears from the Customer app at once and comes back after Keep my store. Its promotions stay ended |
 | M-67 | In the Rider app, go online, then open Earnings, Profile, Notifications, My documents, an order and its chat. Tap the status in the header, switch off, and look at the Jobs tab | Every header shows Online. The tap opens the switch and does not go offline by itself. After switching off, the header and the Jobs tab both say offline |
+| M-69 | As an online rider, tap Open or See job on a New job alert, from the pop-up, the phone's notification and the Notifications list. Do it once while the job is free, and once after another rider took it | The Jobs tab opens with the job on top under Job from your alert. For the taken job, a short message says that it is not available. No page loads forever |
 
 ## Devices
 
@@ -139,6 +140,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 
 ## Change log
 
+- **0.16.0** (2026-12-29, claude-code): M-69 job alerts
 - **0.15.0** (2026-12-29, claude-code): M-67 rider status in the header
 - **0.14.0** (2026-12-29, claude-code): M-64 to M-66 account deletion; M-13 changed
 - **0.13.0** (2026-12-29, claude-code): M-63 dark mode for super admins

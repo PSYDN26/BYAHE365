@@ -38,7 +38,7 @@ class PartnerApp extends ConsumerWidget {
               if (m.isNewJob) {
                 // A free job is taken on the Jobs tab (B365-054).
                 ref.read(homeTabProvider.notifier).show(HomeTab.jobs);
-                ref.invalidate(riderPoolProvider);
+                ref.read(wantedJobProvider.notifier).open(m.orderId);
                 router.go(HomeScreen.path);
                 return;
               }

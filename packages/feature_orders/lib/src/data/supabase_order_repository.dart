@@ -178,7 +178,10 @@ class SupabaseOrderRepository implements OrderRepository {
       );
     } on PostgrestException catch (e) {
       if (e.code == '42501') {
-        throw const RejectedFailure('You cannot see this order.');
+        throw const RejectedFailure(
+          'You cannot see this order.',
+          code: orderHiddenCode,
+        );
       }
       throw const NetworkFailure();
     }
@@ -382,7 +385,10 @@ class SupabaseOrderRepository implements OrderRepository {
       ).map(
         // Row security hides orders of other people: say so, do not wait forever.
         (l) => l.isEmpty
-            ? throw const RejectedFailure('You cannot see this order.')
+            ? throw const RejectedFailure(
+                'You cannot see this order.',
+                code: orderHiddenCode,
+              )
             : l.first,
       );
 }

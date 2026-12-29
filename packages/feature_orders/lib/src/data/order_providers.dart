@@ -101,6 +101,26 @@ final riderPoolProvider = FutureProvider<List<PoolJob>>(
   (ref) => ref.watch(orderRepositoryProvider).riderPool(),
 );
 
+/// The free job a rider opened from an alert. The Jobs tab shows it on top, or
+/// says that it is gone.
+class WantedJob extends Notifier<String?> {
+  @override
+  String? build() => null;
+
+  /// Opening the same alert again must still go to the Jobs tab.
+  @override
+  bool updateShouldNotify(String? previous, String? next) => true;
+
+  void open(String? orderId) {
+    state = orderId;
+    ref.invalidate(riderPoolProvider);
+  }
+
+  void clear() => state = null;
+}
+
+final wantedJobProvider = NotifierProvider<WantedJob, String?>(WantedJob.new);
+
 /// One cart line. Prices shown here are a preview; the server prices the
 /// order from the menu.
 class CartLine {

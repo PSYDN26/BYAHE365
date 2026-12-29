@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:byahe_ui/byahe_ui.dart';
 import 'package:feature_orders/src/data/notifications.dart';
+import 'package:feature_orders/src/data/order_providers.dart';
 import 'package:feature_orders/src/presentation/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -53,7 +54,10 @@ class _NotificationsListState extends ConsumerState<NotificationsList> {
   void _open(AppNotification n) {
     if (widget.onOpen case final open?) return open(context, n);
     // A rider cannot open an order before taking it: show the job list.
-    if (n.isNewJob) return context.go('/home');
+    if (n.isNewJob) {
+      ref.read(wantedJobProvider.notifier).open(n.orderId);
+      return context.go('/home');
+    }
     final order = n.orderId;
     final ticket = n.ticketId;
     if (ticket != null) {

@@ -4,6 +4,7 @@ import 'package:byahe_core/byahe_core.dart';
 import 'package:byahe_ui/byahe_ui.dart';
 import 'package:feature_orders/src/data/order_providers.dart';
 import 'package:feature_orders/src/data/rider_cash.dart';
+import 'package:feature_orders/src/data/rider_online.dart';
 import 'package:feature_orders/src/domain/models.dart';
 import 'package:feature_orders/src/presentation/order_routes.dart';
 import 'package:feature_orders/src/presentation/rider/cash_card.dart';
@@ -27,6 +28,9 @@ class _JobsViewState extends ConsumerState<JobsView> {
 
   /// One key per job the rider tries to grab; a retry reuses it.
   final _keys = <String, IdempotencyKey>{};
+
+  /// The alert's job for which a fresh job list arrived.
+  String? _checkedJob;
 
   @override
   void initState() {
@@ -52,6 +56,7 @@ class _JobsViewState extends ConsumerState<JobsView> {
             key: _keys.putIfAbsent(job.orderId, IdempotencyKey.generate),
             orderId: job.orderId,
           );
+      ref.read(wantedJobProvider.notifier).clear();
       ref
         ..invalidate(riderPoolProvider)
         ..invalidate(myOrdersProvider);
@@ -91,6 +96,17 @@ class _JobsViewState extends ConsumerState<JobsView> {
         .where((o) => o.riderId == me && o.status == OrderStatus.delivered)
         .length;
     final pool = ref.watch(riderPoolProvider);
+    ref.listen(riderPoolProvider, (_, next) {
+      if (next.isLoading || next.hasError) return;
+      final id = ref.read(wantedJobProvider);
+      if (id != _checkedJob) setState(() => _checkedJob = id);
+    });
+    // The job from the alert the rider opened, unless it is already theirs.
+    final wantedId = ref.watch(wantedJobProvider);
+    final wanted = mine.any((o) => o.id == wantedId && o.riderId == me)
+        ? null
+        : wantedId;
+    final wantedJob = pool.value?.where((j) => j.orderId == wanted).firstOrNull;
     return RefreshIndicator(
       onRefresh: () async {
         ref
@@ -108,6 +124,25 @@ class _JobsViewState extends ConsumerState<JobsView> {
                 key: ValueKey('share-${active.id}'),
                 orderId: active.id,
               ),
+            const SizedBox(height: 16),
+          ],
+          if (wantedJob != null) ...[
+            Text(
+              'Job from your alert',
+              style: bText(15, weight: FontWeight.w800),
+            ),
+            const SizedBox(height: 10),
+            _JobCard(
+              job: wantedJob,
+              canTake: active == null,
+              onTake: () => _grab(wantedJob),
+            ),
+            const SizedBox(height: 16),
+          ] else if (wanted != null && _checkedJob == wanted) ...[
+            WantedJobGone(
+              online: ref.watch(riderOnlineProvider.select((s) => s.online)),
+              onClose: ref.read(wantedJobProvider.notifier).clear,
+            ),
             const SizedBox(height: 16),
           ],
           // Never show "no active job" when the orders did not load.
@@ -184,20 +219,66 @@ class _JobsViewState extends ConsumerState<JobsView> {
                   ]
                 : [
                     for (final j in jobs)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: _JobCard(
-                          job: j,
-                          canTake: active == null,
-                          onTake: () => _grab(j),
+                      if (j != wantedJob)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: _JobCard(
+                            job: j,
+                            canTake: active == null,
+                            onTake: () => _grab(j),
+                          ),
                         ),
-                      ),
                   ],
           ),
         ],
       ),
     );
   }
+}
+
+/// The rider opened a "New job" alert, but the job is not in their list.
+class WantedJobGone extends StatelessWidget {
+  const WantedJobGone({required this.online, required this.onClose, super.key});
+
+  final bool online;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) => BCard(
+    key: const Key('wanted-job-gone'),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Icon(Icons.info_outline_rounded, color: BColors.orangeText),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                online ? 'This job is not available' : 'You are offline',
+                style: bText(13, weight: FontWeight.w800),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                online
+                    ? 'Another rider may have taken it, it was cancelled, or '
+                          'it is too far from you.'
+                    : 'Go online to see the job from your alert, if it is '
+                          'still free.',
+                style: bText(12),
+              ),
+            ],
+          ),
+        ),
+        IconButton(
+          tooltip: 'Close',
+          onPressed: onClose,
+          icon: const Icon(Icons.close_rounded, size: 18),
+        ),
+      ],
+    ),
+  );
 }
 
 /// Tells the rider why orders made with this same number are not in the list.

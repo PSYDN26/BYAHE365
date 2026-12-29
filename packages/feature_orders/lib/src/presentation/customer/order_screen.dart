@@ -7,6 +7,7 @@ import 'package:feature_orders/src/data/order_providers.dart';
 import 'package:feature_orders/src/data/store_modes.dart';
 import 'package:feature_orders/src/data/support.dart';
 import 'package:feature_orders/src/domain/models.dart';
+import 'package:feature_orders/src/domain/repositories.dart';
 import 'package:feature_orders/src/presentation/calls_screen.dart';
 import 'package:feature_orders/src/presentation/customer/rate_store_card.dart';
 import 'package:feature_orders/src/presentation/deposit_qr.dart';
@@ -44,6 +45,22 @@ class OrderScreen extends ConsumerWidget {
             ),
             Expanded(
               child: switch (order) {
+                AsyncValue(error: RejectedFailure(code: orderHiddenCode))
+                    when ref.watch(authSessionProvider).value?.role ==
+                        AppRole.deliveryRider =>
+                  EmptyView(
+                    key: const Key('rider-job-hidden'),
+                    icon: Icons.two_wheeler_rounded,
+                    title: 'This job is not yours',
+                    message:
+                        'You can open a job after you take it. It may still '
+                        'be free, or another rider has it.',
+                    actionLabel: 'See available jobs',
+                    onAction: () async {
+                      ref.read(wantedJobProvider.notifier).open(orderId);
+                      context.go('/home');
+                    },
+                  ),
                 AsyncValue(:final value?) => OrderDetail(
                   order: value,
                   merchantTools:
@@ -53,7 +70,9 @@ class OrderScreen extends ConsumerWidget {
                       ? MissingItemsPicker(order: value)
                       : null,
                 ),
-                AsyncError(:final error) => ErrorView(
+                // Riverpod says "loading" while it tries again after an error:
+                // show the error, not an endless spinner.
+                AsyncValue(:final error?) => ErrorView(
                   message: failureText(error, 'Could not load this order.'),
                   onRetry: () async => ref.invalidate(orderProvider(orderId)),
                 ),

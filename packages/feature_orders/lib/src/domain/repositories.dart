@@ -52,6 +52,9 @@ abstract interface class StoreRepository {
   Future<String> depositQrUrl(String path);
 }
 
+/// [RejectedFailure.code] when row security hides an order from this person.
+const orderHiddenCode = 'order_hidden';
+
 abstract interface class OrderRepository {
   Future<PlacedOrder> placeStoreOrder({
     required IdempotencyKey key,
