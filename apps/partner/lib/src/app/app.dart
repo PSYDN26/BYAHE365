@@ -53,10 +53,14 @@ class PartnerApp extends ConsumerWidget {
             // Background location + ongoing notification while a job is
             // active (B365-035, B365-048).
             child: ActiveDeliveryTracker(
-              // In-app calls ring here while the app is open (B365-033).
+              // In-app calls ring here while the app is open (B365-033); when it is
+              // closed the push rings (B365-066).
               child: IncomingCallWatcher(
-                onIncoming: (id) =>
-                    unawaited(router.push(CallPaths.call(id, incoming: true))),
+                onIncoming: (id, {required answer}) => unawaited(
+                  router.push(
+                    CallPaths.call(id, incoming: true, answer: answer),
+                  ),
+                ),
                 child: child ?? const SizedBox.shrink(),
               ),
             ),

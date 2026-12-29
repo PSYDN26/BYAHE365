@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { buildMessage } from "./fcm.ts";
+import { buildCallMessage, buildMessage, ringSeconds } from "./fcm.ts";
 
 const base = { token: "t", title: "Order BY-1", body: "Step 2 of 6", data: {}, alert: false };
 
@@ -21,4 +21,29 @@ Deno.test("other alerts keep their own notification", () => {
 Deno.test("a collapse key longer than APNs allows is dropped", () => {
   const m = buildMessage({ ...base, collapse: "x".repeat(65) });
   assertEquals("tag" in m.android.notification, false);
+});
+
+Deno.test("a call is data only on Android, so the app rings by itself when closed", () => {
+  const m = buildCallMessage({
+    ...base,
+    title: "Incoming call",
+    data: { type: "call", call_id: "c1", expires_at: String(Date.now() + 40_000) },
+  });
+  assertEquals("notification" in m, false);
+  assertEquals("notification" in m.android, false);
+  assertEquals(m.android.priority, "HIGH");
+  assertEquals(m.android.ttl, "40s");
+  assertEquals(m.webpush.notification.requireInteraction, true);
+  assertEquals(m.apns.payload.aps.alert.title, "Incoming call");
+});
+
+Deno.test("a call that is over is not sent", () => {
+  assertEquals(ringSeconds({ expires_at: "1000" }, 2000), 0);
+  assertEquals(ringSeconds({}, 2000), 0);
+  assertEquals(ringSeconds({ expires_at: "32000" }, 2000), 30);
+});
+
+Deno.test("a missed call replaces the ringing alert", () => {
+  const m = buildMessage({ ...base, data: { type: "call_missed", call_id: "c1" } });
+  assertEquals(m.android.notification.tag, "call-c1");
 });

@@ -19,13 +19,11 @@ class PartnersWebApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final env = ref.watch(appEnvProvider);
     final router = ref.watch(routerProvider);
-    // Stores take calls on the front-of-house or one-phone device (D30).
+    // A store's calls ring in every mode: POS is the default (D43), so a store
+    // with one device would never hear a call (B365-066).
     final ready = ref.watch(backendStatusProvider) == BackendStatus.ready;
-    final role = ready ? ref.watch(authSessionProvider).value?.role : null;
-    final mode = role == AppRole.merchant
-        ? ref.watch(storeModeProvider).value
-        : null;
-    final callsOn = mode == StoreMode.foh || mode == StoreMode.onePhone;
+    final merchant =
+        ready && ref.watch(authSessionProvider).value?.role == AppRole.merchant;
     return MaterialApp.router(
       title: 'Byahe365 Partners',
       debugShowCheckedModeBanner: false,
@@ -48,12 +46,21 @@ class PartnersWebApp extends ConsumerWidget {
               ),
             );
           },
-          // In-app calls ring here while the app is open (B365-033).
+          // In-app calls ring here while the app is open (B365-033); when it is
+          // closed the push rings (B365-066).
           child: IncomingCallWatcher(
-            enabled: callsOn,
-            onIncoming: (id) =>
-                unawaited(router.push(CallPaths.call(id, incoming: true))),
-            child: child ?? const SizedBox.shrink(),
+            enabled: merchant,
+            onIncoming: (id, {required answer}) => unawaited(
+              router.push(
+                CallPaths.call(id, incoming: true, answer: answer),
+              ),
+            ),
+            child: Column(
+              children: [
+                if (merchant) const CallAlertsCard(),
+                Expanded(child: child ?? const SizedBox.shrink()),
+              ],
+            ),
           ),
         ),
       ),

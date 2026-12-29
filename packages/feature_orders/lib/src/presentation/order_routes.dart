@@ -88,6 +88,7 @@ List<RouteBase> _orderDetail({bool help = false}) => [
     builder: (context, state) => CallScreen(
       callId: state.pathParameters['id']!,
       incoming: state.uri.queryParameters['in'] == '1',
+      answer: state.uri.queryParameters['answer'] == '1',
     ),
   ),
   GoRoute(

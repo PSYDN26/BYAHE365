@@ -1,4 +1,5 @@
 import 'package:byahe_core/byahe_core.dart';
+import 'package:byahe_notify/byahe_notify.dart';
 import 'package:byahe_partner/src/home/profile_panel.dart';
 import 'package:byahe_ui/byahe_ui.dart';
 import 'package:feature_orders/feature_orders.dart';
@@ -57,11 +58,18 @@ class HomeScreen extends ConsumerWidget {
           onTap: () => tabs.show(2),
         ),
       ],
-      child: switch (index) {
-        0 => online ? const EarningsView() : _offline,
-        1 => online ? const JobsView() : _offline,
-        _ => const ProfilePanel(),
-      },
+      child: Column(
+        children: [
+          if (online) const CallAlertsCard(),
+          Expanded(
+            child: switch (index) {
+              0 => online ? const EarningsView() : _offline,
+              1 => online ? const JobsView() : _offline,
+              _ => const ProfilePanel(),
+            },
+          ),
+        ],
+      ),
     );
   }
 }

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:byahe_core/byahe_core.dart';
+import 'package:byahe_notify/byahe_notify.dart';
 import 'package:byahe_ui/byahe_ui.dart';
 import 'package:feature_orders/feature_orders.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -44,11 +45,15 @@ class _Repo implements CallRepository {
   final inbox = <CallSignal>[];
   Call? ringing;
   AppFailure? startError;
+  AppFailure? answerError;
   int ended = 0;
   bool relay = false;
 
   @override
-  Future<void> answer(String callId) async => status = CallStatus.active;
+  Future<void> answer(String callId) async {
+    if (answerError case final e?) throw e;
+    status = CallStatus.active;
+  }
 
   @override
   Future<Call?> call(String callId) async => _call(status);
@@ -86,6 +91,36 @@ class _Repo implements CallRepository {
     if (startError case final e?) throw e;
     return 'k1';
   }
+}
+
+class _Alerts implements CallAlerts {
+  final log = <String>[];
+  final openedNow = StreamController<void>.broadcast();
+  OpenedCall? answered;
+
+  @override
+  Stream<void> get opened => openedNow.stream;
+  @override
+  Future<OpenedCall?> takeOpened() async {
+    final c = answered;
+    answered = null;
+    return c;
+  }
+
+  @override
+  Future<void> configure({required String url, required String key}) async {}
+  @override
+  Future<void> startRing() async => log.add('ring');
+  @override
+  Future<void> stopRing() async => log.add('stop');
+  @override
+  Future<void> callDone() async => log.add('done');
+  @override
+  Future<List<CallBlock>> blocks() async => const [];
+  @override
+  Future<void> fix(CallBlock block) async {}
+  @override
+  void dispose() {}
 }
 
 class _Media implements CallMedia {
@@ -266,6 +301,56 @@ void main() {
       s.dispose();
     });
 
+    test('ringing stops when the caller hangs up', () async {
+      final repo = _Repo();
+      final s = CallSession(
+        repo: repo,
+        media: _Media(),
+        callId: 'k1',
+        me: 'r1',
+        incoming: true,
+        poll: const Duration(milliseconds: 10),
+      );
+      repo.status = CallStatus.missed;
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+      expect(s.view.value.message, 'Missed call');
+      expect(repo.ended, 0);
+      s.dispose();
+    });
+
+    test('answered on another device: that call is not ended', () async {
+      final repo = _Repo()
+        ..answerError = const RejectedFailure('This call is over.');
+      final s = CallSession(
+        repo: repo,
+        media: _Media(),
+        callId: 'k1',
+        me: 'r1',
+        incoming: true,
+      );
+      await s.pickUp();
+      expect(s.view.value.phase, CallPhase.ended);
+      expect(repo.ended, 0);
+      s.dispose();
+    });
+
+    test('the caller stops after the ring time', () async {
+      final repo = _Repo();
+      final s = CallSession(
+        repo: repo,
+        media: _Media(),
+        callId: 'k1',
+        me: 'c1',
+        incoming: false,
+        ringFor: const Duration(milliseconds: 30),
+      );
+      await s.dial();
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+      expect(s.view.value.message, 'No answer');
+      expect(repo.ended, 1);
+      s.dispose();
+    });
+
     test('declining while ringing says so', () async {
       final repo = _Repo();
       final s = CallSession(
@@ -283,7 +368,13 @@ void main() {
   });
 
   group('screens', () {
-    Widget app(_Repo repo, _Media media, Widget home, {String me = 'c1'}) {
+    Widget app(
+      _Repo repo,
+      _Media media,
+      Widget home, {
+      String me = 'c1',
+      _Alerts? alerts,
+    }) {
       final router = GoRouter(
         routes: [
           GoRoute(
@@ -295,12 +386,15 @@ void main() {
             builder: (_, st) => CallScreen(
               callId: st.pathParameters['id']!,
               incoming: st.uri.queryParameters['in'] == '1',
+              answer: st.uri.queryParameters['answer'] == '1',
             ),
           ),
         ],
       );
       return ProviderScope(
         overrides: [
+          appEnvProvider.overrideWithValue(AppEnv.fromDefines()),
+          callAlertsProvider.overrideWithValue(alerts ?? _Alerts()),
           callRepositoryProvider.overrideWithValue(repo),
           callMediaFactoryProvider.overrideWithValue(() => media),
           authSessionProvider.overrideWithValue(
@@ -370,6 +464,7 @@ void main() {
     testWidgets('incoming call rings and can be answered', (tester) async {
       final repo = _Repo()..ringing = _call(CallStatus.ringing);
       final media = _Media();
+      final alerts = _Alerts();
       late GoRouter router;
       await tester.pumpWidget(
         app(
@@ -380,26 +475,72 @@ void main() {
               router = GoRouter.of(context);
               return IncomingCallWatcher(
                 every: const Duration(milliseconds: 100),
-                onIncoming: (id) =>
-                    unawaited(router.push(CallPaths.call(id, incoming: true))),
+                onIncoming: (id, {required answer}) => unawaited(
+                  router.push(
+                    CallPaths.call(id, incoming: true, answer: answer),
+                  ),
+                ),
                 child: const Text('home'),
               );
             },
           ),
           me: 'r1',
+          alerts: alerts,
         ),
       );
       await tester.pump(const Duration(milliseconds: 150));
       await tester.pumpAndSettle();
       expect(find.text('Incoming call about your order'), findsOneWidget);
+      expect(alerts.log, ['ring']);
       await tester.tap(find.byKey(const Key('call-answer')));
       await tester.pump();
+      expect(alerts.log, ['ring', 'stop']);
       expect(find.text('Connecting…'), findsOneWidget);
       expect(media.log, contains('open'));
       await tester.tap(find.byKey(const Key('call-hangup')));
       await tester.pump(const Duration(seconds: 3));
       await tester.pumpAndSettle();
       expect(find.text('home'), findsOneWidget);
+    });
+
+    testWidgets('Answer on the lock screen opens the call and picks up', (
+      tester,
+    ) async {
+      final repo = _Repo();
+      final media = _Media();
+      final alerts = _Alerts()..answered = (callId: 'k1', answer: true);
+      late GoRouter router;
+      await tester.pumpWidget(
+        app(
+          repo,
+          media,
+          Builder(
+            builder: (context) {
+              router = GoRouter.of(context);
+              return IncomingCallWatcher(
+                onIncoming: (id, {required answer}) => unawaited(
+                  router.push(
+                    CallPaths.call(id, incoming: true, answer: answer),
+                  ),
+                ),
+                child: const Text('home'),
+              );
+            },
+          ),
+          me: 'r1',
+          alerts: alerts,
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(repo.status, CallStatus.active);
+      expect(media.log, contains('open'));
+      expect(alerts.log, isNot(contains('ring')));
+      await tester.tap(find.byKey(const Key('call-hangup')));
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
+      expect(find.text('home'), findsOneWidget);
+      expect(alerts.log, contains('done'));
     });
   });
 }

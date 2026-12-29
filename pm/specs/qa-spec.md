@@ -1,8 +1,8 @@
 ---
 title: QA spec
-version: 0.14.0
+version: 0.15.0
 updated: 2026-12-29
-checksum: 99d4df57469d
+checksum: a0e85d2abdb6
 ---
 # QA spec
 
@@ -24,7 +24,7 @@ Add a row when a feature is added to the project spec, before anyone builds it. 
 | F-08: Rider app | M-30, M-31, M-39, M-48 for the cash limit, M-50 for the route, M-56 and M-57 for jobs and online status | Order E2E, pgTAP (incl. rider_cash_test, delivery_route_test, alerts_per_app_test), widget tests (rider_cash_test, rider_online_test) |
 | F-09: Merchant web | M-32, M-33, M-49 and M-62 for modes | Order E2E, pgTAP (merchant_modes_test), widget tests (store_modes_test), Playwright |
 | F-10: Admin and support web | M-34, M-45 for fares, M-47 for rider assign, M-63 for dark mode | pgTAP (incl. fare_admin_test, assign_rider_test), widget tests, Playwright |
-| F-11: Chat and calls | M-35 for chat, M-52 for calls, M-53 for the relay usage card | pgTAP (chat_test, calls_test), widget tests (calls_test, relay_usage_test), Deno (turn_test) |
+| F-11: Chat and calls | M-35 for chat, M-52 for calls, M-67 for ringing while the app is closed, M-53 for the relay usage card | pgTAP (chat_test, calls_test, calls_ring_test), widget tests (calls_test, call_alerts_test, relay_usage_test), Deno (turn_test) |
 | F-12: Alerts and notifications | M-36 and M-43, need Firebase; M-46 for the in-app list; M-60 for the credit alert | pgTAP for the queue, the list and the progress notification (notification_list_test, order_progress_notification_test), Deno (fcm_test), pgTAP otp_guard_test for system alerts, widget tests (notifications_test) |
 | F-13: Large-order deposits and paying the store | M-37, M-55 | Order E2E, pgTAP (store_payment_test), unit tests (store_payment_test) |
 | F-14: Homepage and ads | M-38 | pgTAP, widget tests |
@@ -113,6 +113,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 | M-64 | Sign in again to the account from M-13 and tap Keep my account | The account works again with its name, addresses and orders |
 | M-65 | With a number that is a customer and a rider, delete only the rider role | The Rider app shows the closing page with Keep my rider account. The Customer app still works |
 | M-66 | With a number that is a customer and a merchant, close only the store, then keep it | The store disappears from the Customer app at once and comes back after Keep my store. Its promotions stay ended |
+| M-67 | Two Android phones with an active order. On the called phone: allow notifications and the microphone, then (a) go to another app, (b) swipe the app away, (c) lock the phone. Call it each time from the other phone. Do it both ways: rider calls customer, customer calls rider. Then let one call ring out, and hang up one before it is answered. Also call a store whose web page is in a background tab | Within a few seconds the phone rings and vibrates, with a ring screen when locked. Answer opens the call with sound both ways. Decline ends the call on the caller's phone and the app stays closed. Ringing stops when the caller hangs up, and a Missed call alert shows. After 45 seconds the caller sees No answer. In silent mode there is no ringtone. With notifications off, the app shows a card with Open settings. The store's computer shows an alert |
 
 ## Devices
 
@@ -138,6 +139,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 
 ## Change log
 
+- **0.15.0** (2026-12-29, claude-code): M-67 calls ring when the app is closed
 - **0.14.0** (2026-12-29, claude-code): M-64 to M-66 account deletion; M-13 changed
 - **0.13.0** (2026-12-29, claude-code): M-63 dark mode for super admins
 - **0.12.0** (2026-12-29, claude-code): M-62 POS opens by default

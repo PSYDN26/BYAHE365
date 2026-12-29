@@ -58,9 +58,15 @@ class CallSession {
     required bool incoming,
     this.poll = const Duration(milliseconds: 700),
     this.maxLength = const Duration(minutes: 30),
+    this.ringFor = const Duration(seconds: 45),
   }) : view = ValueNotifier(
          CallView(phase: incoming ? CallPhase.incoming : CallPhase.dialing),
-       );
+       ) {
+    if (incoming) {
+      // Stops ringing when the caller hangs up or someone else answers.
+      _ring = Timer.periodic(poll * 2, (_) => unawaited(_checkRinging()));
+    }
+  }
 
   final CallRepository repo;
   final CallMedia media;
@@ -68,10 +74,14 @@ class CallSession {
   final String me;
   final Duration poll;
   final Duration maxLength;
+
+  /// The server ends a call nobody answers after 45 s; the caller stops too.
+  final Duration ringFor;
   final ValueNotifier<CallView> view;
 
   Timer? _poll;
   Timer? _clock;
+  Timer? _ring;
   int _lastSignal = 0;
   int _ticks = 0;
   bool _remoteSet = false;
@@ -83,6 +93,9 @@ class CallSession {
 
   /// Caller: open the microphone and send the offer.
   Future<void> dial() async {
+    _ring = Timer(ringFor, () {
+      if (_v.phase == CallPhase.dialing) unawaited(_stop('No answer'));
+    });
     try {
       await _openMedia();
       final offer = await media.offer();
@@ -95,9 +108,20 @@ class CallSession {
 
   /// Callee: pick up, open the microphone, answer the offer.
   Future<void> pickUp() async {
+    if (_v.phase != CallPhase.incoming) return;
+    _ring?.cancel();
     _v = _v.copyWith(phase: CallPhase.connecting);
     try {
       await repo.answer(callId);
+    } on RejectedFailure catch (e) {
+      // Over, or answered on another device: never end that call.
+      _finish(e.message);
+      return;
+    } on Object catch (e) {
+      await _fail(e);
+      return;
+    }
+    try {
       await _openMedia();
       _startPolling();
     } on Object catch (e) {
@@ -109,7 +133,11 @@ class CallSession {
   Future<void> hangUp() async {
     if (_v.phase == CallPhase.ended) return;
     final declined = _v.phase == CallPhase.incoming;
-    _finish(declined ? 'Call declined' : 'Call ended');
+    await _stop(declined ? 'Call declined' : 'Call ended');
+  }
+
+  Future<void> _stop(String why) async {
+    _finish(why);
     try {
       await repo.end(callId);
     } on AppFailure {
@@ -132,6 +160,7 @@ class CallSession {
 
   void dispose() {
     _poll?.cancel();
+    _ring?.cancel();
     _clock?.cancel();
     if (_v.phase != CallPhase.ended) unawaited(hangUp());
     view.dispose();
@@ -169,6 +198,29 @@ class CallSession {
         unawaited(_fail(const NetworkFailure()));
       case MediaState.connecting || MediaState.closed:
         break;
+    }
+  }
+
+  Future<void> _checkRinging() async {
+    if (_busy) return;
+    _busy = true;
+    try {
+      final c = await repo.call(callId);
+      if (_v.phase != CallPhase.incoming) return;
+      switch (c?.status) {
+        case CallStatus.ringing:
+          break;
+        case CallStatus.active:
+          _finish('Answered on another device');
+        case CallStatus.declined:
+          _finish('Call declined');
+        case CallStatus.missed || CallStatus.ended || null:
+          _finish('Missed call');
+      }
+    } on AppFailure {
+      // Try again on the next tick.
+    } finally {
+      _busy = false;
     }
   }
 
@@ -249,6 +301,7 @@ class CallSession {
 
   void _finish(String why) {
     _poll?.cancel();
+    _ring?.cancel();
     _clock?.cancel();
     _v = _v.copyWith(phase: CallPhase.ended, message: why);
   }
