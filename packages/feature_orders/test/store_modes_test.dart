@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:byahe_core/byahe_core.dart';
 import 'package:byahe_ui/byahe_ui.dart';
 import 'package:feature_orders/feature_orders.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -37,6 +40,8 @@ Order _order(String id, String status, {int deposit = 0}) => Order.fromRow({
 class _Modes implements StoreModeRepository {
   final holders = <StoreMode, String>{};
   final labels = <StoreMode, String>{};
+  final seen = <StoreMode, DateTime>{};
+  bool noStore = false;
 
   @override
   Future<ModeClaim> claim(
@@ -45,9 +50,13 @@ class _Modes implements StoreModeRepository {
     required String label,
     bool takeOver = false,
   }) async {
+    if (noStore) throw const RejectedFailure('Set up your store first.');
     final held = holders[mode];
     if (held != null && held != deviceId && !takeOver) {
-      return ModeTaken(label: labels[mode]!);
+      return ModeTaken(
+        label: labels[mode]!,
+        seenAt: seen[mode] ?? DateTime.now(),
+      );
     }
     holders.removeWhere((_, d) => d == deviceId);
     holders[mode] = deviceId;
@@ -95,7 +104,106 @@ Widget _gate({Duration every = const Duration(minutes: 1)}) => StoreModeGate(
   builder: (_, mode) => Scaffold(body: Text('In ${mode.label}')),
 );
 
+/// What Change mode in the side menu does.
+Future<void> _changeMode(WidgetTester tester) async {
+  final container = ProviderScope.containerOf(
+    tester.element(find.byType(StoreModeGate)),
+  );
+  await container.read(storeModeProvider.notifier).release();
+  await tester.pumpAndSettle();
+}
+
+/// Each account has its own store; null = not set up yet.
+class _Stores extends Fake implements StoreRepository {
+  _Stores(this.current);
+  Store? current;
+  @override
+  Future<Store?> myStore() async => current;
+}
+
+AuthSession _merchant(String id) => AuthSession(
+  userId: id,
+  role: AppRole.merchant,
+  status: AccountStatus.active,
+);
+
 void main() {
+  testWidgets('opens in POS without asking; Change mode shows the choice', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1000, 2000);
+    addTearDown(tester.view.reset);
+    final modes = _Modes();
+    await tester.pumpWidget(_app(_gate(), modes: modes));
+    await tester.pumpAndSettle();
+    expect(find.text('In POS'), findsOneWidget);
+    expect(modes.holders[StoreMode.pos], 'd1');
+
+    await _changeMode(tester);
+    expect(find.text('How will you use this device?'), findsOneWidget);
+    expect(find.byKey(const Key('mode-notice')), findsNothing);
+  });
+
+  testWidgets('a device keeps the mode it holds', (tester) async {
+    final modes = _Modes()..holders[StoreMode.foh] = 'd1';
+    await tester.pumpWidget(_app(_gate(), modes: modes));
+    await tester.pumpAndSettle();
+    expect(find.text('In Front of house'), findsOneWidget);
+    expect(modes.holders[StoreMode.pos], isNull);
+  });
+
+  testWidgets('POS moves here when the other device was closed', (
+    tester,
+  ) async {
+    final modes = _Modes()
+      ..holders[StoreMode.pos] = 'old'
+      ..labels[StoreMode.pos] = 'Old laptop'
+      ..seen[StoreMode.pos] = DateTime.now().subtract(
+        const Duration(minutes: 11),
+      );
+    await tester.pumpWidget(_app(_gate(), modes: modes));
+    await tester.pumpAndSettle();
+    expect(find.text('In POS'), findsOneWidget);
+    expect(modes.holders[StoreMode.pos], 'd1');
+  });
+
+  test(
+    'another account in the same browser starts without the old store',
+    () async {
+      final session = StreamController<AuthSession?>();
+      addTearDown(session.close);
+      final stores = _Stores(_store);
+      final modes = _Modes();
+      final c = ProviderContainer(
+        overrides: [
+          authSessionProvider.overrideWith((_) => session.stream),
+          storeRepositoryProvider.overrideWithValue(stores),
+          storeModeRepositoryProvider.overrideWithValue(modes),
+          deviceIdStoreProvider.overrideWithValue(const _Device('d1')),
+        ],
+      );
+      addTearDown(c.dispose);
+      final live = <String?>[];
+      c
+        ..listen(myLiveStoreIdProvider, (_, v) => live.add(v))
+        ..listen(storeModeProvider, (_, _) {});
+      session.add(_merchant('a'));
+      await pumpEventQueue();
+      expect(c.read(myLiveStoreIdProvider), 's1');
+      expect(c.read(storeModeProvider).value, StoreMode.pos);
+
+      // The next account has no store: no mode is claimed for it.
+      stores.current = null;
+      modes.noStore = true;
+      session.add(_merchant('b'));
+      await pumpEventQueue();
+      expect(live.last, isNull);
+      expect(c.read(myStoreProvider).value, isNull);
+      expect(c.read(storeModeProvider).hasError, isFalse);
+      expect(c.read(storeModeProvider).value, isNull);
+    },
+  );
+
   testWidgets('pick a mode; a held mode asks before moving it', (
     tester,
   ) async {
@@ -107,6 +215,10 @@ void main() {
     await tester.pumpWidget(_app(_gate(), modes: modes));
     await tester.pumpAndSettle();
     expect(find.text('How will you use this device?'), findsOneWidget);
+    expect(
+      find.textContaining('POS is in use on "Counter tablet"'),
+      findsOneWidget,
+    );
 
     await tester.tap(find.byKey(const Key('mode-pos')));
     await tester.pumpAndSettle();
@@ -134,6 +246,7 @@ void main() {
     final modes = _Modes();
     await tester.pumpWidget(_app(_gate(), modes: modes));
     await tester.pumpAndSettle();
+    await _changeMode(tester);
     await tester.enterText(
       find.byKey(const Key('mode-device-name')),
       'Kitchen phone',

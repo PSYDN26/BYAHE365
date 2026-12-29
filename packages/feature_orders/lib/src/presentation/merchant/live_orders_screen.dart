@@ -23,6 +23,26 @@ class LiveOrdersView extends ConsumerStatefulWidget {
 
 class _LiveOrdersViewState extends ConsumerState<LiveOrdersView> {
   String? _selected;
+  Timer? _approval;
+
+  @override
+  void initState() {
+    super.initState();
+    // While the store waits for approval, look again so that the POS opens
+    // by itself once the store is live.
+    _approval = Timer.periodic(const Duration(seconds: 30), (_) {
+      final s = ref.read(myStoreProvider).value;
+      if (s != null && s.status != StoreStatus.live) {
+        ref.invalidate(myStoreProvider);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _approval?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {

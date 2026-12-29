@@ -189,12 +189,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     if (role != AppRole.merchant) return _shell(context, ready, role);
     // Modes start once the store is live; before that the merchant sets up
     // the store and menu on any device.
-    final store = ref.watch(myStoreProvider).value;
-    if (store == null || store.status != StoreStatus.live) {
+    if (ref.watch(myLiveStoreIdProvider) == null) {
       _mode = null;
       return _shell(context, ready, role);
     }
-    // Merchants pick POS, front of house or one-phone mode per device.
+    // Opens in POS; Change mode offers front of house and one phone.
     return StoreModeGate(
       onLogOut: () => unawaited(ref.read(authRepositoryProvider).signOut()),
       builder: (context, mode) {

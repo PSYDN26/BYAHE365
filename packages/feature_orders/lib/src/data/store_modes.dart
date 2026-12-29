@@ -1,4 +1,6 @@
 import 'package:byahe_core/byahe_core.dart';
+import 'package:clock/clock.dart';
+import 'package:feature_orders/src/data/order_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:meta/meta.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -174,11 +176,44 @@ final storeModeNoticeProvider = NotifierProvider<StoreModeNotice, String?>(
 
 /// The mode this device holds (null = show the mode picker). The server
 /// is the truth, so it is checked at start and every minute.
+///
+/// A device with no mode opens in POS without asking (Sherwin, 2026-12-29).
+/// The picker shows only after Change mode, or when another device is using
+/// POS right now.
 class StoreModeController extends AsyncNotifier<StoreMode?> {
+  /// A device in use reports every minute. Silent for this long = closed.
+  static const idleAfter = Duration(minutes: 10);
+
   @override
   Future<StoreMode?> build() async {
+    // Modes start once the store is live; a new store or account starts over.
+    if (ref.watch(myLiveStoreIdProvider) == null) return null;
+    final repo = ref.read(storeModeRepositoryProvider);
+    final notice = ref.read(storeModeNoticeProvider.notifier);
     final id = await ref.read(deviceIdStoreProvider).deviceId();
-    return ref.read(storeModeRepositoryProvider).heartbeat(id);
+    final held = await repo.heartbeat(id);
+    if (held != null) return held;
+
+    const pos = StoreMode.pos;
+    final label = '${pos.label} device';
+    var r = await repo.claim(pos, deviceId: id, label: label);
+    if (r is ModeTaken) {
+      final seen = r.seenAt;
+      if (seen != null && clock.now().difference(seen) > idleAfter) {
+        r = await repo.claim(pos, deviceId: id, label: label, takeOver: true);
+      }
+    }
+    if (r is ModeTaken) {
+      if (ref.mounted) {
+        notice.set(
+          'POS is in use on "${r.label}". Pick another mode, or tap POS to '
+          'move it here.',
+        );
+      }
+      return null;
+    }
+    if (ref.mounted) notice.set(null);
+    return pos;
   }
 
   Future<ModeClaim> claim(
