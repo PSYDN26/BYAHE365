@@ -146,6 +146,7 @@ Each need is also the "Blocked" text of its ticket. The tickets are the current 
 Cloudflare Turnstile site key + secret · staging Auth settings confirmation (Phone, access-token hook, TOTP, rate limits; publishable key already verified) · Apple ad hoc signing (cert + profile) for sideload · Google Play $25 · Firebase project · Sentry · Supabase Pro for production · Semaphore key into Supabase secrets + go for live SMS · company legal details + lawyer review of `docs/legal` · support phone/email · final app IDs OK.
 
 ## 8. Change log (newest first, one line each)
+- 2026-12-29 Claude: B365-063 account deletion and keep periods proposed to Sherwin (Claude Doc https://claude.ai/artifact/32c1pUQGm1qq7Mgnvi3jfx); nothing built yet, wait for his choice before changing `core.delete_account`.
 - 2026-12-29 Claude: B365-059 route confirmation removed for Food, Express, Pasalubong; the shortest road route sets the price and the map line (D42, migration 20261229002000).
 - 2026-12-29 Claude: B365-058 low Semaphore credit alert told once instead of every hour (migration 20261229001000); new read-only staging step `diagnose-alerts`.
 - 2026-12-28 Claude: B365-057 staff see the real reason when a job hand-over or cash record is refused; own-order riders not offered; order list refreshes with the late panel.

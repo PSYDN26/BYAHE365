@@ -1,0 +1,27 @@
+{
+  "id": "B365-063",
+  "title": "Account deletion with set keep periods",
+  "type": "feature",
+  "feature": "F-17",
+  "priority": "P1",
+  "blocked": "Sherwin to choose the keep periods",
+  "description": "Item 3 of Sherwin's Dec 29 list. Delete one role or the whole account, keep each kind of record only for its set period, and erase it on a schedule. The proposal with a rule per record is with Sherwin. Covers B365-037 too.",
+  "acceptance": [
+    "Sherwin has chosen the keep periods",
+    "A person can delete one role or the whole account in the app and on the web page",
+    "Every kept record has an end date and is erased on a schedule",
+    "The app, the delete page and the legal drafts say the same thing",
+    "Database tests cover each record type"
+  ],
+  "phase": "backlog",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-29T06:23:37.046Z",
+      "note": ""
+    }
+  ],
+  "created": "2026-12-29T06:23:37.046Z",
+  "updated": "2026-12-29T06:23:37.048Z"
+}
