@@ -4,7 +4,7 @@
   "type": "feature",
   "feature": "F-10",
   "priority": "P2",
-  "blocked": "",
+  "blocked": "Sherwin to run M-63 on staging",
   "description": "",
   "acceptance": [
     "A super admin can turn dark mode on and off in the side menu",
@@ -12,7 +12,7 @@
     "Every page a super admin opens is readable in dark mode",
     "Merchants, other staff and the sign-in pages stay light"
   ],
-  "phase": "build",
+  "phase": "test",
   "history": [
     {
       "phase": "backlog",
@@ -25,8 +25,14 @@
       "harness": "claude-code",
       "at": "2026-12-29T06:23:46.956Z",
       "note": "Started: dark palette in byahe_ui, switch in the side menu for super admins"
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-29T06:36:04.016Z",
+      "note": "Built. Checked: 256 widget and unit tests pass, contrast test 4.5:1 on dark colours, all super admin pages opened in a browser with mocked data in dark mode, refresh keeps it, log out goes back to light"
     }
   ],
   "created": "2026-12-29T06:23:46.907Z",
-  "updated": "2026-12-29T06:23:46.956Z"
+  "updated": "2026-12-29T06:36:04.067Z"
 }

@@ -1,8 +1,8 @@
 ---
 title: QA spec
-version: 0.12.0
+version: 0.13.0
 updated: 2026-12-29
-checksum: 1af21cbfb623
+checksum: 1c1671789357
 ---
 # QA spec
 
@@ -23,7 +23,7 @@ Add a row when a feature is added to the project spec, before anyone builds it. 
 | F-07: Place search and community places | M-26 | pgTAP, widget tests |
 | F-08: Rider app | M-30, M-31, M-39, M-48 for the cash limit, M-50 for the route, M-56 and M-57 for jobs and online status | Order E2E, pgTAP (incl. rider_cash_test, delivery_route_test, alerts_per_app_test), widget tests (rider_cash_test, rider_online_test) |
 | F-09: Merchant web | M-32, M-33, M-49 and M-62 for modes | Order E2E, pgTAP (merchant_modes_test), widget tests (store_modes_test), Playwright |
-| F-10: Admin and support web | M-34, M-45 for fares, M-47 for rider assign | pgTAP (incl. fare_admin_test, assign_rider_test), widget tests, Playwright |
+| F-10: Admin and support web | M-34, M-45 for fares, M-47 for rider assign, M-63 for dark mode | pgTAP (incl. fare_admin_test, assign_rider_test), widget tests, Playwright |
 | F-11: Chat and calls | M-35 for chat, M-52 for calls, M-53 for the relay usage card | pgTAP (chat_test, calls_test), widget tests (calls_test, relay_usage_test), Deno (turn_test) |
 | F-12: Alerts and notifications | M-36 and M-43, need Firebase; M-46 for the in-app list; M-60 for the credit alert | pgTAP for the queue, the list and the progress notification (notification_list_test, order_progress_notification_test), Deno (fcm_test), pgTAP otp_guard_test for system alerts, widget tests (notifications_test) |
 | F-13: Large-order deposits and paying the store | M-37, M-55 | Order E2E, pgTAP (store_payment_test), unit tests (store_payment_test) |
@@ -109,6 +109,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 | M-60 | With the Semaphore balance under the alert limit, tap Resolve on the credit alert in the staff dashboard, then look again the next day | The credit alert does not come back by itself. It comes again only when the balance is half of the last one told, or after 7 days, and there is never more than one credit card |
 | M-61 | As a merchant, start one automatic discount and one voucher, then delete the merchant account in Profile. As staff, open Promotions | No promotion of that store is on the staff list. Promotions of other stores are still there |
 | M-62 | Sign in as a merchant with a live store, then log out and sign in on the same browser as a merchant with no store yet. Also leave a store on "waiting for approval" on the Orders page while staff approve it | The live store opens in POS with no question. The mode choice shows only from Change mode, or when POS was used on another device in the last 10 minutes. The merchant with no store sees "Set up your store" and never the mode choice. The approved store opens in POS within a minute, with no refresh |
+| M-63 | Sign in as a super admin on the web. In the side menu, turn on Dark mode, open every page, one order, one chat and one form, then refresh. Log out, then sign in on the same browser as a merchant | All pages are dark and every text is easy to read (maps stay light). Dark mode is still on after the refresh. The sign-in page and the merchant pages are light, and the merchant has no Dark mode switch |
 
 ## Devices
 
@@ -134,6 +135,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 
 ## Change log
 
+- **0.13.0** (2026-12-29, claude-code): M-63 dark mode for super admins
 - **0.12.0** (2026-12-29, claude-code): M-62 POS opens by default
 - **0.11.0** (2026-12-29, claude-code): M-61 promotions end when the store owner deletes the account
 - **0.10.0** (2026-12-29, claude-code): M-50 rewritten: no confirm step, same route for price and map
