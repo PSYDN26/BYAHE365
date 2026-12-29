@@ -1,0 +1,30 @@
+{
+  "id": "B365-058",
+  "title": "Staff get the same Semaphore credit alert every hour",
+  "type": "bug",
+  "feature": "F-12",
+  "priority": "P1",
+  "blocked": "",
+  "description": "",
+  "acceptance": [
+    "A system alert that is still open is sent again at most once a day",
+    "Only codes for sign-up and password reset use Semaphore credits"
+  ],
+  "phase": "build",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-29T05:27:38.598Z",
+      "note": ""
+    },
+    {
+      "phase": "build",
+      "harness": "claude-code",
+      "at": "2026-12-29T05:27:48.421Z",
+      "note": "Started: read-only check of SMS codes and staff alerts on staging"
+    }
+  ],
+  "created": "2026-12-29T05:27:38.598Z",
+  "updated": "2026-12-29T05:27:48.421Z"
+}
