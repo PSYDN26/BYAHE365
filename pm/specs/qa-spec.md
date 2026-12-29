@@ -1,8 +1,8 @@
 ---
 title: QA spec
-version: 0.8.0
-updated: 2026-12-28
-checksum: 41242009e14c
+version: 0.9.0
+updated: 2026-12-29
+checksum: 1b1f3a218502
 ---
 # QA spec
 
@@ -25,7 +25,7 @@ Add a row when a feature is added to the project spec, before anyone builds it. 
 | F-09: Merchant web | M-32, M-33, M-49 for modes | Order E2E, pgTAP (merchant_modes_test), widget tests (store_modes_test), Playwright |
 | F-10: Admin and support web | M-34, M-45 for fares, M-47 for rider assign | pgTAP (incl. fare_admin_test, assign_rider_test), widget tests, Playwright |
 | F-11: Chat and calls | M-35 for chat, M-52 for calls, M-53 for the relay usage card | pgTAP (chat_test, calls_test), widget tests (calls_test, relay_usage_test), Deno (turn_test) |
-| F-12: Alerts and notifications | M-36 and M-43, need Firebase; M-46 for the in-app list | pgTAP for the queue, the list and the progress notification (notification_list_test, order_progress_notification_test), Deno (fcm_test), widget tests (notifications_test) |
+| F-12: Alerts and notifications | M-36 and M-43, need Firebase; M-46 for the in-app list; M-60 for the credit alert | pgTAP for the queue, the list and the progress notification (notification_list_test, order_progress_notification_test), Deno (fcm_test), pgTAP otp_guard_test for system alerts, widget tests (notifications_test) |
 | F-13: Large-order deposits and paying the store | M-37, M-55 | Order E2E, pgTAP (store_payment_test), unit tests (store_payment_test) |
 | F-14: Homepage and ads | M-38 | pgTAP, widget tests |
 | F-15: Support and ratings | M-44 for support tickets, M-51 for ratings | pgTAP (support_tickets_test, store_ratings_test), widget tests (support_test, rate_store_test), order E2E |
@@ -106,6 +106,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 | M-57 | As a rider, go online, open Earnings and Profile, go back to Jobs, then close the app and open it again. Switch off, close and reopen | Online stays on after the tab change and after the restart, with no change to offline in between. After switching off, it stays off |
 | M-58 | With one number that is a customer and a merchant, order from your own store in the Customer app. On the web, accept it, chat as the store and mark it ready. Deliver it with a rider who uses a different number | The order goes through every step; customer alerts show in the Customer app and store alerts on the web; the chat shows which side wrote; the store cannot be rated by its owner |
 | M-59 | As staff, open Orders with a late order placed by a customer who is also a rider; tap Assign rider. Then give another late order to a different rider, and give a third one to that same, now busy rider from a dialog opened before | The customer is not in the list of riders; the first hand-over works; the refused one says that rider already has a job, not "No connection"; the orders below the red panel match it |
+| M-60 | With the Semaphore balance under the alert limit, tap Resolve on the credit alert in the staff dashboard, then look again the next day | The credit alert does not come back by itself. It comes again only when the balance is half of the last one told, or after 7 days, and there is never more than one credit card |
 
 ## Devices
 
@@ -131,6 +132,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 
 ## Change log
 
+- **0.9.0** (2026-12-29, claude-code): M-60 low-credit alert is not repeated
 - **0.8.0** (2026-12-28, claude-code): M-59 staff see why a job hand-over is refused
 - **0.7.0** (2026-12-28, claude-code): M-58 owner orders from own store
 - **0.6.0** (2026-12-28, claude-code): M-56 rider job stays, M-57 rider stays online

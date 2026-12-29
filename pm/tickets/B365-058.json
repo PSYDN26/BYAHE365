@@ -5,10 +5,11 @@
   "feature": "F-12",
   "priority": "P1",
   "blocked": "",
-  "description": "",
+  "description": "Sherwin: too many Semaphore notifications. Staging showed 13 identical low-credit alerts in 21 hours, against 9 SMS codes sent. Resolving one did not stop the next.",
   "acceptance": [
-    "A system alert that is still open is sent again at most once a day",
-    "Only codes for sign-up and password reset use Semaphore credits"
+    "Low credit is told once, then again at half the balance or after 7 days",
+    "Resolving the alert does not bring it back",
+    "Each kind of system alert has at most one open card"
   ],
   "phase": "build",
   "history": [
@@ -26,5 +27,5 @@
     }
   ],
   "created": "2026-12-29T05:27:38.598Z",
-  "updated": "2026-12-29T05:27:48.421Z"
+  "updated": "2026-12-29T05:29:47.346Z"
 }

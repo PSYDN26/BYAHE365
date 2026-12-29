@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(13);
+select plan(22);
 
 insert into auth.users (id, phone, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000000000f7', '639175557001', '{}');
@@ -35,6 +35,22 @@ insert into core.otp_sends (phone, sent_at) select '+639179990000', now() - inte
 select core.otp_ticket_issue('+639171114444', '198.51.100.5', null, 'app');
 select is((core.otp_try_reserve('+639171114444')).reason, 'global_limit', 'hard stop at 1500 per hour');
 select is(core.ops_alert_raise('otp_global_stop'), false, 'one open alert per kind per hour');
+
+-- Low Semaphore credit: told once, not every hour (B365-058).
+delete from core.notification_outbox where user_id = '00000000-0000-0000-0000-0000000000f7';
+select is(core.ops_alert_raise('sms_credit_low', '{"balance": 988}'), true, 'low credit is told');
+update core.ops_alerts set created_at = now() - interval '2 hours' where kind = 'sms_credit_low';
+select is(core.ops_alert_raise('sms_credit_low', '{"balance": 986}'), false, 'not again two hours later');
+update core.ops_alerts set resolved_at = now() where kind = 'sms_credit_low';
+select is(core.ops_alert_raise('sms_credit_low', '{"balance": 984}'), false, 'resolving it does not bring it back');
+select is(core.ops_alert_raise('sms_credit_low', '{"balance": 494}'), true, 'told again at half the balance');
+select is(core.ops_alert_raise('sms_credit_low', '{"balance": 490}'), false, 'then quiet again');
+update core.ops_alerts set created_at = created_at - interval '8 days' where kind = 'sms_credit_low';
+select is(core.ops_alert_raise('sms_credit_low', '{"balance": 480}'), true, 'reminder after 7 days');
+select is((select count(*)::int from core.notification_outbox where user_id = '00000000-0000-0000-0000-0000000000f7'), 3, 'one push per alert told');
+select is((select count(*)::int from core.ops_alerts where kind = 'sms_credit_low' and resolved_at is null), 1, 'one open card on the dashboard');
+update core.ops_alerts set created_at = now() - interval '2 hours' where kind = 'otp_global_stop';
+select is(core.ops_alert_raise('otp_global_stop'), true, 'urgent alerts still repeat after an hour');
 
 select * from finish();
 rollback;
