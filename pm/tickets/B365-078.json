@@ -32,8 +32,14 @@
       "harness": "claude-code",
       "at": "2026-12-29T11:18:21.997Z",
       "note": "Full pgTAP, feature_profile, feature_auth, feature_admin and web tests and analyze pass locally"
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-29T11:35:10.307Z",
+      "note": "On staging: migration and web from 874f712. MVP CI run 52509425821 passed"
     }
   ],
   "created": "2026-12-29T11:18:21.905Z",
-  "updated": "2026-12-29T11:18:22.043Z"
+  "updated": "2026-12-29T11:35:10.309Z"
 }
