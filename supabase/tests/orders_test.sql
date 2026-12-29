@@ -85,6 +85,8 @@ select is((food.mark_items_unavailable('00000000-0000-0000-0000-0000000000a2', (
   || array(select id from food.order_items where order_id = (select id from o1) and menu_item_id = '00000000-0000-0000-0000-00000000f002')) -> 'body' ->> 'items_total_centavos')::int,
   25800, 'missing item removed from total');
 select is((select cash_due_centavos from food.orders where id = (select id from o1)), 25800 + 6300, 'cash due updated');
+-- The customer had their turn to replace it (item_change_test.sql).
+update food.orders set change_turn = 'done' where id = (select id from o1);
 select is((food.order_move('00000000-0000-0000-0000-0000000000a2', '018f0000-0000-7000-8000-00000000bb02', (select id from o1), 'placed', 'accepted') ->> 'http_status')::int, 200, 'merchant accepts');
 select is((food.order_move('00000000-0000-0000-0000-0000000000a2', '018f0000-0000-7000-8000-00000000bb02', (select id from o1), 'placed', 'accepted') ->> 'http_status')::int, 200, 'double tap on accept replays OK');
 select is((food.order_move('00000000-0000-0000-0000-0000000000a2', '018f0000-0000-7000-8000-00000000bb03', (select id from o1), 'placed', 'accepted') -> 'body' ->> 'code'), 'already_moved', 'second accept with new key: already moved');

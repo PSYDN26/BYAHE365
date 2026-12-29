@@ -109,9 +109,10 @@ class _Board extends ConsumerWidget {
     ref.listen(storeOrdersProvider(store.id), (prev, next) {
       Set<String> fresh(List<Order>? l) => {
         for (final o in l ?? const <Order>[])
-          if (o.status == OrderStatus.placed ||
-              o.status == OrderStatus.awaitingDeposit)
-            o.id,
+          if (o.status == OrderStatus.awaitingDeposit ||
+              (o.status == OrderStatus.placed && !o.customerChoosing))
+            // Rings again when the customer answers an item change.
+            '${o.id}:${o.changeTurn?.name}',
       };
       final before = fresh(prev?.value);
       if (prev?.value != null &&
@@ -163,7 +164,7 @@ class _Board extends ConsumerWidget {
                         style: bText(16, weight: FontWeight.w900),
                       ),
                     ),
-                    if (fresh.isNotEmpty) ...[
+                    if (fresh.any((o) => !o.customerChoosing)) ...[
                       const FaIcon(
                         FontAwesomeIcons.volumeHigh,
                         size: 12,
@@ -180,7 +181,7 @@ class _Board extends ConsumerWidget {
                       ),
                     ] else
                       Text(
-                        'All accepted',
+                        fresh.isEmpty ? 'All accepted' : 'Customer is choosing',
                         style: bText(
                           11,
                           weight: FontWeight.w700,
@@ -234,7 +235,7 @@ class _Board extends ConsumerWidget {
                       key: ValueKey(current.id),
                       order: current,
                       merchantTools: current.status == OrderStatus.placed
-                          ? MissingItemsPicker(order: current)
+                          ? StoreItemTools(order: current)
                           : null,
                     ),
             ),
@@ -267,7 +268,9 @@ class _OrderTileState extends State<_OrderTile>
     duration: const Duration(milliseconds: 700),
   );
 
-  bool get _isNew => widget.order.status == OrderStatus.placed;
+  bool get _isNew =>
+      widget.order.status == OrderStatus.placed &&
+      !widget.order.customerChoosing;
 
   @override
   void initState() {
@@ -301,9 +304,10 @@ class _OrderTileState extends State<_OrderTile>
   Widget build(BuildContext context) {
     final o = widget.order;
     final age = DateTime.now().difference(o.placedAt).inMinutes;
-    final count = o.items.fold(0, (n, i) => n + i.qty);
-    final itemsText = [for (final i in o.items) '${i.qty}× ${i.name}']
-        .join(', ');
+    final count = o.availableItems.fold(0, (n, i) => n + i.qty);
+    final itemsText = [
+      for (final i in o.availableItems) '${i.qty}× ${i.name}',
+    ].join(', ');
     return AnimatedBuilder(
       animation: _blink,
       builder: (context, child) => Container(
@@ -355,7 +359,7 @@ class _OrderTileState extends State<_OrderTile>
                         style: bText(14, weight: FontWeight.w900),
                       ),
                     ),
-                    StatusChip(o.status),
+                    StatusChip(o.status, label: o.statusText()),
                   ],
                 ),
                 const SizedBox(height: 4),
@@ -458,6 +462,117 @@ class _Quiet extends StatelessWidget {
   );
 }
 
+/// Before Accept: mark missing items, wait for the customer, or check the
+/// items the customer chose (B365-069).
+class StoreItemTools extends StatelessWidget {
+  const StoreItemTools({required this.order, super.key});
+
+  final Order order;
+
+  @override
+  Widget build(BuildContext context) => order.storeChecking
+      ? NewItemsCheck(order: order)
+      : order.customerChoosing
+      // The card "Waiting for the customer" is on the order (ItemChangeCard).
+      ? const SizedBox.shrink()
+      : MissingItemsPicker(order: order);
+}
+
+/// The store checks the customer's new items and accepts in the same step.
+class NewItemsCheck extends ConsumerStatefulWidget {
+  const NewItemsCheck({required this.order, super.key});
+
+  final Order order;
+
+  @override
+  ConsumerState<NewItemsCheck> createState() => _NewItemsCheckState();
+}
+
+class _NewItemsCheckState extends ConsumerState<NewItemsCheck> {
+  final _out = <String>{};
+  IdempotencyKey _key = IdempotencyKey.generate();
+
+  Future<void> _confirm() async {
+    try {
+      await ref
+          .read(orderRepositoryProvider)
+          .confirmNewItems(
+            key: _key,
+            orderId: widget.order.id,
+            missingItemIds: _out.toList(),
+          );
+    } on RejectedFailure catch (e) {
+      _key = IdempotencyKey.generate();
+      if (mounted) showFailure(context, e);
+    } on AppFailure catch (e) {
+      if (mounted) showFailure(context, e);
+      return;
+    }
+    ref.invalidate(orderProvider(widget.order.id));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final items = [...widget.order.availableItems]
+      ..sort((a, b) => (a.addedLater ? 0 : 1).compareTo(b.addedLater ? 0 : 1));
+    final kept = items.where((i) => !_out.contains(i.id));
+    final total = kept.fold(Money.zero, (m, i) => m + i.total);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: BCard(
+        color: BColors.cream,
+        border: BColors.orange,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Your turn: check the new items',
+              style: bText(14, weight: FontWeight.w800),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              'Switch off anything you do not have. It is removed, and the '
+              'customer cannot choose again.',
+              style: bText(12, color: BColors.s700, height: 1.4),
+            ),
+            for (final i in items)
+              SwitchListTile(
+                key: Key('have-${i.id}'),
+                contentPadding: EdgeInsets.zero,
+                value: !_out.contains(i.id),
+                title: Text(
+                  '${i.qty}× ${i.name}${i.addedLater ? '  (new)' : ''}',
+                ),
+                subtitle: Text(
+                  _out.contains(i.id)
+                      ? 'Not available, will be removed'
+                      : 'Available',
+                ),
+                onChanged: (have) => setState(() {
+                  have ? _out.remove(i.id) : _out.add(i.id);
+                  _key = IdempotencyKey.generate();
+                }),
+              ),
+            MoneyRow('Items total', total, bold: true),
+            const SizedBox(height: 8),
+            if (kept.isEmpty)
+              Text(
+                'Nothing is left. Decline the order instead.',
+                style: bText(12, color: BColors.danger),
+              )
+            else
+              ActionButton(
+                key: const Key('confirm-new-items'),
+                label: 'Confirm items and accept order',
+                onPressed: _confirm,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// D24: before Accept, the merchant ticks items that are not available.
 class MissingItemsPicker extends ConsumerStatefulWidget {
   const MissingItemsPicker({required this.order, super.key});
@@ -470,9 +585,42 @@ class MissingItemsPicker extends ConsumerStatefulWidget {
 
 class _MissingItemsPickerState extends ConsumerState<MissingItemsPicker> {
   final _picked = <String>{};
+
+  /// The customer already had their one change.
+  bool get _used => widget.order.changeTurn == ChangeTurn.done;
   IdempotencyKey _key = IdempotencyKey.generate();
 
   Future<void> _save() async {
+    final names = [
+      for (final i in widget.order.items)
+        if (_picked.contains(i.id)) i.name,
+    ].join(', ');
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Not available: $names?'),
+        content: Text(
+          _used
+              ? 'It is removed from the order and the customer is told. They '
+                    'cannot choose again.'
+              : 'The customer is told now. They have a few minutes to replace '
+                    'it one time, and they may chat or call you first. You '
+                    'can accept after they answer.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Go back'),
+          ),
+          FilledButton(
+            key: const Key('missing-confirm'),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Tell the customer'),
+          ),
+        ],
+      ),
+    );
+    if (!(ok ?? false) || !mounted) return;
     try {
       final total = await ref
           .read(orderRepositoryProvider)

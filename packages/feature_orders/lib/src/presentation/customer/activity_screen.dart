@@ -143,7 +143,9 @@ class _OrderCard extends StatelessWidget {
     final title = o.isExpress ? 'Parcel to ${o.dropoffText}' : o.pickupText;
     final detail = o.items.isEmpty
         ? '${serviceLabel(o.service)} · ${o.code}'
-        : [for (final i in o.items) '${i.qty}× ${i.name}'].join(', ');
+        : [
+            for (final i in o.availableItems) '${i.qty}× ${i.name}',
+          ].join(', ');
     return BCard(
       radius: 14,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
@@ -176,7 +178,10 @@ class _OrderCard extends StatelessWidget {
                 const SizedBox(height: 4),
                 Row(
                   children: [
-                    StatusChip(o.status),
+                    StatusChip(
+                      o.status,
+                      label: o.statusText(forCustomer: true),
+                    ),
                     const SizedBox(width: 6),
                     Text(
                       _ago(o.placedAt),

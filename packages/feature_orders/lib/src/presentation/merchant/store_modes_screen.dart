@@ -346,7 +346,7 @@ class _FohList extends ConsumerWidget {
                             deposit
                                 ? 'Check the deposit proof · '
                                       '${o.deposit.format()}'
-                                : '${o.status.label} · cash '
+                                : '${o.statusText()} · cash '
                                       '${o.cashDue.format()}',
                             style: bText(
                               12,
@@ -394,7 +394,9 @@ class NewOrdersTopBar extends ConsumerWidget {
     final orders = store == null
         ? const <Order>[]
         : ref.watch(storeOrdersProvider(store.id)).value ?? const <Order>[];
-    final fresh = orders.where((o) => o.status == OrderStatus.placed).length;
+    final fresh = orders
+        .where((o) => o.status == OrderStatus.placed && !o.customerChoosing)
+        .length;
     return Column(
       children: [
         if (fresh > 0)
@@ -421,8 +423,8 @@ class NewOrdersTopBar extends ConsumerWidget {
                       Expanded(
                         child: Text(
                           fresh == 1
-                              ? '1 new order. Tap to accept.'
-                              : '$fresh new orders. Tap to accept.',
+                              ? '1 order waits for you. Tap to open.'
+                              : '$fresh orders wait for you. Tap to open.',
                           style: bText(
                             14,
                             weight: FontWeight.w800,

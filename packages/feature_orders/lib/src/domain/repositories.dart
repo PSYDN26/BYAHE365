@@ -94,6 +94,29 @@ abstract interface class OrderRepository {
     required List<String> orderItemIds,
   });
 
+  /// Customer: the price with these new items. Nothing is saved (B365-069).
+  Future<ItemChangePrice> previewItemChange(
+    String orderId,
+    List<({String menuItemId, int qty})> items,
+  );
+
+  /// Customer: the one change of this order. No items = continue without the
+  /// missing ones. [expected] is the items total the customer saw.
+  Future<void> sendItemChange({
+    required IdempotencyKey key,
+    required String orderId,
+    List<({String menuItemId, int qty})> items = const [],
+    Money? expected,
+  });
+
+  /// Store: the new items are checked. Takes out [missingItemIds] and accepts
+  /// the order.
+  Future<void> confirmNewItems({
+    required IdempotencyKey key,
+    required String orderId,
+    List<String> missingItemIds = const [],
+  });
+
   Future<void> grab({required IdempotencyKey key, required String orderId});
 
   Future<List<PoolJob>> riderPool();

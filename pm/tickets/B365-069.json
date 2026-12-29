@@ -1,0 +1,37 @@
+{
+  "id": "B365-069",
+  "title": "Customer replaces items the store does not have",
+  "type": "feature",
+  "feature": "F-04",
+  "priority": "P1",
+  "blocked": "Sherwin to run M-70 to M-72 on staging (new Customer and Rider APKs)",
+  "description": "",
+  "acceptance": [
+    "When the store marks an item, the customer is alerted and can replace it, add items, or continue without it, one time only",
+    "The store checks the new items before it can accept, and riders see only the final list",
+    "Every screen says whose turn it is; no answer in 10 minutes continues without the item"
+  ],
+  "phase": "test",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-29T07:10:39.044Z",
+      "note": ""
+    },
+    {
+      "phase": "build",
+      "harness": "claude-code",
+      "at": "2026-12-29T07:10:39.244Z",
+      "note": "One-time item change: customer turn, store check, then accept"
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-29T07:10:39.304Z",
+      "note": "pgTAP item_change_test (47) and full suite, order end-to-end test, widget tests (item_change_test) and analyze pass locally"
+    }
+  ],
+  "created": "2026-12-29T07:10:39.044Z",
+  "updated": "2026-12-29T07:10:39.363Z"
+}

@@ -4,6 +4,7 @@ import 'package:feature_orders/src/presentation/calls_screen.dart';
 import 'package:feature_orders/src/presentation/chat_screen.dart';
 import 'package:feature_orders/src/presentation/customer/checkout_screen.dart';
 import 'package:feature_orders/src/presentation/customer/express_screen.dart';
+import 'package:feature_orders/src/presentation/customer/item_change.dart';
 import 'package:feature_orders/src/presentation/customer/order_screen.dart';
 import 'package:feature_orders/src/presentation/customer/store_list_screen.dart';
 import 'package:feature_orders/src/presentation/customer/store_screen.dart';
@@ -22,6 +23,7 @@ abstract final class OrderPaths {
   static const express = '/express';
   static String order(String id) => '/orders/$id';
   static String chat(String id) => '/orders/$id/chat';
+  static String changeItems(String id) => '/orders/$id/change';
   static const menuEditor = '/merchant/menu';
   static const storeSetup = '/merchant/store';
 }
@@ -105,6 +107,12 @@ List<RouteBase> _orderDetail({bool help = false}) => [
         builder: (context, state) =>
             ChatScreen(orderId: state.pathParameters['id']!),
       ),
+      if (help)
+        GoRoute(
+          path: 'change',
+          builder: (context, state) =>
+              ItemChangeScreen(orderId: state.pathParameters['id']!),
+        ),
       if (help)
         GoRoute(
           path: 'help',

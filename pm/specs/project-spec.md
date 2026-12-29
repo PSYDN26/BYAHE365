@@ -1,8 +1,8 @@
 ---
 title: Project spec
-version: 0.8.1
+version: 0.9.0
 updated: 2026-12-29
-checksum: fb12d1b8ba34
+checksum: fc83825285b2
 ---
 # Project spec
 
@@ -94,6 +94,8 @@ Acceptance:
 - One search covers food and pasalubong.
 - An order moves from placed to delivered, and every side sees the same status.
 - When an item is missing, the total drops and the customer sees which item.
+- The customer can then replace it, add items or continue without it, one time per order, after a message to ask the store first. The store checks the new items, and that check accepts the order. Riders see only the final list.
+- With no answer in 10 minutes the order continues without the item, or is cancelled when nothing is left.
 - A double tap or a lost connection never makes two orders.
 
 ### F-05: Express parcels
@@ -271,6 +273,7 @@ Claude's picks (change on Sherwin's word): a voucher code is 4 to 20 letters or 
 
 ## Change log
 
+- **0.9.0** (2026-12-29, claude-code): F-04: replace a missing item one time (D46)
 - **0.8.1** (2026-12-29, claude-code): F-08 rider status in every header
 - **0.8.0** (2026-12-29, claude-code): Account deletion by role, 30-day wait and keep periods (D44)
 - **0.7.0** (2026-12-29, claude-code): F-10 dark mode for super admins

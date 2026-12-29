@@ -9,6 +9,7 @@ import 'package:feature_orders/src/data/support.dart';
 import 'package:feature_orders/src/domain/models.dart';
 import 'package:feature_orders/src/domain/repositories.dart';
 import 'package:feature_orders/src/presentation/calls_screen.dart';
+import 'package:feature_orders/src/presentation/customer/item_change.dart';
 import 'package:feature_orders/src/presentation/customer/rate_store_card.dart';
 import 'package:feature_orders/src/presentation/deposit_qr.dart';
 import 'package:feature_orders/src/presentation/merchant/live_orders_screen.dart';
@@ -32,6 +33,7 @@ class OrderScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final order = ref.watch(orderProvider(orderId));
     final o = order.value;
+    final role = ref.watch(authSessionProvider).value?.role;
     return Scaffold(
       backgroundColor: context.colors.s50,
       body: SafeArea(
@@ -41,7 +43,14 @@ class OrderScreen extends ConsumerWidget {
               o == null ? 'Order' : orderTitle(o),
               subtitle: o == null ? null : '#${o.code}',
               onBack: () => context.canPop() ? context.pop() : context.go('/'),
-              trailing: o == null ? null : StatusChip(o.status),
+              trailing: o == null
+                  ? null
+                  : StatusChip(
+                      o.status,
+                      label: o.statusText(
+                        forCustomer: role == AppRole.customer,
+                      ),
+                    ),
             ),
             Expanded(
               child: switch (order) {
@@ -64,10 +73,9 @@ class OrderScreen extends ConsumerWidget {
                 AsyncValue(:final value?) => OrderDetail(
                   order: value,
                   merchantTools:
-                      ref.watch(authSessionProvider).value?.role ==
-                              AppRole.merchant &&
+                      role == AppRole.merchant &&
                           value.status == OrderStatus.placed
-                      ? MissingItemsPicker(order: value)
+                      ? StoreItemTools(order: value)
                       : null,
                 ),
                 // Riverpod says "loading" while it tries again after an error:
@@ -102,7 +110,7 @@ class OrderDetail extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final o = order;
-    final missing = o.items.where((i) => !i.isAvailable).toList();
+    final missing = o.missingItems;
     // Merchants and riders act on the order: their buttons go on top.
     final role = ref.watch(authSessionProvider).value?.role;
     final worker = role != null && role != AppRole.customer;
@@ -128,6 +136,8 @@ class OrderDetail extends ConsumerWidget {
                 'it. Another rider must take it. Follow it in the Customer '
                 'app.',
           ),
+        // Whose turn it is comes before every button.
+        if (o.changeTurn != null) ItemChangeCard(order: o, role: role),
         if (worker) ...[
           ?merchantTools,
           OrderActions(order: o),
@@ -147,7 +157,7 @@ class OrderDetail extends ConsumerWidget {
           ),
         if (o.status == OrderStatus.awaitingDeposit && !worker)
           DepositQrCard(orderId: o.id),
-        if (missing.isNotEmpty)
+        if (o.changeTurn == null && missing.isNotEmpty)
           _Banner(
             background: warmBg,
             line: warmLine,
@@ -254,7 +264,10 @@ class OrderDetail extends ConsumerWidget {
                   o.payer == ExpressPayer.recipient ? 'Recipient' : 'Sender',
                 ),
               ],
-              for (final i in o.items) _ItemRow(i),
+              // Riders see only what they pick up.
+              for (final i
+                  in role == AppRole.deliveryRider ? o.availableItems : o.items)
+                _ItemRow(i),
               if (o.discount.centavos > 0)
                 KeyValueRow(
                   'Store discount (already in the prices)',
@@ -276,6 +289,15 @@ class OrderDetail extends ConsumerWidget {
                   (Money.zero - o.deposit).format(),
                 ),
               ],
+              if (o.storeRefund.centavos > 0 && role != AppRole.deliveryRider)
+                KeyValueRow(
+                  worker
+                      ? 'The store returns to the customer'
+                      : 'The store returns to you',
+                  o.storeRefund.format(),
+                  valueColor: context.colors.orangeText,
+                  key: const Key('order-store-refund'),
+                ),
               if (o.storeCash.centavos > 0)
                 KeyValueRow(
                   worker
@@ -431,6 +453,17 @@ class _ItemRow extends StatelessWidget {
                   .copyWith(decoration: strike),
             ),
           ),
+          if (!off && item.addedLater) ...[
+            Text(
+              'New',
+              style: context.bText(
+                11,
+                weight: FontWeight.w700,
+                color: context.colors.okText,
+              ),
+            ),
+            const SizedBox(width: 8),
+          ],
           if (off) ...[
             Text(
               'Not available',
@@ -745,7 +778,10 @@ List<OrderStep> stepsFor(Order o, AppRole? role, String? userId) {
           ),
         ],
         OrderStatus.placed => [
-          step(OrderStatus.accepted, 'Accept'),
+          // During an item change the store waits, or accepts with the
+          // check of the new items (StoreItemTools).
+          if (!o.customerChoosing && !o.storeChecking)
+            step(OrderStatus.accepted, 'Accept'),
           step(
             OrderStatus.declined,
             'Decline',

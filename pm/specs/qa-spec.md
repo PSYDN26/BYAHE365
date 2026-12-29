@@ -1,8 +1,8 @@
 ---
 title: QA spec
-version: 0.17.0
+version: 0.18.0
 updated: 2026-12-29
-checksum: c01297b8235a
+checksum: 8e680e64eb5c
 ---
 # QA spec
 
@@ -17,7 +17,7 @@ Add a row when a feature is added to the project spec, before anyone builds it. 
 | F-01: Project board | M-01, M-02 | `node --test pm/tests/pm.test.mjs` |
 | F-02: Accounts and roles | M-10 to M-13, M-64 to M-66 | pgTAP, widget tests, Playwright |
 | F-03: Identity checks | M-14, M-15 | pgTAP, widget tests |
-| F-04: Food and Pasalubong orders | M-20 to M-22 | Order E2E, pgTAP, Playwright |
+| F-04: Food and Pasalubong orders | M-20 to M-22, M-70 to M-72 for replacing missing items | Order E2E, pgTAP (incl. item_change_test), widget tests (item_change_test), Playwright |
 | F-05: Express parcels | M-23 | Order E2E, pgTAP |
 | F-06: Maps, fees and service areas | M-24, M-25 | pgTAP, Deno and widget tests |
 | F-07: Place search and community places | M-26 | pgTAP, widget tests |
@@ -116,6 +116,9 @@ Run these on staging with test accounts. Write down the build label at the botto
 | M-67 | In the Rider app, go online, then open Earnings, Profile, Notifications, My documents, an order and its chat. Tap the status in the header, switch off, and look at the Jobs tab | Every header shows Online. The tap opens the switch and does not go offline by itself. After switching off, the header and the Jobs tab both say offline |
 | M-68 | Two Android phones with an active order. On the called phone: allow notifications and the microphone, then (a) go to another app, (b) swipe the app away, (c) lock the phone. Call it each time from the other phone. Do it both ways: rider calls customer, customer calls rider. Then let one call ring out, and hang up one before it is answered. Also call a store whose web page is in a background tab | Within a few seconds the phone rings and vibrates, with a ring screen when locked. Answer opens the call with sound both ways. Decline ends the call on the caller's phone and the app stays closed. Ringing stops when the caller hangs up, and a Missed call alert shows. After 45 seconds the caller sees No answer. In silent mode there is no ringtone. With notifications off, the app shows a card with Open settings. The store's computer shows an alert |
 | M-69 | As an online rider, tap Open or See job on a New job alert, from the pop-up, the phone's notification and the Notifications list. Do it once while the job is free, and once after another rider took it | The Jobs tab opens with the job on top under Job from your alert. For the taken job, a short message says that it is not available. No page loads forever |
+| M-70 | Order two items. As the store, tick one and tap Mark not available. As the customer, open the alert, tap Replace or add items, ask in the chat, choose another item and send it. As the store, confirm | The customer reads Ask the store first and that only one change is possible. The store has no Accept button until the customer answers, then checks the new items and accepts in one tap. The customer cannot change the order again. The rider gets the job after that, with only the final items and the right cash |
+| M-71 | Mark one item again on two new orders. On the first, tap Continue without it. On the second, do nothing for 10 minutes. On a third order, mark every item and do nothing | The first two continue without the item and the store is told that it can accept. The third is cancelled and both sides are told |
+| M-72 | Choose I pay the store directly, let the store confirm the payment, then mark one item as not available. Try once with a cheaper replacement and once with a dearer one | Cheaper: both sides see how much the store returns to the customer, and the rider still collects the delivery fee. Dearer: the rider collects the difference and pays it to the store at pick-up |
 
 ## Devices
 
@@ -141,6 +144,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 
 ## Change log
 
+- **0.18.0** (2026-12-29, claude-code): M-70 to M-72 replacing missing items
 - **0.17.0** (2026-12-29, claude-code): M-69 job alerts
 - **0.16.0** (2026-12-29, claude-code): M-68 calls ring when the app is closed
 - **0.15.0** (2026-12-29, claude-code): M-67 rider status in the header

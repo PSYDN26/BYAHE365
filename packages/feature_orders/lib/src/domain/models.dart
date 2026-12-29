@@ -259,6 +259,21 @@ enum OrderStatus {
 
 enum IfMissing { remove, callMe }
 
+/// Whose turn it is in the one-time item change (B365-069), while the order
+/// waits for the store. `done` = the one change is used or was not needed.
+enum ChangeTurn {
+  customer,
+  store,
+  done;
+
+  static ChangeTurn? fromWire(Object? v) {
+    for (final t in values) {
+      if (t.name == v) return t;
+    }
+    return null;
+  }
+}
+
 enum ExpressPayer { sender, recipient }
 
 @immutable
@@ -272,6 +287,7 @@ class OrderItem {
     this.menuItemId,
     this.listPrice,
     this.discountPercent = 0,
+    this.addedLater = false,
   });
 
   factory OrderItem.fromRow(Map<String, dynamic> r) => OrderItem(
@@ -286,6 +302,7 @@ class OrderItem {
       _ => null,
     },
     discountPercent: r['discount_percent'] as int? ?? 0,
+    addedLater: r['added_later'] as bool? ?? false,
   );
 
   final String id;
@@ -298,6 +315,9 @@ class OrderItem {
   /// Base price before a promotion (B365-050); null on older orders.
   final Money? listPrice;
   final int discountPercent;
+
+  /// The customer added it in the one-time item change (B365-069).
+  final bool addedLater;
 
   Money get total => unitPrice * qty;
 }
@@ -332,6 +352,8 @@ class Order {
     this.items = const [],
     this.discount = Money.zero,
     this.customerPaidStore = false,
+    this.changeTurn,
+    this.changeUntil,
   });
 
   factory Order.fromRow(Map<String, dynamic> r) {
@@ -371,6 +393,11 @@ class Order {
       version: r['version'] as int? ?? 1,
       discount: Money(r['discount_centavos'] as int? ?? 0),
       customerPaidStore: r['store_paid_by'] == 'customer',
+      changeTurn: ChangeTurn.fromWire(r['change_turn']),
+      changeUntil: switch (r['change_until']) {
+        final String s => DateTime.parse(s),
+        _ => null,
+      },
       items: items is List
           ? [
               for (final i in items)
@@ -399,6 +426,47 @@ class Order {
 
   /// B365-051: the customer paid the store directly for the items.
   final bool customerPaidStore;
+
+  /// One-time item change (B365-069); null = no item was marked.
+  final ChangeTurn? changeTurn;
+
+  /// The customer can choose until this time.
+  final DateTime? changeUntil;
+
+  /// The store marked an item and the customer chooses what to do.
+  bool get customerChoosing =>
+      status == OrderStatus.placed && changeTurn == ChangeTurn.customer;
+
+  /// The customer sent new items and the store checks them.
+  bool get storeChecking =>
+      status == OrderStatus.placed && changeTurn == ChangeTurn.store;
+
+  /// What this order still has (missing items left out).
+  List<OrderItem> get availableItems => [
+    for (final i in items)
+      if (i.isAvailable) i,
+  ];
+  List<OrderItem> get missingItems => [
+    for (final i in items)
+      if (!i.isAvailable) i,
+  ];
+
+  /// The customer already paid the store more than the items now cost. The
+  /// store gives it back itself, outside the app.
+  Money get storeRefund {
+    if (status == OrderStatus.cancelled || status == OrderStatus.declined) {
+      return Money.zero;
+    }
+    final c = deposit.centavos - itemsTotal.centavos;
+    return c > 0 ? Money(c) : Money.zero;
+  }
+
+  /// Status in words, with whose turn it is during an item change.
+  String statusText({bool forCustomer = false}) => customerChoosing
+      ? (forCustomer ? 'Your turn to choose' : 'Customer is choosing')
+      : storeChecking
+      ? (forCustomer ? 'Store is checking' : 'Check new items')
+      : status.label;
 
   /// Cash the rider hands to the store at pick-up (store orders only).
   Money get storeCash {
@@ -451,7 +519,29 @@ class Order {
     items: list,
     discount: discount,
     customerPaidStore: customerPaidStore,
+    changeTurn: changeTurn,
+    changeUntil: changeUntil,
   );
+}
+
+/// What an order costs with the new items (from `food.preview_item_change`).
+@immutable
+class ItemChangePrice {
+  const ItemChangePrice({
+    required this.itemsTotal,
+    required this.cashDue,
+    this.storeRefund = Money.zero,
+  });
+
+  factory ItemChangePrice.fromJson(Map<String, dynamic> j) => ItemChangePrice(
+    itemsTotal: Money(j['items_total_centavos'] as int),
+    cashDue: Money(j['cash_due_centavos'] as int),
+    storeRefund: Money(j['store_refund_centavos'] as int? ?? 0),
+  );
+
+  final Money itemsTotal;
+  final Money cashDue;
+  final Money storeRefund;
 }
 
 /// Express parcel details sent with the quote id.

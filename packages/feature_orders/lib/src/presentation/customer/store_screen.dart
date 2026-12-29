@@ -355,7 +355,7 @@ class _MenuState extends ConsumerState<_Menu> {
             child: Eyebrow(sections[tab].$1),
           ),
           for (final item in sections[tab].$2)
-            _ItemRow(
+            MenuItemRow(
               item: item,
               percent: autoPercentFor(item.id, promos),
               qty: cart.store?.id == store.id ? cart.qtyOf(item.id) : 0,
@@ -388,14 +388,16 @@ class _Fact extends StatelessWidget {
   );
 }
 
-class _ItemRow extends StatelessWidget {
-  const _ItemRow({
+/// One menu item with its price and + / - buttons.
+class MenuItemRow extends StatelessWidget {
+  const MenuItemRow({
     required this.item,
     required this.qty,
     required this.canOrder,
     required this.onAdd,
     required this.onRemove,
     this.percent = 0,
+    super.key,
   });
 
   final MenuItem item;

@@ -379,13 +379,15 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                         for (final (v, title, sub) in const [
                           (
                             IfMissing.remove,
-                            'Remove the item',
-                            'The store removes it and the total goes down.',
+                            'Alert me in the app',
+                            'You can replace it one time. With no answer, it '
+                                'is removed and the total goes down.',
                           ),
                           (
                             IfMissing.callMe,
                             'Call me',
-                            'The store calls you before it accepts.',
+                            'The store calls you first. You then replace it '
+                                'one time in the app.',
                           ),
                         ])
                           Padding(

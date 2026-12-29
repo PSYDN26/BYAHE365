@@ -319,7 +319,17 @@ try {
   const [mio] = await sql`select items_total_centavos, cash_due_centavos, delivery_fee_centavos from food.orders where id = ${miId}`;
   check(mio?.items_total_centavos === 12900 && mio?.cash_due_centavos === 12900 + mio?.delivery_fee_centavos,
     "items total and cash due drop the missing item", mio);
-  check((await moveId(tm, miId, "placed", "accepted")).status === 200, "merchant accepts the rest");
+  // One-time item change (B365-069): the customer replaces it, the store checks.
+  check((await moveId(tm, miId, "placed", "accepted")).body.code === "waiting_customer", "store waits while the customer chooses");
+  const [flan] = await sql`insert into food.menu_items (store_id, name, price_centavos)
+    values (${store_id}, 'Leche flan', 10000) returning id`;
+  const swap = [{ menu_item_id: flan.id, qty: 1 }];
+  const prev = await foodRpc(tc, "preview_item_change", { p_order: miId, p_items: swap });
+  check(prev.status === 200 && prev.body?.body?.items_total_centavos === 22900, "customer sees the new total first", prev);
+  const sent = await foodRpc(tc, "customer_change_items", { p_order: miId, p_key: crypto.randomUUID(), p_items: swap, p_expected: 22900 });
+  check(sent.body?.http_status === 200 && sent.body.body.change_turn === "store", "customer sends the replacement", sent);
+  const conf = await foodRpc(tm, "store_confirm_items", { p_order: miId, p_key: crypto.randomUUID(), p_missing: [] });
+  check(conf.body?.http_status === 200 && conf.body.body.status === "accepted", "store confirms and the order is accepted", conf);
   check((await moveId(tc, miId, "accepted", "cancelled")).status >= 400, "customer cannot cancel after the store accepts");
   check((await moveId(tm, miId, "accepted", "cancelled")).status === 200, "merchant can cancel an accepted order");
 
@@ -328,6 +338,8 @@ try {
   const dcId = dc.body.order_id as string;
   const [dcLine] = await sql`select id from food.order_items where order_id = ${dcId}`;
   await call("order-items-unavailable", tm, { order_id: dcId, order_item_ids: [dcLine.id] });
+  // The customer did not answer in time (the cron job ends the wait).
+  await sql`update food.orders set change_turn = 'done', change_until = null where id = ${dcId}`;
   const dcAccept = await moveId(tm, dcId, "placed", "accepted");
   check(dcAccept.status === 409 && dcAccept.body.code === "all_items_missing", "cannot accept with every item missing", dcAccept);
   check((await moveId(tc, dcId, "placed", "declined")).status >= 400, "customer cannot decline (merchant only)");

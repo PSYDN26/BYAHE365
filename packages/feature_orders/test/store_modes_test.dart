@@ -316,7 +316,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('2 new orders. Tap to accept.'), findsOneWidget);
+    expect(find.text('2 orders wait for you. Tap to open.'), findsOneWidget);
     expect(find.text('Menu page'), findsOneWidget);
     await tester.tap(find.byKey(const Key('new-orders-bar')));
     expect(opened, 1);

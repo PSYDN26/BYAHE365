@@ -22,6 +22,7 @@ export 'src/presentation/chat_screen.dart';
 export 'src/presentation/customer/activity_screen.dart';
 export 'src/presentation/customer/checkout_screen.dart';
 export 'src/presentation/customer/express_screen.dart';
+export 'src/presentation/customer/item_change.dart';
 export 'src/presentation/customer/order_screen.dart';
 export 'src/presentation/customer/rate_store_card.dart';
 export 'src/presentation/customer/store_list_screen.dart';

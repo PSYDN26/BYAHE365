@@ -12,7 +12,7 @@ const _orderCols =
     'deposit_centavos, cash_due_centavos, if_missing, pickup_text, '
     'dropoff_text, dropoff_landmark, note, parcel_size, parcel_description, '
     'payer, recipient_name, recipient_phone, placed_at, version, '
-    'discount_centavos, store_paid_by';
+    'discount_centavos, store_paid_by, change_turn, change_until';
 
 const _activeWire = [
   'awaiting_deposit',
@@ -136,6 +136,74 @@ class SupabaseOrderRepository implements OrderRepository {
     });
     return Money(r['items_total_centavos'] as int);
   }
+
+  /// Calls a food.* function that answers {http_status, body}.
+  Future<Map<String, dynamic>> _rule(
+    String fn,
+    Map<String, Object?> params,
+  ) async {
+    try {
+      final r = await _food.rpc<Map<String, dynamic>>(fn, params: params);
+      final body = Map<String, dynamic>.from(r['body'] as Map);
+      if ((r['http_status'] as int) >= 400) {
+        throw RejectedFailure(
+          body['message'] as String,
+          code: body['code'] as String?,
+        );
+      }
+      return body;
+    } on RejectedFailure {
+      rethrow;
+    } on PostgrestException catch (e) {
+      if (e.code == '42501') throw const AuthFailure();
+      throw const NetworkFailure(
+        'The server is busy. Please try again in a moment.',
+      );
+    } on Exception catch (_) {
+      throw const NetworkFailure();
+    }
+  }
+
+  List<Map<String, Object?>> _lines(
+    List<({String menuItemId, int qty})> items,
+  ) => [
+    for (final i in items) {'menu_item_id': i.menuItemId, 'qty': i.qty},
+  ];
+
+  @override
+  Future<ItemChangePrice> previewItemChange(
+    String orderId,
+    List<({String menuItemId, int qty})> items,
+  ) async => ItemChangePrice.fromJson(
+    await _rule('preview_item_change', {
+      'p_order': orderId,
+      'p_items': _lines(items),
+    }),
+  );
+
+  @override
+  Future<void> sendItemChange({
+    required IdempotencyKey key,
+    required String orderId,
+    List<({String menuItemId, int qty})> items = const [],
+    Money? expected,
+  }) => _rule('customer_change_items', {
+    'p_order': orderId,
+    'p_key': key.value,
+    'p_items': _lines(items),
+    'p_expected': expected?.centavos,
+  });
+
+  @override
+  Future<void> confirmNewItems({
+    required IdempotencyKey key,
+    required String orderId,
+    List<String> missingItemIds = const [],
+  }) => _rule('store_confirm_items', {
+    'p_order': orderId,
+    'p_key': key.value,
+    'p_missing': missingItemIds,
+  });
 
   @override
   Future<void> grab({
@@ -304,7 +372,7 @@ class SupabaseOrderRepository implements OrderRepository {
         .from('order_items')
         .select(
           'id, order_id, menu_item_id, name, unit_price_centavos, qty, '
-          'is_available, list_price_centavos, discount_percent',
+          'is_available, list_price_centavos, discount_percent, added_later',
         )
         .inFilter('order_id', [for (final o in orders) o.id]);
     final byOrder = <String, List<OrderItem>>{};

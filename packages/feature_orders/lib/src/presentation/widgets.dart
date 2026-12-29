@@ -17,9 +17,12 @@ String failureText(Object e, String fallback) =>
     e is AppFailure ? e.message : fallback;
 
 class StatusChip extends StatelessWidget {
-  const StatusChip(this.status, {super.key});
+  const StatusChip(this.status, {this.label, super.key});
 
   final OrderStatus status;
+
+  /// Other words for the status, such as whose turn it is.
+  final String? label;
 
   @override
   Widget build(BuildContext context) {
@@ -40,7 +43,7 @@ class StatusChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(BRadius.pill),
       ),
       child: Text(
-        status.label,
+        label ?? status.label,
         style: TextStyle(color: fg, fontWeight: FontWeight.w700, fontSize: 12),
       ),
     );
