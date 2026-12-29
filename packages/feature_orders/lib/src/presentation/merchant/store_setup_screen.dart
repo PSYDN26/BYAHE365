@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:byahe_core/byahe_core.dart';
-import 'package:byahe_maps/byahe_maps.dart';
 import 'package:byahe_ui/byahe_ui.dart';
 import 'package:feature_orders/src/data/order_providers.dart';
 import 'package:feature_orders/src/domain/models.dart';
@@ -53,25 +52,24 @@ class _CreateStore extends ConsumerStatefulWidget {
 class _CreateStoreState extends ConsumerState<_CreateStore> {
   final _form = GlobalKey<FormState>();
   final _name = TextEditingController();
-  final _street = TextEditingController();
+  final _place = PinnedAddressController();
   final _phone = TextEditingController();
   StoreKind _kind = StoreKind.restaurant;
-  String? _city;
-  String? _barangay;
-  LatLng? _pin;
 
   @override
   void dispose() {
     _name.dispose();
-    _street.dispose();
+    _place.dispose();
     _phone.dispose();
     super.dispose();
   }
 
   Future<void> _create() async {
     if (!_form.currentState!.validate()) return;
-    if (_pin == null) {
-      showFailure(context, const RejectedFailure('Please pin your store.'));
+    final problem = await _place.problemBeforeSave();
+    if (!mounted) return;
+    if (problem != null) {
+      showFailure(context, RejectedFailure(problem));
       return;
     }
     try {
@@ -80,10 +78,10 @@ class _CreateStoreState extends ConsumerState<_CreateStore> {
           .createMyStore(
             name: _name.text.trim(),
             kind: _kind,
-            barangayCode: _barangay!,
-            street: _street.text.trim(),
-            lat: _pin!.latitude,
-            lng: _pin!.longitude,
+            barangayCode: _place.barangayCode!,
+            street: _place.street.text.trim(),
+            lat: _place.pin!.latitude,
+            lng: _place.pin!.longitude,
             phone: PhoneNumber.tryParse(_phone.text)?.e164,
           );
       ref.invalidate(myStoreProvider);
@@ -94,9 +92,6 @@ class _CreateStoreState extends ConsumerState<_CreateStore> {
 
   @override
   Widget build(BuildContext context) {
-    final cities = ref.watch(serviceCitiesProvider);
-    final city = _city;
-    final brgys = city == null ? null : ref.watch(barangaysProvider(city));
     return Form(
       key: _form,
       child: ListView(
@@ -129,36 +124,6 @@ class _CreateStoreState extends ConsumerState<_CreateStore> {
                 (v ?? '').trim().length < 2 ? 'Please add the name.' : null,
             decoration: const InputDecoration(labelText: 'Store name'),
           ),
-          DropdownButtonFormField<String>(
-            initialValue: _city,
-            decoration: const InputDecoration(labelText: 'City / town'),
-            validator: (v) => v == null ? 'Please choose.' : null,
-            items: [
-              for (final c in cities.value ?? const <Place>[])
-                DropdownMenuItem(value: c.code, child: Text(c.name)),
-            ],
-            onChanged: (v) => setState(() {
-              _city = v;
-              _barangay = null;
-            }),
-          ),
-          DropdownButtonFormField<String>(
-            key: ValueKey(_city),
-            initialValue: _barangay,
-            decoration: const InputDecoration(labelText: 'Barangay'),
-            validator: (v) => v == null ? 'Please choose.' : null,
-            items: [
-              for (final b in brgys?.value ?? const <Place>[])
-                DropdownMenuItem(value: b.code, child: Text(b.name)),
-            ],
-            onChanged: (v) => setState(() => _barangay = v),
-          ),
-          TextFormField(
-            controller: _street,
-            validator: (v) =>
-                (v ?? '').trim().length < 3 ? 'Please add the street.' : null,
-            decoration: const InputDecoration(labelText: 'Street, building'),
-          ),
           TextFormField(
             controller: _phone,
             keyboardType: TextInputType.phone,
@@ -170,29 +135,12 @@ class _CreateStoreState extends ConsumerState<_CreateStore> {
               labelText: 'Store mobile number (optional)',
             ),
           ),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: Icon(
-              _pin == null
-                  ? Icons.add_location_alt_rounded
-                  : Icons.check_circle_rounded,
-              color: _pin == null ? BColors.orange : BColors.ok,
-            ),
-            title: Text(_pin == null ? 'Pin your store on the map' : 'Pinned'),
-            onTap: () async {
-              final area = await ref.read(serviceAreaProvider.future);
-              if (!context.mounted) return;
-              final at = await PinPickerScreen.open(
-                context,
-                initial: _pin,
-                title: 'Pin your store',
-                serviceArea: area,
-                placeSearch: ref.read(placeSearchProvider),
-                onSuggestPlace: openSuggestPlace,
-                onReportPlace: openReportPlace,
-              );
-              if (at != null && mounted) setState(() => _pin = at);
-            },
+          const SizedBox(height: BSpace.lg),
+          PinnedAddressFields(
+            controller: _place,
+            pinTitle: 'Pin your store',
+            pinHint: 'Drop a pin so riders find your store.',
+            streetLabel: 'Street, building',
           ),
           const SizedBox(height: BSpace.lg),
           ActionButton(label: 'Send for review', onPressed: _create),

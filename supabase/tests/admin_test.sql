@@ -21,7 +21,7 @@ insert into storage.objects (bucket_id, name)
   select 'kyc', storage_path from core.kyc_documents where user_id = '00000000-0000-0000-0000-0000000000c9';
 insert into food.stores (id, owner_id, status, name, barangay_code, street, location)
 values ('00000000-0000-0000-0000-00000000c0a9', '00000000-0000-0000-0000-0000000000d9', 'pending_review', 'Store A9',
-  '1705205001', 'Rizal St.', 'SRID=4326;POINT(121.18 13.41)');
+  '1705205051', 'Rizal St.', 'SRID=4326;POINT(121.18 13.41)');
 
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000b9","role":"authenticated"}';

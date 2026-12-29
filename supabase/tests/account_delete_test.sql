@@ -24,7 +24,7 @@ insert into core.account_roles (user_id, role, status) values
 update core.profiles set role = 'super_admin' where id = pg_temp.u(4);
 insert into food.stores (id, owner_id, status, name, barangay_code, street, location, phone, description)
 values ('00000000-0000-0000-0000-0000000de1c1', pg_temp.u(2), 'live',
-  'Delete Test Store', '1705205001', 'Rizal St.', 'SRID=4326;POINT(121.1803 13.4115)', '+639171120002', 'Lutong bahay');
+  'Delete Test Store', '1705205051', 'Rizal St.', 'SRID=4326;POINT(121.1803 13.4115)', '+639171120002', 'Lutong bahay');
 insert into food.store_hours (store_id, weekday, opens, closes)
 select '00000000-0000-0000-0000-0000000de1c1', d, '00:00', '23:59:59' from generate_series(0, 6) d;
 insert into food.menu_items (id, store_id, name, price_centavos) values
@@ -32,7 +32,7 @@ insert into food.menu_items (id, store_id, name, price_centavos) values
 insert into food.promotions (store_id, kind, title, percent, starts_on, ends_on) values
   ('00000000-0000-0000-0000-0000000de1c1', 'auto', 'Ten off', 10, current_date, current_date + 5);
 insert into core.addresses (id, user_id, barangay_code, street, location) values
-  ('00000000-0000-0000-0000-0000000de1ad', pg_temp.u(1), '1705205001', 'Mabini St. 5', 'SRID=4326;POINT(121.1966 13.4235)');
+  ('00000000-0000-0000-0000-0000000de1ad', pg_temp.u(1), '1705205049', 'Mabini St. 5', 'SRID=4326;POINT(121.1966 13.4235)');
 insert into core.kyc_documents (user_id, doc_type, storage_path, status, reviewer_id, reviewed_at, notice_version)
 select pg_temp.u(1), t, pg_temp.u(1) || '/' || t || '-t.webp', 'approved', pg_temp.u(4), now(), 'kyc-v1'
 from unnest(array['government_id', 'selfie']::core.kyc_doc_type[]) t;
@@ -107,7 +107,7 @@ select ok((select personal_erased_at is null from food.orders where id = (select
 update food.message_reports set status = 'closed' where order_id = (select id from o);
 select core.run_retention();
 select is((select concat_ws('|', dropoff_text, note, dropoff_landmark) from food.orders where id = (select id from o)),
-  core.barangay_only((select 'x, ' || name from core.psgc where code = '1705205001')), 'only the barangay stays on the order');
+  core.barangay_only((select 'x, ' || name from core.psgc where code = '1705205049')), 'only the barangay stays on the order');
 select ok((select dropoff_text not like '%Mabini%' from food.orders where id = (select id from o)), 'street is gone');
 select ok((select extensions.st_distance(dropoff, 'SRID=4326;POINT(121.1966 13.4235)'::extensions.geography) > 100
   from food.orders where id = (select id from o)), 'pin is no longer exact');

@@ -1,6 +1,7 @@
 import 'package:byahe_maps/src/byahe_map.dart';
 import 'package:byahe_maps/src/geo.dart';
 import 'package:byahe_maps/src/my_location.dart';
+import 'package:byahe_maps/src/pin_address.dart';
 import 'package:byahe_maps/src/place_search.dart';
 import 'package:byahe_maps/src/service_area.dart';
 import 'package:byahe_ui/byahe_ui.dart';
@@ -22,6 +23,8 @@ class PinPickerScreen extends StatefulWidget {
     this.placeSearch,
     this.onSuggestPlace,
     this.onReportPlace,
+    this.addressAt,
+    this.initialZoom,
     super.key,
   });
 
@@ -33,6 +36,12 @@ class PinPickerScreen extends StatefulWidget {
   onReportPlace;
 
   final LatLng? initial;
+
+  /// When given, the address under the pin is shown while the map moves.
+  final PinAddressFinder? addressAt;
+
+  /// Zoom at the start. Null = close up on [initial], else the whole town.
+  final double? initialZoom;
 
   /// When given, a search field finds landmarks and moves the map (ENH-003).
   final PlaceSearcher? placeSearch;
@@ -57,6 +66,8 @@ class PinPickerScreen extends StatefulWidget {
     PlaceSearcher? placeSearch,
     Future<void> Function(BuildContext context, LatLng at)? onSuggestPlace,
     Future<void> Function(BuildContext context, PlaceHit hit)? onReportPlace,
+    PinAddressFinder? addressAt,
+    double? initialZoom,
   }) => Navigator.of(context).push<LatLng>(
     MaterialPageRoute(
       builder: (_) => PinPickerScreen(
@@ -68,6 +79,8 @@ class PinPickerScreen extends StatefulWidget {
         placeSearch: placeSearch,
         onSuggestPlace: onSuggestPlace,
         onReportPlace: onReportPlace,
+        addressAt: addressAt,
+        initialZoom: initialZoom,
       ),
     ),
   );
@@ -78,7 +91,9 @@ class PinPickerScreen extends StatefulWidget {
 
 class _PinPickerScreenState extends State<PinPickerScreen> {
   final _map = MapController();
-  late LatLng _center = widget.initial ?? kCalapanCenter;
+  late final _at = ValueNotifier<LatLng>(widget.initial ?? kCalapanCenter);
+  LatLng get _center => _at.value;
+  set _center(LatLng p) => _at.value = p;
   bool _locating = false;
   LocationResult? _last;
   PlaceHit? _picked;
@@ -109,6 +124,7 @@ class _PinPickerScreenState extends State<PinPickerScreen> {
   @override
   void dispose() {
     _map.dispose();
+    _at.dispose();
     super.dispose();
   }
 
@@ -219,7 +235,7 @@ class _PinPickerScreenState extends State<PinPickerScreen> {
         ByaheMap(
           controller: _map,
           center: _center,
-          zoom: widget.initial == null ? 14 : 17,
+          zoom: widget.initialZoom ?? (widget.initial == null ? 14 : 17),
           onPositionChanged: (camera, _) => _moved(camera.center),
           children: [
             if (widget.serviceArea case final area? when !area.isEmpty)
@@ -289,6 +305,10 @@ class _PinPickerScreenState extends State<PinPickerScreen> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (widget.addressAt case final find?) ...[
+                  PinAddressBar(at: _at, find: find),
+                  const SizedBox(height: BSpace.sm),
+                ],
                 OutlinedButton.icon(
                   key: const Key('pin-my-location'),
                   style: OutlinedButton.styleFrom(

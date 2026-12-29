@@ -84,14 +84,14 @@ select ok(not core.has_role('00000000-0000-0000-0000-000000009a02', 'merchant'),
 update core.account_roles set status = 'active' where user_id in ('00000000-0000-0000-0000-000000009a02', '00000000-0000-0000-0000-000000009a03');
 insert into food.stores (id, owner_id, status, name, barangay_code, street, location)
 values ('00000000-0000-0000-0000-00000000c9a2', '00000000-0000-0000-0000-000000009a02', 'live',
-  'Sariling Tindahan', '1705205001', 'Rizal St.', 'SRID=4326;POINT(121.1803 13.4115)');
+  'Sariling Tindahan', '1705205051', 'Rizal St.', 'SRID=4326;POINT(121.1803 13.4115)');
 insert into food.store_hours (store_id, weekday, opens, closes)
 select '00000000-0000-0000-0000-00000000c9a2', d, '00:00', '23:59:59' from generate_series(0, 6) d;
 insert into food.menu_items (id, store_id, name, price_centavos) values
   ('00000000-0000-0000-0000-00000000f9a2', '00000000-0000-0000-0000-00000000c9a2', 'Adobo', 12000);
 insert into core.addresses (id, user_id, barangay_code, street, location) values
-  ('00000000-0000-0000-0000-00000000ad91', '00000000-0000-0000-0000-000000009a01', '1705205001', 'Mabini St. 5', 'SRID=4326;POINT(121.1966 13.4235)'),
-  ('00000000-0000-0000-0000-00000000ad92', '00000000-0000-0000-0000-000000009a02', '1705205001', 'Mabini St. 7', 'SRID=4326;POINT(121.1966 13.4235)');
+  ('00000000-0000-0000-0000-00000000ad91', '00000000-0000-0000-0000-000000009a01', '1705205049', 'Mabini St. 5', 'SRID=4326;POINT(121.1966 13.4235)'),
+  ('00000000-0000-0000-0000-00000000ad92', '00000000-0000-0000-0000-000000009a02', '1705205049', 'Mabini St. 7', 'SRID=4326;POINT(121.1966 13.4235)');
 create temp table mq as select
   core.create_fee_quote('00000000-0000-0000-0000-000000009a01', 'food', 'small', 13.4115, 121.1803, 13.4235, 121.1966, 3100, 480, 'p', '{}') as c,
   core.create_fee_quote('00000000-0000-0000-0000-000000009a02', 'food', 'small', 13.4115, 121.1803, 13.4235, 121.1966, 3100, 480, 'p', '{}') as m;

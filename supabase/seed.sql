@@ -21,7 +21,7 @@ insert into food.stores (id, owner_id, kind, status, name, description, street,
   barangay_code, location, prep_minutes, rating_avg, rating_count)
 select '5eed0000-0000-0000-0000-0000000005e1', '5eed0000-0000-0000-0000-000000000001',
   'restaurant', 'live', 'Kusina ni Aling Nena', 'Home-style Filipino meals.',
-  'J.P. Rizal St.', (select code from core.psgc where in_service limit 1),
+  'J.P. Rizal St.', '1705205051',
   extensions.st_point(121.18, 13.41)::extensions.geography, 20, 4.7, 120
 on conflict do nothing;
 

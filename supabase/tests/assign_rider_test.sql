@@ -35,7 +35,7 @@ insert into core.account_roles (user_id, role, status) values
   ('00000000-0000-0000-0000-00000000f801', 'delivery_rider', 'active');
 insert into food.stores (id, owner_id, status, name, barangay_code, street, location) values
   ('00000000-0000-0000-0000-0000000f8c01', '00000000-0000-0000-0000-00000000f802', 'live',
-   'Tindahan ni Rider A', '1705205001', 'Rizal St.', 'SRID=4326;POINT(121.18 13.41)');
+   'Tindahan ni Rider A', '1705205051', 'Rizal St.', 'SRID=4326;POINT(121.18 13.41)');
 insert into food.orders (id, service, status, customer_id, store_id, quote_id, delivery_fee_centavos, rider_pay_centavos,
   cash_due_centavos, pickup_text, pickup, dropoff_text, dropoff) values
   ('00000000-0000-0000-0000-0000000f8b03', 'food', 'preparing', '00000000-0000-0000-0000-00000000f803',

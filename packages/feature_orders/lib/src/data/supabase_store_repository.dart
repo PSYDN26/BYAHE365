@@ -4,6 +4,7 @@ import 'package:byahe_core/byahe_core.dart';
 import 'package:feature_orders/src/domain/models.dart';
 import 'package:feature_orders/src/domain/repositories.dart';
 import 'package:feature_orders/src/domain/store_move.dart';
+import 'package:feature_profile/feature_profile.dart' show pinMismatchMessage;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 const _storeCols =
@@ -33,6 +34,11 @@ class SupabaseStoreRepository implements StoreRepository {
             'Your store pin is outside our service area. Move the pin inside '
             'the area we serve.',
             code: 'outside_service_area',
+          ),
+        '22023' when e.message == 'pin_address_mismatch' =>
+          const RejectedFailure(
+            pinMismatchMessage,
+            code: 'pin_address_mismatch',
           ),
         '22023' when e.message == 'bad_name' => const RejectedFailure(
           'Write the account name (2 to 80 letters).',

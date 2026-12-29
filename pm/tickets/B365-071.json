@@ -1,0 +1,37 @@
+{
+  "id": "B365-071",
+  "title": "Keep the map pin and the address in sync",
+  "type": "feature",
+  "feature": "F-06",
+  "priority": "P1",
+  "blocked": "Sherwin to run M-75 and M-76 on staging",
+  "description": "",
+  "acceptance": [
+    "The map shows the street, barangay and city under the pin",
+    "The pin fills the address fields",
+    "A pin outside the chosen barangay cannot be saved"
+  ],
+  "phase": "test",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-29T07:32:14.515Z",
+      "note": ""
+    },
+    {
+      "phase": "build",
+      "harness": "claude-code",
+      "at": "2026-12-29T07:32:14.570Z",
+      "note": "Started"
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-29T07:32:28.776Z",
+      "note": "All 39 pgTAP files, Flutter tests of maps, profile, orders and admin, and analyze pass; form checked in a preview with sample data. Not yet on staging"
+    }
+  ],
+  "created": "2026-12-29T07:32:14.515Z",
+  "updated": "2026-12-29T07:32:28.836Z"
+}

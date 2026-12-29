@@ -12,6 +12,7 @@ export 'src/presentation/address_screens.dart';
 export 'src/presentation/kyc_hints_view.dart';
 export 'src/presentation/kyc_review_screen.dart';
 export 'src/presentation/kyc_screen.dart';
+export 'src/presentation/pinned_address.dart';
 export 'src/presentation/profile_routes.dart';
 export 'src/presentation/profile_screen.dart';
 export 'src/presentation/suggest_place.dart';

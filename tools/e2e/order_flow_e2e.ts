@@ -181,14 +181,14 @@ try {
     await tx`delete from core.account_roles where user_id = ${csr.id}`;
     await tx`update core.profiles set role = 'csr' where id = ${csr.id}`;
     const [s] = await tx`insert into food.stores (owner_id, status, name, barangay_code, street, location)
-      values (${merchant.id}, 'live', ${"E2E Kusina " + run}, '1705205001', 'Rizal St.',
+      values (${merchant.id}, 'live', ${"E2E Kusina " + run}, '1705205051', 'Rizal St.',
         ${`SRID=4326;POINT(${STORE.lng} ${STORE.lat})`}) returning id`;
     await tx`insert into food.store_hours (store_id, weekday, opens, closes)
       select ${s.id}, d, '00:00', '23:59:59' from generate_series(0, 6) d`;
     const [i] = await tx`insert into food.menu_items (store_id, name, price_centavos)
       values (${s.id}, 'Chicken inasal', 12900) returning id`;
     const [a] = await tx`insert into core.addresses (user_id, barangay_code, street, location)
-      values (${customer.id}, '1705205001', 'Mabini St. 5', ${`SRID=4326;POINT(${HOME.lng} ${HOME.lat})`}) returning id`;
+      values (${customer.id}, '1705205049', 'Mabini St. 5', ${`SRID=4326;POINT(${HOME.lng} ${HOME.lat})`}) returning id`;
     // Approved ID + selfie for the customer (cash on delivery needs it).
     await tx`insert into core.kyc_documents (user_id, doc_type, storage_path, status, reviewer_id, reviewed_at, notice_version)
       select ${customer.id}, t, ${customer.id} || '/' || t || '-e2e.webp', 'approved', ${csr.id}, now(), 'kyc-v1'

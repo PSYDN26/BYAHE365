@@ -55,7 +55,7 @@ select is((select count(*)::int from core.audit_log where action like 'service_a
 -- New store must be inside an active area (Calapan is now off).
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000005b4","role":"authenticated"}';
-select throws_ok($$select food.create_my_store('Shop', 'restaurant', '1705205001', 'Rizal St.', 13.4115, 121.1803)$$,
+select throws_ok($$select food.create_my_store('Shop', 'restaurant', '1705205051', 'Rizal St.', 13.4115, 121.1803)$$,
   '22023', 'outside_service_area', 'store outside active areas refused');
 reset role;
 

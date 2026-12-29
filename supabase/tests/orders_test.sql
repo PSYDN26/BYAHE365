@@ -20,7 +20,7 @@ update core.account_roles set status = 'active' where user_id in (
 insert into food.stores (id, owner_id, status, name, barangay_code, street, location,
   deposit_threshold_centavos, deposit_kind, deposit_value)
 values ('00000000-0000-0000-0000-00000000c001', '00000000-0000-0000-0000-0000000000a2', 'live',
-  'Kusina ni Aling Nena', '1705205001', 'Rizal St.', 'SRID=4326;POINT(121.1803 13.4115)', 100000, 'percent', 50);
+  'Kusina ni Aling Nena', '1705205051', 'Rizal St.', 'SRID=4326;POINT(121.1803 13.4115)', 100000, 'percent', 50);
 insert into food.store_hours (store_id, weekday, opens, closes)
 select '00000000-0000-0000-0000-00000000c001', d, '00:00', '23:59:59' from generate_series(0, 6) d;
 insert into food.menu_items (id, store_id, name, price_centavos) values
@@ -30,7 +30,7 @@ insert into food.menu_items (id, store_id, name, price_centavos) values
 
 -- Customer address and quotes
 insert into core.addresses (id, user_id, barangay_code, street, location) values
-  ('00000000-0000-0000-0000-00000000ad01', '00000000-0000-0000-0000-0000000000a1', '1705205001', 'Mabini St. 5', 'SRID=4326;POINT(121.1966 13.4235)');
+  ('00000000-0000-0000-0000-00000000ad01', '00000000-0000-0000-0000-0000000000a1', '1705205049', 'Mabini St. 5', 'SRID=4326;POINT(121.1966 13.4235)');
 create temp table _q1 as select core.create_fee_quote('00000000-0000-0000-0000-0000000000a1', 'food', 'small', 13.4115, 121.1803, 13.4235, 121.1966, 3100, 480, 'p', '{}');
 create temp table _q2 as select core.create_fee_quote('00000000-0000-0000-0000-0000000000a1', 'food', 'small', 13.4115, 121.1803, 13.4235, 121.1966, 3100, 480, 'p', '{}');
 create temp table qs as select id, row_number() over (order by created_at, id) n from core.fee_quotes;

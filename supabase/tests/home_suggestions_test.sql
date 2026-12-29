@@ -20,11 +20,11 @@ update core.profiles set role = 'admin_manager' where id = '00000000-0000-0000-0
 update food.stores set status = 'paused';
 insert into food.stores (id, owner_id, status, name, barangay_code, street, location, rating_avg, rating_count) values
   ('00000000-0000-0000-0000-0000000007c1', '00000000-0000-0000-0000-0000000007a2', 'live', 'Near Grill',
-   '1705205001', 'Rizal St. A', 'SRID=4326;POINT(121.181 13.411)', 4.0, 2),
+   '1705205051', 'Rizal St. A', 'SRID=4326;POINT(121.181 13.411)', 4.0, 2),
   ('00000000-0000-0000-0000-0000000007c2', '00000000-0000-0000-0000-0000000007a3', 'live', 'Far Famous',
-   '1705205001', 'Rizal St. B', 'SRID=4326;POINT(121.30 13.30)', 4.9, 200),
+   '1705208062', 'Rizal St. B', 'SRID=4326;POINT(121.30 13.30)', 4.9, 200),
   ('00000000-0000-0000-0000-0000000007c3', '00000000-0000-0000-0000-0000000007a4', 'live', 'Closed Cafe',
-   '1705205001', 'Rizal St. C', 'SRID=4326;POINT(121.182 13.412)', 5.0, 100);
+   '1705205027', 'Rizal St. C', 'SRID=4326;POINT(121.182 13.412)', 5.0, 100);
 -- Open all day, every day, for c1 and c2; c3 has no hours (closed).
 insert into food.store_hours (store_id, weekday, opens, closes)
 select s, d, '00:00', '23:59'

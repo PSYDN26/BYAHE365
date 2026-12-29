@@ -3,7 +3,7 @@ begin;
 update core.dispatch_settings set pause_without_riders = false;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(33);
+select plan(34);
 
 insert into auth.users (id, phone, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000000070a1', '639173370001', '{}'),                        -- customer
@@ -16,9 +16,9 @@ update core.profiles set role = 'admin_manager' where id = '00000000-0000-0000-0
 update core.profiles set role = 'csr' where id = '00000000-0000-0000-0000-0000000070a5';
 insert into food.stores (id, owner_id, status, name, barangay_code, street, location) values
   ('00000000-0000-0000-0000-0000000070c1', '00000000-0000-0000-0000-0000000070a2', 'live', 'Moving Store',
-   '1705205001', 'Rizal St.', 'SRID=4326;POINT(121.18 13.41)'),
+   '1705205051', 'Rizal St.', 'SRID=4326;POINT(121.18 13.41)'),
   ('00000000-0000-0000-0000-0000000070c2', '00000000-0000-0000-0000-0000000070a3', 'pending_review', 'New Store',
-   '1705205001', 'Rizal St.', 'SRID=4326;POINT(121.18 13.41)');
+   '1705205051', 'Rizal St.', 'SRID=4326;POINT(121.18 13.41)');
 insert into core.fee_quotes (id, user_id, service, pickup, dropoff, distance_m, duration_s, fee_centavos, rider_pay_centavos, fare_version, polyline6)
 values ('00000000-0000-0000-0000-0000000070e1', '00000000-0000-0000-0000-0000000070a1', 'food',
   'SRID=4326;POINT(121.18 13.41)', 'SRID=4326;POINT(121.19 13.42)', 2000, 300, 4900, 3920, 1, ''),
@@ -32,7 +32,7 @@ create function pg_temp.order_with(q text) returns void language sql as $$
 $$;
 select pg_temp.order_with('00000000-0000-0000-0000-0000000070e1');
 create function pg_temp.ask(store text, lat float8, lng float8, reason text) returns text language sql as $$
-  select food.request_store_move(store::uuid, '1705205001', 'Bonifacio St.', lat, lng, reason)
+  select food.request_store_move(store::uuid, '1705205030', 'Bonifacio St.', lat, lng, reason)
 $$;
 create function pg_temp.move_id() returns uuid language sql security definer as $$
   select id from food.store_moves where store_id = '00000000-0000-0000-0000-0000000070c1' order by status = 'pending' desc, created_at desc limit 1
@@ -45,9 +45,10 @@ select throws_ok($$update food.stores set street = 'Sneaky St.' where id = '0000
 select throws_ok($$select * from food.store_moves$$, '42501', null, 'no direct table access');
 select throws_ok($$select pg_temp.ask('00000000-0000-0000-0000-0000000070c1', 13.415, 121.185, ' ')$$, '22023', 'reason_needed', 'a reason is needed');
 select throws_ok($$select pg_temp.ask('00000000-0000-0000-0000-0000000070c1', 14.6, 121.0, 'New building')$$, '22023', 'outside_service_area', 'the new pin must be in a service area');
-select throws_ok($$select food.request_store_move('00000000-0000-0000-0000-0000000070c1', '1705205001', 'Rizal St.', 13.41, 121.18, 'Nothing')$$,
+select throws_ok($$select food.request_store_move('00000000-0000-0000-0000-0000000070c1', '1705205051', 'Rizal St.', 13.41, 121.18, 'Nothing')$$,
   '22023', 'nothing_changed', 'the same address is refused');
 select throws_ok($$select pg_temp.ask('00000000-0000-0000-0000-0000000070c2', 13.415, 121.185, 'Not mine')$$, '42501', 'not_owner', 'only the own store');
+select throws_ok($$select pg_temp.ask('00000000-0000-0000-0000-0000000070c1', 13.42, 121.19, 'New building')$$, '22023', 'pin_address_mismatch', 'the pin must be in the chosen barangay');
 select is(pg_temp.ask('00000000-0000-0000-0000-0000000070c1', 13.415, 121.185, 'New building'), 'pending', 'a live store waits for approval');
 select throws_ok($$select pg_temp.ask('00000000-0000-0000-0000-0000000070c1', 13.416, 121.186, 'Again')$$, '22023', 'already_pending', 'one open request per store');
 select is((select street from food.stores where id = '00000000-0000-0000-0000-0000000070c1'), 'Rizal St.', 'the old address stays');
@@ -85,9 +86,9 @@ select throws_ok($$select pg_temp.order_with('00000000-0000-0000-0000-0000000070
 -- Cancel, reject, erase.
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000070a2","role":"authenticated"}';
-select pg_temp.ask('00000000-0000-0000-0000-0000000070c1', 13.41, 121.18, 'Back again');
+select food.request_store_move('00000000-0000-0000-0000-0000000070c1', '1705205051', 'Rizal St. 9', 13.41, 121.18, 'Back again');
 select lives_ok($$select food.cancel_store_move(pg_temp.move_id())$$, 'the owner takes the request back');
-select is(pg_temp.ask('00000000-0000-0000-0000-0000000070c1', 13.41, 121.18, 'Back again'), 'pending', 'and can ask again');
+select is(food.request_store_move('00000000-0000-0000-0000-0000000070c1', '1705205051', 'Rizal St. 9', 13.41, 121.18, 'Back again'), 'pending', 'and can ask again');
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000070a4","role":"authenticated"}';
 select food.admin_review_store_move(pg_temp.move_id(), false, 'Pin is on the road');
 select is((select review_note from food.admin_store_moves('rejected')), 'Pin is on the road', 'rejected with the reason');

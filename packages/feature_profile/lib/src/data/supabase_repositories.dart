@@ -14,6 +14,9 @@ Future<T> _guard<T>(Future<T> Function() action) async {
     if (e.message.contains('address_limit')) {
       throw const RejectedFailure('You can save up to 10 addresses.');
     }
+    if (e.message.contains('pin_address_mismatch')) {
+      throw const RejectedFailure(pinMismatchMessage);
+    }
     if (e.code == '42501') {
       throw const RejectedFailure('You are not allowed to do that.');
     }

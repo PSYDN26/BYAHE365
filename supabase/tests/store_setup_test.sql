@@ -12,15 +12,15 @@ insert into auth.users (id, phone, raw_user_meta_data) values
 
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000b2","role":"authenticated"}';
-select throws_ok($$select food.create_my_store('Tindahan', 'pasalubong', '1705205001', 'Rizal St.', 13.41, 121.18)$$,
+select throws_ok($$select food.create_my_store('Tindahan', 'pasalubong', '1705205051', 'Rizal St.', 13.41, 121.18)$$,
   '42501', 'not_merchant', 'customers cannot open a store');
 
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000b1","role":"authenticated"}';
-create temp table s1 as select food.create_my_store('Pasalubong Center', 'pasalubong', '1705205001', 'Rizal St.', 13.41, 121.18) as id;
+create temp table s1 as select food.create_my_store('Pasalubong Center', 'pasalubong', '1705205051', 'Rizal St.', 13.41, 121.18) as id;
 select is((select status::text from food.stores where id = (select id from s1)), 'pending_review', 'new store waits for review');
-select throws_ok($$select food.create_my_store('Second', 'restaurant', '1705205001', 'Rizal St.', 13.41, 121.18)$$,
+select throws_ok($$select food.create_my_store('Second', 'restaurant', '1705205051', 'Rizal St.', 13.41, 121.18)$$,
   '23505', null, 'one store per merchant');
-select throws_ok($$select food.create_my_store('Far', 'restaurant', '1705205001', 'Rizal St.', 40, 121.18)$$,
+select throws_ok($$select food.create_my_store('Far', 'restaurant', '1705205051', 'Rizal St.', 40, 121.18)$$,
   '22023', 'bad_location', 'location must be in the Philippines');
 -- Pending merchant does not own the store for edits yet.
 select is(food.owns_media_path((select id from s1)::text || '/logo.webp'), false, 'pending merchant cannot upload yet');

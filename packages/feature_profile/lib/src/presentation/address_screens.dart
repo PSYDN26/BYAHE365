@@ -3,17 +3,13 @@ import 'dart:async';
 import 'package:byahe_core/byahe_core.dart';
 import 'package:byahe_maps/byahe_maps.dart';
 import 'package:byahe_ui/byahe_ui.dart';
-import 'package:feature_profile/src/data/place_search.dart';
 import 'package:feature_profile/src/data/profile_providers.dart';
 import 'package:feature_profile/src/domain/models.dart';
+import 'package:feature_profile/src/presentation/pinned_address.dart';
 import 'package:feature_profile/src/presentation/profile_routes.dart';
-import 'package:feature_profile/src/presentation/suggest_place.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-
-/// City code of a 10-digit PSGC barangay code (e.g. 1705205001 -> 1705205000).
-String cityCodeOf(String barangayCode) => '${barangayCode.substring(0, 7)}000';
 
 class AddressListScreen extends ConsumerWidget {
   const AddressListScreen({super.key});
@@ -142,50 +138,48 @@ class AddressFormScreen extends ConsumerStatefulWidget {
 
 class _AddressFormScreenState extends ConsumerState<AddressFormScreen> {
   final _form = GlobalKey<FormState>();
-  late final TextEditingController _street;
-  late final TextEditingController _landmark;
+  late final PinnedAddressController _place;
   late AddressLabel _label;
   late bool _isDefault;
-  String? _cityCode;
-  String? _barangayCode;
-  LatLng? _pin;
 
   @override
   void initState() {
     super.initState();
     final a = widget.existing;
-    _street = TextEditingController(text: a?.street ?? '');
-    _landmark = TextEditingController(text: a?.landmark ?? '');
+    _place = PinnedAddressController(
+      street: a?.street ?? '',
+      landmark: a?.landmark,
+      barangayCode: a?.barangayCode,
+      pin: a != null && a.hasPin ? LatLng(a.lat!, a.lng!) : null,
+    );
     _label = a?.label ?? AddressLabel.home;
     _isDefault = a?.isDefault ?? false;
-    _barangayCode = a?.barangayCode;
-    _cityCode = a == null ? null : cityCodeOf(a.barangayCode);
-    _pin = a != null && a.hasPin ? LatLng(a.lat!, a.lng!) : null;
   }
 
   @override
   void dispose() {
-    _street.dispose();
-    _landmark.dispose();
+    _place.dispose();
     super.dispose();
   }
 
   Future<void> _save() async {
     if (!_form.currentState!.validate()) return;
-    if (_pin == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please pin the spot on the map.')),
-      );
+    final problem = await _place.problemBeforeSave();
+    if (!mounted) return;
+    if (problem != null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(problem)));
       return;
     }
     final draft = AddressDraft(
       label: _label,
-      barangayCode: _barangayCode!,
-      street: _street.text,
-      landmark: _landmark.text,
+      barangayCode: _place.barangayCode!,
+      street: _place.street.text,
+      landmark: _place.landmark.text,
       isDefault: _isDefault,
-      lat: _pin!.latitude,
-      lng: _pin!.longitude,
+      lat: _place.pin!.latitude,
+      lng: _place.pin!.longitude,
     );
     final repo = ref.read(addressRepositoryProvider);
     final messenger = ScaffoldMessenger.of(context);
@@ -218,11 +212,6 @@ class _AddressFormScreenState extends ConsumerState<AddressFormScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final cities = ref.watch(serviceCitiesProvider);
-    final cityCode = _cityCode;
-    final barangays = cityCode == null
-        ? null
-        : ref.watch(barangaysProvider(cityCode));
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.existing == null ? 'Add address' : 'Edit address'),
@@ -253,128 +242,9 @@ class _AddressFormScreenState extends ConsumerState<AddressFormScreen> {
               const SizedBox(height: BSpace.md),
               BCard(
                 padding: const EdgeInsets.all(14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const Eyebrow('Address details'),
-                    const SizedBox(height: BSpace.md),
-                    DropdownButtonFormField<String>(
-                      initialValue: _cityCode,
-                      isExpanded: true,
-                      decoration: const InputDecoration(
-                        labelText: 'City / town',
-                      ),
-                      items: [
-                        for (final c in cities.value ?? const <Place>[])
-                          DropdownMenuItem(value: c.code, child: Text(c.name)),
-                      ],
-                      onChanged: (v) => setState(() {
-                        _cityCode = v;
-                        _barangayCode = null;
-                      }),
-                      validator: (v) =>
-                          v == null ? 'Choose your city or town.' : null,
-                    ),
-                    if (cities.hasError)
-                      Padding(
-                        padding: const EdgeInsets.only(top: BSpace.sm),
-                        child: Text(
-                          'Could not load places. Check your connection.',
-                          style: bText(12, color: BColors.danger),
-                        ),
-                      ),
-                    const SizedBox(height: BSpace.md),
-                    DropdownButtonFormField<String>(
-                      key: ValueKey(_cityCode),
-                      initialValue: _barangayCode,
-                      isExpanded: true,
-                      menuMaxHeight: 400,
-                      decoration: const InputDecoration(labelText: 'Barangay'),
-                      items: [
-                        for (final b in barangays?.value ?? const <Place>[])
-                          DropdownMenuItem(value: b.code, child: Text(b.name)),
-                      ],
-                      onChanged: (v) => setState(() => _barangayCode = v),
-                      validator: (v) =>
-                          v == null ? 'Choose your barangay.' : null,
-                    ),
-                    const SizedBox(height: BSpace.md),
-                    TextFormField(
-                      controller: _street,
-                      textCapitalization: TextCapitalization.words,
-                      maxLength: 160,
-                      decoration: const InputDecoration(
-                        labelText: 'House no., street, building',
-                        counterText: '',
-                      ),
-                      validator: (v) => (v ?? '').trim().length < 3
-                          ? 'Enter the house number and street.'
-                          : null,
-                    ),
-                    const SizedBox(height: BSpace.md),
-                    TextFormField(
-                      controller: _landmark,
-                      maxLength: 160,
-                      decoration: const InputDecoration(
-                        labelText: 'Landmark (optional)',
-                        hintText:
-                            'Near the blue gate, beside the sari-sari store',
-                        counterText: '',
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: BSpace.md),
-              BCard(
-                padding: const EdgeInsets.all(14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      children: [
-                        const Expanded(child: Eyebrow('Map pin')),
-                        Tag(
-                          _pin == null ? 'Required' : 'Pinned',
-                          background: _pin == null
-                              ? BColors.cream
-                              : BColors.okBg,
-                          foreground: _pin == null
-                              ? BColors.orangeText
-                              : BColors.okText,
-                          size: 10,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: BSpace.sm),
-                    if (_pin != null) ...[
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
-                        child: PinPreview(point: _pin!),
-                      ),
-                      const SizedBox(height: BSpace.md),
-                    ] else ...[
-                      Text(
-                        'Drop a pin so your rider finds your exact gate.',
-                        style: bText(12, color: BColors.s500),
-                      ),
-                      const SizedBox(height: BSpace.md),
-                    ],
-                    OutlinedButton.icon(
-                      icon: const FaIcon(FA.locationDot, size: 15),
-                      label: Text(_pin == null ? 'Pin on map' : 'Move the pin'),
-                      onPressed: () async {
-                        final p = await PinPickerScreen.open(
-                          context,
-                          initial: _pin,
-                          placeSearch: ref.read(placeSearchProvider),
-                          onSuggestPlace: openSuggestPlace,
-                          onReportPlace: openReportPlace,
-                        );
-                        if (p != null) setState(() => _pin = p);
-                      },
-                    ),
-                  ],
+                child: PinnedAddressFields(
+                  controller: _place,
+                  showLandmark: true,
                 ),
               ),
               const SizedBox(height: BSpace.md),

@@ -52,10 +52,22 @@ jobs:
           osmium export named.osm.pbf -f geojsonseq -u type_id -o places.geojsonseq
           python3 tools/places/osm_to_places.py places.geojsonseq > places.json
           python3 -c "import json; r=json.load(open('places.json')); print(len(r), 'places')"
+          # Named roads and house numbers, to name the spot under a map pin.
+          osmium tags-filter mindoro.osm.pbf w/highway -o roads.osm.pbf
+          osmium export roads.osm.pbf -f geojsonseq -u type_id -o roads.geojsonseq
+          python3 tools/places/osm_to_streets.py roads.geojsonseq streets > streets.json
+          osmium tags-filter mindoro.osm.pbf nwr/addr:housenumber -o numbers.osm.pbf
+          osmium export numbers.osm.pbf -f geojsonseq -u type_id -o numbers.geojsonseq
+          python3 tools/places/osm_to_streets.py numbers.geojsonseq numbers > numbers.json
+          python3 -c "import json; print(len(json.load(open('streets.json'))), 'named road pieces,', len(json.load(open('numbers.json'))), 'house numbers')"
       - name: Load into staging and swap
         run: |
           test -n "$SUPABASE_ACCESS_TOKEN" || { echo "::error::SUPABASE_ACCESS_TOKEN is not set"; exit 1; }
           python3 tools/places/load_places.py places.json osm
+          python3 tools/places/load_places.py streets.json streets
+          if [ "$(cat numbers.json)" != "[]" ]; then python3 tools/places/load_places.py numbers.json numbers; fi
+      - name: How much of Calapan a pin can name (counts only)
+        run: python3 tools/places/coverage.py
       - name: Overture places (staff checks only)
         run: |
           set -euo pipefail
