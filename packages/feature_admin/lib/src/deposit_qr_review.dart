@@ -50,11 +50,14 @@ class _DepositQrReviewState extends ConsumerState<DepositQrReview> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('Deposit QR', style: bText(15, weight: FontWeight.w800)),
+              Text(
+                'Deposit QR',
+                style: context.bText(15, weight: FontWeight.w800),
+              ),
               Text(
                 'Check that the QR and the account name belong to the store '
                 'owner before customers can pay to it.',
-                style: bText(12, color: BColors.s500),
+                style: context.bText(12, color: context.colors.s500),
               ),
               const SizedBox(height: BSpace.md),
               SegmentedButton<QrStatus>(
@@ -91,7 +94,10 @@ class _DepositQrReviewState extends ConsumerState<DepositQrReview> {
                         child: Center(
                           child: Text(
                             'Nothing here.',
-                            style: bText(13, color: BColors.s500),
+                            style: context.bText(
+                              13,
+                              color: context.colors.s500,
+                            ),
                           ),
                         ),
                       )
@@ -134,8 +140,8 @@ class _QrRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => Container(
     padding: const EdgeInsets.symmetric(vertical: 12),
-    decoration: const BoxDecoration(
-      border: Border(top: BorderSide(color: BColors.s100)),
+    decoration: BoxDecoration(
+      border: Border(top: BorderSide(color: context.colors.s100)),
     ),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -151,12 +157,14 @@ class _QrRow extends ConsumerWidget {
                 ? Image.network(
                     snap.data!,
                     fit: BoxFit.contain,
-                    errorBuilder: (_, _, _) => const ColoredBox(
-                      color: BColors.s100,
-                      child: Center(child: Icon(Icons.broken_image_outlined)),
+                    errorBuilder: (_, _, _) => ColoredBox(
+                      color: context.colors.s100,
+                      child: const Center(
+                        child: Icon(Icons.broken_image_outlined),
+                      ),
                     ),
                   )
-                : const ColoredBox(color: BColors.s100),
+                : ColoredBox(color: context.colors.s100),
           ),
         ),
         const SizedBox(width: BSpace.md),
@@ -166,16 +174,16 @@ class _QrRow extends ConsumerWidget {
             children: [
               Text(
                 qr.storeName ?? 'Store',
-                style: bText(14, weight: FontWeight.w800),
+                style: context.bText(14, weight: FontWeight.w800),
               ),
               Text(
                 'Account name: ${qr.accountName}',
-                style: bText(13, weight: FontWeight.w600),
+                style: context.bText(13, weight: FontWeight.w600),
               ),
               if (qr.reviewNote != null)
                 Text(
                   'Note: ${qr.reviewNote}',
-                  style: bText(12, color: BColors.s500),
+                  style: context.bText(12, color: context.colors.s500),
                 ),
               const SizedBox(height: BSpace.sm),
               Wrap(

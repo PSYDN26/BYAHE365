@@ -62,7 +62,7 @@ class _RateStoreCardState extends ConsumerState<RateStoreCard> {
           icon: FaIcon(
             i <= value ? FA.solidStar : FA.star,
             size: 22,
-            color: i <= value ? BColors.orange : BColors.s300,
+            color: i <= value ? context.colors.orange : context.colors.s300,
           ),
         ),
     ],
@@ -91,7 +91,7 @@ class _RateStoreCardState extends ConsumerState<RateStoreCard> {
                     Expanded(
                       child: Text(
                         'You rated this store. Thank you.',
-                        style: bText(13, weight: FontWeight.w700),
+                        style: context.bText(13, weight: FontWeight.w700),
                       ),
                     ),
                     _starsRow(value: given),
@@ -102,7 +102,7 @@ class _RateStoreCardState extends ConsumerState<RateStoreCard> {
                   children: [
                     Text(
                       'How was the store?',
-                      style: bText(14, weight: FontWeight.w800),
+                      style: context.bText(14, weight: FontWeight.w800),
                     ),
                     _starsRow(
                       value: _stars,
@@ -126,7 +126,10 @@ class _RateStoreCardState extends ConsumerState<RateStoreCard> {
                         child: Text(
                           e,
                           key: const Key('rate-error'),
-                          style: bText(13, color: BColors.orangeText),
+                          style: context.bText(
+                            13,
+                            color: context.colors.orangeText,
+                          ),
                         ),
                       ),
                     ActionButton(

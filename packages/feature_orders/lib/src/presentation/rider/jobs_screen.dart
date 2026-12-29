@@ -240,7 +240,7 @@ class _ActiveCard extends StatelessWidget {
   Widget build(BuildContext context) => BCard(
     key: const Key('rider-active-job'),
     radius: 18,
-    border: null,
+    bordered: false,
     padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
     gradient: const LinearGradient(
       begin: Alignment.topLeft,

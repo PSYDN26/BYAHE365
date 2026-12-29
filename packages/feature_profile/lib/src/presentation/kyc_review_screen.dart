@@ -104,7 +104,7 @@ class _KycReviewScreenState extends ConsumerState<KycReviewScreen> {
                                     children: [
                                       Text(
                                         item['public_id'] as String,
-                                        style: bText(
+                                        style: context.bText(
                                           14,
                                           weight: FontWeight.w800,
                                         ),
@@ -116,21 +116,24 @@ class _KycReviewScreenState extends ConsumerState<KycReviewScreen> {
                                   const SizedBox(height: 2),
                                   Text(
                                     '$docs document${docs == 1 ? '' : 's'} submitted',
-                                    style: bText(12, color: BColors.s500),
+                                    style: context.bText(
+                                      12,
+                                      color: context.colors.s500,
+                                    ),
                                   ),
                                 ],
                               ),
                             ),
-                            const Tag(
+                            Tag(
                               'Review',
-                              background: BColors.cream,
-                              foreground: BColors.orangeText,
+                              background: context.colors.cream,
+                              foreground: context.colors.orangeText,
                             ),
                             const SizedBox(width: BSpace.sm),
-                            const FaIcon(
+                            FaIcon(
                               FA.chevronRight,
                               size: 12,
-                              color: BColors.s400,
+                              color: context.colors.s400,
                             ),
                           ],
                         ),
@@ -257,9 +260,12 @@ class _CaseDialogState extends ConsumerState<_CaseDialog> {
                   children: [
                     Text(
                       'Review ${widget.item['public_id']}',
-                      style: bText(17, weight: FontWeight.w800),
+                      style: context.bText(17, weight: FontWeight.w800),
                     ),
-                    Text(roleLabel, style: bText(12, color: BColors.s500)),
+                    Text(
+                      roleLabel,
+                      style: context.bText(12, color: context.colors.s500),
+                    ),
                   ],
                 ),
               ),
@@ -273,26 +279,26 @@ class _CaseDialogState extends ConsumerState<_CaseDialog> {
                 children: [
                   if (snap.hasError)
                     BCard(
-                      color: const Color(0xFFFEF2F2),
-                      border: const Color(0xFFFECACA),
+                      color: context.colors.dangerSoft,
+                      border: context.colors.dangerLine,
                       child: Text(
                         'Evidence could not be loaded. Refresh first.',
-                        style: bText(
+                        style: context.bText(
                           13,
                           weight: FontWeight.w600,
-                          color: BColors.danger,
+                          color: context.colors.danger,
                         ),
                       ),
                     ),
                   if (!snap.hasError && !ready)
-                    const LinearProgressIndicator(color: BColors.green),
+                    LinearProgressIndicator(color: context.colors.green),
                   if (photos != null)
                     for (var i = 0; i < photos.length; i++) ...[
                       Padding(
                         padding: const EdgeInsets.only(bottom: BSpace.md),
                         child: BCard(
                           padding: const EdgeInsets.all(12),
-                          border: BColors.s200,
+                          border: context.colors.s200,
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -380,7 +386,9 @@ class _CaseDialogState extends ConsumerState<_CaseDialog> {
               child: const Text('Cancel'),
             ),
             TextButton(
-              style: TextButton.styleFrom(foregroundColor: BColors.danger),
+              style: TextButton.styleFrom(
+                foregroundColor: context.colors.danger,
+              ),
               onPressed: !_busy && ready && _reason.text.trim().isNotEmpty
                   ? () => unawaited(_review(false))
                   : null,

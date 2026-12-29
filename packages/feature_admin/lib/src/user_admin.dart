@@ -209,19 +209,19 @@ Future<void> showSetupCode(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('For $email. Works once, for 24 hours.', style: bText(13)),
+        Text('For $email. Works once, for 24 hours.', style: context.bText(13)),
         const SizedBox(height: BSpace.md),
         SelectableText(
           code,
           key: const Key('setup-code-value'),
-          style: bText(26, weight: FontWeight.w800, letterSpacing: 2),
+          style: context.bText(26, weight: FontWeight.w800, letterSpacing: 2),
         ),
         const SizedBox(height: BSpace.md),
         Text(
           'Give it to the person in private. They open the staff website, '
           'tap "First time as staff? Set up your account", enter the email '
           'and this code, and choose their password. It is not shown again.',
-          style: bText(12, color: BColors.s600),
+          style: context.bText(12, color: context.colors.s600),
         ),
       ],
     ),
@@ -315,7 +315,7 @@ class _UserManagementState extends ConsumerState<UserManagement> {
                   Expanded(
                     child: Text(
                       'User management',
-                      style: bText(15, weight: FontWeight.w800),
+                      style: context.bText(15, weight: FontWeight.w800),
                     ),
                   ),
                   FilledButton.icon(
@@ -377,7 +377,7 @@ class _UserManagementState extends ConsumerState<UserManagement> {
                       child: Center(
                         child: Text(
                           'No one matches.',
-                          style: bText(13, color: BColors.s500),
+                          style: context.bText(13, color: context.colors.s500),
                         ),
                       ),
                     );
@@ -421,8 +421,8 @@ class _UserTile extends StatelessWidget {
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 10),
-        decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: BColors.s100)),
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: context.colors.s100)),
         ),
         child: Row(
           children: [
@@ -432,11 +432,11 @@ class _UserTile extends StatelessWidget {
                 children: [
                   Text(
                     user.name ?? user.publicId,
-                    style: bText(13, weight: FontWeight.w700),
+                    style: context.bText(13, weight: FontWeight.w700),
                   ),
                   Text(
                     '${user.publicId}${contact.isEmpty ? '' : ' · $contact'}',
-                    style: bText(11, color: BColors.s500),
+                    style: context.bText(11, color: context.colors.s500),
                   ),
                 ],
               ),
@@ -450,17 +450,19 @@ class _UserTile extends StatelessWidget {
                         ? e.key.label
                         : '${e.key.label} (${e.value == AccountStatus.pendingReview ? 'waiting' : e.value.name})',
                     size: 10,
-                    background: e.key.isStaff ? BColors.cream : BColors.mint,
+                    background: e.key.isStaff
+                        ? context.colors.cream
+                        : context.colors.mint,
                     foreground: e.key.isStaff
-                        ? BColors.orangeText
-                        : BColors.greenDark,
+                        ? context.colors.orangeText
+                        : context.colors.greenDark,
                   ),
                 if (user.status == AccountStatus.suspended)
-                  const Tag(
+                  Tag(
                     'On hold',
                     size: 10,
-                    background: BColors.cream,
-                    foreground: BColors.danger,
+                    background: context.colors.cream,
+                    foreground: context.colors.danger,
                   ),
               ],
             ),
@@ -687,7 +689,7 @@ class _UserDetailState extends ConsumerState<UserDetail> {
               const SizedBox(height: BSpace.lg),
               Text(
                 'Recent activity',
-                style: bText(13, weight: FontWeight.w700),
+                style: context.bText(13, weight: FontWeight.w700),
               ),
               FutureBuilder<List<AuditRow>>(
                 future: _audit,
@@ -695,7 +697,7 @@ class _UserDetailState extends ConsumerState<UserDetail> {
                   if (snap.hasError) {
                     return Text(
                       'Could not load activity.',
-                      style: bText(12, color: BColors.s500),
+                      style: context.bText(12, color: context.colors.s500),
                     );
                   }
                   if (!snap.hasData) {
@@ -704,7 +706,7 @@ class _UserDetailState extends ConsumerState<UserDetail> {
                   if (snap.data!.isEmpty) {
                     return Text(
                       'Nothing yet.',
-                      style: bText(12, color: BColors.s500),
+                      style: context.bText(12, color: context.colors.s500),
                     );
                   }
                   return Column(
@@ -716,7 +718,10 @@ class _UserDetailState extends ConsumerState<UserDetail> {
                           child: Text(
                             '${_when(a.at)} · ${a.action}'
                             '${a.actor == null ? '' : ' · by ${a.actor}'}',
-                            style: bText(11, color: BColors.s600),
+                            style: context.bText(
+                              11,
+                              color: context.colors.s600,
+                            ),
                           ),
                         ),
                     ],
@@ -743,9 +748,9 @@ class _UserDetailState extends ConsumerState<UserDetail> {
       children: [
         SizedBox(
           width: 110,
-          child: Text(k, style: bText(12, color: BColors.s500)),
+          child: Text(k, style: context.bText(12, color: context.colors.s500)),
         ),
-        Expanded(child: Text(v, style: bText(12))),
+        Expanded(child: Text(v, style: context.bText(12))),
       ],
     ),
   );

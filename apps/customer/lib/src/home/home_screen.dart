@@ -801,7 +801,7 @@ class _ExpressCta extends StatelessWidget {
   Widget build(BuildContext context) => BCard(
     onTap: onTap,
     radius: 20,
-    border: null,
+    bordered: false,
     gradient: const LinearGradient(colors: [BColors.green, BColors.greenLight]),
     padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
     child: Row(

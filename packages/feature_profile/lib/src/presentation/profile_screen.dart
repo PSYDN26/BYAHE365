@@ -101,7 +101,10 @@ class ProfileView extends ConsumerWidget {
                             label: 'Phone',
                             value: Text(
                               p.phone?.display ?? '—',
-                              style: bText(13, color: BColors.s700),
+                              style: context.bText(
+                                13,
+                                color: context.colors.s700,
+                              ),
                             ),
                           ),
                           _InfoRow(
@@ -109,7 +112,10 @@ class ProfileView extends ConsumerWidget {
                             label: 'Account',
                             value: Text(
                               p.role.label,
-                              style: bText(13, color: BColors.s700),
+                              style: context.bText(
+                                13,
+                                color: context.colors.s700,
+                              ),
                             ),
                           ),
                           if (customer)
@@ -123,11 +129,11 @@ class ProfileView extends ConsumerWidget {
                                   null => '…',
                                 },
                                 background: verified ?? false
-                                    ? BColors.okBg
-                                    : BColors.s100,
+                                    ? context.colors.okBg
+                                    : context.colors.s100,
                                 foreground: verified ?? false
-                                    ? BColors.okText
-                                    : BColors.s600,
+                                    ? context.colors.okText
+                                    : context.colors.s600,
                               ),
                               last: true,
                             ),
@@ -201,7 +207,11 @@ class _Header extends StatelessWidget {
             ),
             child: Text(
               initials.isEmpty ? '?' : initials,
-              style: bText(26, weight: FontWeight.w900, color: Colors.white),
+              style: context.bText(
+                26,
+                weight: FontWeight.w900,
+                color: Colors.white,
+              ),
             ),
           ),
           const SizedBox(height: 14),
@@ -218,7 +228,7 @@ class _Header extends StatelessWidget {
                     child: Text(
                       name ?? 'Add your name',
                       overflow: TextOverflow.ellipsis,
-                      style: bText(
+                      style: context.bText(
                         20,
                         weight: FontWeight.w900,
                         color: Colors.white,
@@ -238,7 +248,7 @@ class _Header extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             profile.publicId,
-            style: bText(12, color: const Color(0xBFFFFFFF)),
+            style: context.bText(12, color: const Color(0xBFFFFFFF)),
           ),
         ],
       ),
@@ -263,7 +273,10 @@ class _Section extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text(title, style: bText(14, weight: FontWeight.w800)),
+                child: Text(
+                  title,
+                  style: context.bText(14, weight: FontWeight.w800),
+                ),
               ),
               ?trailing,
             ],
@@ -295,14 +308,17 @@ class _InfoRow extends StatelessWidget {
     decoration: BoxDecoration(
       border: last
           ? null
-          : const Border(bottom: BorderSide(color: BColors.s100)),
+          : Border(bottom: BorderSide(color: context.colors.s100)),
     ),
     child: Row(
       children: [
-        FaIcon(icon, size: 13, color: BColors.green),
+        FaIcon(icon, size: 13, color: context.colors.green),
         const SizedBox(width: 12),
         Expanded(
-          child: Text(label, style: bText(13, color: BColors.s500)),
+          child: Text(
+            label,
+            style: context.bText(13, color: context.colors.s500),
+          ),
         ),
         value,
       ],
@@ -326,8 +342,8 @@ class _Addresses extends ConsumerWidget {
           for (final a in list.take(3))
             Container(
               padding: const EdgeInsets.symmetric(vertical: 12),
-              decoration: const BoxDecoration(
-                border: Border(bottom: BorderSide(color: BColors.s100)),
+              decoration: BoxDecoration(
+                border: Border(bottom: BorderSide(color: context.colors.s100)),
               ),
               child: Row(
                 children: [
@@ -338,7 +354,7 @@ class _Addresses extends ConsumerWidget {
                       AddressLabel.other => FontAwesomeIcons.locationDot,
                     },
                     size: 14,
-                    color: BColors.green,
+                    color: context.colors.green,
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -349,7 +365,7 @@ class _Addresses extends ConsumerWidget {
                           children: [
                             Text(
                               a.label.text,
-                              style: bText(13, weight: FontWeight.w800),
+                              style: context.bText(13, weight: FontWeight.w800),
                             ),
                             if (a.isDefault) ...[
                               const SizedBox(width: 6),
@@ -359,7 +375,7 @@ class _Addresses extends ConsumerWidget {
                         ),
                         Text(
                           a.oneLine,
-                          style: bText(11, color: BColors.s500),
+                          style: context.bText(11, color: context.colors.s500),
                         ),
                       ],
                     ),
@@ -389,8 +405,8 @@ class _VerifyCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => BCard(
     key: const Key('profile-verify'),
-    color: const Color(0xFFF0FDF4),
-    border: const Color(0xFFBBF7D0),
+    color: context.colors.okSoft,
+    border: context.colors.okLine,
     radius: 18,
     onTap: onTap,
     child: Row(
@@ -404,7 +420,7 @@ class _VerifyCard extends StatelessWidget {
             children: [
               Text(
                 customer ? 'Verify Your Identity' : 'My documents',
-                style: bText(13, weight: FontWeight.w800),
+                style: context.bText(13, weight: FontWeight.w800),
               ),
               const SizedBox(height: 4),
               Text(
@@ -413,15 +429,19 @@ class _VerifyCard extends StatelessWidget {
                           'checks them, then you can pay cash on delivery.'
                     : 'Send the documents for your account. A person checks '
                           'them before you can start.',
-                style: bText(12, color: BColors.s600, height: 1.5),
+                style: context.bText(
+                  12,
+                  color: context.colors.s600,
+                  height: 1.5,
+                ),
               ),
             ],
           ),
         ),
-        const FaIcon(
+        FaIcon(
           FontAwesomeIcons.chevronRight,
           size: 12,
-          color: BColors.s400,
+          color: context.colors.s400,
         ),
       ],
     ),
@@ -454,15 +474,18 @@ class ProfileLinkRow extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title, style: bText(13, weight: FontWeight.w800)),
-              Text(subtitle, style: bText(12, color: BColors.s500)),
+              Text(title, style: context.bText(13, weight: FontWeight.w800)),
+              Text(
+                subtitle,
+                style: context.bText(12, color: context.colors.s500),
+              ),
             ],
           ),
         ),
-        const FaIcon(
+        FaIcon(
           FontAwesomeIcons.chevronRight,
           size: 12,
-          color: BColors.s400,
+          color: context.colors.s400,
         ),
       ],
     ),

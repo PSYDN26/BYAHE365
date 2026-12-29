@@ -160,7 +160,7 @@ class _MfaGateState extends ConsumerState<MfaGate> {
                   enroll == null
                       ? 'Confirm it is you'
                       : 'Set up your authenticator',
-                  style: bText(18, weight: FontWeight.w900),
+                  style: context.bText(18, weight: FontWeight.w900),
                 ),
                 const SizedBox(height: 6),
                 Text(
@@ -171,7 +171,11 @@ class _MfaGateState extends ConsumerState<MfaGate> {
                             'second step. Scan this code with Google '
                             'Authenticator, Microsoft Authenticator or a '
                             'similar app, then type the 6-digit code.',
-                  style: bText(13, color: BColors.s600, height: 1.5),
+                  style: context.bText(
+                    13,
+                    color: context.colors.s600,
+                    height: 1.5,
+                  ),
                 ),
                 if (enroll != null) ...[
                   const SizedBox(height: 16),
@@ -189,14 +193,14 @@ class _MfaGateState extends ConsumerState<MfaGate> {
                   const SizedBox(height: 8),
                   Text(
                     'Cannot scan? Enter this key in the app:',
-                    style: bText(12, color: BColors.s500),
+                    style: context.bText(12, color: context.colors.s500),
                   ),
                   Row(
                     children: [
                       Expanded(
                         child: SelectableText(
                           enroll.secret,
-                          style: bText(13, weight: FontWeight.w700),
+                          style: context.bText(13, weight: FontWeight.w700),
                         ),
                       ),
                       IconButton(

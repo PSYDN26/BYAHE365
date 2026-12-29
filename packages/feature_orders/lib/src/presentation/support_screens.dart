@@ -75,7 +75,10 @@ class _NewTicketScreenState extends ConsumerState<NewTicketScreen> {
     body: ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Text('What is it about?', style: bText(14, weight: FontWeight.w800)),
+        Text(
+          'What is it about?',
+          style: context.bText(14, weight: FontWeight.w800),
+        ),
         const SizedBox(height: 8),
         Wrap(
           spacing: 8,
@@ -109,12 +112,12 @@ class _NewTicketScreenState extends ConsumerState<NewTicketScreen> {
             child: Text(
               e,
               key: const Key('help-error'),
-              style: bText(13, color: BColors.orangeText),
+              style: context.bText(13, color: context.colors.orangeText),
             ),
           ),
         Text(
           'Byahe365 support answers here and in your notifications.',
-          style: bText(12, color: BColors.s500),
+          style: context.bText(12, color: context.colors.s500),
         ),
         const SizedBox(height: 12),
         ActionButton(
@@ -194,7 +197,7 @@ class _TicketList extends ConsumerWidget {
                           contentPadding: EdgeInsets.zero,
                           title: Text(
                             t.topic.text,
-                            style: bText(14, weight: FontWeight.w800),
+                            style: context.bText(14, weight: FontWeight.w800),
                           ),
                           subtitle: Text(
                             '${t.status.text} · ${_when(t.updatedAt)}',
@@ -302,7 +305,7 @@ class _TicketThreadState extends ConsumerState<TicketThread> {
             ListTile(
               title: Text(
                 t.topic.text,
-                style: bText(15, weight: FontWeight.w800),
+                style: context.bText(15, weight: FontWeight.w800),
               ),
               subtitle: Text(
                 t.status.text,
@@ -363,7 +366,10 @@ class _TicketThreadState extends ConsumerState<TicketThread> {
                           child: Text(
                             e,
                             key: const Key('ticket-error'),
-                            style: bText(13, color: BColors.orangeText),
+                            style: context.bText(
+                              13,
+                              color: context.colors.orangeText,
+                            ),
                           ),
                         ),
                       Row(
@@ -398,7 +404,7 @@ class _TicketThreadState extends ConsumerState<TicketThread> {
                 child: Text(
                   'This ticket is closed. Open a new one from the order if '
                   'you still need help.',
-                  style: bText(13, color: BColors.s500),
+                  style: context.bText(13, color: context.colors.s500),
                 ),
               ),
           ],
@@ -424,7 +430,7 @@ class _Bubble extends StatelessWidget {
         padding: const EdgeInsets.all(12),
         constraints: const BoxConstraints(maxWidth: 420),
         decoration: BoxDecoration(
-          color: m.fromStaff ? BColors.mint : BColors.s100,
+          color: m.fromStaff ? context.colors.mint : context.colors.s100,
           borderRadius: BorderRadius.circular(12),
         ),
         child: Column(
@@ -432,12 +438,19 @@ class _Bubble extends StatelessWidget {
           children: [
             Text(
               m.fromStaff ? 'Byahe365 support' : 'Customer',
-              style: bText(11, weight: FontWeight.w800, color: BColors.s500),
+              style: context.bText(
+                11,
+                weight: FontWeight.w800,
+                color: context.colors.s500,
+              ),
             ),
             const SizedBox(height: 4),
-            Text(m.body, style: bText(14)),
+            Text(m.body, style: context.bText(14)),
             const SizedBox(height: 4),
-            Text(_when(m.at), style: bText(10, color: BColors.s500)),
+            Text(
+              _when(m.at),
+              style: context.bText(10, color: context.colors.s500),
+            ),
           ],
         ),
       ),

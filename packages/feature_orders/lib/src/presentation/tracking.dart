@@ -57,25 +57,25 @@ class OrderTrackingMap extends ConsumerWidget {
         child: tracking.when(
           skipError: false,
           loading: () => tracking.hasError
-              ? _error()
+              ? _error(context)
               : SizedBox(height: height, child: const LoadingView()),
-          error: (_, _) => _error(),
-          data: (t) => _map(t, route),
+          error: (_, _) => _error(context),
+          data: (t) => _map(context, t, route),
         ),
       ),
     );
   }
 
-  Widget _error() => Padding(
+  Widget _error(BuildContext context) => Padding(
     padding: const EdgeInsets.all(8),
     child: Text(
       'The map is not available right now.',
       key: const Key('order-tracking-error'),
-      style: bText(12, color: BColors.s500),
+      style: context.bText(12, color: context.colors.s500),
     ),
   );
 
-  Widget _map(OrderTracking t, String? route) {
+  Widget _map(BuildContext context, OrderTracking t, String? route) {
     final path = route == null || route.isEmpty
         ? const <LatLng>[]
         : decodePolyline(route);
@@ -131,7 +131,7 @@ class OrderTrackingMap extends ConsumerWidget {
             child: Text(
               line,
               key: const Key('order-tracking-line'),
-              style: bText(12, color: BColors.s500),
+              style: context.bText(12, color: context.colors.s500),
             ),
           ),
       ],
@@ -380,18 +380,26 @@ class RiderLocationSharer extends ConsumerWidget {
     if (s.orderId != orderId) return const SizedBox.shrink();
     final problem = s.problem;
     final (IconData icon, Color color, String text) = problem != null
-        ? (Icons.location_off_rounded, BColors.orangeText, problem.message)
+        ? (
+            Icons.location_off_rounded,
+            context.colors.orangeText,
+            problem.message,
+          )
         : s.offline
         ? (
             Icons.wifi_off_rounded,
-            BColors.orangeText,
+            context.colors.orangeText,
             'No connection. Your location will be sent when you are back online.',
           )
         : s.lastSent == null
-        ? (Icons.my_location_rounded, BColors.s500, 'Finding your location…')
+        ? (
+            Icons.my_location_rounded,
+            context.colors.s500,
+            'Finding your location…',
+          )
         : (
             Icons.my_location_rounded,
-            BColors.green,
+            context.colors.green,
             'Sharing your location with the customer and the store until this '
                 'job ends, also when the app is closed. The notification shows '
                 'while it is on.',
@@ -404,7 +412,7 @@ class RiderLocationSharer extends ConsumerWidget {
           Icon(icon, size: 16, color: color),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(text, style: bText(12, color: color)),
+            child: Text(text, style: context.bText(12, color: color)),
           ),
           if (problem != null && problem.needsSettings)
             TextButton(

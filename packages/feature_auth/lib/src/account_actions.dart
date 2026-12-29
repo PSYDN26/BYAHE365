@@ -25,7 +25,7 @@ class AccountActions extends ConsumerWidget {
       if (allowDelete) ...[
         const SizedBox(height: BSpace.sm),
         TextButton(
-          style: TextButton.styleFrom(foregroundColor: BColors.danger),
+          style: TextButton.styleFrom(foregroundColor: context.colors.danger),
           onPressed: () => unawaited(confirmAndDeleteAccount(context, ref)),
           child: const Text('Delete account'),
         ),
@@ -55,7 +55,7 @@ Future<bool> confirmAndDeleteAccount(
           child: const Text('Cancel'),
         ),
         TextButton(
-          style: TextButton.styleFrom(foregroundColor: BColors.danger),
+          style: TextButton.styleFrom(foregroundColor: context.colors.danger),
           onPressed: () => Navigator.of(context).pop(true),
           child: const Text('Delete account'),
         ),

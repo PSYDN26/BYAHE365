@@ -128,11 +128,11 @@ class HomeManager extends ConsumerWidget {
                       children: [
                         Text(
                           'Hero banners',
-                          style: bText(15, weight: FontWeight.w800),
+                          style: context.bText(15, weight: FontWeight.w800),
                         ),
                         Text(
                           'Shown at the top of the customer home screen.',
-                          style: bText(12, color: BColors.s500),
+                          style: context.bText(12, color: context.colors.s500),
                         ),
                       ],
                     ),
@@ -150,10 +150,10 @@ class HomeManager extends ConsumerWidget {
               const SizedBox(height: BSpace.md),
               banners.when(
                 loading: () =>
-                    const LinearProgressIndicator(color: BColors.green),
+                    LinearProgressIndicator(color: context.colors.green),
                 error: (e, _) => Text(
                   failureText(e, 'Could not load banners.'),
-                  style: bText(13, color: BColors.danger),
+                  style: context.bText(13, color: context.colors.danger),
                 ),
                 data: (list) => Column(
                   children: [
@@ -164,14 +164,16 @@ class HomeManager extends ConsumerWidget {
                         ),
                         child: Text(
                           'No banners yet. Tap Add banner to upload a hero photo.',
-                          style: bText(13, color: BColors.s500),
+                          style: context.bText(13, color: context.colors.s500),
                         ),
                       ),
                     for (final b in list)
                       Container(
                         padding: const EdgeInsets.symmetric(vertical: 12),
-                        decoration: const BoxDecoration(
-                          border: Border(top: BorderSide(color: BColors.s100)),
+                        decoration: BoxDecoration(
+                          border: Border(
+                            top: BorderSide(color: context.colors.s100),
+                          ),
                         ),
                         child: Row(
                           children: [
@@ -191,7 +193,7 @@ class HomeManager extends ConsumerWidget {
                                           b.title,
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
-                                          style: bText(
+                                          style: context.bText(
                                             14,
                                             weight: FontWeight.w800,
                                           ),
@@ -201,11 +203,11 @@ class HomeManager extends ConsumerWidget {
                                       Tag(
                                         b.isActive ? 'Active' : 'Hidden',
                                         background: b.isActive
-                                            ? BColors.okBg
-                                            : BColors.s100,
+                                            ? context.colors.okBg
+                                            : context.colors.s100,
                                         foreground: b.isActive
-                                            ? BColors.okText
-                                            : BColors.s500,
+                                            ? context.colors.okText
+                                            : context.colors.s500,
                                         size: 10,
                                       ),
                                     ],
@@ -217,7 +219,10 @@ class HomeManager extends ConsumerWidget {
                                       b.subtitle!,
                                       maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
-                                      style: bText(12, color: BColors.s500),
+                                      style: context.bText(
+                                        12,
+                                        color: context.colors.s500,
+                                      ),
                                     ),
                                   ],
                                 ],
@@ -233,10 +238,10 @@ class HomeManager extends ConsumerWidget {
                             ),
                             IconButton(
                               tooltip: 'Delete',
-                              icon: const FaIcon(
+                              icon: FaIcon(
                                 FA.trashCan,
                                 size: 15,
-                                color: BColors.danger,
+                                color: context.colors.danger,
                               ),
                               onPressed: () => _guard(context, () async {
                                 await repo.deleteBanner(b.id);
@@ -270,12 +275,16 @@ class HomeManager extends ConsumerWidget {
                       children: [
                         Text(
                           'Featured stores',
-                          style: bText(15, weight: FontWeight.w800),
+                          style: context.bText(15, weight: FontWeight.w800),
                         ),
                         Text(
                           'Manual mode: tick the stores to show on the customer home, in '
                           'this order. With none ticked, the app shows the best-rated stores.',
-                          style: bText(12, color: BColors.s500, height: 1.4),
+                          style: context.bText(
+                            12,
+                            color: context.colors.s500,
+                            height: 1.4,
+                          ),
                         ),
                       ],
                     ),
@@ -289,7 +298,7 @@ class HomeManager extends ConsumerWidget {
                   child: Center(
                     child: Text(
                       'No live stores yet.',
-                      style: bText(13, color: BColors.s500),
+                      style: context.bText(13, color: context.colors.s500),
                     ),
                   ),
                 )
@@ -355,8 +364,11 @@ class _FeaturedModeCardState extends ConsumerState<FeaturedModeCard> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(label, style: bText(13, weight: FontWeight.w700)),
-                Text(help, style: bText(11, color: BColors.s500)),
+                Text(label, style: context.bText(13, weight: FontWeight.w700)),
+                Text(
+                  help,
+                  style: context.bText(11, color: context.colors.s500),
+                ),
               ],
             ),
           ),
@@ -372,7 +384,10 @@ class _FeaturedModeCardState extends ConsumerState<FeaturedModeCard> {
           ),
           SizedBox(
             width: 40,
-            child: Text('$value', style: bText(13, weight: FontWeight.w700)),
+            child: Text(
+              '$value',
+              style: context.bText(13, weight: FontWeight.w700),
+            ),
           ),
         ],
       );
@@ -395,12 +410,19 @@ class _FeaturedModeCardState extends ConsumerState<FeaturedModeCard> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('Featured food', style: bText(15, weight: FontWeight.w800)),
+              Text(
+                'Featured food',
+                style: context.bText(15, weight: FontWeight.w800),
+              ),
               Text(
                 'Manual: the stores you tick below. Automatic: each customer '
                 'gets their own list (past orders, distance, reviews). Closed '
                 'stores are skipped.',
-                style: bText(12, color: BColors.s500, height: 1.4),
+                style: context.bText(
+                  12,
+                  color: context.colors.s500,
+                  height: 1.4,
+                ),
               ),
               const SizedBox(height: BSpace.md),
               Wrap(
@@ -459,7 +481,7 @@ class _FeaturedModeCardState extends ConsumerState<FeaturedModeCard> {
                   Text(
                     'Give at least one weight a value above 0.',
                     key: const Key('featured-weights-invalid'),
-                    style: bText(12, color: BColors.orangeText),
+                    style: context.bText(12, color: context.colors.orangeText),
                   ),
               ],
               const SizedBox(height: BSpace.md),

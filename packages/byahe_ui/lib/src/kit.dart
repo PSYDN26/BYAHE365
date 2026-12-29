@@ -1,3 +1,4 @@
+import 'package:byahe_ui/src/palette.dart';
 import 'package:byahe_ui/src/tokens.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:material_ui/material_ui.dart';
@@ -6,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 typedef FA = FontAwesomeIcons;
 
 /// Text style on the brand font. Size first, like the prototype `ts()`.
+/// Always dark text: on screens with a dark theme use `context.bText`.
 TextStyle bText(
   double size, {
   FontWeight weight = FontWeight.w500,
@@ -35,8 +37,9 @@ class BCard extends StatelessWidget {
     required this.child,
     this.padding = const EdgeInsets.all(BSpace.lg),
     this.radius = 16,
-    this.color = Colors.white,
-    this.border = BColors.s100,
+    this.color,
+    this.border,
+    this.bordered = true,
     this.onTap,
     this.gradient,
     super.key,
@@ -45,8 +48,13 @@ class BCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
   final double radius;
-  final Color color;
+
+  /// Fill; the theme surface when null.
+  final Color? color;
+
+  /// Border colour; a light line when null.
   final Color? border;
+  final bool bordered;
   final VoidCallback? onTap;
   final Gradient? gradient;
 
@@ -55,10 +63,12 @@ class BCard extends StatelessWidget {
     final shape = BorderRadius.circular(radius);
     final box = Ink(
       decoration: BoxDecoration(
-        color: gradient == null ? color : null,
+        color: gradient == null ? color ?? context.colors.surface : null,
         gradient: gradient,
         borderRadius: shape,
-        border: border == null ? null : Border.all(color: border!),
+        border: bordered
+            ? Border.all(color: border ?? context.colors.s100)
+            : null,
         boxShadow: const [
           BoxShadow(
             color: Color(0x0A000000),
@@ -80,18 +90,18 @@ class BCard extends StatelessWidget {
 
 /// Small uppercase section label ("ACCOUNT INFO").
 class Eyebrow extends StatelessWidget {
-  const Eyebrow(this.text, {this.color = BColors.s400, super.key});
+  const Eyebrow(this.text, {this.color, super.key});
 
   final String text;
-  final Color color;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) => Text(
     text.toUpperCase(),
-    style: bText(
+    style: context.bText(
       11,
       weight: FontWeight.w800,
-      color: color,
+      color: color ?? context.colors.s400,
       letterSpacing: 1,
     ),
   );
@@ -101,15 +111,15 @@ class Eyebrow extends StatelessWidget {
 class Tag extends StatelessWidget {
   const Tag(
     this.text, {
-    this.background = BColors.mint,
-    this.foreground = BColors.greenDark,
+    this.background,
+    this.foreground,
     this.size = 11,
     super.key,
   });
 
   final String text;
-  final Color background;
-  final Color foreground;
+  final Color? background;
+  final Color? foreground;
   final double size;
 
   @override
@@ -119,12 +129,16 @@ class Tag extends StatelessWidget {
       vertical: size * 0.35,
     ),
     decoration: BoxDecoration(
-      color: background,
+      color: background ?? context.colors.mint,
       borderRadius: BorderRadius.circular(BRadius.pill),
     ),
     child: Text(
       text,
-      style: bText(size, weight: FontWeight.w800, color: foreground),
+      style: context.bText(
+        size,
+        weight: FontWeight.w800,
+        color: foreground ?? context.colors.greenDark,
+      ),
     ),
   );
 }
@@ -133,7 +147,7 @@ class Tag extends StatelessWidget {
 class IconTile extends StatelessWidget {
   const IconTile(
     this.icon, {
-    this.color = BColors.green,
+    this.color,
     this.size = 36,
     this.iconSize = 15,
     this.radius = 10,
@@ -142,23 +156,26 @@ class IconTile extends StatelessWidget {
   });
 
   final FaIconData icon;
-  final Color color;
+  final Color? color;
   final double size;
   final double iconSize;
   final double radius;
   final Color? background;
 
   @override
-  Widget build(BuildContext context) => Container(
-    width: size,
-    height: size,
-    alignment: Alignment.center,
-    decoration: BoxDecoration(
-      color: background ?? color.withValues(alpha: 0.09),
-      borderRadius: BorderRadius.circular(radius),
-    ),
-    child: FaIcon(icon, size: iconSize, color: color),
-  );
+  Widget build(BuildContext context) {
+    final fg = color ?? context.colors.green;
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: background ?? fg.withValues(alpha: 0.09),
+        borderRadius: BorderRadius.circular(radius),
+      ),
+      child: FaIcon(icon, size: iconSize, color: fg),
+    );
+  }
 }
 
 /// Square back button for sub pages and photo headers.
@@ -175,7 +192,7 @@ class BackSquare extends StatelessWidget {
     button: true,
     label: 'Back',
     child: Material(
-      color: dark ? const Color(0x8C000000) : BColors.s100,
+      color: dark ? const Color(0x8C000000) : context.colors.s100,
       borderRadius: BorderRadius.circular(10),
       child: InkWell(
         borderRadius: BorderRadius.circular(10),
@@ -186,7 +203,7 @@ class BackSquare extends StatelessWidget {
             child: FaIcon(
               FA.arrowLeft,
               size: 15,
-              color: dark ? Colors.white : BColors.s700,
+              color: dark ? Colors.white : context.colors.s700,
             ),
           ),
         ),
@@ -215,9 +232,9 @@ class PageHead extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
-    decoration: const BoxDecoration(
-      color: Colors.white,
-      border: Border(bottom: BorderSide(color: BColors.s100)),
+    decoration: BoxDecoration(
+      color: context.colors.surface,
+      border: Border(bottom: BorderSide(color: context.colors.s100)),
     ),
     child: Row(
       children: [
@@ -231,10 +248,13 @@ class PageHead extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: bText(back ? 16 : 18, weight: FontWeight.w800),
+                style: context.bText(back ? 16 : 18, weight: FontWeight.w800),
               ),
               if (subtitle != null)
-                Text(subtitle!, style: bText(11, color: BColors.s400)),
+                Text(
+                  subtitle!,
+                  style: context.bText(11, color: context.colors.s400),
+                ),
             ],
           ),
         ),
@@ -257,7 +277,11 @@ class FieldLabel extends StatelessWidget {
     children: [
       Text(
         label,
-        style: bText(12, weight: FontWeight.w700, color: BColors.s700),
+        style: context.bText(
+          12,
+          weight: FontWeight.w700,
+          color: context.colors.s700,
+        ),
       ),
       const SizedBox(height: 6),
       child,
@@ -318,15 +342,15 @@ class _Pill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = selected ? Colors.white : BColors.s600;
+    final fg = selected ? Colors.white : context.colors.s600;
     return Semantics(
       selected: selected,
       button: true,
       child: Material(
-        color: selected ? BColors.green : Colors.white,
+        color: selected ? context.colors.fill : context.colors.surface,
         shape: StadiumBorder(
           side: BorderSide(
-            color: selected ? BColors.green : BColors.s200,
+            color: selected ? context.colors.green : context.colors.s200,
             width: 1.5,
           ),
         ),
@@ -346,7 +370,11 @@ class _Pill extends StatelessWidget {
                   ],
                   Text(
                     label,
-                    style: bText(13, weight: FontWeight.w700, color: fg),
+                    style: context.bText(
+                      13,
+                      weight: FontWeight.w700,
+                      color: fg,
+                    ),
                   ),
                 ],
               ),
@@ -388,7 +416,7 @@ class UnderTabs extends StatelessWidget {
           decoration: BoxDecoration(
             border: Border(
               bottom: BorderSide(
-                color: on ? BColors.green : Colors.transparent,
+                color: on ? context.colors.green : Colors.transparent,
                 width: 2.5,
               ),
             ),
@@ -399,10 +427,10 @@ class UnderTabs extends StatelessWidget {
             children: [
               Text(
                 tabs[i],
-                style: bText(
+                style: context.bText(
                   13,
                   weight: on ? FontWeight.w800 : FontWeight.w600,
-                  color: on ? BColors.green : BColors.s500,
+                  color: on ? context.colors.green : context.colors.s500,
                 ),
               ),
               if ((counts[i] ?? 0) > 0) ...[
@@ -413,12 +441,12 @@ class UnderTabs extends StatelessWidget {
                     vertical: 1,
                   ),
                   decoration: BoxDecoration(
-                    color: BColors.orange,
+                    color: context.colors.orange,
                     borderRadius: BorderRadius.circular(BRadius.pill),
                   ),
                   child: Text(
                     '${counts[i]}',
-                    style: bText(
+                    style: context.bText(
                       10,
                       weight: FontWeight.w800,
                       color: Colors.white,
@@ -433,10 +461,10 @@ class UnderTabs extends StatelessWidget {
     }
 
     return Material(
-      color: Colors.white,
+      color: context.colors.surface,
       child: DecoratedBox(
-        decoration: const BoxDecoration(
-          border: Border(bottom: BorderSide(color: BColors.s100)),
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: context.colors.s100)),
         ),
         child: expand
             ? Row(
@@ -479,22 +507,22 @@ class KeyValueRow extends StatelessWidget {
           child: Text(
             label,
             style: bold
-                ? bText(15, weight: FontWeight.w800)
-                : bText(13, color: BColors.s500),
+                ? context.bText(15, weight: FontWeight.w800)
+                : context.bText(13, color: context.colors.s500),
           ),
         ),
         Text(
           value,
           style: bold
-              ? bText(
+              ? context.bText(
                   16,
                   weight: FontWeight.w800,
-                  color: valueColor ?? BColors.green,
+                  color: valueColor ?? context.colors.green,
                 )
-              : bText(
+              : context.bText(
                   13,
                   weight: FontWeight.w600,
-                  color: valueColor ?? BColors.s700,
+                  color: valueColor ?? context.colors.s700,
                 ),
         ),
       ],
@@ -507,13 +535,13 @@ class InitialsAvatar extends StatelessWidget {
   const InitialsAvatar(
     this.name, {
     this.size = 38,
-    this.color = BColors.green,
+    this.color,
     super.key,
   });
 
   final String name;
   final double size;
-  final Color color;
+  final Color? color;
 
   static String initialsOf(String name) {
     final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty);
@@ -526,10 +554,17 @@ class InitialsAvatar extends StatelessWidget {
     width: size,
     height: size,
     alignment: Alignment.center,
-    decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+    decoration: BoxDecoration(
+      color: color ?? context.colors.fill,
+      shape: BoxShape.circle,
+    ),
     child: Text(
       initialsOf(name),
-      style: bText(size * 0.34, weight: FontWeight.w800, color: Colors.white),
+      style: context.bText(
+        size * 0.34,
+        weight: FontWeight.w800,
+        color: Colors.white,
+      ),
     ),
   );
 }
@@ -552,20 +587,20 @@ class ServiceChips extends StatelessWidget {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           decoration: BoxDecoration(
-            color: BColors.mint,
+            color: context.colors.mint,
             borderRadius: BorderRadius.circular(BRadius.pill),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              FaIcon(icon, size: 12, color: BColors.green),
+              FaIcon(icon, size: 12, color: context.colors.green),
               const SizedBox(width: 6),
               Text(
                 label,
-                style: bText(
+                style: context.bText(
                   12,
                   weight: FontWeight.w700,
-                  color: BColors.greenDark,
+                  color: context.colors.greenDark,
                 ),
               ),
             ],

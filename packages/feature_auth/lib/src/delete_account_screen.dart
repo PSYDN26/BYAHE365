@@ -27,7 +27,7 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
   @override
   Widget build(BuildContext context) {
     final session = ref.watch(authSessionProvider).value;
-    final line = bText(13, color: BColors.s600, height: 1.5);
+    final line = context.bText(13, color: context.colors.s600, height: 1.5);
     return AuthScaffold(
       title: 'Delete your account',
       subtitle: 'Byahe365 customer and partner accounts',
@@ -36,11 +36,15 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
         if (_deleted)
           BCard(
             key: const Key('delete-done'),
-            color: BColors.okBg,
-            border: BColors.okBg,
+            color: context.colors.okBg,
+            border: context.colors.okBg,
             child: Text(
               'Your account was deleted. You are signed out.',
-              style: bText(14, weight: FontWeight.w700, color: BColors.okText),
+              style: context.bText(
+                14,
+                weight: FontWeight.w700,
+                color: context.colors.okText,
+              ),
             ),
           )
         else ...[
@@ -50,7 +54,7 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
               children: [
                 Text(
                   'What is removed',
-                  style: bText(14, weight: FontWeight.w800),
+                  style: context.bText(14, weight: FontWeight.w800),
                 ),
                 const SizedBox(height: 4),
                 Text(
@@ -61,7 +65,10 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
                   style: line,
                 ),
                 const SizedBox(height: BSpace.md),
-                Text('What is kept', style: bText(14, weight: FontWeight.w800)),
+                Text(
+                  'What is kept',
+                  style: context.bText(14, weight: FontWeight.w800),
+                ),
                 const SizedBox(height: 4),
                 Text(
                   '• Order records, without your name, as tax law requires\n'
@@ -73,7 +80,11 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
                 Text(
                   'Finish or cancel open orders first. Deleting cannot be '
                   'undone.',
-                  style: bText(12, color: BColors.s500, height: 1.45),
+                  style: context.bText(
+                    12,
+                    color: context.colors.s500,
+                    height: 1.45,
+                  ),
                 ),
               ],
             ),

@@ -56,12 +56,12 @@ class RiderCashAdmin extends ConsumerWidget {
                       Text(
                         'Cash limit per rider: ${limit?.format() ?? '…'}',
                         key: const Key('cash-limit'),
-                        style: bText(14, weight: FontWeight.w800),
+                        style: context.bText(14, weight: FontWeight.w800),
                       ),
                       Text(
                         'At the limit a rider gets no new job with cash to '
                         'collect until they hand it in.',
-                        style: bText(12, color: BColors.s500),
+                        style: context.bText(12, color: context.colors.s500),
                       ),
                     ],
                   ),
@@ -124,8 +124,8 @@ class _RiderCashTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => BCard(
     key: Key('cash-${row.publicId}'),
-    color: row.overLimit ? BColors.cream : Colors.white,
-    border: row.overLimit ? BColors.orange : BColors.s100,
+    color: row.overLimit ? context.colors.cream : context.colors.surface,
+    border: row.overLimit ? context.colors.orange : context.colors.s100,
     padding: const EdgeInsets.all(14),
     child: Row(
       children: [
@@ -138,7 +138,7 @@ class _RiderCashTile extends ConsumerWidget {
                   Flexible(
                     child: Text(
                       row.name,
-                      style: bText(14, weight: FontWeight.w800),
+                      style: context.bText(14, weight: FontWeight.w800),
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
@@ -156,17 +156,19 @@ class _RiderCashTile extends ConsumerWidget {
                   else
                     'never handed in',
                 ].join(' · '),
-                style: bText(12, color: BColors.s500),
+                style: context.bText(12, color: context.colors.s500),
               ),
             ],
           ),
         ),
         Text(
           row.owed.format(),
-          style: bText(
+          style: context.bText(
             15,
             weight: FontWeight.w900,
-            color: row.overLimit ? BColors.orangeText : BColors.green,
+            color: row.overLimit
+                ? context.colors.orangeText
+                : context.colors.green,
           ),
         ),
         const SizedBox(width: BSpace.sm),
@@ -248,7 +250,7 @@ class _RemittanceDialogState extends ConsumerState<RemittanceDialog> {
         children: [
           Text(
             'Owes ${widget.row.owed.format()}. Count the cash first.',
-            style: bText(13, color: BColors.s600),
+            style: context.bText(13, color: context.colors.s600),
           ),
           const SizedBox(height: BSpace.sm),
           TextField(
@@ -276,7 +278,7 @@ class _RemittanceDialogState extends ConsumerState<RemittanceDialog> {
             Text(
               e,
               key: const Key('remit-error'),
-              style: bText(13, color: BColors.orangeText),
+              style: context.bText(13, color: context.colors.orangeText),
             ),
         ],
       ),
@@ -353,7 +355,7 @@ class _CashLimitDialogState extends ConsumerState<CashLimitDialog> {
               child: Text(
                 e,
                 key: const Key('cash-limit-error'),
-                style: bText(13, color: BColors.orangeText),
+                style: context.bText(13, color: context.colors.orangeText),
               ),
             ),
         ],

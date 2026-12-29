@@ -91,8 +91,8 @@ class _KycHintsViewState extends State<KycHintsView> {
       if (last4 != null)
         Tag(
           'ID no. ends $last4 (${source == 'staff' ? 'typed by staff' : 'read by phone'})',
-          background: BColors.s100,
-          foreground: BColors.s700,
+          background: context.colors.s100,
+          foreground: context.colors.s700,
           size: 10,
         ),
     ].nonNulls.toList();
@@ -106,13 +106,17 @@ class _KycHintsViewState extends State<KycHintsView> {
             child: Text(
               'Same ID number as ${dupes.join(', ')}',
               key: const Key('kyc-duplicate'),
-              style: bText(13, weight: FontWeight.w800, color: BColors.danger),
+              style: context.bText(
+                13,
+                weight: FontWeight.w800,
+                color: context.colors.danger,
+              ),
             ),
           ),
         if (tags.isEmpty)
           Text(
             'No automatic checks for this photo.',
-            style: bText(12, color: BColors.s500),
+            style: context.bText(12, color: context.colors.s500),
           )
         else
           Wrap(spacing: 6, runSpacing: 6, children: tags),
@@ -121,7 +125,7 @@ class _KycHintsViewState extends State<KycHintsView> {
             padding: const EdgeInsets.only(top: 4),
             child: Text(
               'Hints only. Check the photo yourself before deciding.',
-              style: bText(11, color: BColors.s500),
+              style: context.bText(11, color: context.colors.s500),
             ),
           ),
         if (widget.onCheckNumber != null) ...[
@@ -158,8 +162,8 @@ class _KycHintsViewState extends State<KycHintsView> {
     if (ok == null) return null;
     return Tag(
       ok ? good : bad,
-      background: ok ? BColors.okBg : const Color(0xFFFEF2F2),
-      foreground: ok ? BColors.okText : BColors.danger,
+      background: ok ? context.colors.okBg : context.colors.dangerSoft,
+      foreground: ok ? context.colors.okText : context.colors.danger,
       size: 10,
     );
   }

@@ -221,7 +221,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen>
     final config = ref.watch(authConfigProvider);
     final small = Theme.of(context).textTheme.bodySmall;
     final link = small?.copyWith(
-      color: BColors.green,
+      color: context.colors.green,
       fontWeight: FontWeight.w700,
       decoration: TextDecoration.underline,
     );

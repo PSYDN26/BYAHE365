@@ -11,6 +11,7 @@ export 'src/app_shell.dart';
 export 'src/brand.dart';
 export 'src/kit.dart';
 export 'src/local_spots.dart';
+export 'src/palette.dart';
 export 'src/stage_banner.dart';
 export 'src/states.dart';
 export 'src/theme.dart';

@@ -110,12 +110,14 @@ class _NotificationsListState extends ConsumerState<NotificationsList> {
                             ? Icons.circle
                             : Icons.notifications_none_rounded,
                         size: n.unread ? 12 : 20,
-                        color: n.unread ? BColors.orange : BColors.s500,
+                        color: n.unread
+                            ? context.colors.orange
+                            : context.colors.s500,
                         semanticLabel: n.unread ? 'Unread' : null,
                       ),
                       title: Text(
                         n.title,
-                        style: bText(
+                        style: context.bText(
                           14,
                           weight: n.unread ? FontWeight.w800 : FontWeight.w500,
                         ),

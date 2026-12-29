@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:byahe_core/byahe_core.dart';
 import 'package:byahe_ui/byahe_ui.dart';
+import 'package:byahe_web/src/app/dark_mode.dart';
 import 'package:feature_admin/feature_admin.dart';
 import 'package:feature_auth/feature_auth.dart';
 import 'package:feature_orders/feature_orders.dart';
@@ -234,7 +235,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           : role == AppRole.merchant
           ? (_mode == null ? 'Merchant' : 'Merchant · ${_mode!.label}')
           : role.label,
-      badgeColor: role == AppRole.merchant ? BColors.orangeText : BColors.green,
+      badgeColor: role == AppRole.merchant
+          ? context.colors.orangeText
+          : context.colors.green,
+      darkMode: ref.watch(darkModeOnProvider),
+      onDarkMode: ref.watch(canUseDarkModeProvider)
+          ? (on) => unawaited(
+              ref.read(darkModeChoiceProvider.notifier).set(on: on),
+            )
+          : null,
       actions: [
         if (ready) ...[
           if (_mode != null)
