@@ -24,7 +24,7 @@ Decisions: [[01 Decisions]] D38 (one number, several roles; replaced D4), D15 (t
 | `event_organizer` | Later (D11) | — |
 
 ## Merchant modes (one account, D30)
-After login the merchant picks a mode on each device: **POS** (tablet/computer), **FOH** (phone), **One-phone**. Modes change the screens, not the permissions. One device holds each mode (built 2026-12-25, B365-032). Change mode and Log out are always in the menu.
+After login a live store opens in POS (D43); Change mode offers the others: **POS** (tablet/computer), **FOH** (phone), **One-phone**. Modes change the screens, not the permissions. One device holds each mode (built 2026-12-25, B365-032). Change mode and Log out are always in the menu.
 
 ## In the apps
 1. After login, the app asks for its own role (`core.account_roles`): customer in the Customer app, rider in the Rider app, merchant or staff on the web.

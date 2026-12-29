@@ -1,8 +1,8 @@
 ---
 title: QA spec
-version: 0.10.0
+version: 0.12.0
 updated: 2026-12-29
-checksum: 6daad56eb0f5
+checksum: 1af21cbfb623
 ---
 # QA spec
 
@@ -22,7 +22,7 @@ Add a row when a feature is added to the project spec, before anyone builds it. 
 | F-06: Maps, fees and service areas | M-24, M-25 | pgTAP, Deno and widget tests |
 | F-07: Place search and community places | M-26 | pgTAP, widget tests |
 | F-08: Rider app | M-30, M-31, M-39, M-48 for the cash limit, M-50 for the route, M-56 and M-57 for jobs and online status | Order E2E, pgTAP (incl. rider_cash_test, delivery_route_test, alerts_per_app_test), widget tests (rider_cash_test, rider_online_test) |
-| F-09: Merchant web | M-32, M-33, M-49 for modes | Order E2E, pgTAP (merchant_modes_test), widget tests (store_modes_test), Playwright |
+| F-09: Merchant web | M-32, M-33, M-49 and M-62 for modes | Order E2E, pgTAP (merchant_modes_test), widget tests (store_modes_test), Playwright |
 | F-10: Admin and support web | M-34, M-45 for fares, M-47 for rider assign | pgTAP (incl. fare_admin_test, assign_rider_test), widget tests, Playwright |
 | F-11: Chat and calls | M-35 for chat, M-52 for calls, M-53 for the relay usage card | pgTAP (chat_test, calls_test), widget tests (calls_test, relay_usage_test), Deno (turn_test) |
 | F-12: Alerts and notifications | M-36 and M-43, need Firebase; M-46 for the in-app list; M-60 for the credit alert | pgTAP for the queue, the list and the progress notification (notification_list_test, order_progress_notification_test), Deno (fcm_test), pgTAP otp_guard_test for system alerts, widget tests (notifications_test) |
@@ -31,7 +31,7 @@ Add a row when a feature is added to the project spec, before anyone builds it. 
 | F-15: Support and ratings | M-44 for support tickets, M-51 for ratings | pgTAP (support_tickets_test, store_ratings_test), widget tests (support_test, rate_store_test), order E2E |
 | F-16: Launch | M-40, M-41 | CI checks Play rules on every Android build |
 | F-17: Legal and privacy | M-13, M-42 | pgTAP for deletion |
-| F-18: Merchant promotions | M-54 | pgTAP (promotions_test: pricing, dates, voucher rules, no stacking, place_order), widget tests (promotions_test: form, card, sale price, store strip, checkout voucher) |
+| F-18: Merchant promotions | M-54, M-61 for a deleted store | pgTAP (promotions_test: end on account deletion, pricing, dates, voucher rules, no stacking, place_order), widget tests (promotions_test: form, card, sale price, store strip, checkout voucher) |
 
 ## Manual tests
 
@@ -95,7 +95,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 | M-46 | Place an order, let the store accept it, then open Profile > Notifications (customer and rider apps) or Notifications (staff site) | Each alert shows once, unread ones have an orange dot that clears after viewing, tapping opens the order |
 | M-47 | As CSR, open Orders while a food order waits over 10 minutes with no rider; tap Assign rider, pick a free rider, write a reason | The order shows in the red late panel and the dashboard 'Late orders' tile; the rider gets the job alert and sees the order in Jobs; a picked-up order has no Assign button |
 | M-48 | As super admin, set Rider cash limit to ₱500; as a rider, deliver a cash order over ₱500; then as CSR record the cash on Rider cash | Rider's Jobs screen turns orange and shows only prepaid jobs; Take on a cash job is refused; after recording, the rider gets a 'Cash received' alert and cash jobs show again |
-| M-49 | With a live store, open the merchant site on a laptop and pick POS; then open it on a phone and pick POS too, then Front of house; then One phone on a third device | The phone is told the laptop has POS and can move it (the laptop returns to the picker within a minute); Front of house shows only deposits and chats; One phone shows an orange bar for new orders on every page |
+| M-49 | With a live store, open the merchant site on a laptop (it opens in POS); then open it on a phone and tap POS, then Front of house; then One phone on a third device | The phone is told the laptop has POS and can move it (the laptop returns to the picker within a minute); Front of house shows only deposits and chats; One phone shows an orange bar for new orders on every page |
 | M-50 | As a rider, take a job of each service (Food, Express, Pasalubong) and open it before pick-up; tap Picked up; then ride about 500 m away from the green line | There is no Confirm route button; the card says Shortest route with the km, and it matches the km the customer saw at checkout; Picked up works at once; an orange warning appears within a minute and says the fee stays the same; the order's fee and cash due do not change |
 | M-51 | As a customer, open a delivered food order, tap 4 stars, write a note, send; open the order again; open the store page | The rating saves once (the form is gone on reopening); the store page shows the new average and count; the note is not shown publicly |
 | M-52 | Two phones: customer with an active order that has a rider, rider on the same order. Customer taps Call rider; rider app is open. Rider taps Answer, both talk, try Mute and Speaker, then Hang up. Repeat with the rider declining, and with no answer for 45 seconds. Then put the merchant web in POS mode and check there is no Call customer button; switch to front of house and check it is there | The rider's app shows the incoming call within a few seconds; voice works both ways; Mute and Speaker work; Hang up closes both screens; Decline shows "Call declined" to the caller; no answer shows "No answer"; no phone number is shown anywhere; a finished order has no call buttons |
@@ -107,6 +107,8 @@ Run these on staging with test accounts. Write down the build label at the botto
 | M-58 | With one number that is a customer and a merchant, order from your own store in the Customer app. On the web, accept it, chat as the store and mark it ready. Deliver it with a rider who uses a different number | The order goes through every step; customer alerts show in the Customer app and store alerts on the web; the chat shows which side wrote; the store cannot be rated by its owner |
 | M-59 | As staff, open Orders with a late order placed by a customer who is also a rider; tap Assign rider. Then give another late order to a different rider, and give a third one to that same, now busy rider from a dialog opened before | The customer is not in the list of riders; the first hand-over works; the refused one says that rider already has a job, not "No connection"; the orders below the red panel match it |
 | M-60 | With the Semaphore balance under the alert limit, tap Resolve on the credit alert in the staff dashboard, then look again the next day | The credit alert does not come back by itself. It comes again only when the balance is half of the last one told, or after 7 days, and there is never more than one credit card |
+| M-61 | As a merchant, start one automatic discount and one voucher, then delete the merchant account in Profile. As staff, open Promotions | No promotion of that store is on the staff list. Promotions of other stores are still there |
+| M-62 | Sign in as a merchant with a live store, then log out and sign in on the same browser as a merchant with no store yet. Also leave a store on "waiting for approval" on the Orders page while staff approve it | The live store opens in POS with no question. The mode choice shows only from Change mode, or when POS was used on another device in the last 10 minutes. The merchant with no store sees "Set up your store" and never the mode choice. The approved store opens in POS within a minute, with no refresh |
 
 ## Devices
 
@@ -132,6 +134,8 @@ Run these on staging with test accounts. Write down the build label at the botto
 
 ## Change log
 
+- **0.12.0** (2026-12-29, claude-code): M-62 POS opens by default
+- **0.11.0** (2026-12-29, claude-code): M-61 promotions end when the store owner deletes the account
 - **0.10.0** (2026-12-29, claude-code): M-50 rewritten: no confirm step, same route for price and map
 - **0.9.0** (2026-12-29, claude-code): M-60 low-credit alert is not repeated
 - **0.8.0** (2026-12-28, claude-code): M-59 staff see why a job hand-over is refused

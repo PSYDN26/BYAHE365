@@ -25,9 +25,22 @@ final storeProvider = FutureProvider.family<Store, String>(
 final menuProvider = FutureProvider.family<Menu, String>(
   (ref, storeId) => ref.watch(storeRepositoryProvider).menu(storeId),
 );
-final myStoreProvider = FutureProvider<Store?>(
-  (ref) => ref.watch(storeRepositoryProvider).myStore(),
-);
+
+/// Loads again when another person signs in, so one account never works with
+/// the store of the account before it in the same browser.
+final myStoreProvider = FutureProvider<Store?>((ref) {
+  ref.watch(authSessionProvider.select((s) => s.value?.userId));
+  return ref.watch(storeRepositoryProvider).myStore();
+});
+
+/// The signed-in merchant's store id while the store is live, else null.
+/// An old value kept while another account loads (or fails to) does not count.
+final myLiveStoreIdProvider = Provider<String?>((ref) {
+  final s = ref.watch(myStoreProvider);
+  if (s.isReloading || s.hasError) return null;
+  final store = s.value;
+  return store?.status == StoreStatus.live ? store!.id : null;
+});
 // ignore: specify_nonobvious_property_types, Riverpod 3 has no public family type name.
 final storeHoursProvider = FutureProvider.family<List<StoreHours>, String>(
   (ref, storeId) => ref.watch(storeRepositoryProvider).hours(storeId),
