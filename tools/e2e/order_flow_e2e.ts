@@ -293,6 +293,17 @@ try {
   check((await moveId(tr, exId, "accepted", "picked_up")).status === 200, "Express: rider picked up");
   check((await moveId(tr, exId, "picked_up", "delivered")).status === 200, "Express: rider delivered");
 
+  // Pick-up at the store (B365-073): no quote, no address, no rider.
+  const pu = await call("order-place", tc, { store_id, fulfilment: "pickup", items: [{ menu_item_id: item_id, qty: 1 }], if_missing: "remove" });
+  check(pu.status === 201 && pu.body.cash_due_centavos === 12900 + 1000, "pick-up: items + 10 pesos, no quote or address", pu);
+  const puId = pu.body.order_id as string;
+  for (const [from, to] of [["placed", "accepted"], ["accepted", "preparing"], ["preparing", "ready"]]) await moveId(tm, puId, from, to);
+  const puGrab = await call("rider-grab", tr, { order_id: puId });
+  check(puGrab.status === 409, "pick-up: a rider cannot take it", puGrab);
+  check((await moveId(tm, puId, "ready", "delivered")).status === 200, "pick-up: the store hands it over");
+  const puBad = await call("order-place", tc, { fulfilment: "pickup", items: [{ menu_item_id: item_id, qty: 1 }] });
+  check(puBad.status === 400, "pick-up needs a store", puBad);
+
   // Deposit: items total >= 300 pesos -> 50% deposit first.
   await sql`update food.stores set deposit_threshold_centavos = 30000, deposit_kind = 'percent', deposit_value = 50
     where id = ${store_id}`;

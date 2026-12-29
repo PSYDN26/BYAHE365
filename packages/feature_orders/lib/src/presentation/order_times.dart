@@ -130,6 +130,80 @@ class ArrivalCard extends StatelessWidget {
   }
 }
 
+/// Customer: when and where to collect a pick-up order (B365-073).
+class CollectCard extends StatelessWidget {
+  const CollectCard({required this.order, super.key});
+
+  final Order order;
+
+  @override
+  Widget build(BuildContext context) => switch (order.status) {
+    OrderStatus.accepted ||
+    OrderStatus.preparing ||
+    OrderStatus.ready => TimeTicker(builder: _build),
+    _ => const SizedBox.shrink(),
+  };
+
+  Widget _build(BuildContext context) {
+    final o = order;
+    final ready = o.status == OrderStatus.ready;
+    final due = o.readyDueAt;
+    final left = due == null ? null : minutesUntil(due);
+    final head = ready
+        ? 'Ready now'
+        : left == null
+        ? 'Being prepared'
+        : left <= 0
+        ? 'Any minute now'
+        : 'Ready in $left min';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: BCard(
+        key: const Key('collect-card'),
+        color: context.colors.mint,
+        border: context.colors.green,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'You collect this order',
+              style: context.bText(12, color: context.colors.s600),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              head,
+              style: context.bText(
+                24,
+                weight: FontWeight.w900,
+                color: context.colors.green,
+              ),
+            ),
+            if (!ready && left != null && left > 0)
+              Text(
+                'About ${clockText(context, due!)}',
+                style: context.bText(13, weight: FontWeight.w700),
+              ),
+            const SizedBox(height: 8),
+            Text(
+              ready
+                  ? 'Go to ${o.pickupText}. Show #${o.code} and pay '
+                        '${o.cashDue.format()} in cash.'
+                  : 'We tell you when it is ready. Then show #${o.code} at '
+                        '${o.pickupText} and pay ${o.cashDue.format()} in '
+                        'cash.',
+              style: context.bText(
+                13,
+                color: context.colors.s700,
+                height: 1.4,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// Store, rider and staff: when the food is ready, or how late it is.
 class KitchenTime extends StatelessWidget {
   const KitchenTime(this.readyDueAt, {super.key});
@@ -155,7 +229,14 @@ class KitchenTime extends StatelessWidget {
 /// The store picks how long the food takes. Nothing is chosen at first, so
 /// the time is always a real answer.
 class PrepTimeField extends StatefulWidget {
-  const PrepTimeField({required this.onChanged, super.key});
+  const PrepTimeField({
+    required this.onChanged,
+    this.pickup = false,
+    super.key,
+  });
+
+  /// The customer collects it, so no rider is called.
+  final bool pickup;
 
   /// Null while there is no valid time.
   final ValueChanged<int?> onChanged;
@@ -196,8 +277,10 @@ class _PrepTimeFieldState extends State<PrepTimeField> {
         ),
         const SizedBox(height: 2),
         Text(
-          'The customer sees this time. Riders are called near the end, or '
-          'when you mark the order ready.',
+          widget.pickup
+              ? 'The customer sees this time and comes to collect the order.'
+              : 'The customer sees this time. Riders are called near the end, '
+                    'or when you mark the order ready.',
           style: context.bText(12, color: context.colors.s600, height: 1.4),
         ),
         ChipRow(

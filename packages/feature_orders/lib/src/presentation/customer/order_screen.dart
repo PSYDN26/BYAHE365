@@ -140,6 +140,21 @@ class OrderDetail extends ConsumerWidget {
         // Whose turn it is comes before every button.
         if (o.changeTurn != null) ItemChangeCard(order: o, role: role),
         if (o.hasArrival && !worker) ArrivalCard(order: o),
+        if (o.isPickup && !worker) CollectCard(order: o),
+        if (o.isPickup && worker && o.status.isActive)
+          _Banner(
+            key: const Key('pickup-banner'),
+            background: context.colors.okSoft,
+            line: context.colors.okLine,
+            icon: FontAwesomeIcons.bagShopping,
+            iconColor: context.colors.green,
+            textColor: context.colors.green,
+            title: 'Customer pick-up',
+            text:
+                'No rider. The customer collects it at the store and pays '
+                '${o.cashDue.format()} in cash there. ${o.fees.format()} of it '
+                'is the Byahe365 fee.',
+          ),
         if (o.isCooking && worker)
           Align(
             alignment: Alignment.centerLeft,
@@ -189,8 +204,11 @@ class OrderDetail extends ConsumerWidget {
             title: 'Your rider',
             text: 'A rider has your order. Chat with them below.',
           ),
-        if (o.status.isActive && o.status != OrderStatus.awaitingDeposit)
-          OrderTrackingMap(orderId: o.id),
+        // A pick-up map shows the way to the store, so only the customer needs it.
+        if (o.status.isActive &&
+            o.status != OrderStatus.awaitingDeposit &&
+            !(o.isPickup && worker))
+          OrderTrackingMap(orderId: o.id, storeOnly: o.isPickup),
         if (role == AppRole.deliveryRider &&
             o.riderId != null &&
             o.riderId == ref.watch(authSessionProvider).value?.userId)
@@ -285,12 +303,16 @@ class OrderDetail extends ConsumerWidget {
                   valueColor: context.colors.okText,
                   key: const Key('order-discount'),
                 ),
-              _MoneyLine('Delivery fee', o.deliveryFee),
+              if (o.isPickup) ...[
+                _MoneyLine('Booking fee', o.bookingFee),
+                _MoneyLine('Convenience fee', o.convenienceFee),
+              ] else
+                _MoneyLine('Delivery fee', o.deliveryFee),
               Divider(height: 16, color: context.colors.s100),
               if (o.deposit.centavos > 0) ...[
                 KeyValueRow(
                   'Order total',
-                  (o.itemsTotal + o.deliveryFee).format(),
+                  (o.itemsTotal + o.fees).format(),
                 ),
                 KeyValueRow(
                   o.customerPaidStore
@@ -320,7 +342,9 @@ class OrderDetail extends ConsumerWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      'Cash to pay the rider',
+                      o.isPickup
+                          ? 'Cash to pay at the store'
+                          : 'Cash to pay the rider',
                       style: context.bText(14, weight: FontWeight.w900),
                     ),
                   ),
@@ -347,16 +371,22 @@ class OrderDetail extends ConsumerWidget {
                     ? FontAwesomeIcons.boxOpen
                     : FontAwesomeIcons.store,
                 color: context.colors.orangeText,
-                title: o.isExpress ? 'Pick-up' : 'From',
+                title: o.isPickup
+                    ? 'Collect at'
+                    : o.isExpress
+                    ? 'Pick-up'
+                    : 'From',
                 text: o.pickupText,
               ),
-              const SizedBox(height: 14),
-              _Place(
-                icon: FontAwesomeIcons.locationDot,
-                color: context.colors.green,
-                title: o.isExpress ? 'Drop-off' : 'Delivery Address',
-                text: [o.dropoffText, ?o.dropoffLandmark].join('\n'),
-              ),
+              if (!o.isPickup) ...[
+                const SizedBox(height: 14),
+                _Place(
+                  icon: FontAwesomeIcons.locationDot,
+                  color: context.colors.green,
+                  title: o.isExpress ? 'Drop-off' : 'Delivery Address',
+                  text: [o.dropoffText, ?o.dropoffLandmark].join('\n'),
+                ),
+              ],
               if (o.note != null) ...[
                 const SizedBox(height: 14),
                 _Place(
@@ -621,10 +651,22 @@ class OrderProgress extends StatelessWidget {
           pasa ? 'Packing Your Order' : 'Preparing Your Order',
           FontAwesomeIcons.fireBurner,
         ),
-        (OrderStatus.ready, 'Ready for Pickup', FontAwesomeIcons.box),
-        (OrderStatus.pickedUp, 'On the Way', FontAwesomeIcons.motorcycle),
+        (
+          OrderStatus.ready,
+          order.isPickup ? 'Ready to Collect' : 'Ready for Pickup',
+          FontAwesomeIcons.box,
+        ),
+        if (!order.isPickup)
+          (OrderStatus.pickedUp, 'On the Way', FontAwesomeIcons.motorcycle),
       ],
-      (OrderStatus.delivered, 'Delivered', FontAwesomeIcons.houseCircleCheck),
+      if (order.isPickup)
+        (OrderStatus.delivered, 'Collected', FontAwesomeIcons.bagShopping)
+      else
+        (
+          OrderStatus.delivered,
+          'Delivered',
+          FontAwesomeIcons.houseCircleCheck,
+        ),
     ];
     final at = steps.indexWhere((s) => s.$1 == order.status);
     return Column(
@@ -830,8 +872,19 @@ List<OrderStep> stepsFor(Order o, AppRole? role, String? userId) {
           step(OrderStatus.cancelled, 'Cancel', confirm: 'Cancel this order?'),
         ],
         OrderStatus.preparing => [
-          step(OrderStatus.ready, 'Ready for pick-up'),
+          step(
+            OrderStatus.ready,
+            o.isPickup ? 'Ready to collect' : 'Ready for pick-up',
+          ),
           step(OrderStatus.cancelled, 'Cancel', confirm: 'Cancel this order?'),
+        ],
+        OrderStatus.ready when o.isPickup => [
+          step(OrderStatus.delivered, 'Collected, cash received'),
+          step(
+            OrderStatus.cancelled,
+            'Customer did not come',
+            confirm: 'Cancel this order? The customer is told.',
+          ),
         ],
         _ => const [],
       };
@@ -935,7 +988,10 @@ class _OrderActionsState extends ConsumerState<OrderActions> {
       children: [
         for (final s in steps) ...[
           if (_needsPrep(s)) ...[
-            PrepTimeField(onChanged: (m) => setState(() => _prep = m)),
+            PrepTimeField(
+              pickup: widget.order.isPickup,
+              onChanged: (m) => setState(() => _prep = m),
+            ),
             const SizedBox(height: BSpace.sm),
           ],
           ActionButton(

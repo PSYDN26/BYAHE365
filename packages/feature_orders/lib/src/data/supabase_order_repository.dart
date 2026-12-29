@@ -13,7 +13,8 @@ const _orderCols =
     'dropoff_text, dropoff_landmark, note, parcel_size, parcel_description, '
     'payer, recipient_name, recipient_phone, placed_at, version, '
     'discount_centavos, store_paid_by, change_turn, change_until, '
-    'prep_minutes, ready_due_at, eta_at';
+    'prep_minutes, ready_due_at, eta_at, fulfilment, '
+    'booking_fee_centavos, convenience_fee_centavos';
 
 const _activeWire = [
   'awaiting_deposit',
@@ -72,18 +73,20 @@ class SupabaseOrderRepository implements OrderRepository {
   Future<PlacedOrder> placeStoreOrder({
     required IdempotencyKey key,
     required String storeId,
-    required String quoteId,
-    required String addressId,
     required List<({String menuItemId, int qty})> items,
     required IfMissing ifMissing,
+    String? quoteId,
+    String? addressId,
+    bool pickup = false,
     String? note,
     String? voucherId,
     bool customerPaysStore = false,
   }) async {
     final r = await _write('order-place', key, {
       'store_id': storeId,
-      'quote_id': quoteId,
-      'address_id': addressId,
+      if (pickup) 'fulfilment': 'pickup',
+      'quote_id': ?quoteId,
+      'address_id': ?addressId,
       'items': [
         for (final i in items) {'menu_item_id': i.menuItemId, 'qty': i.qty},
       ],
@@ -93,6 +96,25 @@ class SupabaseOrderRepository implements OrderRepository {
       'pay_store': customerPaysStore ? 'customer' : 'rider',
     });
     return PlacedOrder.fromJson(r);
+  }
+
+  @override
+  Future<PickupFees> pickupFees() async {
+    try {
+      final r = await _client
+          .schema('core')
+          .from('dispatch_settings')
+          .select(
+            'pickup_booking_fee_centavos, pickup_convenience_fee_centavos',
+          )
+          .single();
+      return (
+        booking: Money(r['pickup_booking_fee_centavos'] as int),
+        convenience: Money(r['pickup_convenience_fee_centavos'] as int),
+      );
+    } on Exception catch (_) {
+      throw const NetworkFailure();
+    }
   }
 
   @override

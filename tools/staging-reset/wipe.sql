@@ -14,7 +14,7 @@ declare
     'food.call_signals', 'food.calls', 'food.deposit_qrs', 'food.menu_categories', 'food.menu_items',
     'food.message_reports', 'food.order_events', 'food.order_items', 'food.order_messages', 'food.orders',
     'food.promotion_items', 'food.promotions', 'food.rider_cash_carry', 'food.rider_locations', 'food.rider_presence',
-    'food.rider_remittances', 'food.store_category_links', 'food.store_devices', 'food.store_hours',
+    'food.rider_remittances', 'food.store_category_links', 'food.store_devices', 'food.store_fee_ledger', 'food.store_hours',
     'food.store_ratings', 'food.support_messages', 'food.support_tickets', 'food.voucher_claims',
     'food.voucher_uses', 'kyc_private.doc_checks'];
   -- Set-up the apps need, and staff: not emptied. Rows of removed logins still go

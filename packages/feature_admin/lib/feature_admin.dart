@@ -12,5 +12,6 @@ export 'src/promo_admin.dart';
 export 'src/relay_usage.dart';
 export 'src/rider_cash_admin.dart';
 export 'src/service_areas_admin.dart';
+export 'src/store_fees_admin.dart';
 export 'src/store_moves_review.dart';
 export 'src/user_admin.dart';

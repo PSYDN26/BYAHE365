@@ -185,6 +185,15 @@ class _OrderCard extends StatelessWidget {
                       color: BColors.green,
                     ),
                   ),
+                if (o.isPickup && o.isCooking)
+                  Text(
+                    'Collect at about ${clockText(context, o.readyDueAt!)}',
+                    style: bText(
+                      11,
+                      weight: FontWeight.w700,
+                      color: BColors.green,
+                    ),
+                  ),
                 const SizedBox(height: 4),
                 Row(
                   children: [

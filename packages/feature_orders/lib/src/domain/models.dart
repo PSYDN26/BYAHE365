@@ -359,6 +359,9 @@ class Order {
     this.prepMinutes,
     this.readyDueAt,
     this.etaAt,
+    this.isPickup = false,
+    this.bookingFee = Money.zero,
+    this.convenienceFee = Money.zero,
   });
 
   factory Order.fromRow(Map<String, dynamic> r) {
@@ -403,6 +406,9 @@ class Order {
       prepMinutes: r['prep_minutes'] as int?,
       readyDueAt: _time(r['ready_due_at']),
       etaAt: _time(r['eta_at']),
+      isPickup: r['fulfilment'] == 'pickup',
+      bookingFee: Money(r['booking_fee_centavos'] as int? ?? 0),
+      convenienceFee: Money(r['convenience_fee_centavos'] as int? ?? 0),
       items: items is List
           ? [
               for (final i in items)
@@ -445,6 +451,15 @@ class Order {
 
   /// Start of the 10-minute arrival window.
   final DateTime? etaAt;
+
+  /// The customer collects it at the store: no rider, no delivery fee, and
+  /// these two flat fees instead (B365-073).
+  final bool isPickup;
+  final Money bookingFee;
+  final Money convenienceFee;
+
+  /// Everything the customer pays on top of the items.
+  Money get fees => deliveryFee + bookingFee + convenienceFee;
 
   /// Accepting this order needs a preparation time.
   bool get needsPrepTime => service == ServiceKind.food;
@@ -492,11 +507,16 @@ class Order {
       ? (forCustomer ? 'Your turn to choose' : 'Customer is choosing')
       : storeChecking
       ? (forCustomer ? 'Store is checking' : 'Check new items')
-      : status.label;
+      : switch (status) {
+          OrderStatus.ready when isPickup =>
+            forCustomer ? 'Ready to collect' : 'Waiting for the customer',
+          OrderStatus.delivered when isPickup => 'Collected',
+          _ => status.label,
+        };
 
   /// Cash the rider hands to the store at pick-up (store orders only).
   Money get storeCash {
-    if (isExpress || storeId == null) return Money.zero;
+    if (isExpress || isPickup || storeId == null) return Money.zero;
     final c = itemsTotal.centavos - deposit.centavos;
     return c > 0 ? Money(c) : Money.zero;
   }
@@ -550,6 +570,9 @@ class Order {
     prepMinutes: prepMinutes,
     readyDueAt: readyDueAt,
     etaAt: etaAt,
+    isPickup: isPickup,
+    bookingFee: bookingFee,
+    convenienceFee: convenienceFee,
   );
 }
 

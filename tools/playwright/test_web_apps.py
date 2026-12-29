@@ -793,6 +793,11 @@ class MockBackend:
             self._json(route, row if wants_single else [row])
             return
 
+        if table == "dispatch_settings":
+            row = {"pickup_booking_fee_centavos": 500, "pickup_convenience_fee_centavos": 500}
+            self._json(route, row if wants_single else [row])
+            return
+
         if table == "stores":
             kind_filter = qs.get("kind", [""])[0]
             id_filter = qs.get("id", [""])[0]
@@ -1776,6 +1781,67 @@ class ByaheWebPlaywrightSuite(unittest.TestCase):
                 forbidden_calls=backend.forbidden_calls,
                 screenshot=shot,
             )
+        finally:
+            ctx.close()
+
+    def test_10_customer_pickup_checkout_and_merchant_handover(self) -> None:
+        """B365-073: pick-up has no address and no rider, and costs 10 pesos."""
+        ctx, page, backend, cerrs, perrs = self._open_page(
+            self.customer_server.url, viewport={"width": 390, "height": 1700}
+        )
+        try:
+            click_semantics(page, "Log in", exact=True)
+            wait_for_text(page, "Welcome back")
+            fill_input_by_index(page, 0, "09171234567")
+            fill_input_by_index(page, 1, "TestPass123")
+            click_semantics(page, "Log in", exact=True)
+            wait_for_text(page, "Food. Local meals")
+            click_semantics(page, "Food. Local meals")
+            wait_for_text(page, "Calapan Grill")
+            click_semantics(page, "Calapan Grill")
+            wait_for_text(page, "Chicken Inasal")
+            click_semantics(page, "Add Chicken Inasal")
+            click_semantics(page, "View")
+            wait_for_text(page, "How do you want to get it?")
+            wait_for_text(page, "Delivery Address")
+            click_semantics(page, "You collect it at")
+            wait_for_text(page, "Convenience fee")
+            wait_for_text(page, "Cash to pay at the store")
+            assert "Delivery Address" not in semantics_text(page), "a pick-up asks for an address"
+            page.wait_for_timeout(500)
+            shot = str(SCREENSHOT_DIR / "16_customer_pickup_checkout.png")
+            page.screenshot(path=shot)
+            self._assert_clean(backend, cerrs, perrs)
+            self._record(
+                "customer_pickup_checkout",
+                "apps/customer",
+                passed=True,
+                console_errors=cerrs,
+                page_errors=perrs,
+                forbidden_calls=backend.forbidden_calls,
+                screenshot=shot,
+            )
+        finally:
+            ctx.close()
+
+        ctx, page, backend, cerrs, perrs = self._open_page(self.ops_server.url)
+        try:
+            backend.order_changes = {
+                "status": "ready", "fulfilment": "pickup", "delivery_fee_centavos": 0,
+                "booking_fee_centavos": 500, "convenience_fee_centavos": 500, "cash_due_centavos": 34000,
+            }
+            click_semantics(page, "Log in", exact=True)
+            wait_for_text(page, "Welcome back")
+            fill_input_by_index(page, 0, "09172222222")
+            fill_input_by_index(page, 1, "TestPass123")
+            click_semantics(page, "Log in", exact=True)
+            wait_for_text(page, "Customer pick-up")
+            click_semantics(page, "BY-000123")
+            wait_for_text(page, "Collected, cash received")
+            wait_for_text(page, "Customer did not come")
+            page.wait_for_timeout(500)
+            page.screenshot(path=str(SCREENSHOT_DIR / "17_merchant_pickup_order.png"))
+            self._assert_clean(backend, cerrs, perrs)
         finally:
             ctx.close()
 

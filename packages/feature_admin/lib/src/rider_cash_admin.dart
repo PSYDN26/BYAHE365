@@ -177,7 +177,14 @@ class _RiderCashTile extends ConsumerWidget {
           onPressed: () async {
             final saved = await showDialog<bool>(
               context: context,
-              builder: (_) => RemittanceDialog(row: row),
+              builder: (_) => RemittanceDialog(
+                name: row.name,
+                owed: row.owed,
+                who: 'rider',
+                onSave: (amount, note) => ref
+                    .read(adminRepositoryProvider)
+                    .recordRemittance(row.riderId, amount, note: note),
+              ),
             );
             if (saved ?? false) ref.invalidate(riderCashListProvider);
           },
@@ -188,19 +195,30 @@ class _RiderCashTile extends ConsumerWidget {
   );
 }
 
-/// Staff count the cash, then record it here. The rider is told.
-class RemittanceDialog extends ConsumerStatefulWidget {
-  const RemittanceDialog({required this.row, super.key});
+/// Staff count the cash, then record it here. The rider or store is told.
+class RemittanceDialog extends StatefulWidget {
+  const RemittanceDialog({
+    required this.name,
+    required this.owed,
+    required this.who,
+    required this.onSave,
+    super.key,
+  });
 
-  final RiderCashRow row;
+  final String name;
+  final Money owed;
+
+  /// 'rider' or 'store'.
+  final String who;
+  final Future<Money> Function(Money amount, String? note) onSave;
 
   @override
-  ConsumerState<RemittanceDialog> createState() => _RemittanceDialogState();
+  State<RemittanceDialog> createState() => _RemittanceDialogState();
 }
 
-class _RemittanceDialogState extends ConsumerState<RemittanceDialog> {
+class _RemittanceDialogState extends State<RemittanceDialog> {
   late final _amount = TextEditingController(
-    text: (widget.row.owed.centavos / 100).toStringAsFixed(2),
+    text: (widget.owed.centavos / 100).toStringAsFixed(2),
   );
   final _note = TextEditingController();
   String? _error;
@@ -218,21 +236,17 @@ class _RemittanceDialogState extends ConsumerState<RemittanceDialog> {
       setState(() => _error = 'Enter an amount above zero.');
       return;
     }
-    if (c > widget.row.owed.centavos) {
+    if (c > widget.owed.centavos) {
       setState(
         () => _error =
-            'That is more than the rider owes (${widget.row.owed.format()}).',
+            'That is more than the ${widget.who} owes '
+            '(${widget.owed.format()}).',
       );
       return;
     }
     try {
-      await ref
-          .read(adminRepositoryProvider)
-          .recordRemittance(
-            widget.row.riderId,
-            Money(c),
-            note: _note.text.trim().isEmpty ? null : _note.text.trim(),
-          );
+      final note = _note.text.trim();
+      await widget.onSave(Money(c), note.isEmpty ? null : note);
       if (mounted) Navigator.of(context).pop(true);
     } on AppFailure catch (e) {
       setState(() => _error = e.message);
@@ -241,7 +255,7 @@ class _RemittanceDialogState extends ConsumerState<RemittanceDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: Text('Cash from ${widget.row.name}'),
+    title: Text('Cash from ${widget.name}'),
     content: SizedBox(
       width: 380,
       child: Column(
@@ -249,7 +263,7 @@ class _RemittanceDialogState extends ConsumerState<RemittanceDialog> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Owes ${widget.row.owed.format()}. Count the cash first.',
+            'Owes ${widget.owed.format()}. Count the cash first.',
             style: context.bText(13, color: context.colors.s600),
           ),
           const SizedBox(height: BSpace.sm),

@@ -394,7 +394,8 @@ class AdminRepository {
     var q = _food
         .from('orders')
         .select(
-          'id, code, service, status, cash_due_centavos, placed_at, rider_id',
+          'id, code, service, status, cash_due_centavos, placed_at, rider_id, '
+          'fulfilment',
         );
     if (code != null && code.trim().isNotEmpty) {
       q = q.ilike('code', '%${code.trim().toUpperCase()}%');
@@ -771,6 +772,42 @@ class AdminRepository {
     }
   });
 
+  /// Stores that owe pick-up fees (B365-073), most first.
+  Future<List<StoreFeesRow>> storeFees() => _guard(() async {
+    final rows = await _food.rpc<List<dynamic>>('admin_store_fees');
+    return [
+      for (final r in rows.cast<Map<String, dynamic>>())
+        StoreFeesRow.fromRow(r),
+    ];
+  });
+
+  /// Records fees a store paid; returns what it still owes.
+  Future<Money> recordStoreFees(
+    String storeId,
+    Money amount, {
+    String? note,
+  }) => _guard(() async {
+    try {
+      final left = await _food.rpc<int>(
+        'admin_record_store_fees',
+        params: {
+          'p_store': storeId,
+          'p_amount_centavos': amount.centavos,
+          'p_note': note,
+        },
+      );
+      return Money(left);
+    } on PostgrestException catch (e) {
+      throw switch (e.message) {
+        'bad_amount' => const RejectedFailure('Enter an amount above zero.'),
+        'more_than_owed' => const RejectedFailure(
+          'That is more than the store owes. Refresh and check the amount.',
+        ),
+        _ => e,
+      };
+    }
+  });
+
   Future<void> setServiceAreaActive(int id, {required bool active}) => _guard(
     () => _core.rpc<void>(
       'admin_set_service_area_active',
@@ -1055,6 +1092,7 @@ class LateOrder {
     required this.reason,
     required this.minutes,
     this.riderId,
+    this.isPickup = false,
   });
 
   factory LateOrder.fromRow(Map<String, dynamic> r) => LateOrder(
@@ -1065,8 +1103,11 @@ class LateOrder {
     reason: r['reason'] as String,
     minutes: (r['minutes'] as num).toInt(),
     riderId: r['rider_id'] as String?,
+    isPickup: r['fulfilment'] == 'pickup',
   );
 
+  /// The customer collects it: no rider to assign (B365-073).
+  final bool isPickup;
   final String orderId;
   final String code;
   final String status;
@@ -1075,7 +1116,8 @@ class LateOrder {
   final int minutes;
   final String? riderId;
 
-  bool get canAssign => staffCanAssignRider(service: service, status: status);
+  bool get canAssign =>
+      !isPickup && staffCanAssignRider(service: service, status: status);
 }
 
 /// Same rule as food.admin_assign_rider: from the store's yes (Express: from
@@ -1108,6 +1150,31 @@ class RiderChoice {
   final String publicId;
   final bool online;
   final double? km;
+}
+
+/// A store that owes pick-up fees (food.admin_store_fees).
+@immutable
+class StoreFeesRow {
+  const StoreFeesRow({
+    required this.storeId,
+    required this.name,
+    required this.owed,
+    this.lastPaidAt,
+  });
+
+  factory StoreFeesRow.fromRow(Map<String, dynamic> r) => StoreFeesRow(
+    storeId: r['store_id'] as String,
+    name: r['name'] as String,
+    owed: Money((r['owed_centavos'] as num).toInt()),
+    lastPaidAt: r['last_paid_at'] == null
+        ? null
+        : DateTime.parse(r['last_paid_at'] as String),
+  );
+
+  final String storeId;
+  final String name;
+  final Money owed;
+  final DateTime? lastPaidAt;
 }
 
 /// A rider who holds cash (food.admin_rider_cash).

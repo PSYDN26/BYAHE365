@@ -319,12 +319,21 @@ class _ItemChangeScreenState extends ConsumerState<ItemChangeScreen> {
                     ),
                 const Divider(height: 20),
                 MoneyRow('Items total', price.itemsTotal),
-                MoneyRow('Delivery fee', order.deliveryFee),
+                MoneyRow(
+                  order.isPickup ? 'Pick-up fee' : 'Delivery fee',
+                  order.fees,
+                ),
                 if (order.deposit.centavos > 0)
                   MoneyRow('Already paid to the store', order.deposit),
                 if (price.storeRefund.centavos > 0)
                   MoneyRow('The store returns to you', price.storeRefund),
-                MoneyRow('Cash to pay the rider', price.cashDue, bold: true),
+                MoneyRow(
+                  order.isPickup
+                      ? 'Cash to pay at the store'
+                      : 'Cash to pay the rider',
+                  price.cashDue,
+                  bold: true,
+                ),
                 const SizedBox(height: 8),
                 Text(
                   'You can send only ONE change. The store checks it and '

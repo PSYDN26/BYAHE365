@@ -111,7 +111,9 @@ void main() {
     ]);
     await _pump(tester, const StoreHistoryView(), [
       orderRepositoryProvider.overrideWithValue(repo),
+      storeFeesOwedProvider('s1').overrideWith((_) async => const Money(3000)),
     ]);
+    expect(find.byKey(const Key('history-fees-owed')), findsOneWidget);
     expect(
       tester.widget<Text>(find.byKey(const Key('history-earned'))).data,
       const Money.pesos(370).format(),

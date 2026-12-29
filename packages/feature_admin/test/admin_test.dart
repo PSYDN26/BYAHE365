@@ -50,6 +50,23 @@ class _FakeAdminRepo implements AdminRepository {
     ),
   ];
 
+  final feesPaid = <(String, int)>[];
+
+  @override
+  Future<List<StoreFeesRow>> storeFees() async => const [
+    StoreFeesRow(storeId: 's1', name: 'Pick Grill', owed: Money(3000)),
+  ];
+
+  @override
+  Future<Money> recordStoreFees(
+    String storeId,
+    Money amount, {
+    String? note,
+  }) async {
+    feesPaid.add((storeId, amount.centavos));
+    return Money(3000 - amount.centavos);
+  }
+
   @override
   Future<Money> riderCashLimit() async => const Money(500000);
 
@@ -542,6 +559,20 @@ void main() {
   test('account status wire names', () {
     expect(AccountStatus.pendingReview.wire, 'pending_review');
     expect(AccountStatus.fromWire('suspended'), AccountStatus.suspended);
+  });
+
+  test('staff cannot give a customer pick-up to a rider', () {
+    LateOrder late(String way) => LateOrder.fromRow({
+      'order_id': 'o1',
+      'code': 'BY-1',
+      'status': 'ready',
+      'service': 'food',
+      'reason': 'x',
+      'minutes': 61,
+      'fulfilment': way,
+    });
+    expect(late('pickup').canAssign, isFalse);
+    expect(late('delivery').canAssign, isTrue);
   });
 
   testWidgets('AdminDashboard renders alerts and overview counts', (
@@ -1050,6 +1081,25 @@ void main() {
     await tester.pumpAndSettle();
     expect(repo.remits.single, ('r1', 300000, 'OR 1001'));
     expect(find.byKey(const Key('remit-save')), findsNothing);
+  });
+
+  testWidgets('Store fees: record a payment, not more than owed', (
+    tester,
+  ) async {
+    final repo = _FakeAdminRepo();
+    await tester.pumpWidget(_wrap(const StoreFeesAdmin(), repo: repo));
+    await tester.pumpAndSettle();
+    expect(find.text(const Money(3000).format()), findsOneWidget);
+    await tester.tap(find.byKey(const Key('fees-record-s1')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('remit-amount')), '31');
+    await tester.tap(find.byKey(const Key('remit-save')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('more than the store owes'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('remit-amount')), '20');
+    await tester.tap(find.byKey(const Key('remit-save')));
+    await tester.pumpAndSettle();
+    expect(repo.feesPaid.single, ('s1', 2000));
   });
 
   testWidgets('Rider cash: executives change the limit within range', (

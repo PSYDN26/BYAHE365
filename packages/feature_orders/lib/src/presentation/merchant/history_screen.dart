@@ -1,6 +1,7 @@
 import 'package:byahe_core/byahe_core.dart';
 import 'package:byahe_ui/byahe_ui.dart';
 import 'package:feature_orders/src/data/order_providers.dart';
+import 'package:feature_orders/src/data/store_fees.dart';
 import 'package:feature_orders/src/domain/models.dart';
 import 'package:feature_orders/src/presentation/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -42,6 +43,7 @@ class _StoreHistoryViewState extends ConsumerState<StoreHistoryView> {
   Widget _body(Store s) {
     final key = (storeId: s.id, range: _range);
     final orders = ref.watch(storeHistoryProvider(key));
+    final owed = ref.watch(storeFeesOwedProvider(s.id)).value;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -64,8 +66,10 @@ class _StoreHistoryViewState extends ConsumerState<StoreHistoryView> {
               onRetry: () async => ref.invalidate(storeHistoryProvider(key)),
             ),
             data: (list) => RefreshIndicator(
-              onRefresh: () async => ref.invalidate(storeHistoryProvider(key)),
-              child: _HistoryList(orders: list, range: _range),
+              onRefresh: () async => ref
+                ..invalidate(storeHistoryProvider(key))
+                ..invalidate(storeFeesOwedProvider(s.id)),
+              child: _HistoryList(orders: list, range: _range, owed: owed),
             ),
           ),
         ),
@@ -75,7 +79,10 @@ class _StoreHistoryViewState extends ConsumerState<StoreHistoryView> {
 }
 
 class _HistoryList extends StatelessWidget {
-  const _HistoryList({required this.orders, required this.range});
+  const _HistoryList({required this.orders, required this.range, this.owed});
+
+  /// Pick-up fees the store still owes Byahe365, over all time.
+  final Money? owed;
 
   final List<Order> orders;
   final HistoryRange range;
@@ -135,13 +142,21 @@ class _HistoryList extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: BSpace.sm),
-              KeyValueRow('Delivered orders', '${delivered.length}'),
+              KeyValueRow('Completed orders', '${delivered.length}'),
               KeyValueRow('Deposits received', deposits.format()),
               KeyValueRow('Cancelled or declined', '$notDone'),
+              if (owed case final o? when o.centavos > 0)
+                KeyValueRow(
+                  'Pick-up fees you owe Byahe365 (all time)',
+                  o.format(),
+                  valueColor: BColors.orangeText,
+                  key: const Key('history-fees-owed'),
+                ),
               const SizedBox(height: 6),
               Text(
-                'Earnings are the food totals of delivered orders. '
-                'Delivery fees go to the rider.',
+                'Earnings are the item totals of delivered and collected '
+                'orders. Delivery fees go to the rider. Pick-up fees go to '
+                'Byahe365.',
                 style: bText(11, color: BColors.s500, height: 1.4),
               ),
             ],
@@ -173,7 +188,7 @@ class _HistoryList extends StatelessWidget {
             child: EmptyView(
               icon: Icons.receipt_long_rounded,
               title: 'No finished orders',
-              message: 'Delivered and cancelled orders show here.',
+              message: 'Completed and cancelled orders show here.',
             ),
           )
         else
@@ -225,7 +240,7 @@ class _OrderLine extends StatelessWidget {
             ),
           ),
           Tag(
-            o.status.label,
+            o.statusText(),
             background: done ? BColors.okBg : BColors.s100,
             foreground: done ? BColors.okText : BColors.s600,
           ),

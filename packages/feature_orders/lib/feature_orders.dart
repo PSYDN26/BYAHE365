@@ -15,6 +15,7 @@ export 'src/data/promotions.dart';
 export 'src/data/ratings.dart';
 export 'src/data/rider_cash.dart';
 export 'src/data/rider_online.dart';
+export 'src/data/store_fees.dart';
 export 'src/data/store_modes.dart';
 export 'src/data/support.dart';
 export 'src/domain/models.dart';

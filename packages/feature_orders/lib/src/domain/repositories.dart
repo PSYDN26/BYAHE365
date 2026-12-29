@@ -69,6 +69,8 @@ abstract interface class StoreRepository {
   Future<void> cancelStoreMove(String moveId);
 }
 
+typedef PickupFees = ({Money booking, Money convenience});
+
 /// [RejectedFailure.code] when row security hides an order from this person.
 const orderHiddenCode = 'order_hidden';
 
@@ -76,10 +78,13 @@ abstract interface class OrderRepository {
   Future<PlacedOrder> placeStoreOrder({
     required IdempotencyKey key,
     required String storeId,
-    required String quoteId,
-    required String addressId,
     required List<({String menuItemId, int qty})> items,
     required IfMissing ifMissing,
+
+    /// Delivery needs both. Null for a pick-up at the store (B365-073).
+    String? quoteId,
+    String? addressId,
+    bool pickup = false,
     String? note,
 
     /// A claimed voucher (B365-050). The server checks it and prices items.
@@ -89,6 +94,9 @@ abstract interface class OrderRepository {
     /// instead of the rider paying cash at pick-up.
     bool customerPaysStore = false,
   });
+
+  /// The flat fees of a pick-up order. The server sets them on the order.
+  Future<PickupFees> pickupFees();
 
   Future<PlacedOrder> placeExpressOrder({
     required IdempotencyKey key,

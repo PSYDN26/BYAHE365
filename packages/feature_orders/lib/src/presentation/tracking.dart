@@ -37,7 +37,15 @@ LatLng _ll(({double lat, double lng}) p) => LatLng(p.lat, p.lng);
 
 /// Map with pick-up, drop-off and (while active) the rider. Customer and store.
 class OrderTrackingMap extends ConsumerWidget {
-  const OrderTrackingMap({required this.orderId, this.height = 220, super.key});
+  const OrderTrackingMap({
+    required this.orderId,
+    this.height = 220,
+    this.storeOnly = false,
+    super.key,
+  });
+
+  /// A pick-up order (B365-073): only the store, no trip and no rider.
+  final bool storeOnly;
 
   final String orderId;
   final double height;
@@ -46,7 +54,9 @@ class OrderTrackingMap extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final tracking = ref.watch(orderTrackingProvider(orderId));
     // The suggested road route (B365-034). Optional: the map works without.
-    final route = ref.watch(orderRouteProvider(orderId)).value?.polyline6;
+    final route = storeOnly
+        ? null
+        : ref.watch(orderRouteProvider(orderId)).value?.polyline6;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: BCard(
@@ -88,7 +98,7 @@ class OrderTrackingMap extends ConsumerWidget {
           (pickup.latitude + dropoff.latitude) / 2,
           (pickup.longitude + dropoff.longitude) / 2,
         );
-    final line = riderStatusLine(t, DateTime.now());
+    final line = storeOnly ? null : riderStatusLine(t, DateTime.now());
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -109,11 +119,12 @@ class OrderTrackingMap extends ConsumerWidget {
                     color: BColors.green,
                     icon: Icons.storefront_rounded,
                   ),
-                  (
-                    at: dropoff,
-                    color: BColors.orange,
-                    icon: Icons.location_on_rounded,
-                  ),
+                  if (!storeOnly)
+                    (
+                      at: dropoff,
+                      color: BColors.orange,
+                      icon: Icons.location_on_rounded,
+                    ),
                   if (rider != null)
                     (
                       at: rider,

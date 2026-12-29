@@ -346,7 +346,8 @@ class _FohList extends ConsumerWidget {
                             deposit
                                 ? 'Check the deposit proof · '
                                       '${o.deposit.format()}'
-                                : '${o.statusText()} · cash '
+                                : '${o.isPickup ? 'Pick-up · ' : ''}'
+                                      '${o.statusText()} · cash '
                                       '${o.cashDue.format()}',
                             style: bText(
                               12,

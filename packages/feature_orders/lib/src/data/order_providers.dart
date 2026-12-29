@@ -188,6 +188,12 @@ class CartNotifier extends Notifier<Cart> {
 
 final cartProvider = NotifierProvider<CartNotifier, Cart>(CartNotifier.new);
 
+/// The flat fees of a pick-up order (B365-073).
+final FutureProvider<PickupFees> pickupFeesProvider =
+    FutureProvider.autoDispose(
+      (ref) => ref.watch(orderRepositoryProvider).pickupFees(),
+    );
+
 /// Map data for an order, refreshed every 10 s while the screen is open.
 // ignore: specify_nonobvious_property_types, Riverpod 3 has no public family type name.
 final orderTrackingProvider = StreamProvider.autoDispose

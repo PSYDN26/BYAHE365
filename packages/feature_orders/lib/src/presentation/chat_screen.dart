@@ -311,7 +311,8 @@ bool _canWrite(Order o, _Side side) {
 }
 
 bool _handedOff(Order o) =>
-    o.status == OrderStatus.pickedUp || o.status == OrderStatus.delivered;
+    !o.isPickup &&
+    (o.status == OrderStatus.pickedUp || o.status == OrderStatus.delivered);
 
 List<String> _quick(_Side side, Order? o) => switch (side) {
   _Side.customer when o != null && _handedOff(o) => const [
@@ -393,7 +394,7 @@ class _Head extends StatelessWidget {
                 Text(
                   o == null
                       ? 'Order chat'
-                      : 'Order #${o.code} · ${o.status.label}',
+                      : 'Order #${o.code} · ${o.statusText()}',
                   overflow: TextOverflow.ellipsis,
                   style: context.bText(11, color: context.colors.s500),
                 ),
@@ -448,6 +449,8 @@ class _Gate extends StatelessWidget {
     final String text;
     if (open) {
       text = switch (side) {
+        _Side.store when o.isPickup =>
+          'Open until the customer collects the order.',
         _Side.store => 'Open until the rider picks up the order. After that you can only read it.',
         _Side.rider =>
           'Open until the order is delivered. Numbers stay hidden.',
@@ -460,7 +463,7 @@ class _Gate extends StatelessWidget {
       text = 'Handed off to the rider. You can read this part only.';
     } else {
       text =
-          'Closed. The order is ${o.status.label.toLowerCase()}. You can still read it and report a problem.';
+          'Closed. The order is ${o.statusText().toLowerCase()}. You can still read it and report a problem.';
     }
     final fg = open ? context.colors.greenDark : context.colors.warmText;
     return Container(

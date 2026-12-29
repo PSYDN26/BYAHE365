@@ -1037,6 +1037,10 @@ class _OrdersSupportState extends ConsumerState<OrdersSupport> {
                                         ),
                                         const SizedBox(width: BSpace.sm),
                                         Tag(label, size: 10),
+                                        if (o['fulfilment'] == 'pickup') ...[
+                                          const SizedBox(width: 4),
+                                          const Tag('Pick-up', size: 10),
+                                        ],
                                       ],
                                     ),
                                     const SizedBox(height: 3),
@@ -1064,10 +1068,11 @@ class _OrdersSupportState extends ConsumerState<OrdersSupport> {
                                   ],
                                 ),
                               ),
-                              if (staffCanAssignRider(
-                                service: service,
-                                status: o['status'] as String,
-                              ))
+                              if (o['fulfilment'] != 'pickup' &&
+                                  staffCanAssignRider(
+                                    service: service,
+                                    status: o['status'] as String,
+                                  ))
                                 IconButton(
                                   key: Key('assign-rider-${o['code']}'),
                                   tooltip: o['rider_id'] == null

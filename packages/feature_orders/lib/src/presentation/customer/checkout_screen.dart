@@ -31,6 +31,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   bool _quoting = false;
   IfMissing _ifMissing = IfMissing.remove;
 
+  /// B365-073: the customer collects the order at the store.
+  bool _pickup = false;
+
   /// B365-051: false = the rider pays the store in cash at pick-up.
   bool _customerPaysStore = false;
 
@@ -116,9 +119,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   Future<void> _place(Store store, Cart cart) async {
     final quote = _quote;
     final address = _address;
-    if (quote == null || address == null) return;
-    if (quote.isExpired(DateTime.now())) {
-      await _getQuote(store, address);
+    if (!_pickup && (quote == null || address == null)) return;
+    if (!_pickup && quote!.isExpired(DateTime.now())) {
+      await _getQuote(store, address!);
       if (mounted) {
         showFailure(
           context,
@@ -133,15 +136,16 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           .placeStoreOrder(
             key: _key,
             storeId: store.id,
-            quoteId: quote.id,
-            addressId: address.id,
+            pickup: _pickup,
+            quoteId: _pickup ? null : quote!.id,
+            addressId: _pickup ? null : address!.id,
             items: [
               for (final l in cart.lines) (menuItemId: l.item.id, qty: l.qty),
             ],
             ifMissing: _ifMissing,
             note: _note.text,
             voucherId: _price?.voucherApplied ?? false ? _voucherId : null,
-            customerPaysStore: _customerPaysStore,
+            customerPaysStore: _customerPaysStore && !_pickup,
           );
       ref.read(cartProvider.notifier).clear();
       if (mounted) context.go(OrderPaths.order(placed.orderId));
@@ -151,7 +155,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       // The fee or route changed on the server: get a fresh quote (new
       // key), so the next tap places the order with the new fee.
       if (e.code == 'quote_expired' || e.code == 'quote_mismatch') {
-        await _getQuote(store, address);
+        if (!_pickup) await _getQuote(store, address!);
       }
       if (e.code?.startsWith('voucher_') ?? false) {
         // The voucher stopped applying (used, ran out, ended): drop it.
@@ -264,7 +268,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
 
     // Pick the default address once the list loads, then quote.
     final list = addresses.value;
-    if (_address == null && list != null && list.isNotEmpty) {
+    if (!_pickup && _address == null && list != null && list.isNotEmpty) {
       final a = list.firstWhere((x) => x.isDefault, orElse: () => list.first);
       _address = a;
       scheduleMicrotask(() => _getQuote(store, a));
@@ -276,10 +280,14 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     final quote = _quote;
     final price = _price;
     final itemsTotal = price?.itemsTotal ?? cart.itemsTotal;
-    final deposit = _customerPaysStore
-        ? itemsTotal
-        : store.depositFor(itemsTotal);
-    final fee = quote?.fee ?? Money.zero;
+    final pickupFees = _pickup ? ref.watch(pickupFeesProvider) : null;
+    final paysDirect = _customerPaysStore && !_pickup;
+    final deposit = paysDirect ? itemsTotal : store.depositFor(itemsTotal);
+    final flat = pickupFees?.value;
+    final fee = _pickup
+        ? (flat == null ? Money.zero : flat.booking + flat.convenience)
+        : quote?.fee ?? Money.zero;
+    final feeKnown = _pickup ? flat != null : quote != null;
     final total = itemsTotal + fee;
     final cashDue = total - deposit;
     final address = _address;
@@ -294,12 +302,47 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
               child: ListView(
                 padding: const EdgeInsets.all(12),
                 children: [
-                  ServiceStatusNote(
-                    service: store.kind == StoreKind.pasalubong
-                        ? ServiceKind.pasalubong
-                        : ServiceKind.food,
-                    lat: store.lat,
-                    lng: store.lng,
+                  if (!_pickup)
+                    ServiceStatusNote(
+                      service: store.kind == StoreKind.pasalubong
+                          ? ServiceKind.pasalubong
+                          : ServiceKind.food,
+                      lat: store.lat,
+                      lng: store.lng,
+                    ),
+                  SectionCard(
+                    title: 'How do you want to get it?',
+                    icon: FontAwesomeIcons.bagShopping,
+                    child: Column(
+                      children: [
+                        for (final (v, title, sub) in [
+                          (
+                            false,
+                            'Delivery',
+                            'A rider brings it to your address.',
+                          ),
+                          (
+                            true,
+                            'Pick-up',
+                            'You collect it at ${store.name}. No rider and no '
+                                'delivery fee.',
+                          ),
+                        ])
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: ChoiceBox(
+                              key: Key(v ? 'get-pickup' : 'get-delivery'),
+                              selected: _pickup == v,
+                              title: title,
+                              subtitle: sub,
+                              onTap: () => setState(() {
+                                _pickup = v;
+                                _key = IdempotencyKey.generate();
+                              }),
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                   SectionCard(
                     title: 'Items',
@@ -328,37 +371,49 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                       refusal: price?.voucherMessage,
                     ),
                   ),
-                  SectionCard(
-                    title: 'Delivery Address',
-                    icon: FontAwesomeIcons.locationDot,
-                    child: addresses.when(
-                      loading: () => const LinearProgressIndicator(),
-                      error: (e, _) => ErrorView(
-                        message: failureText(e, 'Could not load addresses.'),
-                        onRetry: () async =>
-                            ref.invalidate(myAddressesProvider),
+                  if (_pickup)
+                    SectionCard(
+                      title: 'Collect at',
+                      icon: FontAwesomeIcons.store,
+                      child: Text(
+                        '${store.name}\n${store.street}\n'
+                        'We tell you when it is ready. Show your order number '
+                        'at the counter.',
+                        style: bText(13, color: BColors.s700, height: 1.5),
                       ),
-                      data: (items) => items.isEmpty || address == null
-                          ? ChoiceBox(
-                              key: const Key('checkout-add-address'),
-                              selected: false,
-                              title: 'Add a delivery address',
-                              subtitle: 'Pin it on the map for the road fee.',
-                              leading: const FaIcon(
-                                FontAwesomeIcons.plus,
-                                size: 13,
-                                color: BColors.green,
+                    )
+                  else
+                    SectionCard(
+                      title: 'Delivery Address',
+                      icon: FontAwesomeIcons.locationDot,
+                      child: addresses.when(
+                        loading: () => const LinearProgressIndicator(),
+                        error: (e, _) => ErrorView(
+                          message: failureText(e, 'Could not load addresses.'),
+                          onRetry: () async =>
+                              ref.invalidate(myAddressesProvider),
+                        ),
+                        data: (items) => items.isEmpty || address == null
+                            ? ChoiceBox(
+                                key: const Key('checkout-add-address'),
+                                selected: false,
+                                title: 'Add a delivery address',
+                                subtitle: 'Pin it on the map for the road fee.',
+                                leading: const FaIcon(
+                                  FontAwesomeIcons.plus,
+                                  size: 13,
+                                  color: BColors.green,
+                                ),
+                                onTap: () => unawaited(_addAddress()),
+                              )
+                            : _AddressBox(
+                                address,
+                                selected: true,
+                                onChange: () =>
+                                    unawaited(_pickAddress(store, items)),
                               ),
-                              onTap: () => unawaited(_addAddress()),
-                            )
-                          : _AddressBox(
-                              address,
-                              selected: true,
-                              onChange: () =>
-                                  unawaited(_pickAddress(store, items)),
-                            ),
+                      ),
                     ),
-                  ),
                   SectionCard(
                     title: 'Special Instructions',
                     child: TextField(
@@ -402,48 +457,52 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                       ],
                     ),
                   ),
-                  SectionCard(
-                    title: 'Paying the store',
-                    icon: FontAwesomeIcons.store,
-                    child: Column(
-                      children: [
-                        for (final (v, title, sub) in [
-                          (
-                            false,
-                            'The rider pays the store',
-                            'The rider pays ${store.name} in cash at pick-up. '
-                                'You pay the rider everything at your door.',
-                          ),
-                          (
-                            true,
-                            'I pay the store directly',
-                            'Pay ${store.name} the items total yourself, for '
-                                'example by GCash, then add proof in the chat. '
-                                'You pay the rider only the delivery fee.',
-                          ),
-                        ])
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 8),
-                            child: ChoiceBox(
-                              key: Key('pay-store-${v ? 'customer' : 'rider'}'),
-                              selected: _customerPaysStore == v,
-                              title: title,
-                              subtitle: sub,
-                              onTap: () => setState(() {
-                                _customerPaysStore = v;
-                                _key = IdempotencyKey.generate();
-                              }),
+                  if (!_pickup)
+                    SectionCard(
+                      title: 'Paying the store',
+                      icon: FontAwesomeIcons.store,
+                      child: Column(
+                        children: [
+                          for (final (v, title, sub) in [
+                            (
+                              false,
+                              'The rider pays the store',
+                              'The rider pays ${store.name} in cash at pick-up. '
+                                  'You pay the rider everything at your door.',
                             ),
-                          ),
-                      ],
+                            (
+                              true,
+                              'I pay the store directly',
+                              'Pay ${store.name} the items total yourself, for '
+                                  'example by GCash, then add proof in the chat. '
+                                  'You pay the rider only the delivery fee.',
+                            ),
+                          ])
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: ChoiceBox(
+                                key: Key(
+                                  'pay-store-${v ? 'customer' : 'rider'}',
+                                ),
+                                selected: _customerPaysStore == v,
+                                title: title,
+                                subtitle: sub,
+                                onTap: () => setState(() {
+                                  _customerPaysStore = v;
+                                  _key = IdempotencyKey.generate();
+                                }),
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
-                  ),
                   if (deposit.centavos > 0)
                     _DepositNote(
                       store: store,
                       deposit: deposit,
                       cashDue: cashDue,
-                      full: _customerPaysStore,
+                      full: paysDirect,
+                      pickup: _pickup,
                     ),
                   SectionCard(
                     title: 'Order Summary',
@@ -460,7 +519,32 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                             valueColor: BColors.okText,
                             key: const Key('checkout-discount'),
                           ),
-                        if (_quoting)
+                        if (_pickup) ...[
+                          if (flat != null) ...[
+                            KeyValueRow('Booking fee', flat.booking.format()),
+                            KeyValueRow(
+                              'Convenience fee',
+                              flat.convenience.format(),
+                            ),
+                          ] else if (pickupFees!.hasError)
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    'Could not get the pick-up fee.',
+                                    style: bText(12, color: BColors.danger),
+                                  ),
+                                ),
+                                TextButton(
+                                  onPressed: () =>
+                                      ref.invalidate(pickupFeesProvider),
+                                  child: const Text('Try again'),
+                                ),
+                              ],
+                            )
+                          else
+                            const KeyValueRow('Pick-up fee', 'Checking…'),
+                        ] else if (_quoting)
                           const KeyValueRow('Delivery fee', 'Checking…')
                         else if (_quoteError != null)
                           Padding(
@@ -516,18 +600,23 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                           ),
                         if (deposit.centavos > 0)
                           KeyValueRow(
-                            _customerPaysStore
+                            paysDirect
                                 ? 'You pay the store directly'
                                 : 'Deposit to the store',
                             (Money.zero - deposit).format(),
                           ),
-                        const KeyValueRow('Payment', 'Cash on delivery'),
+                        KeyValueRow(
+                          'Payment',
+                          _pickup ? 'Cash at the store' : 'Cash on delivery',
+                        ),
                         const Padding(
                           padding: EdgeInsets.symmetric(vertical: 6),
                           child: Divider(height: 1, color: BColors.s100),
                         ),
                         KeyValueRow(
-                          'Cash to pay the rider',
+                          _pickup
+                              ? 'Cash to pay at the store'
+                              : 'Cash to pay the rider',
                           cashDue.format(),
                           bold: true,
                         ),
@@ -538,10 +627,10 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                   CodGate(
                     child: ActionButton(
                       key: const Key('place-order'),
-                      label: quote == null
+                      label: !feeKnown
                           ? 'Place Order'
                           : 'Place Order · ${total.format()}',
-                      onPressed: quote == null || _quoting || _pricing
+                      onPressed: !feeKnown || (!_pickup && _quoting) || _pricing
                           ? null
                           : () => _place(store, cart),
                     ),
@@ -673,6 +762,7 @@ class _DepositNote extends StatelessWidget {
     required this.deposit,
     required this.cashDue,
     this.full = false,
+    this.pickup = false,
   });
 
   final Store store;
@@ -681,6 +771,9 @@ class _DepositNote extends StatelessWidget {
 
   /// The customer pays the store the whole items total (B365-051).
   final bool full;
+
+  /// The customer collects it and pays the rest at the store.
+  final bool pickup;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -724,8 +817,9 @@ class _DepositNote extends StatelessWidget {
                     : '${store.name} asks a deposit on orders of '
                           '${store.depositThreshold?.format() ?? ''} or more. '
                           'After you order, pay it to the store and add proof '
-                          'in the chat within 30 minutes. Cash on delivery is '
-                          'then ${cashDue.format()}.',
+                          'in the chat within 30 minutes. '
+                          '${pickup ? 'Cash at the store' : 'Cash on delivery'} '
+                          'is then ${cashDue.format()}.',
                 style: bText(
                   12,
                   color: const Color(0xFF9A3412),

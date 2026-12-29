@@ -96,6 +96,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         RiderCashAdmin(canEditLimit: level >= 3),
         subtitle: 'Cash riders hold, record what they hand in',
       ),
+      const _Item(
+        FA.store,
+        'Store fees',
+        StoreFeesAdmin(),
+        subtitle: 'Pick-up fees stores collected and owe Byahe365',
+      ),
       _Item(
         FA.percent,
         'Promotions',

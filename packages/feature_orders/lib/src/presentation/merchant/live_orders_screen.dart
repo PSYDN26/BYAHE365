@@ -367,6 +367,13 @@ class _OrderTileState extends State<_OrderTile>
                   runSpacing: 4,
                   children: [
                     Tag(o.itemsTotal.format(), size: 10),
+                    if (o.isPickup)
+                      const Tag(
+                        'Customer pick-up',
+                        background: BColors.okBg,
+                        foreground: BColors.okText,
+                        size: 10,
+                      ),
                     if (o.isCooking) KitchenTime(o.readyDueAt!),
                     if (o.deposit.centavos > 0)
                       Tag(
@@ -557,6 +564,7 @@ class _NewItemsCheckState extends ConsumerState<NewItemsCheck> {
             else ...[
               if (_needsPrep) ...[
                 PrepTimeField(
+                  pickup: widget.order.isPickup,
                   onChanged: (m) => setState(() {
                     _prep = m;
                     _key = IdempotencyKey.generate();
