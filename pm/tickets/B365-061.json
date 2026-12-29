@@ -1,0 +1,32 @@
+{
+  "id": "B365-061",
+  "title": "Add dark mode to Super Admin",
+  "type": "feature",
+  "feature": "F-10",
+  "priority": "P2",
+  "blocked": "",
+  "description": "",
+  "acceptance": [
+    "A super admin can turn dark mode on and off in the side menu",
+    "The choice stays after a refresh on the same browser",
+    "Every page a super admin opens is readable in dark mode",
+    "Merchants, other staff and the sign-in pages stay light"
+  ],
+  "phase": "build",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-29T06:23:46.907Z",
+      "note": ""
+    },
+    {
+      "phase": "build",
+      "harness": "claude-code",
+      "at": "2026-12-29T06:23:46.956Z",
+      "note": "Started: dark palette in byahe_ui, switch in the side menu for super admins"
+    }
+  ],
+  "created": "2026-12-29T06:23:46.907Z",
+  "updated": "2026-12-29T06:23:46.956Z"
+}
