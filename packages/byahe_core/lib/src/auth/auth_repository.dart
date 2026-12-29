@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:byahe_core/src/auth/account_ban.dart';
 import 'package:byahe_core/src/auth/account_closing.dart';
 import 'package:byahe_core/src/auth/app_role.dart';
 import 'package:byahe_core/src/auth/phone_number.dart';
@@ -173,6 +174,12 @@ abstract interface class AuthRepository {
 
   /// Undoes a deletion before its erase date.
   Future<void> keepAccount(ClosingScope scope);
+
+  /// Running bans of the signed-in account.
+  Future<List<AccountBan>> bans();
+
+  /// Asks staff to look at a ban again. Once per ban.
+  Future<void> appealBan(int banId, String text);
 
   /// Adds a role to the signed-in account (no SMS code: the user signed in
   /// with their password). Customer is active at once; rider and merchant
@@ -411,6 +418,38 @@ class SupabaseAuthRepository implements AuthRepository {
   });
 
   @override
+  Future<List<AccountBan>> bans() async {
+    var list = <AccountBan>[];
+    await _guard(() async {
+      final rows = await _client.schema('core').rpc<List<dynamic>>('my_bans');
+      list = [
+        for (final r in rows) AccountBan.fromJson(r as Map<String, dynamic>),
+      ];
+      return null;
+    });
+    return list;
+  }
+
+  @override
+  Future<void> appealBan(int banId, String text) => _guard(() async {
+    try {
+      await _client
+          .schema('core')
+          .rpc<void>(
+            'appeal_ban',
+            params: {'p_id': banId, 'p_text': text.trim()},
+          );
+    } on PostgrestException catch (e) {
+      if (!e.message.contains('cannot_appeal')) rethrow;
+      throw const RejectedFailure(
+        'You already asked, or the ban has ended.',
+        code: 'cannot_appeal',
+      );
+    }
+    return null;
+  });
+
+  @override
   Future<AccountStatus> addRole(AppRole role) async {
     late AccountStatus status;
     await _guard(() async {
@@ -595,7 +634,7 @@ AppFailure addRoleFailure(String message) {
   }
   if (message.contains('account_inactive')) {
     return const RejectedFailure(
-      'This account is on hold. Please contact Byahe365 support.',
+      'This account is banned. Log in again to see why.',
       code: 'account_inactive',
     );
   }

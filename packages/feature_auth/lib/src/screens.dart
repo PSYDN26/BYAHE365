@@ -4,6 +4,7 @@ import 'package:byahe_core/byahe_core.dart';
 import 'package:byahe_ui/byahe_ui.dart';
 import 'package:feature_auth/src/auth_config.dart';
 import 'package:feature_auth/src/auth_redirect.dart';
+import 'package:feature_auth/src/ban_card.dart';
 import 'package:feature_auth/src/closing_card.dart';
 import 'package:feature_auth/src/turnstile/turnstile.dart';
 import 'package:feature_auth/src/waiting_room.dart';
@@ -861,10 +862,22 @@ class _PendingScreenState extends ConsumerState<PendingScreen>
   @override
   Widget build(BuildContext context) {
     final session = ref.watch(authSessionProvider).value;
+    // A total ban closes every role.
+    final everything =
+        session?.roles.values.every((s) => s == AccountStatus.suspended) ??
+        true;
     final (title, message) = switch (session?.status) {
       AccountStatus.suspended => (
-        'Account on hold',
-        'Please contact Byahe365 support.',
+        switch (session?.role) {
+          AppRole.deliveryRider when !everything => 'You are banned as a rider',
+          AppRole.merchant when !everything =>
+            'You are banned as a store owner',
+          _ => 'Your account is banned',
+        },
+        everything
+            ? 'You cannot use Byahe365 with this number.'
+            : 'You cannot use this app with this number. Your other Byahe365 '
+                  'accounts still work.',
       ),
       AccountStatus.deleted => (
         'You deleted this account',
@@ -889,6 +902,10 @@ class _PendingScreenState extends ConsumerState<PendingScreen>
             child: Chip(label: Text('Your ID: ${session!.publicId}')),
           ),
         const SizedBox(height: BSpace.lg),
+        if (session?.status == AccountStatus.suspended) ...[
+          BanCard(role: session?.role),
+          const SizedBox(height: BSpace.lg),
+        ],
         if (session?.status == AccountStatus.deleted) ...[
           ClosingCard(only: ClosingScope.ofRole(session?.role)),
           const SizedBox(height: BSpace.lg),
@@ -919,16 +936,14 @@ class _PendingScreenState extends ConsumerState<PendingScreen>
             ),
           const SizedBox(height: BSpace.md),
         ],
-        if (session?.status != AccountStatus.suspended) ...[
-          ActionButton(
-            key: const Key('pending-check-again'),
-            label: 'Check again',
-            icon: Icons.refresh_rounded,
-            variant: ActionButtonVariant.outline,
-            onPressed: _checking ? null : _check,
-          ),
-          const SizedBox(height: BSpace.md),
-        ],
+        ActionButton(
+          key: const Key('pending-check-again'),
+          label: 'Check again',
+          icon: Icons.refresh_rounded,
+          variant: ActionButtonVariant.outline,
+          onPressed: _checking ? null : _check,
+        ),
+        const SizedBox(height: BSpace.md),
         TextButton(
           onPressed: () => ref.read(authRepositoryProvider).signOut(),
           child: const Text('Log out'),

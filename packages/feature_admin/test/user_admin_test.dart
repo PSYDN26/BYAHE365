@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'bans_admin_test.dart' show FakeBans;
+
 class _FakeUsers implements UserAdminRepository {
   final calls = <String>[];
 
@@ -69,7 +71,10 @@ Future<_FakeUsers> _pump(WidgetTester tester) async {
   final fake = _FakeUsers();
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [userAdminRepositoryProvider.overrideWithValue(fake)],
+      overrides: [
+        userAdminRepositoryProvider.overrideWithValue(fake),
+        banRepositoryProvider.overrideWithValue(FakeBans()),
+      ],
       child: MaterialApp(
         theme: buildByaheTheme(),
         home: const Scaffold(body: UserManagement()),
@@ -124,11 +129,14 @@ void main() {
     expect(fake.calls, contains('code:csr001@example.test:csr'));
   });
 
-  testWidgets('customers get no reset-code button', (tester) async {
+  testWidgets('customers get no reset-code button and are banned, not held', (
+    tester,
+  ) async {
     await _pump(tester);
     await tester.tap(find.byKey(const Key('user-row-u1')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('user-new-code')), findsNothing);
-    expect(find.byKey(const Key('user-hold')), findsOneWidget);
+    expect(find.byKey(const Key('user-hold')), findsNothing);
+    expect(find.byKey(const Key('person-ban')), findsOneWidget);
   });
 }

@@ -142,6 +142,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           subtitle: 'Riders and merchants waiting for approval',
         ),
         _Item(
+          FA.ban,
+          'Bans',
+          BansAdmin(),
+          subtitle: 'Ban a number as rider, as store owner or fully',
+        ),
+        _Item(
           FA.store,
           'Stores',
           StoresReview(),
@@ -184,7 +190,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           FA.usersGear,
           'User management',
           UserManagement(),
-          subtitle: 'Find anyone, staff roles, set-up codes, holds, activity',
+          subtitle: 'Find anyone, staff roles, set-up codes, bans, activity',
         ),
     ];
   }

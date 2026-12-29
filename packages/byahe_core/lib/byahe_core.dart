@@ -1,6 +1,7 @@
 /// Byahe365 core: config, backend client, idempotency keys, money, failures.
 library;
 
+export 'src/auth/account_ban.dart';
 export 'src/auth/account_closing.dart';
 export 'src/auth/app_role.dart';
 export 'src/auth/auth_providers.dart';

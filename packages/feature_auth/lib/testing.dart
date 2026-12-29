@@ -148,6 +148,31 @@ class FakeAuthRepository implements AuthRepository {
         }
       });
 
+  /// Running bans that [bans] answers with.
+  List<AccountBan> banned = [];
+
+  @override
+  Future<List<AccountBan>> bans() async => banned;
+
+  @override
+  Future<void> appealBan(int banId, String text) =>
+      _step('appealBan:$banId:$text', () {
+        banned = [
+          for (final b in banned)
+            if (b.id != banId)
+              b
+            else
+              AccountBan(
+                id: b.id,
+                scope: b.scope,
+                reason: b.reason,
+                endsAt: b.endsAt,
+                appealed: true,
+                cashOwedCentavos: b.cashOwedCentavos,
+              ),
+        ];
+      });
+
   @override
   Future<AccountStatus> addRole(AppRole role) async {
     final status = role == AppRole.customer

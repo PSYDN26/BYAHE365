@@ -9,6 +9,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'bans_admin_test.dart' show FakeBans;
+
 class _FakeAdminRepo implements AdminRepository {
   final fareSaves = <(FareRow, String)>[];
   AppFailure? fareError;
@@ -542,6 +544,7 @@ Widget _wrap(
 }) => ProviderScope(
   overrides: [
     adminRepositoryProvider.overrideWithValue(repo ?? _FakeAdminRepo()),
+    banRepositoryProvider.overrideWithValue(FakeBans()),
     ...extraOverrides.cast(),
   ],
   child: MaterialApp(
@@ -615,7 +618,7 @@ void main() {
     expect(find.text('Valid government ID'), findsOneWidget);
     expect(find.text('Approved'), findsOneWidget);
     expect(find.text('Submitted'), findsOneWidget);
-    expect(find.textContaining('Suspend as'), findsOneWidget);
+    expect(find.byKey(const Key('person-ban')), findsOneWidget);
   });
 
   testWidgets('StoresReview, ReportsReview, StoreCategoriesAdmin render', (

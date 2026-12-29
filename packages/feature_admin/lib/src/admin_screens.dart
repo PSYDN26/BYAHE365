@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:byahe_core/byahe_core.dart';
 import 'package:byahe_ui/byahe_ui.dart';
 import 'package:feature_admin/src/admin_data.dart';
+import 'package:feature_admin/src/bans_admin.dart';
 import 'package:feature_admin/src/late_orders.dart';
 import 'package:feature_admin/src/relay_usage.dart';
 import 'package:feature_admin/src/store_moves_review.dart';
@@ -316,7 +317,7 @@ class _PartnersReviewState extends ConsumerState<PartnersReview> {
     final listPane = Column(
       children: [
         UnderTabs(
-          const ['Waiting', 'Active', 'Suspended'],
+          const ['Waiting', 'Active', 'Banned'],
           tabIndex,
           (i) => setState(() {
             _status = _partnerStatuses[i];
@@ -478,7 +479,6 @@ class _PartnerDetail extends ConsumerWidget {
     final docs = ref.watch(
       _kycProvider((id: partner.id, role: partner.role)),
     );
-    final repo = ref.read(adminRepositoryProvider);
     final needed = KycDocType.requiredFor(partner.role);
     final merchant = partner.role == AppRole.merchant;
     final (statusLabel, statusBg, statusFg) = switch (partner.status) {
@@ -488,7 +488,7 @@ class _PartnerDetail extends ConsumerWidget {
         context.colors.okText,
       ),
       AccountStatus.suspended => (
-        'Suspended',
+        'Banned',
         context.colors.dangerBg,
         context.colors.danger,
       ),
@@ -678,34 +678,11 @@ class _PartnerDetail extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: BSpace.lg),
-        if (partner.status == AccountStatus.suspended)
-          ActionButton(
-            label: 'Reactivate as ${partner.role.label.toLowerCase()}',
-            onPressed: () => _run(context, () async {
-              await repo.setStatus(
-                partner.id,
-                AccountStatus.active,
-                role: partner.role,
-              );
-              onChanged();
-            }),
-          ),
-        if (partner.status != AccountStatus.suspended)
-          ActionButton(
-            label: 'Suspend as ${partner.role.label.toLowerCase()}',
-            variant: ActionButtonVariant.danger,
-            onPressed: () => _run(context, () async {
-              final note = await askText(context, 'Why suspend?');
-              if (note == null || note.isEmpty) return;
-              await repo.setStatus(
-                partner.id,
-                AccountStatus.suspended,
-                note: note,
-                role: partner.role,
-              );
-              onChanged();
-            }),
-          ),
+        PersonBans(
+          userId: partner.id,
+          scope: BanScope.ofRole(partner.role),
+          onChanged: onChanged,
+        ),
       ],
     );
   }

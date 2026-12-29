@@ -2,6 +2,7 @@
 library;
 
 export 'src/account_actions.dart';
+export 'src/account_watch.dart';
 export 'src/auth_config.dart';
 export 'src/auth_redirect.dart';
 export 'src/auth_routes.dart';

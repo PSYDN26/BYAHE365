@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:byahe_core/byahe_core.dart';
 import 'package:byahe_ui/byahe_ui.dart';
 import 'package:feature_admin/src/admin_screens.dart' show askText;
+import 'package:feature_admin/src/bans_admin.dart';
 import 'package:feature_orders/feature_orders.dart'
     show failureText, showFailure;
 import 'package:flutter/services.dart';
@@ -186,7 +187,7 @@ const List<(String?, String)> _filters = [
   ('delivery_rider', 'Riders'),
   ('merchant', 'Merchants'),
   ('pending', 'Waiting approval'),
-  ('suspended', 'Suspended'),
+  ('suspended', 'Banned'),
 ];
 
 String _when(DateTime? t) {
@@ -459,7 +460,7 @@ class _UserTile extends StatelessWidget {
                   ),
                 if (user.status == AccountStatus.suspended)
                   Tag(
-                    'On hold',
+                    user.isStaff ? 'On hold' : 'Banned',
                     size: 10,
                     background: context.colors.cream,
                     foreground: context.colors.danger,
@@ -593,7 +594,14 @@ class _UserDetailState extends ConsumerState<UserDetail> {
                     )
                     .join(', '),
               ),
-              _line('Account', held ? 'On hold' : 'Active'),
+              _line(
+                'Account',
+                !held
+                    ? 'Active'
+                    : u.isStaff
+                    ? 'On hold'
+                    : 'Banned',
+              ),
               _line('Joined', _when(u.createdAt)),
               _line('Last sign-in', _when(u.lastSignIn)),
               const SizedBox(height: BSpace.md),
@@ -601,37 +609,39 @@ class _UserDetailState extends ConsumerState<UserDetail> {
                 spacing: BSpace.sm,
                 runSpacing: BSpace.sm,
                 children: [
-                  OutlinedButton(
-                    key: const Key('user-hold'),
-                    onPressed: _busy
-                        ? null
-                        : () async {
-                            if (held) {
+                  // Everyone else is banned below (B365-077).
+                  if (u.isStaff)
+                    OutlinedButton(
+                      key: const Key('user-hold'),
+                      onPressed: _busy
+                          ? null
+                          : () async {
+                              if (held) {
+                                await _do(
+                                  () => repo.setAccountStatus(
+                                    u.id,
+                                    AccountStatus.active,
+                                  ),
+                                  done: 'Account restored.',
+                                );
+                                return;
+                              }
+                              final note = await askText(
+                                context,
+                                'Why put this account on hold?',
+                              );
+                              if (note == null || note.trim().isEmpty) return;
                               await _do(
                                 () => repo.setAccountStatus(
                                   u.id,
-                                  AccountStatus.active,
+                                  AccountStatus.suspended,
+                                  note: note,
                                 ),
-                                done: 'Account restored.',
+                                done: 'Account on hold and signed out.',
                               );
-                              return;
-                            }
-                            final note = await askText(
-                              context,
-                              'Why put this account on hold?',
-                            );
-                            if (note == null || note.trim().isEmpty) return;
-                            await _do(
-                              () => repo.setAccountStatus(
-                                u.id,
-                                AccountStatus.suspended,
-                                note: note,
-                              ),
-                              done: 'Account on hold and signed out.',
-                            );
-                          },
-                    child: Text(held ? 'Restore account' : 'Put on hold'),
-                  ),
+                            },
+                      child: Text(held ? 'Restore account' : 'Put on hold'),
+                    ),
                   OutlinedButton(
                     key: const Key('user-sign-out'),
                     onPressed: _busy
@@ -659,6 +669,15 @@ class _UserDetailState extends ConsumerState<UserDetail> {
                     ),
                 ],
               ),
+              if (!u.isStaff) ...[
+                const SizedBox(height: BSpace.md),
+                PersonBans(
+                  userId: u.id,
+                  onChanged: () => setState(() {
+                    _audit = ref.read(userAdminRepositoryProvider).audit(u.id);
+                  }),
+                ),
+              ],
               const SizedBox(height: BSpace.md),
               DropdownButtonFormField<AppRole>(
                 key: const Key('user-role'),

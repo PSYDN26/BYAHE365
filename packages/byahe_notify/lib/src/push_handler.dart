@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:byahe_core/byahe_core.dart';
 import 'package:byahe_notify/src/alert_sound.dart';
 import 'package:byahe_notify/src/push.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -26,6 +27,12 @@ class PushHandler extends ConsumerWidget {
       if (m == null) return;
       // IncomingCallWatcher opens the call screen, which rings (B365-066).
       if (m.isCall) return;
+      // Banned, or a ban ended: a new token opens the right page (B365-077).
+      if (m.data['type'] == 'account') {
+        unawaited(
+          ref.read(authRepositoryProvider).refreshSession().catchError((_) {}),
+        );
+      }
       if (m.tapped) {
         onOpen(m);
         return;
