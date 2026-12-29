@@ -17,6 +17,10 @@
     <uses-permission
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         tools:node="remove" />
+    <!-- The manifest merger adds READ by itself when a plugin asks for WRITE. -->
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        tools:node="remove" />
     <!-- B365-035/048: location during an active delivery runs in a foreground
          service with an ongoing notification. It starts while the app is on
          screen, so ACCESS_BACKGROUND_LOCATION is NOT needed (CI refuses it). -->

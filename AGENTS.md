@@ -166,7 +166,7 @@ Each need is also the "Blocked" text of its ticket. The tickets are the current 
 Cloudflare Turnstile site key + secret · staging Auth settings confirmation (Phone, access-token hook, TOTP, rate limits; publishable key already verified) · Apple ad hoc signing (cert + profile) for sideload · Google Play $25 · Firebase project · Sentry · Supabase Pro for production · Semaphore key into Supabase secrets + go for live SMS · company legal details + lawyer review of `docs/legal` · support phone/email · final app IDs OK.
 
 ## 8. Change log (newest first, one line each)
-- 2026-12-29 Claude: B365-081 Android manifests remove WRITE_EXTERNAL_STORAGE, which the camera plugin adds; MVP CI refuses it (Play rule).
+- 2026-12-29 Claude: B365-081 Android manifests remove WRITE_EXTERNAL_STORAGE, which the camera plugin adds, and READ_EXTERNAL_STORAGE, which the manifest merger then adds by itself (both lines are needed); MVP CI refuses it (Play rule).
 - 2026-12-29 Claude: B365-081 live selfie without the ID, and cash orders for customers without waiting for staff, with limits (migration 20261229090000, D55). iPhone now reads ID text and finds faces too.
 - 2026-12-29 Claude: B365-080 chat photos open on the full screen and zoom, in all apps and on the web.
 - 2026-12-29 Claude: B365-079 staff see how often a number made and deleted an account (migration 20261229080000, D54). Also cleared an analyze hint in delete_account_screen that would stop the next CI run.
