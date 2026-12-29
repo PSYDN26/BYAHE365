@@ -627,6 +627,61 @@ class MockBackend:
                 ],
             )
             return
+        if name == "admin_bans":
+            self._json(
+                route,
+                [
+                    {
+                        "id": 5,
+                        "scope": "delivery_rider",
+                        "user_id": "u-banned",
+                        "public_id": "BYAHE-BAN222",
+                        "name": "Rico Rider",
+                        "phone": "+639170000088",
+                        "phone_last4": "0088",
+                        "reason": "cash_not_returned",
+                        "note": "Asked two times",
+                        "created_at": "2026-12-28T04:00:00Z",
+                        "created_by": "Admin",
+                        "ends_at": None,
+                        "appeal": "I gave the cash to the office on Monday.",
+                        "appealed_at": "2026-12-28T06:00:00Z",
+                        "ended_at": None,
+                        "ended_by": None,
+                        "end_note": None,
+                    }
+                ],
+            )
+            return
+        if name == "admin_ban_lookup":
+            work = {
+                "to_release": 0,
+                "to_finish": 1,
+                "store_cancel": 0,
+                "store_on_the_way": 0,
+                "own_cancel": 0,
+                "own_going_on": 0,
+            }
+            self._json(
+                route,
+                {
+                    "user_id": "u-1",
+                    "public_id": "BYAHE-AAA222",
+                    "name": "Juan Rider",
+                    "phone": "+639170000001",
+                    "staff": False,
+                    "roles": {"customer": "active", "delivery_rider": "active"},
+                    "banned": [],
+                    "past_bans": 1,
+                    "cash_owed_centavos": 45000,
+                    "work": {
+                        "account": work,
+                        "delivery_rider": work,
+                        "merchant": {**work, "to_finish": 0},
+                    },
+                },
+            )
+            return
         if name == "admin_counts":
             self._json(
                 route,
@@ -1683,6 +1738,19 @@ class ByaheWebPlaywrightSuite(unittest.TestCase):
 
             click_semantics(page, "Partners", exact=True)
             wait_for_text(page, "Pending Eatery")
+
+            # B365-077: the list, and a number checked before it is banned.
+            click_semantics(page, "Bans", exact=True)
+            wait_for_text(page, "Rico Rider")
+            page.screenshot(path=str(SCREENSHOT_DIR / "16_admin_bans.png"))
+            click_semantics(page, "Ban a number", exact=True)
+            fill_input_by_index(page, 0, "0917 000 0001")
+            click_semantics(page, "Next", exact=True)
+            wait_for_text(page, "Was banned 1 time before.")
+            click_semantics(page, "Rider", exact=True)
+            wait_for_text(page, "the rider finishes it first")
+            page.screenshot(path=str(SCREENSHOT_DIR / "17_admin_ban_dialog.png"))
+            click_semantics(page, "Cancel", exact=True)
 
             click_semantics(page, "Stores", exact=True)
             wait_for_text(page, "Calapan Grill")

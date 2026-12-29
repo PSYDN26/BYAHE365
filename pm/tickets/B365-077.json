@@ -4,7 +4,7 @@
   "type": "feature",
   "feature": "F-10",
   "priority": "P1",
-  "blocked": "",
+  "blocked": "Sherwin tests M-87 to M-90 on staging",
   "description": "Staff can ban a number as a rider, as a store owner, or fully. A banned number cannot apply for that role or open its app, also after the account is deleted and made again.",
   "acceptance": [
     "A manager can ban by account or by mobile number, with a reason and an optional end date, and lift the ban",
@@ -13,7 +13,7 @@
     "Deleting the account and signing up again does not end the ban",
     "The person sees the reason and can ask for a review once"
   ],
-  "phase": "build",
+  "phase": "test",
   "history": [
     {
       "phase": "backlog",
@@ -26,8 +26,14 @@
       "harness": "claude-code",
       "at": "2026-12-29T11:15:43.465Z",
       "note": "Started"
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-29T11:29:55.405Z",
+      "note": "962 pgTAP checks, all Dart suites and the Bans page in Playwright pass"
     }
   ],
   "created": "2026-12-29T11:15:43.389Z",
-  "updated": "2026-12-29T11:15:43.465Z"
+  "updated": "2026-12-29T11:29:55.405Z"
 }

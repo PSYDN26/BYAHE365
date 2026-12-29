@@ -1,8 +1,8 @@
 ---
 title: Project spec
-version: 0.15.0
+version: 0.16.0
 updated: 2026-12-29
-checksum: 8767e8e93e5b
+checksum: bed95549352d
 ---
 # Project spec
 
@@ -73,6 +73,7 @@ Acceptance:
 - Staff sign in by email after using a set-up code, and hold no other role.
 - A person can delete the whole account, or only the rider or merchant role, in the app and on a public web page. The password is needed.
 - A deleted account closes at once, can be kept for 30 days, and is then erased.
+- A number banned from a role cannot apply for it or open its app, also after a new sign-up. The person sees the reason and can ask for a review one time (D53).
 
 ### F-03: Identity checks
 
@@ -169,7 +170,8 @@ Staff run the platform from one site, and each level sees only what it may use.
 
 Acceptance:
 
-- Staff can check people and stores, support orders and hold an account.
+- Staff can check people and stores and support orders.
+- Managers can ban a number as a rider, as a store owner or fully, with a reason and an optional end date, and lift the ban (D53).
 - Admins manage the homepage, store categories, service areas, ads and delivery fares.
 - Staff can assign a rider, and late orders stand out.
 - Staff see the pick-up fees each store owes and record what it pays (D50).
@@ -283,6 +285,7 @@ Claude's picks (change on Sherwin's word): a voucher code is 4 to 20 letters or 
 
 ## Change log
 
+- **0.16.0** (2026-12-29, claude-code): Bans by role or fully (D53)
 - **0.15.0** (2026-12-29, claude-code): F-03: verify the person once, send back only the bad papers (D52)
 - **0.14.0** (2026-12-29, claude-code): F-05: optional name and phone of the person at the pick-up
 - **0.13.1** (2026-12-29, claude-code): F-05: the person who books can be the sender or the recipient

@@ -1,8 +1,8 @@
 ---
 title: QA spec
-version: 0.26.1
+version: 0.27.0
 updated: 2026-12-29
-checksum: a73c6da0fe27
+checksum: efaa011e1398
 ---
 # QA spec
 
@@ -15,7 +15,7 @@ Add a row when a feature is added to the project spec, before anyone builds it. 
 | Feature | Manual | Automated |
 | --- | --- | --- |
 | F-01: Project board | M-01, M-02 | `node --test pm/tests/pm.test.mjs` |
-| F-02: Accounts and roles | M-10 to M-13, M-64 to M-66, M-84 | pgTAP, widget tests, Playwright |
+| F-02: Accounts and roles | M-10 to M-13, M-64 to M-66, M-84, M-88, M-89 | pgTAP, widget tests, Playwright |
 | F-03: Identity checks | M-14, M-15, M-85, M-86 | pgTAP (incl. verify_person_once_test), widget tests (kyc_review_test) |
 | F-04: Food and Pasalubong orders | M-20 to M-22, M-70 to M-72 for replacing missing items, M-77 and M-78 for preparation and arrival times, M-80 and M-81 for pick-up orders | Order E2E, pgTAP (incl. item_change_test, preparation_time_test, customer_pickup_test), widget tests (item_change_test, preparation_time_test, customer_pickup_test), Playwright |
 | F-05: Express parcels | M-23, M-82, M-83 | Order E2E, pgTAP |
@@ -23,7 +23,7 @@ Add a row when a feature is added to the project spec, before anyone builds it. 
 | F-07: Place search and community places | M-26 | pgTAP, widget tests |
 | F-08: Rider app | M-30, M-31, M-39, M-48 for the cash limit, M-50 for the route, M-56, M-57, M-67 and M-69 for jobs, job alerts and online status | Order E2E, pgTAP (incl. rider_cash_test, delivery_route_test, alerts_per_app_test), widget tests (rider_cash_test, rider_online_test, job_alert_test) |
 | F-09: Merchant web | M-32, M-33, M-49 and M-62 for modes, M-73 and M-74 for moving the store, M-79 for the new order voice | Order E2E, pgTAP (merchant_modes_test, store_moves_test), widget tests (store_modes_test, store_move_test), Playwright |
-| F-10: Admin and support web | M-34, M-45 for fares, M-47 for rider assign, M-63 for dark mode | pgTAP (incl. fare_admin_test, assign_rider_test), widget tests, Playwright |
+| F-10: Admin and support web | M-34, M-45 for fares, M-47 for rider assign, M-63 for dark mode, M-87 to M-90 for bans | pgTAP (incl. fare_admin_test, assign_rider_test, bans_test), widget tests, Playwright |
 | F-11: Chat and calls | M-35 for chat, M-52 for calls, M-68 for ringing while the app is closed, M-53 for the relay usage card | pgTAP (chat_test, calls_test, calls_ring_test), widget tests (calls_test, call_alerts_test, relay_usage_test), Deno (turn_test) |
 | F-12: Alerts and notifications | M-36 and M-43, need Firebase; M-46 for the in-app list; M-60 for the credit alert | pgTAP for the queue, the list and the progress notification (notification_list_test, order_progress_notification_test), Deno (fcm_test), pgTAP otp_guard_test for system alerts, widget tests (notifications_test) |
 | F-13: Large-order deposits and paying the store | M-37, M-55 | Order E2E, pgTAP (store_payment_test), unit tests (store_payment_test) |
@@ -133,6 +133,10 @@ Run these on staging with test accounts. Write down the build label at the botto
 | M-84 | With one number that is a rider and a customer, open Account in the new Customer APK, then in the new Rider APK. Repeat after an application as a merchant | The Customer app says Customer and lists Delivery rider with its status. The Rider app says Delivery rider and lists Customer. Merchant reads Not approved yet until staff approve it |
 | M-85 | With one number, apply as a rider and add the customer role. Send all five papers. As a reviewer, tick Send this one back on the NBI clearance only, with a reason | Identity reviews shows the person one time, with both roles. The rider sees the reason on the NBI only and sends only that. Cash orders already work in the Customer app. After the NBI is approved the rider role opens |
 | M-86 | Apply as a store on a new number. Send the papers, but send back the selfie only. Send a new selfie, then review again | The store page asks for ID, selfie and three business papers. In the second review the approved ID shows beside the new selfie, and Approve waits for the face and live checks |
+| M-87 | As a manager open Bans, tap Ban a number, enter a test rider's number, pick Rider and a reason. Open the Rider APK, then the Customer APK, with that number | The Rider app shows "You are banned as a rider" with the reason. The Customer app still works, and Account info lists Delivery rider as Banned |
+| M-88 | Ban a test store owner as a store owner while an order is waiting. Then lift the ban | The store is hidden and the order is cancelled with a message to the customer. After the lift the store is back without a new review, and the owner switches accepting orders on |
+| M-89 | Ban a test number fully. Try to sign in, delete the account, and sign up again with the same number | Every app shows "Your account is banned" and the reason. The new account with the same number is banned too |
+| M-90 | On the ban page tap Ask for a review and write a text. As a manager open Bans | The ban shows Asks for a review with the text, and the person cannot ask a second time |
 
 ## Devices
 
@@ -158,6 +162,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 
 ## Change log
 
+- **0.27.0** (2026-12-29, claude-code): M-87 to M-90 bans
 - **0.26.1** (2026-12-29, claude-code): Removed doubled coverage rows
 - **0.26.0** (2026-12-29, claude-code): M-85 and M-86 one identity review per person
 - **0.25.0** (2026-12-29, claude-code): M-84 account roles per app

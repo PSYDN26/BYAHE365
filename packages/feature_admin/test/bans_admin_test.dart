@@ -112,7 +112,7 @@ void main() {
     await tester.tap(find.byKey(const Key('ban-scope-delivery_rider')));
     await tester.pumpAndSettle();
     expect(find.textContaining('the rider finishes it first'), findsOneWidget);
-    expect(find.textContaining('900.00'), findsOneWidget);
+    expect(find.textContaining('₱900'), findsOneWidget);
     await _pick(tester, 'ban-reason', 'Cash not handed in');
     await _pick(tester, 'ban-days', '30 days');
     await tester.tap(find.byKey(const Key('ban-save')));

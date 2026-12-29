@@ -3,7 +3,7 @@ begin;
 update core.dispatch_settings set pause_without_riders = false;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(69);
+select plan(70);
 
 create function pg_temp.u(n int) returns uuid language sql immutable as $$
   select ('00000000-0000-0000-0000-0000000ba1' || lpad(n::text, 2, '0'))::uuid $$;
@@ -146,8 +146,11 @@ select is((select status || '/' || accepting_orders from food.stores where owner
 select is((select count(*)::int from food.orders where id in (select id from o where k in ('ready', 'new')) and status = 'cancelled'), 2, 'its open orders are cancelled');
 select is((select jsonb_array_length(r -> 'deposits') from b), 1, 'staff see which customer paid a deposit');
 select throws_ok($$ select food.admin_set_store_status('00000000-0000-0000-0000-0000000ba1c1', 'live') $$, '23514', 'owner_not_active', 'cannot go live while banned');
+-- Approved under older document rules: one paper is missing today.
+delete from core.kyc_documents where user_id = pg_temp.u(2) and doc_type = 'bir_2303';
 select core.admin_ban('account', 'repeated_violations', pg_temp.u(2));
 select core.admin_lift_ban((select id from core.bans where user_id = pg_temp.u(2) and scope = 'merchant' and ended_at is null), 'Checked');
+select is((select status::text from core.account_roles where user_id = pg_temp.u(2) and role = 'merchant'), 'active', 'an approved store owner needs no new review');
 select is((select status::text from food.stores where owner_id = pg_temp.u(2)), 'paused', 'the total ban still hides the store');
 select core.admin_lift_ban((select id from core.bans where user_id = pg_temp.u(2) and scope = 'account' and ended_at is null), 'Checked');
 select is((select status || '/' || accepting_orders from food.stores where owner_id = pg_temp.u(2)), 'live/false', 'then it is back, the owner switches it on');

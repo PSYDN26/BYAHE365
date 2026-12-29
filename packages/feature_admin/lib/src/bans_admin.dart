@@ -409,6 +409,15 @@ class _PersonBansState extends ConsumerState<PersonBans> {
     if (old.userId != widget.userId) _rows = _fetch();
   }
 
+  Future<void> _ban() async {
+    final banned = await showBanDialog(
+      context,
+      userId: widget.userId,
+      scope: widget.scope,
+    );
+    if (banned && mounted) _changed();
+  }
+
   void _changed() {
     setState(() {
       _rows = _fetch();
@@ -442,14 +451,8 @@ class _PersonBansState extends ConsumerState<PersonBans> {
         label: 'Ban this person',
         icon: Icons.block_rounded,
         variant: ActionButtonVariant.danger,
-        onPressed: () async {
-          final banned = await showBanDialog(
-            context,
-            userId: widget.userId,
-            scope: widget.scope,
-          );
-          if (banned && mounted) _changed();
-        },
+        // Not awaited: the button must not spin behind the dialog.
+        onPressed: () async => unawaited(_ban()),
       ),
     ],
   );

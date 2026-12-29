@@ -296,7 +296,8 @@ class _WhatHappens extends StatelessWidget {
       '$who name, number and business details: 2 years, for claims',
       'Order chat: 180 days. Chat photos: 90 days',
       'Support tickets and reports: 2 years after closing',
-      'If you were banned: a scrambled code of your number and ID, 5 years',
+      'If you were banned: the reason and dates, and a scrambled code of '
+          'your number and ID, 5 years',
     ];
     return BCard(
       child: Column(

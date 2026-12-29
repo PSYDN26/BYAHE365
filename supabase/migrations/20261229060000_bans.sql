@@ -29,6 +29,8 @@ create table core.bans (
   created_by uuid references core.profiles (id) on delete set null,
   created_at timestamptz not null default now(),
   ends_at timestamptz,
+  -- The banned role was approved: it goes back to work when the ban ends.
+  role_was_active boolean not null default false,
   -- Stores that the ban paused, to put back when it ends.
   stores jsonb not null default '[]',
   appeal text check (char_length(appeal) <= 1000),
@@ -281,6 +283,8 @@ begin
     if p_scope = 'account' then
       update core.profiles set status = 'suspended' where id = p.id and status <> 'suspended';
     else
+      update core.bans set role_was_active = exists (select 1 from core.account_roles x
+        where x.user_id = p.id and x.role::text = p_scope and x.status = 'active') where id = b.id;
       update core.account_roles set status = 'suspended'
       where user_id = p.id and role::text = p_scope and status <> 'suspended';
     end if;
@@ -384,9 +388,9 @@ begin
         select 1 from core.account_deletions d where d.user_id = p.id and d.scope = 'account'
           and d.cancelled_at is null and d.erased_at is null and d.before ->> 'status' = 'suspended')));
     else
-      -- Approved documents: back to work. Else the application goes on.
+      -- Was approved: back to work. Else the application goes on.
       update core.account_roles r
-      set status = case when core.kyc_approved_for(r.user_id, r.role) then 'active' else 'pending_review' end::core.account_status
+      set status = case when b.role_was_active or core.kyc_approved_for(r.user_id, r.role) then 'active' else 'pending_review' end::core.account_status
       where r.user_id = b.user_id and r.role::text = b.scope and (r.status = 'suspended' or (r.status = 'deleted' and exists (
         select 1 from core.account_deletions d where d.user_id = r.user_id and d.scope = b.scope
           and d.cancelled_at is null and d.erased_at is null and d.before ->> 'status' = 'suspended')));
@@ -717,6 +721,8 @@ begin
     ) k
     on conflict (key_hash, scope) do update set purge_after = excluded.purge_after,
       ban_id = coalesce(excluded.ban_id, banned_keys.ban_id);
+    -- A role that was erased starts again as a new application.
+    update core.bans set role_was_active = false where user_id = d.user_id and d.scope in ('account', scope);
     if d.scope = 'account' then
       -- Only the reason, the dates and the hash stay.
       update core.bans set user_id = null, phone_last4 = null, note = null, appeal = null, end_note = null, stores = '[]',

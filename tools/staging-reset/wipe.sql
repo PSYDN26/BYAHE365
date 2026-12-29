@@ -5,7 +5,7 @@ do $reset$
 declare
   -- Made by people: emptied.
   wipe text[] := array[
-    'core.account_deletions', 'core.addresses', 'core.audit_log', 'core.banned_keys', 'core.closed_partners',
+    'core.account_deletions', 'core.addresses', 'core.audit_log', 'core.banned_keys', 'core.bans', 'core.closed_partners',
     'core.erase_files', 'core.community_place_history', 'core.community_places',
     'core.device_tokens', 'core.fee_quotes', 'core.home_featured', 'core.idempotency_keys',
     'core.kyc_documents', 'core.notification_outbox', 'core.ops_alerts', 'core.otp_sends',

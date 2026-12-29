@@ -81,6 +81,7 @@ These periods are the same for everyone, with or without deletion:
 | Support tickets and reports | 2 years after they are closed |
 | Staff action log | 2 years |
 | Code of the number and ID of a banned person (a keyed hash, not the number) | 5 years, to stop a new account |
+| Ban record (reason, dates, staff note, request for a review) | While the ban runs, then 2 years. When the account is erased, only the reason, the dates and the code stay. A banned number without an account is kept as the code and its last 4 digits, up to 5 years |
 
 Records of an open report, support ticket or legal case are kept until it is closed.
 

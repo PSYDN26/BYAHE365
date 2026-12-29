@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:byahe_core/byahe_core.dart';
 import 'package:byahe_ui/byahe_ui.dart';
 import 'package:feature_auth/src/widgets.dart';
@@ -40,6 +42,19 @@ class _Ban extends ConsumerWidget {
   const _Ban({required this.ban});
 
   final AccountBan ban;
+
+  Future<void> _ask(BuildContext context, WidgetRef ref) async {
+    final text = await showDialog<String>(
+      context: context,
+      builder: (_) => const _AppealDialog(),
+    );
+    if (text == null || !context.mounted) return;
+    await runWithMessage(
+      context,
+      () => ref.read(authRepositoryProvider).appealBan(ban.id, text),
+    );
+    ref.invalidate(myBansProvider);
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => BCard(
@@ -85,18 +100,8 @@ class _Ban extends ConsumerWidget {
             label: 'Ask for a review',
             icon: Icons.rate_review_rounded,
             variant: ActionButtonVariant.outline,
-            onPressed: () async {
-              final text = await showDialog<String>(
-                context: context,
-                builder: (_) => const _AppealDialog(),
-              );
-              if (text == null || !context.mounted) return;
-              await runWithMessage(
-                context,
-                () => ref.read(authRepositoryProvider).appealBan(ban.id, text),
-              );
-              ref.invalidate(myBansProvider);
-            },
+            // Not awaited: the button must not spin behind the dialog.
+            onPressed: () async => unawaited(_ask(context, ref)),
           ),
       ],
     ),

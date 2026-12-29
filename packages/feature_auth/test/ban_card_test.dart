@@ -83,7 +83,7 @@ void main() {
     expect(find.textContaining('other Byahe365 accounts'), findsOneWidget);
     expect(find.text('Reason: Cash not handed in'), findsOneWidget);
     expect(find.text('The ban has no end date.'), findsOneWidget);
-    expect(find.textContaining('900.00'), findsOneWidget);
+    expect(find.textContaining('₱900'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('ban-appeal')));
     await tester.pumpAndSettle();
