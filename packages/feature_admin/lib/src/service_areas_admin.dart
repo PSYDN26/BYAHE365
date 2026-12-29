@@ -124,12 +124,12 @@ class ServiceAreasAdmin extends ConsumerWidget {
                                   holePointsList: p.holes,
                                   color:
                                       (row.isActive
-                                              ? context.colors.green
-                                              : context.colors.s400)
+                                              ? BColors.green
+                                              : BColors.s400)
                                           .withValues(alpha: 0.12),
                                   borderColor: row.isActive
-                                      ? context.colors.green
-                                      : context.colors.s400,
+                                      ? BColors.green
+                                      : BColors.s400,
                                   borderStrokeWidth: 2,
                                 ),
                           ],

@@ -95,7 +95,7 @@ ThemeData buildByaheTheme([BPalette c = BPalette.light]) {
       ),
     ),
     chipTheme: ChipThemeData(
-      backgroundColor: c.cream,
+      backgroundColor: c.isDark ? c.s100 : c.cream,
       side: BorderSide.none,
       labelStyle: font(null, FontWeight.w600, c.greenDark),
     ),
