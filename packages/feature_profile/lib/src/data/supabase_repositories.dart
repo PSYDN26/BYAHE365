@@ -55,6 +55,17 @@ class SupabaseProfileRepository implements ProfileRepository {
   });
 
   @override
+  Future<Map<AppRole, AccountStatus>> myRoles() => _guard(() async {
+    final roles = await _db
+        .schema('core')
+        .rpc<Map<String, dynamic>>('my_roles');
+    return {
+      for (final e in roles.entries)
+        ?AppRole.fromWire(e.key): AccountStatus.fromWire(e.value),
+    };
+  });
+
+  @override
   Future<void> updateName(String name) => _guard(
     () => _db
         .schema('core')

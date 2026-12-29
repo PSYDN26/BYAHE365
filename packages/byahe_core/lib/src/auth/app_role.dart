@@ -55,6 +55,15 @@ enum AccountStatus {
 
   String get wire => this == pendingReview ? 'pending_review' : name;
 
+  /// Plain words for people, shown beside a role. Every hold is a ban, with
+  /// or without an end date.
+  String get label => switch (this) {
+    AccountStatus.active => 'Active',
+    AccountStatus.pendingReview => 'Not approved yet',
+    AccountStatus.suspended => 'Banned',
+    AccountStatus.deleted => 'Closed',
+  };
+
   static AccountStatus fromWire(Object? value) => switch (value) {
     'active' => AccountStatus.active,
     'pending_review' => AccountStatus.pendingReview,

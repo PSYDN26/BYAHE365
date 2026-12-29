@@ -1,9 +1,14 @@
 import 'dart:typed_data';
 
+import 'package:byahe_core/byahe_core.dart';
 import 'package:feature_profile/src/domain/models.dart';
 
 abstract interface class ProfileRepository {
   Future<Profile> myProfile();
+
+  /// Every role of the signed-in number with its status now (the access
+  /// token can be up to an hour old).
+  Future<Map<AppRole, AccountStatus>> myRoles();
   Future<void> updateName(String name);
 }
 

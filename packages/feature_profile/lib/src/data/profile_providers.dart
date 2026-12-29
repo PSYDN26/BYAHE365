@@ -24,6 +24,17 @@ final myProfileProvider = FutureProvider<Profile>((ref) {
   ref.watch(authSessionProvider.select((s) => s.value?.userId));
   return ref.watch(profileRepositoryProvider).myProfile();
 });
+
+/// Asked again each time the profile page opens, so an approval or a
+/// suspension in another app shows without logging out.
+// Riverpod 3 does not export a public name for this type.
+// ignore: specify_nonobvious_property_types
+final myRolesProvider = FutureProvider.autoDispose<Map<AppRole, AccountStatus>>(
+  (ref) {
+    ref.watch(authSessionProvider.select((s) => s.value?.userId));
+    return ref.watch(profileRepositoryProvider).myRoles();
+  },
+);
 final myAddressesProvider = FutureProvider<List<SavedAddress>>((ref) {
   ref.watch(authSessionProvider.select((s) => s.value?.userId));
   return ref.watch(addressRepositoryProvider).list();

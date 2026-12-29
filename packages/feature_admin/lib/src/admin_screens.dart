@@ -1531,9 +1531,24 @@ class _StaffRolesState extends ConsumerState<StaffRoles> {
                               ),
                             ),
                             const SizedBox(width: BSpace.sm),
-                            Tag(p.role.label, size: 10),
+                            if (p.roles.isEmpty) Tag(p.role.label, size: 10),
                           ],
                         ),
+                        if (p.roles.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 4),
+                            child: Wrap(
+                              spacing: 4,
+                              runSpacing: 4,
+                              children: [
+                                for (final e in p.roles.entries)
+                                  Tag(
+                                    '${e.key.label} · ${e.value.label}',
+                                    size: 10,
+                                  ),
+                              ],
+                            ),
+                          ),
                         const SizedBox(height: 2),
                         Text(
                           '${p.publicId} · ${p.phone ?? 'no phone'}',
@@ -1552,7 +1567,9 @@ class _StaffRolesState extends ConsumerState<StaffRoles> {
                         border: Border.all(color: context.colors.s200),
                       ),
                       child: DropdownButton<AppRole>(
-                        value: p.role,
+                        // A number with several roles has no single one.
+                        value: p.roles.isEmpty ? p.role : null,
+                        hint: const Text('Set role'),
                         items: [
                           for (final r in AppRole.values)
                             DropdownMenuItem(
@@ -1567,7 +1584,11 @@ class _StaffRolesState extends ConsumerState<StaffRoles> {
                             ),
                         ],
                         onChanged: (r) => _run(context, () async {
-                          if (r == null || r == p.role) return;
+                          if (r == null) return;
+                          if (p.roles.containsKey(r) ||
+                              (p.roles.isEmpty && r == p.role)) {
+                            return;
+                          }
                           await repo.setRole(p.id, r);
                           final rows = await repo.findPeople(p.publicId);
                           if (mounted) setState(() => _found = rows);

@@ -13,6 +13,10 @@ class Profile {
   });
 
   final String publicId;
+
+  /// The first role of the number, NOT the role of the open app (one number,
+  /// several roles). Screens use the session's role, and `myRoles` for
+  /// the others.
   final AppRole role;
   final AccountStatus status;
   final String? displayName;

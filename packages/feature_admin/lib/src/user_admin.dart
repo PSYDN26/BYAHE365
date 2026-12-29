@@ -588,7 +588,9 @@ class _UserDetailState extends ConsumerState<UserDetail> {
               _line(
                 'Roles',
                 u.roles.entries
-                    .map((e) => '${e.key.label} (${e.value.wire})')
+                    .map(
+                      (e) => '${e.key.label} (${e.value.label.toLowerCase()})',
+                    )
                     .join(', '),
               ),
               _line('Account', held ? 'On hold' : 'Active'),

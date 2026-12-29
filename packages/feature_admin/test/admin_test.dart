@@ -399,6 +399,10 @@ class _FakeAdminRepo implements AdminRepository {
       name: 'Maria Santos',
       phone: '+639170001111',
       createdAt: DateTime(2026),
+      roles: const {
+        AppRole.customer: AccountStatus.active,
+        AppRole.deliveryRider: AccountStatus.pendingReview,
+      },
     ),
   ];
 
@@ -654,7 +658,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Maria Santos'), findsOneWidget);
-    expect(find.text('Customer'), findsWidgets);
+    // Every role of the number, not only its first one.
+    expect(find.text('Customer · Active'), findsOneWidget);
+    expect(find.text('Delivery rider · Not approved yet'), findsOneWidget);
+    expect(find.text('Set role'), findsOneWidget);
   });
 
   testWidgets('HomeManager renders hero banners and featured stores', (

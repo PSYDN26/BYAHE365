@@ -68,8 +68,17 @@ class ProfileView extends ConsumerWidget {
         onRetry: () async => ref.invalidate(myProfileProvider),
       ),
       data: (p) {
-        final needsKyc = KycDocType.requiredFor(p.role).isNotEmpty;
-        final customer = p.role == AppRole.customer;
+        // The app opened decides the role, not the number's first role.
+        final session = ref.watch(authSessionProvider).value;
+        final role = session?.role ?? p.role;
+        final roles =
+            ref.watch(myRolesProvider).value ?? session?.roles ?? const {};
+        final others = [
+          for (final r in AppRole.values)
+            if (r != role && roles[r] != null) (r, roles[r]!),
+        ];
+        final needsKyc = KycDocType.requiredFor(role).isNotEmpty;
+        final customer = role == AppRole.customer;
         final verified = customer
             ? ref.watch(myCodEligibleProvider).value
             : null;
@@ -77,6 +86,7 @@ class ProfileView extends ConsumerWidget {
           onRefresh: () async {
             ref
               ..invalidate(myProfileProvider)
+              ..invalidate(myRolesProvider)
               ..invalidate(myAddressesProvider)
               ..invalidate(myCodEligibleProvider);
           },
@@ -109,14 +119,17 @@ class ProfileView extends ConsumerWidget {
                           ),
                           _InfoRow(
                             icon: FontAwesomeIcons.idBadge,
-                            label: 'Account',
+                            label: 'Account in this app',
                             value: Text(
-                              p.role.label,
+                              role.label,
+                              key: const Key('profile-role'),
                               style: context.bText(
                                 13,
+                                weight: FontWeight.w800,
                                 color: context.colors.s700,
                               ),
                             ),
+                            last: !customer,
                           ),
                           if (customer)
                             _InfoRow(
@@ -140,6 +153,7 @@ class ProfileView extends ConsumerWidget {
                         ],
                       ),
                     ),
+                    if (others.isNotEmpty) _OtherRoles(others),
                     if (showAddresses) const _Addresses(),
                     if (needsKyc && verified != true)
                       _VerifyCard(
@@ -257,7 +271,12 @@ class _Header extends StatelessWidget {
 }
 
 class _Section extends StatelessWidget {
-  const _Section({required this.title, required this.child, this.trailing});
+  const _Section({
+    required this.title,
+    required this.child,
+    this.trailing,
+    super.key,
+  });
 
   final String title;
   final Widget child;
@@ -285,6 +304,49 @@ class _Section extends StatelessWidget {
           child,
         ],
       ),
+    ),
+  );
+}
+
+/// The other accounts of this number, so a customer sees that the number is
+/// also a rider or a merchant, and how each one stands.
+class _OtherRoles extends StatelessWidget {
+  const _OtherRoles(this.roles);
+
+  final List<(AppRole, AccountStatus)> roles;
+
+  @override
+  Widget build(BuildContext context) => _Section(
+    key: const Key('profile-other-roles'),
+    title: 'This number is also used as',
+    child: Column(
+      children: [
+        for (final (i, (role, status)) in roles.indexed)
+          _InfoRow(
+            icon: switch (role) {
+              AppRole.customer => FontAwesomeIcons.bagShopping,
+              AppRole.deliveryRider => FontAwesomeIcons.motorcycle,
+              AppRole.merchant => FontAwesomeIcons.store,
+              _ => FontAwesomeIcons.userShield,
+            },
+            label: role.label,
+            value: Tag(
+              status.label,
+              background: switch (status) {
+                AccountStatus.active => context.colors.okBg,
+                AccountStatus.pendingReview => context.colors.cream,
+                _ => context.colors.s100,
+              },
+              foreground: switch (status) {
+                AccountStatus.active => context.colors.okText,
+                AccountStatus.pendingReview => context.colors.orangeText,
+                AccountStatus.suspended => context.colors.danger,
+                AccountStatus.deleted => context.colors.s600,
+              },
+            ),
+            last: i == roles.length - 1,
+          ),
+      ],
     ),
   );
 }

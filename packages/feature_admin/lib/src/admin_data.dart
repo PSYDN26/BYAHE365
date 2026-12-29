@@ -23,6 +23,7 @@ class PartnerRow {
     required this.createdAt,
     this.name,
     this.phone,
+    this.roles = const {},
   });
 
   factory PartnerRow.fromRow(Map<String, dynamic> r) => PartnerRow(
@@ -33,6 +34,12 @@ class PartnerRow {
     name: r['display_name'] as String?,
     phone: r['phone'] as String?,
     createdAt: DateTime.parse(r['created_at'] as String),
+    roles: {
+      for (final e
+          in ((r['account_roles'] as List?) ?? const [])
+              .cast<Map<String, dynamic>>())
+        ?AppRole.fromWire(e['role']): AccountStatus.fromWire(e['status']),
+    },
   );
 
   /// A row of `core.account_roles` with its profile embedded. A held
@@ -58,6 +65,10 @@ class PartnerRow {
   final String? name;
   final String? phone;
   final DateTime createdAt;
+
+  /// Every customer, rider and merchant role of the number (one number,
+  /// several roles). Only `findPeople` fills it; empty for staff.
+  final Map<AppRole, AccountStatus> roles;
 }
 
 class KycRow {
@@ -300,7 +311,10 @@ class AdminRepository {
     final phone = PhoneNumber.tryParse(text)?.e164;
     final rows = await _core
         .from('profiles')
-        .select('id, public_id, role, status, display_name, phone, created_at')
+        .select(
+          'id, public_id, role, status, display_name, phone, created_at, '
+          'account_roles(role, status)',
+        )
         .or(
           phone != null ? 'phone.eq.$phone' : 'public_id.eq.$q',
         )
