@@ -1,9 +1,10 @@
-// POST /notify-send — called by pg_cron every minute (x-cron-secret header).
+// POST /notify-send — called by pg_cron every minute, and at once for calls and
+// loud alerts (trigger notification_outbox_send_now); x-cron-secret header.
 // Claims pending notifications, sends them with FCM, marks them sent and
 // deletes dead tokens. With no FIREBASE_SERVICE_ACCOUNT it does nothing.
 // Secrets: CRON_SECRET, FIREBASE_SERVICE_ACCOUNT.
 import { db } from "../_shared/db.ts";
-import { sendPush, serviceAccount } from "../_shared/fcm.ts";
+import { ringSeconds, sendPush, serviceAccount } from "../_shared/fcm.ts";
 import { fail, json } from "../_shared/http.ts";
 
 function sameSecret(a: string, b: string): boolean {
@@ -31,8 +32,8 @@ Deno.serve(async (req) => {
     const data: Record<string, string> = {};
     for (const [k, v] of Object.entries(r.data ?? {})) data[k] = String(v);
     data.channel = r.channel;
-    if (!r.tokens?.length) {
-      done.push(r.id); // nobody to tell
+    if (!r.tokens?.length || (data.type === "call" && ringSeconds(data) === 0)) {
+      done.push(r.id); // nobody to tell, or the call is over
       continue;
     }
     let ok = false;

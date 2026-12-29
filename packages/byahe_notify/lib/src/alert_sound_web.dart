@@ -1,8 +1,14 @@
+import 'dart:js_interop';
+
 import 'package:web/web.dart' as web;
 
 web.AudioContext? _ctx;
 
 Future<void> playAlert() async {
+  try {
+    // Phones only; Safari has no vibration.
+    web.window.navigator.vibrate([400.toJS, 200.toJS, 400.toJS].toJS);
+  } on Object catch (_) {}
   try {
     final ctx = _ctx ??= web.AudioContext();
     final start = ctx.currentTime;

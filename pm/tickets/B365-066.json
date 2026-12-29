@@ -1,0 +1,32 @@
+{
+  "id": "B365-066",
+  "title": "Ring calls when the app is closed",
+  "type": "bug",
+  "feature": "F-11",
+  "priority": "P1",
+  "blocked": "",
+  "description": "A rider calls the customer; the customer's app is closed or in the background: no ring screen, no ringtone, no vibration (Sherwin, 2026-12-29).",
+  "acceptance": [
+    "With the app closed and the phone locked, a call shows a ring screen with ringtone and vibration within seconds",
+    "Answer opens the call; Decline works without opening the app",
+    "The ringing stops when the caller hangs up, and a missed call shows",
+    "The app says which phone permission is off"
+  ],
+  "phase": "build",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-29T06:59:58.170Z",
+      "note": ""
+    },
+    {
+      "phase": "build",
+      "harness": "claude-code",
+      "at": "2026-12-29T06:59:58.311Z",
+      "note": "Cause: alerts sent once a minute, no ring code in the apps"
+    }
+  ],
+  "created": "2026-12-29T06:59:58.170Z",
+  "updated": "2026-12-29T06:59:58.311Z"
+}

@@ -24,6 +24,8 @@ class PushHandler extends ConsumerWidget {
     ref.listen(pushMessagesProvider, (_, next) {
       final m = next.value;
       if (m == null) return;
+      // IncomingCallWatcher opens the call screen, which rings (B365-066).
+      if (m.isCall) return;
       if (m.tapped) {
         onOpen(m);
         return;

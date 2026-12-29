@@ -2,5 +2,7 @@
 library;
 
 export 'src/alert_sound.dart';
+export 'src/call_alerts.dart';
+export 'src/call_alerts_card.dart';
 export 'src/push.dart';
 export 'src/push_handler.dart';

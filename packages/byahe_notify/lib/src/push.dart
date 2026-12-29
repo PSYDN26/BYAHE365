@@ -98,6 +98,9 @@ class PushMessage {
   String? get orderId => data['order_id'];
   bool get isChat => data['type'] == 'chat';
 
+  /// Rings through `IncomingCallWatcher` while the app is open (B365-066).
+  bool get isCall => data['type'] == 'call';
+
   /// A free job: the rider takes it on the Jobs tab (B365-054).
   bool get isNewJob => data['job'] == 'new';
 }

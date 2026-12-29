@@ -11,15 +11,26 @@ environment:
 dependencies:
   byahe_core:
     path: ../byahe_core
+  byahe_ui:
+    path: ../byahe_ui
   firebase_core: ^5.3.0
   firebase_messaging: ^17.2.0
   flutter:
     sdk: flutter
   flutter_riverpod: ^3.5.0
   material_ui: ^1.14.0
+  shared_preferences: ^2.5.0
   supabase_flutter: ^2.18.5
   web: ^1.1.2
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
+
+flutter:
+  plugin:
+    platforms:
+      # Incoming calls while the app is closed (B365-066).
+      android:
+        package: com.byahe365.notify
+        pluginClass: ByaheCallsPlugin

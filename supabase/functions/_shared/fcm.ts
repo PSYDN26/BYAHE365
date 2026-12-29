@@ -72,9 +72,52 @@ export type Push = {
   collapse?: string;
 };
 
+/** Seconds a call still rings; 0 = too late, do not send (B365-066). */
+export function ringSeconds(data: Record<string, string>, now = Date.now()): number {
+  return Math.max(0, Math.min(45, Math.ceil((Number(data.expires_at) - now) / 1000))) || 0;
+}
+
+/**
+ * An incoming call. Android gets data only, so our own code
+ * (packages/byahe_notify, CallPushReceiver) shows the ring screen while the app
+ * is closed. iPhone and browsers show the alert themselves.
+ */
+export function buildCallMessage(p: Push) {
+  const ttl = ringSeconds(p.data);
+  const tag = `call-${p.data.call_id}`;
+  return {
+    token: p.token,
+    data: p.data,
+    android: { priority: "HIGH", ttl: `${ttl}s` },
+    apns: {
+      headers: {
+        "apns-priority": "10",
+        "apns-collapse-id": tag,
+        "apns-expiration": String(Math.floor(Date.now() / 1000) + ttl),
+      },
+      payload: {
+        aps: { alert: { title: p.title, body: p.body }, sound: "default", "interruption-level": "time-sensitive" },
+      },
+    },
+    webpush: {
+      headers: { Urgency: "high", TTL: String(ttl) },
+      notification: {
+        title: p.title,
+        body: p.body,
+        tag,
+        renotify: true,
+        requireInteraction: true,
+        vibrate: [1000, 1000, 1000, 1000, 1000, 1000, 1000],
+      },
+    },
+  };
+}
+
 /** The FCM v1 message for one device (exported for tests). */
 export function buildMessage(p: Push) {
-  const tag = p.collapse && p.collapse.length <= 64 ? p.collapse : undefined;
+  // A missed call takes the place of its ringing alert.
+  const key = p.data.type === "call_missed" ? `call-${p.data.call_id}` : p.collapse;
+  const tag = key && key.length <= 64 ? key : undefined;
   return {
     token: p.token,
     notification: { title: p.title, body: p.body },
@@ -100,7 +143,7 @@ export function buildMessage(p: Push) {
 
 /** "ok" | "dead" (token no longer valid, delete it) | "retry". */
 export async function sendPush(sa: ServiceAccount, p: Push): Promise<"ok" | "dead" | "retry"> {
-  const message = buildMessage(p);
+  const message = p.data.type === "call" ? buildCallMessage(p) : buildMessage(p);
   const res = await fetch(`https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`, {
     method: "POST",
     headers: { Authorization: `Bearer ${await accessToken(sa)}`, "Content-Type": "application/json" },

@@ -1,8 +1,8 @@
 ---
 title: Tech spec
-version: 0.1.0
-updated: 2026-12-25
-checksum: 16eb103eff41
+version: 0.2.1
+updated: 2026-12-29
+checksum: 9f1aaebba7ec
 ---
 # Tech spec
 
@@ -23,7 +23,7 @@ The stack and the rules for changing it. `AGENTS.md` holds the hard rules, the c
 | Web hosting | Cloudflare Pages | D35 |
 | Place search | Our own OpenStreetMap index in Supabase | 2026-12-22 |
 | Push | Firebase Cloud Messaging. The code is ready, and the project is not made yet | D7 |
-| In-app calls | WebRTC with Cloudflare TURN. Proposed, not built | P4 |
+| In-app calls | WebRTC with Cloudflare TURN. Built (B365-033). Android rings while closed through our own native code in `byahe_notify`, no extra package; iPhone needs CallKit (B365-067) | Built |
 
 ## Environments
 
@@ -60,4 +60,6 @@ The stack and the rules for changing it. `AGENTS.md` holds the hard rules, the c
 
 ## Change log
 
+- **0.2.1** (2026-12-29, claude-code): iPhone ringing is ticket B365-067
+- **0.2.0** (2026-12-29, claude-code): In-app calls are built; Android ringing is native
 - **0.1.0** (2026-12-25, claude-code): First version, drawn from docs/flutter-plan, AGENTS.md and Sherwin's later decisions.

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:byahe_core/byahe_core.dart';
 import 'package:byahe_customer/src/home/profile_panel.dart';
+import 'package:byahe_notify/byahe_notify.dart';
 import 'package:byahe_ui/byahe_ui.dart';
 import 'package:feature_orders/feature_orders.dart';
 import 'package:feature_profile/feature_profile.dart';
@@ -45,6 +46,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final name = online
         ? ref.watch(myProfileProvider).value?.displayName
         : null;
+    final signedIn =
+        online && ref.watch(authSessionProvider).value?.userId != null;
     final body = switch (_index) {
       0 => online ? const ActivityList() : _offline,
       1 => online ? const StoreList(kind: StoreKind.restaurant) : _offline,
@@ -57,7 +60,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       index: _index,
       onSelect: _open,
       actions: [AvatarButton(name: name ?? 'Guest', onTap: () => _open(4))],
-      child: body,
+      child: Column(
+        children: [
+          if (signedIn) const CallAlertsCard(),
+          Expanded(child: body),
+        ],
+      ),
     );
   }
 }

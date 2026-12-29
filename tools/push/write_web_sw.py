@@ -36,9 +36,11 @@ self.addEventListener('notificationclick', (event) => {{
   event.notification.close();
   const data = (event.notification.data && event.notification.data.FCM_MSG &&
     event.notification.data.FCM_MSG.data) || {{}};
-  const path = data.order_id ? '/#/orders/' + encodeURIComponent(data.order_id) : '/';
+  // A call: the open page rings by itself, so only bring it to the front.
+  const call = data.type === 'call';
+  const path = data.order_id && !call ? '/#/orders/' + encodeURIComponent(data.order_id) : '/';
   event.waitUntil(clients.matchAll({{ type: 'window', includeUncontrolled: true }}).then((list) => {{
-    for (const c of list) {{ if ('focus' in c) {{ c.navigate(path); return c.focus(); }} }}
+    for (const c of list) {{ if ('focus' in c) {{ if (!call) c.navigate(path); return c.focus(); }} }}
     return clients.openWindow(path);
   }}));
 }});
