@@ -6,6 +6,7 @@ import 'package:feature_admin/src/admin_screens.dart' show askText;
 import 'package:feature_admin/src/bans_admin.dart';
 import 'package:feature_orders/feature_orders.dart'
     show failureText, showFailure;
+import 'package:feature_profile/feature_profile.dart' show NumberHistoryCard;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -670,6 +671,8 @@ class _UserDetailState extends ConsumerState<UserDetail> {
                 ],
               ),
               if (!u.isStaff) ...[
+                const SizedBox(height: BSpace.md),
+                NumberHistoryCard(userId: u.id),
                 const SizedBox(height: BSpace.md),
                 PersonBans(
                   userId: u.id,

@@ -1,8 +1,8 @@
 ---
 title: QA spec
-version: 0.27.0
+version: 0.28.0
 updated: 2026-12-29
-checksum: efaa011e1398
+checksum: 00841a203603
 ---
 # QA spec
 
@@ -23,7 +23,7 @@ Add a row when a feature is added to the project spec, before anyone builds it. 
 | F-07: Place search and community places | M-26 | pgTAP, widget tests |
 | F-08: Rider app | M-30, M-31, M-39, M-48 for the cash limit, M-50 for the route, M-56, M-57, M-67 and M-69 for jobs, job alerts and online status | Order E2E, pgTAP (incl. rider_cash_test, delivery_route_test, alerts_per_app_test), widget tests (rider_cash_test, rider_online_test, job_alert_test) |
 | F-09: Merchant web | M-32, M-33, M-49 and M-62 for modes, M-73 and M-74 for moving the store, M-79 for the new order voice | Order E2E, pgTAP (merchant_modes_test, store_moves_test), widget tests (store_modes_test, store_move_test), Playwright |
-| F-10: Admin and support web | M-34, M-45 for fares, M-47 for rider assign, M-63 for dark mode, M-87 to M-90 for bans | pgTAP (incl. fare_admin_test, assign_rider_test, bans_test), widget tests, Playwright |
+| F-10: Admin and support web | M-34, M-45 for fares, M-47 for rider assign, M-63 for dark mode, M-87 to M-90 for bans, M-91 and M-92 for the use of a number | pgTAP (incl. fare_admin_test, assign_rider_test, bans_test, number_history_test), widget tests, Playwright |
 | F-11: Chat and calls | M-35 for chat, M-52 for calls, M-68 for ringing while the app is closed, M-53 for the relay usage card | pgTAP (chat_test, calls_test, calls_ring_test), widget tests (calls_test, call_alerts_test, relay_usage_test), Deno (turn_test) |
 | F-12: Alerts and notifications | M-36 and M-43, need Firebase; M-46 for the in-app list; M-60 for the credit alert | pgTAP for the queue, the list and the progress notification (notification_list_test, order_progress_notification_test), Deno (fcm_test), pgTAP otp_guard_test for system alerts, widget tests (notifications_test) |
 | F-13: Large-order deposits and paying the store | M-37, M-55 | Order E2E, pgTAP (store_payment_test), unit tests (store_payment_test) |
@@ -137,6 +137,8 @@ Run these on staging with test accounts. Write down the build label at the botto
 | M-88 | Ban a test store owner as a store owner while an order is waiting. Then lift the ban | The store is hidden and the order is cancelled with a message to the customer. After the lift the store is back without a new review, and the owner switches accepting orders on |
 | M-89 | Ban a test number fully. Try to sign in, delete the account, and sign up again with the same number | Every app shows "Your account is banned" and the reason. The new account with the same number is banned too |
 | M-90 | On the ban page tap Ask for a review and write a text. As a manager open Bans | The ban shows Asks for a review with the text, and the person cannot ask a second time |
+| M-91 | Delete a test account and keep it again. As staff open the person in User management, and a waiting person in Identity reviews | Both show how often the number made and deleted an account. A tap shows the days. It is orange from the second time |
+| M-92 | During the 30 days, sign up again with the number of the deleted account | The app says that the number already has an account. After signing in, the person can only keep the old account |
 
 ## Devices
 
@@ -162,6 +164,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 
 ## Change log
 
+- **0.28.0** (2026-12-29, claude-code): M-91 and M-92 use of a number
 - **0.27.0** (2026-12-29, claude-code): M-87 to M-90 bans
 - **0.26.1** (2026-12-29, claude-code): Removed doubled coverage rows
 - **0.26.0** (2026-12-29, claude-code): M-85 and M-86 one identity review per person

@@ -1,8 +1,8 @@
 ---
 title: Project spec
-version: 0.16.0
+version: 0.17.0
 updated: 2026-12-29
-checksum: bed95549352d
+checksum: b7c7ab18ff9a
 ---
 # Project spec
 
@@ -172,6 +172,7 @@ Acceptance:
 
 - Staff can check people and stores and support orders.
 - Managers can ban a number as a rider, as a store owner or fully, with a reason and an optional end date, and lift the ban (D53).
+- Staff see how many times a number made and deleted an account, with the days, also after the account is erased (D54).
 - Admins manage the homepage, store categories, service areas, ads and delivery fares.
 - Staff can assign a rider, and late orders stand out.
 - Staff see the pick-up fees each store owes and record what it pays (D50).
@@ -285,6 +286,7 @@ Claude's picks (change on Sherwin's word): a voucher code is 4 to 20 letters or 
 
 ## Change log
 
+- **0.17.0** (2026-12-29, claude-code): Use of a number: accounts made and deleted (D54)
 - **0.16.0** (2026-12-29, claude-code): Bans by role or fully (D53)
 - **0.15.0** (2026-12-29, claude-code): F-03: verify the person once, send back only the bad papers (D52)
 - **0.14.0** (2026-12-29, claude-code): F-05: optional name and phone of the person at the pick-up

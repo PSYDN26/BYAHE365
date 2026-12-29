@@ -678,6 +678,8 @@ class _PartnerDetail extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: BSpace.lg),
+        NumberHistoryCard(userId: partner.id),
+        const SizedBox(height: BSpace.lg),
         PersonBans(
           userId: partner.id,
           scope: BanScope.ofRole(partner.role),

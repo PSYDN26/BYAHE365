@@ -627,6 +627,23 @@ class MockBackend:
                 ],
             )
             return
+        # B365-079: how often a number made and deleted an account.
+        if name == "admin_number_history":
+            self._json(
+                route,
+                {
+                    "made": 2,
+                    "deleted": 1,
+                    "kept": 0,
+                    "events": [
+                        {"kind": "made", "scope": "account", "day": "2026-12-28"},
+                        {"kind": "erased", "scope": "account", "day": "2026-11-30"},
+                        {"kind": "deleted", "scope": "account", "day": "2026-10-31"},
+                        {"kind": "made", "scope": "account", "day": "2026-10-02"},
+                    ],
+                },
+            )
+            return
         if name == "admin_bans":
             self._json(
                 route,
@@ -1747,6 +1764,7 @@ class ByaheWebPlaywrightSuite(unittest.TestCase):
             fill_input_by_index(page, 0, "0917 000 0001")
             click_semantics(page, "Next", exact=True)
             wait_for_text(page, "Was banned 1 time before.")
+            wait_for_text(page, "Account made 2 times, deleted 1 time.")
             click_semantics(page, "Rider", exact=True)
             wait_for_text(page, "the rider finishes it first")
             page.screenshot(path=str(SCREENSHOT_DIR / "17_admin_ban_dialog.png"))

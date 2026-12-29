@@ -68,13 +68,31 @@ Map<String, dynamic> _item(
       : {'id': 'd-old', 'type': compare, 'path': 'u1/old.webp'},
 };
 
+const _history = <String, dynamic>{
+  'made': 2,
+  'deleted': 2,
+  'kept': 1,
+  'events': [
+    {'kind': 'made', 'scope': 'account', 'day': '2027-03-02'},
+    {'kind': 'erased', 'scope': 'account', 'day': '2027-02-01'},
+    {'kind': 'deleted', 'scope': 'delivery_rider', 'day': '2027-01-01'},
+  ],
+};
+
 Future<void> _open(WidgetTester tester, _Repo repo) async {
   tester.view.physicalSize = const Size(1280, 4000);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [kycReviewRepositoryProvider.overrideWithValue(repo)],
+      overrides: [
+        kycReviewRepositoryProvider.overrideWithValue(repo),
+        numberHistoryProvider.overrideWith(
+          (ref, key) async => NumberHistory.fromJson(
+            key.userId == 'u1' ? _history : const {},
+          ),
+        ),
+      ],
       child: MaterialApp(
         theme: buildByaheTheme(),
         home: const Scaffold(body: KycReviewScreen()),
@@ -92,6 +110,24 @@ bool _enabled(WidgetTester tester, String label) => tester
     .enabled;
 
 void main() {
+  testWidgets('shows how often the number was used, days on a tap', (
+    tester,
+  ) async {
+    await _open(tester, _Repo(_item(['government_id', 'selfie'])));
+    expect(find.text('This number was used before'), findsOneWidget);
+    expect(
+      find.text('Account made 2 times, deleted 2 times (kept again 1 time).'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('This number was used before'));
+    await tester.pumpAndSettle();
+    expect(find.text('Mar 2, 2027: account made'), findsOneWidget);
+    expect(
+      find.text('Jan 1, 2027: rider role deleted by the person'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('sends back only the bad paper, with its reason', (tester) async {
     final repo = _Repo(_item(['government_id', 'selfie', 'nbi_clearance']));
     await _open(tester, repo);

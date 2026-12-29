@@ -26,6 +26,7 @@ Data Protection Officer (DPO): **[DPO FULL NAME]** · dpo@byahe365.com · [PHONE
 | **Government ID, selfie, driver's licence, OR/CR** (sensitive personal information) | Riders, merchants | Identity and legal checks (Internet Transactions Act, LTO rules), safety |
 | Business documents (DTI/SEC, permits, TIN) | Merchants | Merchant verification required by law |
 | Device data (model, OS, app version, push token, IP address, crash logs) | All users | Security, notifications, fixing bugs |
+| How often a mobile number made and deleted an account, and on which days | All users | Prevent fraud and repeat misuse |
 | Ratings, reviews, reports, support tickets | All users | Quality, safety, dispute resolution |
 
 **Automatic ID checks (hints for staff).** When you upload an ID, your phone checks that the photo is clear and bright, looks for a face, and reads the ID text to compare the name, age and expiry with your account. The text is read on your phone and is not sent to us or to any AI company. We keep only the results (for example "name matches") and a protected code (a keyed hash) of the ID number with its last 4 characters, to find the same ID used on another account. These checks never approve or reject you on their own. A trained staff member always makes the decision, and you can ask for a manual review. No facial recognition is used.
@@ -81,6 +82,7 @@ These periods are the same for everyone, with or without deletion:
 | Support tickets and reports | 2 years after they are closed |
 | Staff action log | 2 years |
 | Code of the number and ID of a banned person (a keyed hash, not the number) | 5 years, to stop a new account |
+| How often a mobile number made and deleted an account: the days, with a code of the number (a keyed hash, not the number) | While the number has an account, then 2 years after the last account is erased. Staff use it to stop repeat misuse |
 | Ban record (reason, dates, staff note, request for a review) | While the ban runs, then 2 years. When the account is erased, only the reason, the dates and the code stay. A banned number without an account is kept as the code and its last 4 digits, up to 5 years |
 
 Records of an open report, support ticket or legal case are kept until it is closed.

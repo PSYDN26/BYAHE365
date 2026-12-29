@@ -1,6 +1,7 @@
 import 'package:byahe_core/byahe_core.dart';
 import 'package:byahe_ui/byahe_ui.dart';
 import 'package:feature_admin/feature_admin.dart';
+import 'package:feature_profile/feature_profile.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -70,7 +71,16 @@ Future<FakeBans> _pump(WidgetTester tester) async {
   final fake = FakeBans();
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [banRepositoryProvider.overrideWithValue(fake)],
+      overrides: [
+        banRepositoryProvider.overrideWithValue(fake),
+        numberHistoryProvider.overrideWith(
+          (ref, key) async => NumberHistory(
+            made: 3,
+            deleted: 2,
+            lines: ['asked for ${key.phone}'],
+          ),
+        ),
+      ],
       child: MaterialApp(
         theme: buildByaheTheme(),
         home: const Scaffold(body: BansAdmin()),
@@ -102,6 +112,10 @@ void main() {
     await _find(tester);
     expect(fake.calls, contains('lookup:+639170000001'));
     expect(find.byKey(const Key('ban-past')), findsOneWidget);
+    expect(
+      find.text('Account made 3 times, deleted 2 times.'),
+      findsOneWidget,
+    );
     expect(find.text('Store owner (banned)'), findsOneWidget);
 
     // Nothing is chosen yet: no ban by accident.

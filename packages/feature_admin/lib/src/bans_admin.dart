@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:byahe_core/byahe_core.dart';
 import 'package:byahe_ui/byahe_ui.dart';
 import 'package:feature_orders/feature_orders.dart' show failureText;
+import 'package:feature_profile/feature_profile.dart' show NumberHistoryCard;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -850,6 +851,8 @@ class _BanDialogState extends ConsumerState<_BanDialog> {
           key: const Key('ban-past'),
           style: small,
         ),
+      const SizedBox(height: BSpace.sm),
+      NumberHistoryCard(phone: t.phone),
       const SizedBox(height: BSpace.md),
       Wrap(
         spacing: BSpace.sm,

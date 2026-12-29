@@ -6,6 +6,7 @@ import 'package:byahe_ui/byahe_ui.dart';
 import 'package:feature_profile/src/domain/models.dart';
 import 'package:feature_profile/src/kyc_checks/kyc_hints.dart';
 import 'package:feature_profile/src/presentation/kyc_hints_view.dart';
+import 'package:feature_profile/src/presentation/number_history.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart'
@@ -410,6 +411,8 @@ class _CaseDialogState extends ConsumerState<_CaseDialog> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  NumberHistoryCard(userId: widget.item['user_id'] as String),
+                  const SizedBox(height: BSpace.md),
                   if (snap.hasError)
                     BCard(
                       color: context.colors.dangerSoft,

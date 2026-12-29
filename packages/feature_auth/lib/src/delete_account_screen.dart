@@ -290,14 +290,20 @@ class _WhatHappens extends StatelessWidget {
       ClosingScope.rider => 'Rider',
       ClosingScope.merchant => 'Merchant',
     };
+    const bans =
+        'If you were banned: the reason and dates, and a scrambled code of '
+        'your number and ID, 5 years';
+    const uses =
+        'How often your number made and deleted an account, with a scrambled '
+        'code of the number: 2 years';
     final kept = [
       'Orders$cash: 7 years, for tax$nameless',
       '$who ID photos: 1 year',
       '$who name, number and business details: 2 years, for claims',
       'Order chat: 180 days. Chat photos: 90 days',
       'Support tickets and reports: 2 years after closing',
-      'If you were banned: the reason and dates, and a scrambled code of '
-          'your number and ID, 5 years',
+      bans,
+      uses,
     ];
     return BCard(
       child: Column(
