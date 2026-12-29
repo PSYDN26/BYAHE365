@@ -1,0 +1,37 @@
+{
+  "id": "B365-065",
+  "title": "Show rider online or offline in the header on every page",
+  "type": "feature",
+  "feature": "F-08",
+  "priority": "P2",
+  "blocked": "Sherwin to run M-67 with the new rider APK",
+  "description": "",
+  "acceptance": [
+    "The rider header shows Online or Offline on every tab and page",
+    "The header, the Jobs card and the server never disagree",
+    "Tapping the status opens the online switch"
+  ],
+  "phase": "test",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-29T06:50:28.803Z",
+      "note": ""
+    },
+    {
+      "phase": "build",
+      "harness": "claude-code",
+      "at": "2026-12-29T06:50:32.408Z",
+      "note": "Started"
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-29T06:53:35.203Z",
+      "note": "Widget tests pass in byahe_ui, feature_orders (3 new), feature_profile and the 3 apps; header checked in rendered pictures"
+    }
+  ],
+  "created": "2026-12-29T06:50:28.803Z",
+  "updated": "2026-12-29T06:53:35.272Z"
+}

@@ -1,3 +1,4 @@
+import 'package:byahe_ui/src/header_status.dart';
 import 'package:byahe_ui/src/palette.dart';
 import 'package:byahe_ui/src/tokens.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -258,7 +259,12 @@ class PageHead extends StatelessWidget {
             ],
           ),
         ),
-        ?trailing,
+        if (HeaderStatus.isSet(context)) const SizedBox(width: BSpace.sm),
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [const HeaderStatus(), ?trailing],
+        ),
       ],
     ),
   );

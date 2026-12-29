@@ -57,7 +57,11 @@ class PartnerApp extends ConsumerWidget {
               child: IncomingCallWatcher(
                 onIncoming: (id) =>
                     unawaited(router.push(CallPaths.call(id, incoming: true))),
-                child: child ?? const SizedBox.shrink(),
+                // Online or Offline in the header of every page (B365-065).
+                child: HeaderStatusScope(
+                  status: const RiderStatusPill(),
+                  child: child ?? const SizedBox.shrink(),
+                ),
               ),
             ),
           ),

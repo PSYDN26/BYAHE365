@@ -1,8 +1,8 @@
 ---
 title: Project spec
-version: 0.8.0
+version: 0.8.1
 updated: 2026-12-29
-checksum: d448f2afe79b
+checksum: fb12d1b8ba34
 ---
 # Project spec
 
@@ -136,6 +136,7 @@ Acceptance:
 - Only an approved and online rider sees jobs, and the first to take a job gets it.
 - The customer sees the rider move while the delivery is active.
 - Riders see their history and earnings.
+- The header shows the rider's Online or Offline status on every tab and page, except the full-screen call and delete-account pages.
 - The map shows the shortest road route, the same one the fee uses. Nobody confirms it (D42). Leaving it shows a warning.
 - Location stays on in the background only during an active delivery, with a visible notice.
 - A rider above the cash limit gets no new cash job.
@@ -270,6 +271,7 @@ Claude's picks (change on Sherwin's word): a voucher code is 4 to 20 letters or 
 
 ## Change log
 
+- **0.8.1** (2026-12-29, claude-code): F-08 rider status in every header
 - **0.8.0** (2026-12-29, claude-code): Account deletion by role, 30-day wait and keep periods (D44)
 - **0.7.0** (2026-12-29, claude-code): F-10 dark mode for super admins
 - **0.6.0** (2026-12-29, claude-code): D42: no route confirmation; the shortest road route sets the price and the map line

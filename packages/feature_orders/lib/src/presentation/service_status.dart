@@ -134,3 +134,80 @@ class RiderOnlineSwitch extends ConsumerWidget {
     );
   }
 }
+
+/// Small Online or Offline label for the page headers of the Rider app
+/// (B365-065). It reads the same [riderOnlineProvider] as the switch on the
+/// Jobs tab, so the two never disagree. A tap opens the switch, so one wrong
+/// tap never takes a rider offline. Hidden for anyone who is not an approved
+/// rider yet.
+class RiderStatusPill extends ConsumerWidget {
+  const RiderStatusPill({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final session = ref.watch(authSessionProvider).value;
+    if (session == null ||
+        !session.isActive ||
+        session.role != AppRole.deliveryRider) {
+      return const SizedBox.shrink();
+    }
+    final s = ref.watch(riderOnlineProvider);
+    final label = s.checking || s.busy
+        ? 'Checking'
+        : s.online
+        ? 'Online'
+        : 'Offline';
+    final color = s.online ? context.colors.green : context.colors.s500;
+    return Semantics(
+      button: true,
+      label: 'Your status: $label. Tap to change.',
+      excludeSemantics: true,
+      child: InkWell(
+        key: const Key('rider-status-pill'),
+        borderRadius: BorderRadius.circular(BRadius.pill),
+        onTap: () => showModalBottomSheet<void>(
+          context: context,
+          builder: (_) => const SafeArea(
+            child: SingleChildScrollView(
+              padding: EdgeInsets.all(BSpace.lg),
+              child: RiderOnlineSwitch(),
+            ),
+          ),
+        ),
+        child: Padding(
+          // A taller area to tap than the label itself.
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+            decoration: BoxDecoration(
+              color: s.online ? context.colors.mint : context.colors.s100,
+              borderRadius: BorderRadius.circular(BRadius.pill),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 7,
+                  height: 7,
+                  decoration: BoxDecoration(
+                    color: color,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 5),
+                Text(
+                  label,
+                  style: context.bText(
+                    11,
+                    weight: FontWeight.w800,
+                    color: color,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

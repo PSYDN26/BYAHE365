@@ -257,7 +257,13 @@ class _KycScreenState extends ConsumerState<KycScreen> {
         ? const <KycDocType>[]
         : KycDocType.requiredFor(role);
     return Scaffold(
-      appBar: AppBar(title: const Text('My documents')),
+      appBar: AppBar(
+        title: const Text('My documents'),
+        actions: const [
+          HeaderStatus(),
+          SizedBox(width: BSpace.md),
+        ],
+      ),
       body: docs.when(
         loading: () => const LoadingView(),
         error: (e, _) => ErrorView(

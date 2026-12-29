@@ -400,6 +400,8 @@ class _Head extends StatelessWidget {
               ],
             ),
           ),
+          const HeaderStatus(),
+          if (HeaderStatus.isSet(context)) const SizedBox(width: 8),
           Semantics(
             button: true,
             label: 'Report a problem',
