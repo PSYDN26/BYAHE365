@@ -500,7 +500,7 @@ class MockBackend:
         self._json(route, [])
 
     def _handle_rpc(self, route: Route, name: str, params: dict[str, Any]) -> None:
-        # Merchant modes (B365-032): this device holds no mode until it picks.
+        # Merchant modes (B365-032): this device holds no mode until it claims one.
         if name == "store_mode_heartbeat":
             self._json(route, getattr(self, "store_mode", None))
             return
@@ -1544,7 +1544,12 @@ class ByaheWebPlaywrightSuite(unittest.TestCase):
             fill_input_by_index(page, 1, "TestPass123")
             click_semantics(page, "Log in", exact=True)
 
-            # A live store first asks how this device is used (B365-032).
+            # A live store opens in POS without asking (B365-064).
+            wait_for_text(page, "Merchant · POS")
+            assert "How will you use this device?" not in semantics_text(page)
+
+            # The choice shows only from Change mode.
+            click_semantics(page, "Change mode")
             wait_for_text(page, "How will you use this device?")
             wait_for_text(page, "Front of house")
             click_semantics(page, "Tablet or computer at the counter")
