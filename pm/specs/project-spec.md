@@ -1,8 +1,8 @@
 ---
 title: Project spec
-version: 0.17.0
+version: 0.17.1
 updated: 2026-12-29
-checksum: b7c7ab18ff9a
+checksum: 2fec98f1a0da
 ---
 # Project spec
 
@@ -187,6 +187,7 @@ Acceptance:
 
 - Chat is open only while the order is active, then becomes read-only.
 - Each side sees only its own part.
+- A chat photo opens on the full screen and can be zoomed.
 - A message or a chat can be reported, and a person can be blocked.
 - Calls are made inside the app.
 
@@ -286,6 +287,7 @@ Claude's picks (change on Sherwin's word): a voucher code is 4 to 20 letters or 
 
 ## Change log
 
+- **0.17.1** (2026-12-29, claude-code): F-11 chat photos can be zoomed
 - **0.17.0** (2026-12-29, claude-code): Use of a number: accounts made and deleted (D54)
 - **0.16.0** (2026-12-29, claude-code): Bans by role or fully (D53)
 - **0.15.0** (2026-12-29, claude-code): F-03: verify the person once, send back only the bad papers (D52)

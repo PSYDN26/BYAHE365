@@ -29,7 +29,7 @@ enum PhotoUse {
   item(800),
   banner(1600),
   logo(512),
-  proof(1200);
+  proof(1600);
 
   const PhotoUse(this.maxSide);
   final int maxSide;

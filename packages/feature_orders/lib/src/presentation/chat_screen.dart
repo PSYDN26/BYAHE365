@@ -655,7 +655,8 @@ class _Bubble extends ConsumerWidget {
                     color: context.colors.s500,
                   ),
                 ),
-              if (m.photoPath != null) _ChatPhoto(m.photoPath!),
+              if (m.photoPath != null)
+                _ChatPhoto(m.photoPath!, key: ValueKey(m.photoPath)),
               if (m.body != null)
                 Text(
                   m.body!,
@@ -684,25 +685,86 @@ class _Bubble extends ConsumerWidget {
   }
 }
 
-class _ChatPhoto extends ConsumerWidget {
-  const _ChatPhoto(this.path);
+/// A photo in the chat. Tap opens it on the full screen with zoom.
+class _ChatPhoto extends ConsumerStatefulWidget {
+  const _ChatPhoto(this.path, {super.key});
 
   final String path;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => FutureBuilder<String>(
-    future: ref.read(chatRepositoryProvider).photoUrl(path),
+  ConsumerState<_ChatPhoto> createState() => _ChatPhotoState();
+}
+
+class _ChatPhotoState extends ConsumerState<_ChatPhoto> {
+  // Kept, so a chat refresh does not make a new link and reload the photo.
+  late Future<String> _url = _load();
+
+  Future<String> _load() =>
+      ref.read(chatRepositoryProvider).photoUrl(widget.path);
+
+  void _retry() {
+    final next = _load();
+    setState(() {
+      _url = next;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<String>(
+    future: _url,
     builder: (context, snap) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
-      child: snap.hasData
-          ? ClipRRect(
-              borderRadius: BorderRadius.circular(10),
-              child: Image.network(snap.data!, height: 180, fit: BoxFit.cover),
-            )
-          : const SizedBox(
+      child: snap.connectionState != ConnectionState.done
+          ? const SizedBox(
               height: 60,
               child: Center(child: CircularProgressIndicator()),
+            )
+          : snap.hasError
+          ? _failed()
+          : Semantics(
+              button: true,
+              label: 'Open photo',
+              child: MouseRegion(
+                cursor: SystemMouseCursors.click,
+                child: GestureDetector(
+                  key: const Key('chat-photo'),
+                  onTap: () => unawaited(
+                    showPhotoViewer(
+                      context,
+                      title: 'Chat photo',
+                      loadUrl: _load,
+                    ),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: Image.network(
+                      snap.data!,
+                      height: 180,
+                      fit: BoxFit.cover,
+                      loadingBuilder: (_, child, progress) => progress == null
+                          ? child
+                          : const SizedBox(
+                              width: 180,
+                              height: 180,
+                              child: Center(child: CircularProgressIndicator()),
+                            ),
+                      errorBuilder: (_, _, _) => _failed(),
+                    ),
+                  ),
+                ),
+              ),
             ),
     ),
+  );
+
+  Widget _failed() => TextButton.icon(
+    key: const Key('chat-photo-retry'),
+    onPressed: _retry,
+    style: TextButton.styleFrom(
+      backgroundColor: context.colors.s50,
+      foregroundColor: context.colors.s900,
+    ),
+    icon: const Icon(Icons.refresh_rounded, size: 18),
+    label: const Text('Photo did not load. Try again'),
   );
 }
