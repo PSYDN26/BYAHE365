@@ -31,8 +31,14 @@
       "harness": "claude-code",
       "at": "2026-12-29T11:59:17.408Z",
       "note": "Full pgTAP (1034), app tests and analyze pass locally; live selfie works in Chromium with a test camera. Not on real phones yet"
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-29T13:06:57.937Z",
+      "note": "On staging: database, websites, Android APKs 6f3f7b8. iPhone build compiles (a490704). Not on real phones yet"
     }
   ],
   "created": "2026-12-29T11:56:14.599Z",
-  "updated": "2026-12-29T11:59:17.481Z"
+  "updated": "2026-12-29T13:06:57.942Z"
 }
