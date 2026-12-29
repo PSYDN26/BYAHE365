@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 
 import 'package:byahe_ui/src/brand.dart';
+import 'package:byahe_ui/src/header_status.dart';
 import 'package:byahe_ui/src/kit.dart';
 import 'package:byahe_ui/src/palette.dart';
 import 'package:byahe_ui/src/tokens.dart';
@@ -74,7 +75,17 @@ class MobileShell extends StatelessWidget {
                           size: 10,
                         ),
                       ],
-                      const Spacer(),
+                      const SizedBox(width: BSpace.sm),
+                      // Shrinks instead of overflowing on a narrow phone.
+                      const Expanded(
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: HeaderStatus(),
+                          ),
+                        ),
+                      ),
                       for (final a in actions) ...[
                         const SizedBox(width: BSpace.sm),
                         a,

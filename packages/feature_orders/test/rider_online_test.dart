@@ -1,5 +1,6 @@
 import 'package:byahe_core/byahe_core.dart';
 import 'package:byahe_maps/byahe_maps.dart';
+import 'package:byahe_ui/byahe_ui.dart';
 import 'package:feature_orders/feature_orders.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -82,7 +83,10 @@ void main() {
   });
 
   /// The rider app: the status is watched at the root, the switch is on a tab.
-  Widget app(Widget tab) => ProviderScope(
+  Widget app(
+    Widget tab, {
+    AccountStatus status = AccountStatus.active,
+  }) => ProviderScope(
     retry: (_, _) => null,
     overrides: [
       orderRepositoryProvider.overrideWithValue(repo),
@@ -91,11 +95,11 @@ void main() {
         (ref) => throw const NetworkFailure(),
       ),
       authSessionProvider.overrideWithValue(
-        const AsyncData(
+        AsyncData(
           AuthSession(
             userId: 'r1',
             role: AppRole.deliveryRider,
-            status: AccountStatus.active,
+            status: status,
           ),
         ),
       ),
@@ -105,7 +109,10 @@ void main() {
         ref.listen(riderOnlineProvider, (_, _) {});
         return child!;
       },
-      child: MaterialApp(home: Scaffold(body: tab)),
+      child: HeaderStatusScope(
+        status: const RiderStatusPill(),
+        child: MaterialApp(home: Scaffold(body: tab)),
+      ),
     ),
   );
 
@@ -276,5 +283,61 @@ void main() {
     await tester.pumpWidget(app(const JobsView()));
     await settle(tester);
     expect(find.byKey(const Key('rider-orders-error')), findsOneWidget);
+  });
+
+  Finder inPill(String text) => find.descendant(
+    of: find.byKey(const Key('rider-status-pill')),
+    matching: find.text(text),
+  );
+
+  Widget shell() => MobileShell(
+    items: const [PillNavItem(FA.wallet, 'Earnings')],
+    index: 0,
+    onSelect: (_) {},
+    badge: 'RIDER',
+    actions: [AvatarButton(name: 'Cardo E', onTap: () {})],
+    child: const Text('Earnings page'),
+  );
+
+  testWidgets('header: status on a tab with no switch, a tap opens it', (
+    tester,
+  ) async {
+    tester.view
+      ..physicalSize = const Size(320, 640)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    repo.online = true;
+    await tester.pumpWidget(app(shell()));
+    expect(inPill('Checking'), findsOneWidget);
+    await settle(tester);
+    expect(inPill('Online'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('rider-status-pill')));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(repo.offline, 0, reason: 'one tap never goes offline');
+    await toggle(tester);
+    expect(repo.offline, 1);
+    expect(inPill('Offline'), findsOneWidget);
+  });
+
+  testWidgets('header: status on pages opened over the tabs', (tester) async {
+    repo.online = true;
+    for (final page in const [
+      PageHead('Order', trailing: Tag('On the way')),
+      NotificationsScreen(),
+      ChatScreen(orderId: 'o1'),
+    ]) {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(app(page));
+      await settle(tester);
+      expect(inPill('Online'), findsOneWidget, reason: '$page');
+    }
+  });
+
+  testWidgets('header: no status before the rider is approved', (tester) async {
+    await tester.pumpWidget(app(shell(), status: AccountStatus.pendingReview));
+    await settle(tester);
+    expect(find.byKey(const Key('rider-status-pill')), findsNothing);
   });
 }

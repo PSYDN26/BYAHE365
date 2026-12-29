@@ -26,7 +26,13 @@ class NotificationsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Notifications')),
+    appBar: AppBar(
+      title: const Text('Notifications'),
+      actions: const [
+        HeaderStatus(),
+        SizedBox(width: BSpace.md),
+      ],
+    ),
     body: const NotificationsList(),
   );
 }

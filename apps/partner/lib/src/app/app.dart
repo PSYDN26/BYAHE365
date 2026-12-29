@@ -61,7 +61,11 @@ class PartnerApp extends ConsumerWidget {
                     CallPaths.call(id, incoming: true, answer: answer),
                   ),
                 ),
-                child: child ?? const SizedBox.shrink(),
+                // Online or Offline in the header of every page (B365-065).
+                child: HeaderStatusScope(
+                  status: const RiderStatusPill(),
+                  child: child ?? const SizedBox.shrink(),
+                ),
               ),
             ),
           ),

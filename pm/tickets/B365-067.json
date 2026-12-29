@@ -1,0 +1,23 @@
+{
+  "id": "B365-067",
+  "title": "Ring calls on a closed iPhone (CallKit)",
+  "type": "feature",
+  "feature": "F-11",
+  "priority": "P4",
+  "blocked": "Sherwin: APNs key from the Apple Developer account",
+  "description": "Needs PushKit + CallKit. FCM cannot send VoIP pushes, so notify-send must send these to APNs directly.",
+  "acceptance": [
+    "A locked iPhone rings like a normal call"
+  ],
+  "phase": "backlog",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-29T06:59:58.252Z",
+      "note": ""
+    }
+  ],
+  "created": "2026-12-29T06:59:58.252Z",
+  "updated": "2026-12-29T06:59:58.252Z"
+}

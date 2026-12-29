@@ -1,8 +1,8 @@
 ---
 title: Tech spec
-version: 0.2.0
+version: 0.2.1
 updated: 2026-12-29
-checksum: 1e2ee9a30f05
+checksum: 9f1aaebba7ec
 ---
 # Tech spec
 
@@ -60,5 +60,6 @@ The stack and the rules for changing it. `AGENTS.md` holds the hard rules, the c
 
 ## Change log
 
+- **0.2.1** (2026-12-29, claude-code): iPhone ringing is ticket B365-067
 - **0.2.0** (2026-12-29, claude-code): In-app calls are built; Android ringing is native
 - **0.1.0** (2026-12-25, claude-code): First version, drawn from docs/flutter-plan, AGENTS.md and Sherwin's later decisions.
