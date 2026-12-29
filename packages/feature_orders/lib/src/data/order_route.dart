@@ -3,23 +3,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:meta/meta.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-/// The suggested road route of an order (the cheapest route the fee was
-/// quoted on) and whether the rider confirmed it (B365-034, D17, D22).
+/// The suggested road route of an order (the shortest one). The fee, the
+/// rider's pay and the line on the map all use it; nobody confirms it (D42).
 @immutable
 class OrderRoute {
   const OrderRoute({
     required this.polyline6,
     required this.distanceM,
-    this.confirmedAt,
     this.offRouteSince,
   });
 
   factory OrderRoute.fromRow(Map<String, dynamic> r) => OrderRoute(
     polyline6: (r['polyline6'] as String?) ?? '',
     distanceM: (r['distance_m'] as num).toInt(),
-    confirmedAt: r['confirmed_at'] == null
-        ? null
-        : DateTime.parse(r['confirmed_at'] as String),
     offRouteSince: r['off_route_since'] == null
         ? null
         : DateTime.parse(r['off_route_since'] as String),
@@ -27,10 +23,7 @@ class OrderRoute {
 
   final String polyline6;
   final int distanceM;
-  final DateTime? confirmedAt;
   final DateTime? offRouteSince;
-
-  bool get confirmed => confirmedAt != null;
 }
 
 /// Distance from the rider's last shared position to the route.
@@ -39,7 +32,6 @@ typedef RouteCheck = ({bool? off, int? meters});
 
 abstract interface class OrderRouteRepository {
   Future<OrderRoute?> route(String orderId);
-  Future<void> confirm(String orderId);
   Future<RouteCheck> check(String orderId);
 }
 
@@ -55,9 +47,6 @@ class SupabaseOrderRouteRepository implements OrderRouteRepository {
     } on PostgrestException catch (e) {
       throw switch (e.message) {
         'not_your_job' => const RejectedFailure('This is not your job.'),
-        'job_not_active' => const RejectedFailure(
-          'The route can only be confirmed before pick-up.',
-        ),
         _ => const UnexpectedFailure('Could not load the route.'),
       };
     } on AuthException {
@@ -76,11 +65,6 @@ class SupabaseOrderRouteRepository implements OrderRouteRepository {
     if (rows.isEmpty) return null;
     return OrderRoute.fromRow(Map<String, dynamic>.from(rows.first as Map));
   });
-
-  @override
-  Future<void> confirm(String orderId) => _guard(
-    () => _food.rpc<void>('rider_confirm_route', params: {'p_order': orderId}),
-  );
 
   @override
   Future<RouteCheck> check(String orderId) => _guard(() async {

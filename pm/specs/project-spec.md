@@ -1,8 +1,8 @@
 ---
 title: Project spec
-version: 0.5.0
-updated: 2026-12-26
-checksum: 61e11b749527
+version: 0.6.0
+updated: 2026-12-29
+checksum: 0d090cafe174
 ---
 # Project spec
 
@@ -23,7 +23,7 @@ BYAHE365 is a local service app for Calapan and Oriental Mindoro. Customers orde
 
 - MVP services are Food, Pasalubong and Express only (D20). Nothing unfinished or "coming soon" is shown.
 - Cash only (D6). A customer needs an approved ID before a cash order.
-- The delivery fee uses the cheapest road route, never a straight line (D22).
+- The delivery fee uses the shortest road route, which is also the cheapest, never a straight line (D22, D42).
 - One phone number can hold several roles. The app that is opened decides the role. Rider and merchant roles need approval. Staff accounts stay separate. This replaced D4 on 2026-12-22.
 - All pictures are uploaded and stored as WebP, never linked (D25).
 - The server decides money, fees and permissions. The app never does.
@@ -101,7 +101,7 @@ Customers send a parcel from one point to another for a fee that is shown first.
 
 Acceptance:
 
-- The fee uses the cheapest road route and the parcel size.
+- The fee uses the shortest road route and the parcel size.
 - The sender chooses who pays the rider.
 - A rider takes the parcel from pick-up to delivered.
 
@@ -135,7 +135,7 @@ Acceptance:
 - Only an approved and online rider sees jobs, and the first to take a job gets it.
 - The customer sees the rider move while the delivery is active.
 - Riders see their history and earnings.
-- The rider confirms the route, and leaving it shows a warning.
+- The map shows the shortest road route, the same one the fee uses. Nobody confirms it (D42). Leaving it shows a warning.
 - Location stays on in the background only during an active delivery, with a visible notice.
 - A rider above the cash limit gets no new cash job.
 
@@ -268,6 +268,7 @@ Claude's picks (change on Sherwin's word): a voucher code is 4 to 20 letters or 
 
 ## Change log
 
+- **0.6.0** (2026-12-29, claude-code): D42: no route confirmation; the shortest road route sets the price and the map line
 - **0.5.0** (2026-12-26, claude-code): F-13: two ways to pay the store (D40)
 - **0.4.1** (2026-12-26, claude-code): F-18 rules from Sherwin
 - **0.4.0** (2026-12-26, claude-code): F-18 merchant promotions (D39)

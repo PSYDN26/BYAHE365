@@ -220,12 +220,10 @@ try {
   check(grab.status === 200, "rider grabs the job", grab);
   check((await move(tm, "accepted", "preparing")).status === 200, "merchant: preparing");
   check((await move(tm, "preparing", "ready")).status === 200, "merchant: ready");
-  const early = await move(tr, "ready", "picked_up");
-  check(early.status === 409 && early.body?.code === "route_not_confirmed", "rider must confirm the route before pick-up", early);
   const route = await foodRpc(tr, "order_route", { p_order: orderId });
-  check(route.status === 200 && route.body?.[0]?.confirmed_at === null, "rider sees the suggested route", route);
-  check((await foodRpc(tr, "rider_confirm_route", { p_order: orderId })).status === 200, "rider confirms the route");
-  check((await move(tr, "ready", "picked_up")).status === 200, "rider: picked up");
+  check(route.status === 200 && route.body?.[0]?.polyline6 === q.body.polyline6 && route.body[0].distance_m === q.body.distance_m,
+    "the rider's map route is the route the fee was priced on", route);
+  check((await move(tr, "ready", "picked_up")).status === 200, "rider: picked up, no route to confirm");
   check((await move(tr, "picked_up", "delivered")).status === 200, "rider: delivered");
 
   // 3) Merchant History reads it through PostgREST and row security.
@@ -279,7 +277,6 @@ try {
   check((await moveId(tm, exId, "placed", "accepted")).status >= 400, "Express: a merchant cannot move a parcel");
   const exGrab = await call("rider-grab", tr, { order_id: exId });
   check(exGrab.status === 200, "Express: rider takes the parcel", exGrab);
-  check((await foodRpc(tr, "rider_confirm_route", { p_order: exId })).status === 200, "Express: rider confirms the route");
   check((await moveId(tr, exId, "accepted", "picked_up")).status === 200, "Express: rider picked up");
   check((await moveId(tr, exId, "picked_up", "delivered")).status === 200, "Express: rider delivered");
 

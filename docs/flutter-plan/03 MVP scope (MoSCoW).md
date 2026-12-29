@@ -33,7 +33,7 @@ Base list approved by Sherwin 2026-12-16; updated with D20–D30. Services: Food
 | Apply + KYC (ID, licence, OR/CR) | M |
 | Online / offline, location notice | M |
 | Order pool: grab an order (first wins) | M |
-| Route confirm, hex tracking, off-route warning | M |
+| Shortest route on the map (no confirm, D42), hex tracking, off-route warning | M |
 | Background GPS during active delivery | M (D19) |
 | Chat + call with customer after pick-up | M |
 | Cash due, cash-on-hand limit, remit | M |

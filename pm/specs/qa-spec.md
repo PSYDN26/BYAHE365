@@ -1,8 +1,8 @@
 ---
 title: QA spec
-version: 0.9.0
+version: 0.10.0
 updated: 2026-12-29
-checksum: 1b1f3a218502
+checksum: 6daad56eb0f5
 ---
 # QA spec
 
@@ -21,7 +21,7 @@ Add a row when a feature is added to the project spec, before anyone builds it. 
 | F-05: Express parcels | M-23 | Order E2E, pgTAP |
 | F-06: Maps, fees and service areas | M-24, M-25 | pgTAP, Deno and widget tests |
 | F-07: Place search and community places | M-26 | pgTAP, widget tests |
-| F-08: Rider app | M-30, M-31, M-39, M-48 for the cash limit, M-50 for the route, M-56 and M-57 for jobs and online status | Order E2E, pgTAP (incl. rider_cash_test, route_confirmation_test, alerts_per_app_test), widget tests (rider_cash_test, rider_online_test) |
+| F-08: Rider app | M-30, M-31, M-39, M-48 for the cash limit, M-50 for the route, M-56 and M-57 for jobs and online status | Order E2E, pgTAP (incl. rider_cash_test, delivery_route_test, alerts_per_app_test), widget tests (rider_cash_test, rider_online_test) |
 | F-09: Merchant web | M-32, M-33, M-49 for modes | Order E2E, pgTAP (merchant_modes_test), widget tests (store_modes_test), Playwright |
 | F-10: Admin and support web | M-34, M-45 for fares, M-47 for rider assign | pgTAP (incl. fare_admin_test, assign_rider_test), widget tests, Playwright |
 | F-11: Chat and calls | M-35 for chat, M-52 for calls, M-53 for the relay usage card | pgTAP (chat_test, calls_test), widget tests (calls_test, relay_usage_test), Deno (turn_test) |
@@ -96,7 +96,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 | M-47 | As CSR, open Orders while a food order waits over 10 minutes with no rider; tap Assign rider, pick a free rider, write a reason | The order shows in the red late panel and the dashboard 'Late orders' tile; the rider gets the job alert and sees the order in Jobs; a picked-up order has no Assign button |
 | M-48 | As super admin, set Rider cash limit to ₱500; as a rider, deliver a cash order over ₱500; then as CSR record the cash on Rider cash | Rider's Jobs screen turns orange and shows only prepaid jobs; Take on a cash job is refused; after recording, the rider gets a 'Cash received' alert and cash jobs show again |
 | M-49 | With a live store, open the merchant site on a laptop and pick POS; then open it on a phone and pick POS too, then Front of house; then One phone on a third device | The phone is told the laptop has POS and can move it (the laptop returns to the picker within a minute); Front of house shows only deposits and chats; One phone shows an orange bar for new orders on every page |
-| M-50 | As a rider, take a job and open it before pick-up; tap Picked up first, then Confirm route; after pick-up, ride about 500 m away from the green line | Picked up is refused until the route is confirmed; the map shows the green route; an orange warning appears within a minute and says the fee stays the same; the order's fee and cash due do not change |
+| M-50 | As a rider, take a job of each service (Food, Express, Pasalubong) and open it before pick-up; tap Picked up; then ride about 500 m away from the green line | There is no Confirm route button; the card says Shortest route with the km, and it matches the km the customer saw at checkout; Picked up works at once; an orange warning appears within a minute and says the fee stays the same; the order's fee and cash due do not change |
 | M-51 | As a customer, open a delivered food order, tap 4 stars, write a note, send; open the order again; open the store page | The rating saves once (the form is gone on reopening); the store page shows the new average and count; the note is not shown publicly |
 | M-52 | Two phones: customer with an active order that has a rider, rider on the same order. Customer taps Call rider; rider app is open. Rider taps Answer, both talk, try Mute and Speaker, then Hang up. Repeat with the rider declining, and with no answer for 45 seconds. Then put the merchant web in POS mode and check there is no Call customer button; switch to front of house and check it is there | The rider's app shows the incoming call within a few seconds; voice works both ways; Mute and Speaker work; Hang up closes both screens; Decline shows "Call declined" to the caller; no answer shows "No answer"; no phone number is shown anywhere; a finished order has no call buttons |
 | M-53 | As a manager, open the admin dashboard; then sign in as a CSR | Managers see "Call relay this month" with GB used of 1,000 GB free (or "not set up yet" before the Cloudflare analytics token is added); CSRs do not see the card |
@@ -132,6 +132,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 
 ## Change log
 
+- **0.10.0** (2026-12-29, claude-code): M-50 rewritten: no confirm step, same route for price and map
 - **0.9.0** (2026-12-29, claude-code): M-60 low-credit alert is not repeated
 - **0.8.0** (2026-12-28, claude-code): M-59 staff see why a job hand-over is refused
 - **0.7.0** (2026-12-28, claude-code): M-58 owner orders from own store

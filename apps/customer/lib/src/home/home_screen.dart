@@ -825,7 +825,7 @@ class _ExpressCta extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               Text(
-                'Fee from the cheapest road route · cash',
+                'Fee from the shortest road route · cash',
                 style: bText(12, color: const Color(0xBFFFFFFF)),
               ),
             ],
@@ -857,7 +857,7 @@ class _ExpressIntro extends StatelessWidget {
     icon: Icons.local_shipping_rounded,
     title: 'Send a parcel',
     message: online
-        ? 'Book a rider. The fee uses the cheapest road route. Cash only.'
+        ? 'Book a rider. The fee uses the shortest road route. Cash only.'
         : 'Booking works when the app is connected to the server.',
     actionLabel: online ? 'Book a rider' : null,
     onAction: online ? () async => context.push(OrderPaths.express) : null,

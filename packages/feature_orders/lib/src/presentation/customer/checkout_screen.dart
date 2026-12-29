@@ -500,7 +500,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                                 Expanded(
                                   child: Text(
                                     'Road route ${quote.km.toStringAsFixed(1)} '
-                                    'km. Fee uses the cheapest road route.',
+                                    'km. Fee uses the shortest road route.',
                                     style: bText(11, color: BColors.s400),
                                   ),
                                 ),

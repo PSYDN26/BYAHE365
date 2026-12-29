@@ -1,14 +1,13 @@
 {
   "id": "B365-034",
-  "title": "Confirm the route and warn when a rider leaves it",
+  "title": "Warn when a rider leaves the route",
   "type": "feature",
   "feature": "F-08",
   "priority": "P3",
   "blocked": "Sherwin to run M-50 with the new rider APK",
   "description": "D17. The live map is built, but not route confirmation or the warning. Listed in the MVP scope. A search of the code on 2026-12-25 found that it is not built.",
   "acceptance": [
-    "The rider confirms a route before pick-up",
-    "Leaving it shows a warning and never changes the fee"
+    "Leaving the route shows a warning and never changes the fee"
   ],
   "phase": "test",
   "history": [
@@ -29,8 +28,14 @@
       "harness": "claude-code",
       "at": "2026-12-25T02:10:23.867Z",
       "note": "Built: route confirm before pick-up (server rule), server-side off-route check over 300 m, route line on the map, rider route card and warning. pgTAP 459/459, E2E all pass (4 new route checks), feature_orders 62 widget tests pass, analyze clean. Waiting on Sherwin's M-50 with the new rider APK."
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-29T05:33:20.250Z",
+      "note": "Sherwin removed the confirm step (D42, B365-059). The off-route warning stays and is what is left to test here."
     }
   ],
   "created": "2026-12-25T01:05:33.254Z",
-  "updated": "2026-12-25T02:10:23.917Z"
+  "updated": "2026-12-29T05:33:20.304Z"
 }

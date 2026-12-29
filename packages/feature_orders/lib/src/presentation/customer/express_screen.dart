@@ -401,7 +401,7 @@ class _ExpressScreenState extends ConsumerState<ExpressScreen> {
                                               'route.'
                                         : 'Road route '
                                               '${quote.km.toStringAsFixed(2)} '
-                                              'km. Fee uses the cheapest '
+                                              'km. Fee uses the shortest '
                                               'road route.',
                                     style: bText(11, color: BColors.s400),
                                   ),

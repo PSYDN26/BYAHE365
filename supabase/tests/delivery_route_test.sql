@@ -1,8 +1,9 @@
--- pgTAP: B365-034 route confirmation before pick-up; off-route warning.
+-- pgTAP: the delivery route needs no confirmation (B365-059, D42); off-route
+-- warning (B365-034).
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(12);
+select plan(11);
 
 insert into auth.users (id, phone, raw_user_meta_data) values
   ('00000000-0000-0000-0000-00000000fb01', '639175900001', '{}'),                            -- customer
@@ -28,25 +29,22 @@ set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000fb01","role":"authenticated"}';
 select ok((select polyline6 from food.order_route('00000000-0000-0000-0000-0000000fbb01')) <> '',
   'the customer can see the route');
-select throws_ok($$select food.rider_confirm_route('00000000-0000-0000-0000-0000000fbb01')$$, '42501', 'not_your_job',
-  'only the rider confirms the route');
+select ok((select confirmed_at is not null from food.order_route('00000000-0000-0000-0000-0000000fbb01')),
+  'older rider apps get no confirm button');
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000fb03","role":"authenticated"}';
 select throws_ok($$select * from food.order_route('00000000-0000-0000-0000-0000000fbb01')$$, '42501', 'not_allowed',
   'strangers cannot see the route');
 reset role;
 
-select is(food.order_move('00000000-0000-0000-0000-00000000fb02', gen_random_uuid(),
-  '00000000-0000-0000-0000-0000000fbb01', 'accepted', 'picked_up') -> 'body' ->> 'code', 'route_not_confirmed',
-  'pick-up waits for the route confirmation');
+select hasnt_function('food', 'rider_confirm_route', array['uuid'], 'there is no confirm step');
 
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000fb02","role":"authenticated"}';
-select ok(food.rider_confirm_route('00000000-0000-0000-0000-0000000fbb01') is not null, 'the rider confirms the route');
 select is(food.rider_route_check('00000000-0000-0000-0000-0000000fbb01') ->> 'off', null,
   'no warning before pick-up');
 reset role;
 select is((food.order_move('00000000-0000-0000-0000-00000000fb02', gen_random_uuid(),
-  '00000000-0000-0000-0000-0000000fbb01', 'accepted', 'picked_up') ->> 'http_status')::int, 200, 'then pick-up works');
+  '00000000-0000-0000-0000-0000000fbb01', 'accepted', 'picked_up') ->> 'http_status')::int, 200, 'pick-up works without confirming a route');
 
 -- On the road (the line's middle).
 insert into food.rider_locations (order_id, rider_id, position, accuracy_m)

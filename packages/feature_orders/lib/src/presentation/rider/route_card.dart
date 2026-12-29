@@ -10,9 +10,9 @@ import 'package:material_ui/material_ui.dart';
 
 String _km(int m) => '${(m / 1000).toStringAsFixed(1)} km';
 
-/// The rider's route step (B365-034). Before pick-up: confirm the suggested
-/// road route (the map shows it). After pick-up: a warning when the rider
-/// is far from it. The fee never changes either way (D22).
+/// The rider's route (B365-034, D42). Before pick-up: the shortest road route
+/// that the map shows, with nothing to confirm. After pick-up: a warning when
+/// the rider is far from it. The fee never changes either way (D22).
 class RiderRouteCard extends ConsumerWidget {
   const RiderRouteCard({required this.order, super.key});
 
@@ -53,7 +53,7 @@ class RiderRouteCard extends ConsumerWidget {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'Suggested route · ${_km(r.distanceM)}',
+                        'Shortest route · ${_km(r.distanceM)}',
                         style: bText(14, weight: FontWeight.w800),
                       ),
                     ),
@@ -66,42 +66,6 @@ class RiderRouteCard extends ConsumerWidget {
                   'same.',
                   style: bText(12, color: BColors.s500),
                 ),
-                const SizedBox(height: 10),
-                if (r.confirmed)
-                  Row(
-                    key: const Key('route-confirmed'),
-                    children: [
-                      const FaIcon(
-                        FA.circleCheck,
-                        size: 14,
-                        color: BColors.okText,
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        'Route confirmed',
-                        style: bText(
-                          13,
-                          weight: FontWeight.w700,
-                          color: BColors.okText,
-                        ),
-                      ),
-                    ],
-                  )
-                else
-                  ActionButton(
-                    key: const Key('route-confirm'),
-                    label: 'Confirm route',
-                    onPressed: () async {
-                      try {
-                        await ref
-                            .read(orderRouteRepositoryProvider)
-                            .confirm(order.id);
-                        ref.invalidate(orderRouteProvider(order.id));
-                      } on AppFailure catch (e) {
-                        if (context.mounted) showFailure(context, e);
-                      }
-                    },
-                  ),
               ],
             );
           },

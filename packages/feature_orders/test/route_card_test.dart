@@ -26,19 +26,12 @@ Order _order(String status) => Order.fromRow({
 
 class _Routes implements OrderRouteRepository {
   _Routes({this.off});
-  bool confirmed = false;
   bool? off;
   int checks = 0;
 
   @override
-  Future<OrderRoute?> route(String orderId) async => OrderRoute(
-    polyline6: '',
-    distanceM: 2400,
-    confirmedAt: confirmed ? DateTime.now() : null,
-  );
-
-  @override
-  Future<void> confirm(String orderId) async => confirmed = true;
+  Future<OrderRoute?> route(String orderId) async =>
+      const OrderRoute(polyline6: '', distanceM: 2400);
 
   @override
   Future<RouteCheck> check(String orderId) async {
@@ -56,19 +49,16 @@ Widget _app(Widget child, _Routes repo) => ProviderScope(
 );
 
 void main() {
-  testWidgets('before pick-up the rider confirms the route', (tester) async {
-    final repo = _Routes();
+  testWidgets('before pick-up the shortest route shows, nothing to confirm', (
+    tester,
+  ) async {
     await tester.pumpWidget(
-      _app(RiderRouteCard(order: _order('accepted')), repo),
+      _app(RiderRouteCard(order: _order('accepted')), _Routes()),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Suggested route · 2.4 km'), findsOneWidget);
+    expect(find.text('Shortest route · 2.4 km'), findsOneWidget);
     expect(find.textContaining('the fee stays the same'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('route-confirm')));
-    await tester.pumpAndSettle();
-    expect(repo.confirmed, isTrue);
-    expect(find.byKey(const Key('route-confirmed')), findsOneWidget);
-    expect(find.byKey(const Key('route-confirm')), findsNothing);
+    expect(find.byType(ActionButton), findsNothing);
   });
 
   testWidgets('after pick-up: a warning only when off the route', (
@@ -114,10 +104,10 @@ void main() {
     final r = OrderRoute.fromRow(const {
       'polyline6': 'abc',
       'distance_m': 1500,
-      'confirmed_at': null,
+      'confirmed_at': '2026-12-29T00:00:00Z',
       'off_route_since': null,
     });
-    expect(r.confirmed, isFalse);
+    expect(r.offRouteSince, isNull);
     expect(r.distanceM, 1500);
     expect(const NetworkFailure(), isA<AppFailure>());
   });

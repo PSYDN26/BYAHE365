@@ -17,7 +17,7 @@ Home · Pool · History · Profile
 | Location notice | Explains background GPS before the system prompt (D19) | new |
 | Home | Online/offline, active delivery card, today's count and cash on hand | `rider/RiderHomePage` |
 | Pool | Ready orders nearby; **Grab** (first wins, [[No double actions]]) | `rider/RiderPoolPage` |
-| Route confirm | Cheapest route shown; rider taps Confirm before pick-up | new (D17, D22) |
+| Route | Shortest road route shown on the map; nothing to confirm | new (D22, D42) |
 | Delivery | Hex map, off-route warning, Picked up → Delivered, **cash due** (deposit deducted), chat/call with customer after pick-up | `rider/RiderDeliveryPage` |
 | Cash and remit | Cash on hand, limit, remit history | new |
 | History | Past deliveries and earnings | `rider/RiderHistoryPage` |

@@ -303,7 +303,7 @@ class _MenuState extends ConsumerState<_Menu> {
                     ),
                     const _Fact(
                       FontAwesomeIcons.motorcycle,
-                      'Fee from the cheapest road route',
+                      'Fee from the shortest road route',
                     ),
                   ],
                 ),

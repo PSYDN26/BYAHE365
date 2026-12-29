@@ -14,7 +14,7 @@ A straight line from A to B is too short. Fees use real road km. Hexes make the 
 |---|---|
 | Grid | Uber H3, resolution 9 (edge about 174 m) |
 | Fee route | **Cheapest (shortest road km)** from OSRM `moto-cheapest`, computed by the server in a fee quote. The rider may drive another road; the fee stays the same (D22). |
-| Rider route confirm | Before pick-up the rider sees the cheapest route and taps Confirm. This sets the tracking corridor, not the fee. |
+| Rider route | The rider sees the same shortest route on the map, with nothing to confirm (D42). It is also the tracking corridor. |
 | Corridor | Route cells + 1 ring on each side |
 | Off-route | Warning when the rider is 2+ hexes away. Admin sees it. |
 | GPS | Every 5 s during a delivery; every 30 s when online with no order; off when offline. Sent in batches of 6. |

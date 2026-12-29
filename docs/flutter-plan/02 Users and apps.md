@@ -9,7 +9,7 @@ Each account has one role ([[Accounts and roles]]). Two mobile apps from one cod
 | Role | App | What the user does | In MVP |
 |---|---|---|---|
 | Customer | **Byahe365** (Android, iOS) | Orders food and pasalubong, books Express parcels, tracks, chats/calls, files tickets | Yes |
-| Delivery rider | **Byahe365 Partner** (Android first, iOS-ready) | Goes online, grabs orders from the pool, confirms route, delivers, collects cash | Yes |
+| Delivery rider | **Byahe365 Partner** (Android first, iOS-ready) | Goes online, grabs orders from the pool, follows the shortest route, delivers, collects cash | Yes |
 | Merchant (restaurant / pasalubong shop) | **Partners web** — POS, FOH or One-phone mode | Menu, hours, orders, item-not-available, deposits, chat with customer | Yes |
 | CSR | Partners web | Support tickets, chat reports, deposit disputes | Yes |
 | Admin (super, manager, executive) | Partners web | KYC, applications, live orders, riders, homepage, categories, deposit QR, fare config | Yes |

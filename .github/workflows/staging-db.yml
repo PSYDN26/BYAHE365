@@ -279,7 +279,7 @@ jobs:
           redact() { sed -E 's/[0-9a-f]{8}-[0-9a-f-]{27}/<id>/g; s/[0-9]{9,14}/<number>/g'; }
           recent="with recent as (select o.*, dense_rank() over (order by o.placed_at) as n, dense_rank() over (order by o.rider_id) as rider_n from food.orders o where o.placed_at > now() - interval '24 hours')"
           echo "== orders in the last 24 h (n = nth order, rider_n = nth rider)"
-          q "$recent select n, code, service, flow, status, case when rider_id is null then null else rider_n end as rider_n, placed_at, version, rider_id = customer_id as rider_is_customer, route_confirmed_at is not null as route_confirmed from recent order by n"
+          q "$recent select n, code, service, flow, status, case when rider_id is null then null else rider_n end as rider_n, placed_at, version, rider_id = customer_id as rider_is_customer from recent order by n"
           echo "== steps of those orders"
           q "$recent select r.n, e.at, e.from_status, e.to_status, e.actor, e.note = 'rider assigned' as rider_assigned from recent r join food.order_events e on e.order_id = r.id order by r.n, e.at"
           echo "== grab answers in the last 24 h"
