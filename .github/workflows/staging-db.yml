@@ -25,6 +25,8 @@ name: Staging database and functions
 #                   Prints no ids, codes, addresses, phones or names.
 #   diagnose-alerts read only: how many SMS codes went out and how often each
 #                   staff system alert repeated (B365-058). Counts and times only.
+#   diagnose-promotions read only: state of promotions and of their stores and
+#                   owners. Prints no ids, titles, codes or names.
 #   reset-inventory read only: row and file counts before a QA reset (B365-053).
 #   reset-dry-run   runs the reset in one transaction and rolls it back.
 #   reset-wipe      CANNOT BE UNDONE. Removes every login except the one admin and
@@ -43,7 +45,7 @@ on:
         description: What to do
         required: true
         type: choice
-        options: [status, repair-history, dry-run, push, functions, functions-external, staff-invite, diagnose-quotes, diagnose-riders, diagnose-alerts, push-cron, reset-inventory, reset-dry-run, reset-wipe]
+        options: [status, repair-history, dry-run, push, functions, functions-external, staff-invite, diagnose-quotes, diagnose-riders, diagnose-alerts, diagnose-promotions, push-cron, reset-inventory, reset-dry-run, reset-wipe]
       staff_email:
         description: staff-invite only - work email of the new staff member
         required: false
@@ -334,6 +336,20 @@ jobs:
           q "select count(*) as people from core.profiles where role in ('admin_manager', 'admin_executive', 'super_admin') and status = 'active'"
           echo "== ops-watch cron"
           q "select jobname, schedule, active from cron.job where jobname in ('ops-watch', 'notify-send') order by 1"
+
+      - name: Diagnose promotions of deleted stores (read only)
+        if: inputs.step == 'diagnose-promotions'
+        run: |
+          set -euo pipefail
+          q() {
+            body=$(jq -n --arg q "$1" '{query: $q}')
+            curl -fsS -X POST "https://api.supabase.com/v1/projects/$PROJECT_REF/database/query" \
+              -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" -d "$body" | jq -c '.[]'
+          }
+          echo "== promotions with the state of their store and owner"
+          q "select p.kind, p.status, p.starts_on, p.ends_on, food.promotion_live(p) as live, p.created_at, s.status as store, pr.status as owner, (select max(l.at) from core.audit_log l where l.action = 'account.delete' and l.target_id = s.owner_id::text) as owner_deleted_at, (select count(*) from food.order_items i where i.promotion_id = p.id) as order_items from food.promotions p join food.stores s on s.id = p.store_id left join core.profiles pr on pr.id = s.owner_id order by p.created_at"
+          echo "== stores by status and owner status"
+          q "select s.status as store, pr.status as owner, count(*) from food.stores s left join core.profiles pr on pr.id = s.owner_id group by 1, 2 order by 1, 2"
 
       - name: QA reset (B365-053)
         if: startsWith(inputs.step, 'reset-')
