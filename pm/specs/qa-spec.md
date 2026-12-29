@@ -1,8 +1,8 @@
 ---
 title: QA spec
-version: 0.22.0
+version: 0.23.0
 updated: 2026-12-29
-checksum: aa2b17b1e320
+checksum: 518cafc79e19
 ---
 # QA spec
 
@@ -18,7 +18,7 @@ Add a row when a feature is added to the project spec, before anyone builds it. 
 | F-02: Accounts and roles | M-10 to M-13, M-64 to M-66 | pgTAP, widget tests, Playwright |
 | F-03: Identity checks | M-14, M-15 | pgTAP, widget tests |
 | F-04: Food and Pasalubong orders | M-20 to M-22, M-70 to M-72 for replacing missing items, M-77 and M-78 for preparation and arrival times, M-80 and M-81 for pick-up orders | Order E2E, pgTAP (incl. item_change_test, preparation_time_test, customer_pickup_test), widget tests (item_change_test, preparation_time_test, customer_pickup_test), Playwright |
-| F-05: Express parcels | M-23 | Order E2E, pgTAP |
+| F-05: Express parcels | M-23, M-82 | Order E2E, pgTAP |
 | F-06: Maps, fees and service areas | M-24, M-25, M-75 and M-76 for the pin and address | pgTAP, Deno and widget tests; pin_address_sync_test, pinned_address_test |
 | F-07: Place search and community places | M-26 | pgTAP, widget tests |
 | F-08: Rider app | M-30, M-31, M-39, M-48 for the cash limit, M-50 for the route, M-56, M-57, M-67 and M-69 for jobs, job alerts and online status | Order E2E, pgTAP (incl. rider_cash_test, delivery_route_test, alerts_per_app_test), widget tests (rider_cash_test, rider_online_test, job_alert_test) |
@@ -128,6 +128,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 | M-79 | Open the merchant web on the Menu page and place an order. Then accept or decline it. Reload the page and place another before you click anything | The voice says "New order" with beeps on every store page and repeats until you answer. After the reload an orange bar asks you to tap for sound if the browser blocks it |
 | M-80 | As the customer, choose Pick-up at checkout, with no rider online. As the restaurant, accept with 5 min, prepare, mark it ready, then tap Collected. Keep a rider online near the store after the order is placed | No address is asked. The fee is ₱5 + ₱5 and there is no delivery fee. The customer sees a ready time, then a ringing alert to come. The rider never sees the job. The order ends as Collected |
 | M-81 | After M-80, open History as the restaurant, then Store fees as staff. Record a payment. Make one more pick-up order and tap Customer did not come when it is ready | History shows ₱10 owed to Byahe365. Staff see the store and cannot record more than it owes. After the payment the amount is gone. The cancelled order adds no fee |
+| M-82 | In the new Customer APK, open Express. Book a parcel as the recipient: your own name and number as Recipient, another person at the pick-up, Sender pays | The choices are Sender and Recipient, with no "(me)". The order shows Cash paid by Sender |
 
 ## Devices
 
@@ -153,6 +154,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 
 ## Change log
 
+- **0.23.0** (2026-12-29, claude-code): M-82 booking a parcel as the recipient
 - **0.22.0** (2026-12-29, claude-code): M-80 and M-81 customer pick-up orders and store fees
 - **0.21.0** (2026-12-29, claude-code): M-77 to M-79 preparation times and New order voice
 - **0.20.0** (2026-12-29, claude-code): M-75 and M-76 pin and address in sync

@@ -239,7 +239,7 @@ class _ExpressPageState extends State<ExpressPage> {
                 ),
                 const SizedBox(height: 16),
                 Field(
-                  label: 'What are you sending?',
+                  label: 'What is in the parcel?',
                   hint: 'e.g. documents, clothes, a cake',
                   controller: desc,
                 ),
@@ -262,7 +262,7 @@ class _ExpressPageState extends State<ExpressPage> {
                   children: [
                     Expanded(
                       child: _payer(
-                        'Sender (me)',
+                        'Sender',
                         senderPays,
                         () => setState(() => senderPays = true),
                       ),

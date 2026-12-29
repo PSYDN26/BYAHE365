@@ -550,7 +550,7 @@ class _ExpressScreenState extends ConsumerState<ExpressScreen> {
                   ),
                   const SizedBox(height: 16),
                   FieldLabel(
-                    'What are you sending?',
+                    'What is in the parcel?',
                     child: TextFormField(
                       controller: _what,
                       maxLength: 200,
@@ -589,7 +589,7 @@ class _ExpressScreenState extends ConsumerState<ExpressScreen> {
                     children: [
                       Expanded(
                         child: _PayerBox(
-                          label: 'Sender (me)',
+                          label: 'Sender',
                           selected: _payer == ExpressPayer.sender,
                           onTap: () =>
                               setState(() => _payer = ExpressPayer.sender),
