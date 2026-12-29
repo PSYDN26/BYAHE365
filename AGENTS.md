@@ -156,6 +156,7 @@ Each need is also the "Blocked" text of its ticket. The tickets are the current 
 Cloudflare Turnstile site key + secret · staging Auth settings confirmation (Phone, access-token hook, TOTP, rate limits; publishable key already verified) · Apple ad hoc signing (cert + profile) for sideload · Google Play $25 · Firebase project · Sentry · Supabase Pro for production · Semaphore key into Supabase secrets + go for live SMS · company legal details + lawyer review of `docs/legal` · support phone/email · final app IDs OK.
 
 ## 8. Change log (newest first, one line each)
+- 2026-12-29 Claude: B365-071 the red street error clears when the pin fills the field; tests for my location, landmark search and moving the map by hand.
 - 2026-12-29 Claude: B365-071 the map pin fills the address and a pin outside the chosen barangay is refused, in every address form (D48, migrations 20261229020000 and 20261229020100).
 - 2026-12-29 Claude: B365-070 merchants ask to move the store, managers approve under Stores > Moves (D47, migration 20261229007000).
 - 2026-12-29 Claude: B365-069 the customer can replace a missing item one time, the store checks and accepts (D46, migration 20261229006000).

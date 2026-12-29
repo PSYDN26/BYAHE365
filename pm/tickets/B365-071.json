@@ -36,8 +36,14 @@
       "harness": "claude-code",
       "at": "2026-12-29T07:39:16.021Z",
       "note": "On staging: migrations, web and street data (1,685 named road pieces, 55 house numbers). In Calapan 477 of 562 mapped places get a street, 20 a house number; 38 of 39 barangay names on the map agree with our outlines"
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-29T07:49:02.939Z",
+      "note": "Sherwin saw empty fields on an APK older than this change. Added tests for all three ways to set the pin; fixed the red street error that stayed after the fill"
     }
   ],
   "created": "2026-12-29T07:32:14.515Z",
-  "updated": "2026-12-29T07:39:16.024Z"
+  "updated": "2026-12-29T07:49:02.944Z"
 }

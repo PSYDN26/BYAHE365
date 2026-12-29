@@ -58,6 +58,35 @@ class _Addresses implements AddressRepository {
   Future<void> update(String id, AddressDraft draft) async => saved.add(draft);
 }
 
+class _Gps implements LocationSource {
+  @override
+  Future<LocationResult> current() async =>
+      const LocationFix(LatLng(13.4200, 121.1900), accuracyM: 8);
+  @override
+  Future<bool> openSettings(LocationProblemKind kind) async => true;
+}
+
+/// Each way to set the pin, and the latitude it must end at.
+final Map<String, (double, Future<void> Function(WidgetTester))> _ways = {
+  'my current location': (
+    13.4200,
+    (tester) => tester.tap(find.byKey(const Key('pin-my-location'))),
+  ),
+  'landmark search': (
+    13.4280,
+    (tester) async {
+      await tester.enterText(find.byKey(const Key('place-search')), 'port');
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('place-hit-w4')));
+    },
+  ),
+  'moving the map by hand': (
+    0,
+    (tester) => tester.dragFrom(const Offset(180, 500), const Offset(0, 120)),
+  ),
+};
+
 void main() {
   group('controller', () {
     test('the pin fills barangay, street and landmark', () async {
@@ -230,4 +259,75 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('pin-mismatch')), findsNothing);
   });
+
+  for (final MapEntry(key: name, value: (lat, act)) in _ways.entries) {
+    testWidgets('empty form with errors, then pin by $name: all filled', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1080, 3200);
+      addTearDown(tester.view.reset);
+      final addresses = _Addresses();
+      final asked = <LatLng>[];
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            placeRepositoryProvider.overrideWithValue(_Places()),
+            addressRepositoryProvider.overrideWithValue(addresses),
+            myAddressesProvider.overrideWith((ref) async => const []),
+            serviceAreaProvider.overrideWith((ref) => null),
+            pinLocationSourceProvider.overrideWithValue(_Gps()),
+            placeSearchProvider.overrideWithValue(
+              (q, near) async => const [
+                PlaceHit(
+                  id: 'w4',
+                  name: 'Calapan Port',
+                  point: LatLng(13.4280, 121.1960),
+                ),
+              ],
+            ),
+            pinAddressProvider.overrideWithValue((at) async {
+              asked.add(at);
+              return _at(near: 'Test Bakery');
+            }),
+          ],
+          child: MaterialApp(
+            theme: buildByaheTheme(),
+            home: const AddressFormScreen(),
+          ),
+        ),
+      );
+      await tester.pump();
+      // As in Sherwin's screenshot: Save first, so every field is red.
+      await tester.tap(find.text('Save address'));
+      await tester.pumpAndSettle();
+      expect(find.text('Choose your city or town.'), findsOneWidget);
+      expect(find.text('Enter the house number and street.'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('pick-pin')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      await act(tester);
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(find.text('J.P. Rizal Street'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('pin-use-spot')));
+      await tester.pumpAndSettle();
+
+      if (lat > 0) {
+        expect(asked.last.latitude, closeTo(lat, 0.0005));
+      } else {
+        expect(
+          asked.last.latitude,
+          isNot(closeTo(kCalapanCenter.latitude, 1e-5)),
+        );
+      }
+      expect(find.text('City of Calapan'), findsOneWidget);
+      expect(find.text('San Vicente East'), findsOneWidget);
+      expect(find.text('J.P. Rizal Street'), findsOneWidget);
+      expect(find.text('Near Test Bakery'), findsOneWidget);
+      expect(find.text('Choose your city or town.'), findsNothing);
+      expect(find.text('Choose your barangay.'), findsNothing);
+      expect(find.text('Enter the house number and street.'), findsNothing);
+    });
+  }
 }

@@ -301,6 +301,7 @@ class _ExpressScreenState extends ConsumerState<ExpressScreen> {
         child: TextFormField(
           key: key,
           controller: text,
+          autovalidateMode: AutovalidateMode.onUserInteractionIfError,
           validator: _required,
           onChanged: (_) => setState(() {}),
           decoration: InputDecoration(

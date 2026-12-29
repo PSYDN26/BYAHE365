@@ -12,6 +12,11 @@ import 'package:material_ui/material_ui.dart';
 /// City code of a 10-digit PSGC barangay code (e.g. 1705205001 -> 1705205000).
 String cityCodeOf(String barangayCode) => '${barangayCode.substring(0, 7)}000';
 
+/// Device location for "Use my current location". Tests replace it.
+final pinLocationSourceProvider = Provider<LocationSource>(
+  (ref) => const DeviceLocationSource(),
+);
+
 /// Opens the pin picker with everything it needs: service area, place search
 /// and the address under the pin. Use this, not [PinPickerScreen.open], so
 /// every screen shows the same map.
@@ -22,7 +27,7 @@ Future<LatLng?> pickPinOnMap(
   double? initialZoom,
   String title = 'Pin the exact spot',
   bool startWithMyLocation = false,
-  LocationSource locationSource = const DeviceLocationSource(),
+  LocationSource? locationSource,
 }) async {
   final area = await ref.read(serviceAreaProvider.future);
   if (!context.mounted) return null;
@@ -32,7 +37,7 @@ Future<LatLng?> pickPinOnMap(
     initialZoom: initialZoom,
     title: title,
     startWithMyLocation: startWithMyLocation,
-    locationSource: locationSource,
+    locationSource: locationSource ?? ref.read(pinLocationSourceProvider),
     serviceArea: area,
     placeSearch: ref.read(placeSearchProvider),
     onSuggestPlace: openSuggestPlace,
@@ -419,6 +424,8 @@ class _PinnedAddressFieldsState extends ConsumerState<PinnedAddressFields> {
       TextFormField(
         key: const Key('address-street'),
         controller: _c.street,
+        // The error goes away when the pin fills the field.
+        autovalidateMode: AutovalidateMode.onUserInteractionIfError,
         textCapitalization: TextCapitalization.words,
         maxLength: 160,
         decoration: InputDecoration(
