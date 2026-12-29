@@ -4,7 +4,7 @@ begin;
 update core.dispatch_settings set pause_without_riders = false;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(31);
+select plan(38);
 
 insert into auth.users (id, phone, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000000e0001', '639177000001', '{}'),                        -- customer A
@@ -146,6 +146,31 @@ set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000e0002","r
 select is((food.set_promotion_status((select (j ->> 'id')::uuid from auto1), 'paused') ->> 'live')::boolean, false, 'merchant pauses it');
 select is((food.price_cart('00000000-0000-0000-0000-0000000e5001',
   '[{"menu_item_id":"00000000-0000-0000-0000-0000000ef001","qty":1}]') ->> 'discount_centavos')::int, 0, 'paused = full price');
+
+-- The owner deletes the account: promotions end, order history stays (B365-060).
+reset role;
+insert into auth.users (id, phone, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-0000000e0009', '639177000009', '{}');  -- staff
+update core.profiles set role = 'csr' where id = '00000000-0000-0000-0000-0000000e0009';
+insert into food.promotions (id, store_id, kind, title, percent, starts_on, ends_on) values
+  ('00000000-0000-0000-0000-0000000e9002', '00000000-0000-0000-0000-0000000e5002', 'auto', 'Other promo', 10,
+   food.manila_today(), food.manila_today() + 7);
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000e0009","role":"authenticated"}';
+select is(jsonb_array_length(food.admin_promotions()), 4, 'staff see the promotions of both stores');
+reset role;
+select is(core.delete_account('00000000-0000-0000-0000-0000000e0002') ->> 'ok', 'true', 'the owner deletes the account');
+select is((select count(*)::int from food.promotions where store_id = '00000000-0000-0000-0000-0000000e5001'
+  and status = 'ended'), 3, 'all their promotions end, active or paused');
+select is((select status from food.promotions where id = '00000000-0000-0000-0000-0000000e9002'), 'active',
+  'promotions of other stores keep running');
+select is((select promotion_id from food.order_items where order_id = (select id from o1)), (select (j ->> 'id')::uuid from v1),
+  'the past order keeps its discount record');
+select is(food.voucher_refusal('00000000-0000-0000-0000-0000000e0003', (select (j ->> 'id')::uuid from v2),
+  '00000000-0000-0000-0000-0000000e5001'), 'voucher_not_live', 'a claimed voucher stops working');
+set local role authenticated;
+select is((select string_agg(e ->> 'title', ',') from jsonb_array_elements(food.admin_promotions()) e), 'Other promo',
+  'staff no longer see the deleted store''s promotions');
 
 select * from finish();
 rollback;

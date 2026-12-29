@@ -1,8 +1,8 @@
 ---
 title: QA spec
-version: 0.10.0
+version: 0.11.0
 updated: 2026-12-29
-checksum: 6daad56eb0f5
+checksum: 93c4210c619f
 ---
 # QA spec
 
@@ -31,7 +31,7 @@ Add a row when a feature is added to the project spec, before anyone builds it. 
 | F-15: Support and ratings | M-44 for support tickets, M-51 for ratings | pgTAP (support_tickets_test, store_ratings_test), widget tests (support_test, rate_store_test), order E2E |
 | F-16: Launch | M-40, M-41 | CI checks Play rules on every Android build |
 | F-17: Legal and privacy | M-13, M-42 | pgTAP for deletion |
-| F-18: Merchant promotions | M-54 | pgTAP (promotions_test: pricing, dates, voucher rules, no stacking, place_order), widget tests (promotions_test: form, card, sale price, store strip, checkout voucher) |
+| F-18: Merchant promotions | M-54, M-61 for a deleted store | pgTAP (promotions_test: end on account deletion, pricing, dates, voucher rules, no stacking, place_order), widget tests (promotions_test: form, card, sale price, store strip, checkout voucher) |
 
 ## Manual tests
 
@@ -107,6 +107,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 | M-58 | With one number that is a customer and a merchant, order from your own store in the Customer app. On the web, accept it, chat as the store and mark it ready. Deliver it with a rider who uses a different number | The order goes through every step; customer alerts show in the Customer app and store alerts on the web; the chat shows which side wrote; the store cannot be rated by its owner |
 | M-59 | As staff, open Orders with a late order placed by a customer who is also a rider; tap Assign rider. Then give another late order to a different rider, and give a third one to that same, now busy rider from a dialog opened before | The customer is not in the list of riders; the first hand-over works; the refused one says that rider already has a job, not "No connection"; the orders below the red panel match it |
 | M-60 | With the Semaphore balance under the alert limit, tap Resolve on the credit alert in the staff dashboard, then look again the next day | The credit alert does not come back by itself. It comes again only when the balance is half of the last one told, or after 7 days, and there is never more than one credit card |
+| M-61 | As a merchant, start one automatic discount and one voucher, then delete the merchant account in Profile. As staff, open Promotions | No promotion of that store is on the staff list. Promotions of other stores are still there |
 
 ## Devices
 
@@ -132,6 +133,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 
 ## Change log
 
+- **0.11.0** (2026-12-29, claude-code): M-61 promotions end when the store owner deletes the account
 - **0.10.0** (2026-12-29, claude-code): M-50 rewritten: no confirm step, same route for price and map
 - **0.9.0** (2026-12-29, claude-code): M-60 low-credit alert is not repeated
 - **0.8.0** (2026-12-28, claude-code): M-59 staff see why a job hand-over is refused
