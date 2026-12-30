@@ -13,7 +13,9 @@ String faceReasonText(String code) => switch (code) {
   'name' => 'The name on the ID was not read or does not match',
   'age' => 'The age was not read or is under 18',
   'expired' => 'The ID looks expired',
-  'id_number' => 'The ID number was not read, or another account uses it',
+  'id_unread' => 'The ID number could not be read from the photo',
+  'id_used' => 'Another account uses this ID number',
+  'id_banned' => 'This ID number is banned',
   'sent_back' => 'Staff sent a paper back as suspicious, or without a reason',
   'ban' => 'This person or number has a ban',
   'number' => 'This number had another account or deletion',
@@ -36,6 +38,8 @@ class FaceCheckCard extends StatelessWidget {
     final score = face['score'] as num?;
     final reasons = (face['reasons'] as List<dynamic>? ?? const [])
         .cast<String>();
+    final rows = (face['table'] as List<dynamic>? ?? const [])
+        .cast<Map<String, dynamic>>();
     final passed = face['result'] == 'pass';
     return BCard(
       key: const Key('face-check'),
@@ -63,15 +67,6 @@ class FaceCheckCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: BSpace.sm),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              _color(context, 'on the face', 'color_face', 'face_follows'),
-              _color(context, 'in the eyes', 'color_eyes', 'eyes_follow'),
-            ],
-          ),
           for (final r in reasons)
             Padding(
               padding: const EdgeInsets.only(top: 4),
@@ -80,6 +75,10 @@ class FaceCheckCard extends StatelessWidget {
                 style: context.bText(12, color: context.colors.s600),
               ),
             ),
+          if (rows.isNotEmpty) ...[
+            const SizedBox(height: BSpace.sm),
+            _CheckTable(rows: rows),
+          ],
           const SizedBox(height: 4),
           Text(
             'The score helps you. It does not prove that the ID is real.',
@@ -89,18 +88,194 @@ class FaceCheckCard extends StatelessWidget {
       ),
     );
   }
+}
 
-  Widget _color(BuildContext context, String where, String key, String ok) {
-    final value = face[key] as num?;
-    final good = face[ok] == true;
-    return Tag(
-      value == null
-          ? 'Screen color $where: not seen'
-          : 'Screen color $where: ${good ? 'yes' : 'no'} '
-                '(${value.toStringAsFixed(2)})',
-      background: good ? context.colors.okBg : context.colors.cream,
-      foreground: good ? context.colors.okText : context.colors.orangeText,
-      size: 10,
+/// Every check in one table: what, result, what is needed, and the outcome.
+/// The rows come from `kyc_private.check_table`.
+class _CheckTable extends StatelessWidget {
+  const _CheckTable({required this.rows});
+
+  final List<Map<String, dynamic>> rows;
+
+  @override
+  Widget build(BuildContext context) {
+    final line = BorderSide(color: context.colors.s100);
+    Widget cell(String text, {bool head = false, bool strong = false}) =>
+        Padding(
+          padding: const EdgeInsets.fromLTRB(0, 6, 6, 6),
+          child: Text(
+            text,
+            style: context.bText(
+              12,
+              weight: head || strong ? FontWeight.w700 : FontWeight.w500,
+              color: head ? context.colors.s500 : context.colors.s700,
+            ),
+          ),
+        );
+    return Table(
+      key: const Key('check-table'),
+      columnWidths: const {
+        0: FlexColumnWidth(9),
+        1: FlexColumnWidth(7),
+        2: FlexColumnWidth(7),
+        3: FixedColumnWidth(68),
+      },
+      defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+      border: TableBorder(horizontalInside: line, top: line, bottom: line),
+      children: [
+        TableRow(
+          children: [
+            for (final h in ['Check', 'Result', 'Needed', 'Outcome'])
+              cell(h, head: true),
+          ],
+        ),
+        for (final r in rows)
+          if (checkRowText(r) case final t?)
+            TableRow(
+              key: ValueKey('check-${r['k']}'),
+              children: [
+                cell(t.what, strong: true),
+                cell(t.result),
+                cell(t.needed),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: _outcome(context, r['r'] as String?),
+                ),
+              ],
+            ),
+      ],
     );
   }
+
+  Widget _outcome(BuildContext context, String? r) {
+    final c = context.colors;
+    final (text, background, foreground) = switch (r) {
+      'pass' => ('Pass', c.okBg, c.okText),
+      'staff' => ('Staff', c.cream, c.orangeText),
+      'fail' => ('Fail', c.dangerSoft, c.danger),
+      _ => ('Info', c.s100, c.s700),
+    };
+    return Tag(text, background: background, foreground: foreground, size: 10);
+  }
+}
+
+/// One row of the table in plain words. Null = a check this app does not know.
+({String what, String result, String needed})? checkRowText(
+  Map<String, dynamic> row,
+) {
+  final v = row['v'];
+  final need = row['need'];
+  String score(Object? x) => x is num ? x.toStringAsFixed(2) : 'Not measured';
+  String yes(String good, String bad, [String none = 'Not checked']) =>
+      switch (v) {
+        true => good,
+        false => bad,
+        _ => none,
+      };
+  final limit = need is num ? '${need.toStringAsFixed(2)} or more' : '';
+  return switch (row['k']) {
+    'id_face' => (
+      what: 'Face on the ID photo',
+      result: yes('Found', 'Not found'),
+      needed: 'Found',
+    ),
+    'selfie_face' => (
+      what: 'Face in the selfie',
+      result: yes('Found', 'Not found'),
+      needed: 'Found',
+    ),
+    'score' => (
+      what: 'ID face matches selfie',
+      result: score(v),
+      needed: limit,
+    ),
+    'score_more' => (
+      what: 'Same match, 2 other selfie pictures',
+      result: v is List && v.isNotEmpty
+          ? v.map(score).join(' and ')
+          : 'Not measured',
+      needed: 'No limit',
+    ),
+    'same' => (
+      what: 'One person in all selfie pictures',
+      result: score(v),
+      needed: limit,
+    ),
+    'steps' => (
+      what: 'Live steps (closer, turn head)',
+      result: yes('Done', 'Not clear', 'Not clear'),
+      needed: 'Done',
+    ),
+    'color_face' => (
+      what: 'Screen color on the face',
+      result: v == null ? 'Not seen' : score(v),
+      needed: limit,
+    ),
+    'color_eyes' => (
+      what: 'Screen color in the eyes',
+      result: v == null ? 'Not seen' : score(v),
+      needed: limit,
+    ),
+    'sharp' => (
+      what: 'ID photo is sharp',
+      result: yes('Yes', 'May be blurry'),
+      needed: 'Yes',
+    ),
+    'bright' => (
+      what: 'ID photo has good light',
+      result: yes('Yes', 'Too dark or bright'),
+      needed: 'Yes',
+    ),
+    'name' => (
+      what: 'Name on the ID',
+      result: switch (v) {
+        'match' => 'Matches',
+        'partial' => 'Partly matches',
+        'no' => 'Does not match',
+        _ => 'Not read',
+      },
+      needed: 'Matches',
+    ),
+    'adult' => (
+      what: 'Age on the ID',
+      result: yes('18 or older', 'Under 18', 'Not read'),
+      needed: '18 or older',
+    ),
+    'expired' => (
+      what: 'ID expiry date',
+      result: yes('Expired', 'Not expired', 'No date read'),
+      needed: 'Not expired',
+    ),
+    'id_number' => (
+      what: 'ID number',
+      result: switch (v) {
+        'read' => 'Read, no other account',
+        'used' => 'Another account uses it',
+        'banned' => 'Banned',
+        _ => 'Not read',
+      },
+      needed: 'Read, not used before',
+    ),
+    'tries' => (
+      what: 'Failed tries in the last 24 hours',
+      result: '${v ?? 0}',
+      needed: 'Less than $need',
+    ),
+    'sent_back' => (
+      what: 'Sent back by staff before',
+      result: yes('Suspicious or no reason', 'No'),
+      needed: 'No',
+    ),
+    'number' => (
+      what: 'Phone number used before',
+      result: yes('Had other accounts', 'No'),
+      needed: 'No',
+    ),
+    'ban' => (
+      what: 'Ban on this person',
+      result: yes('Yes', 'No'),
+      needed: 'No',
+    ),
+    _ => null,
+  };
 }

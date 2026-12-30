@@ -56,6 +56,8 @@ void main() {
     expect(datesIn('01/31/1990'), [DateTime(1990, 1, 31)]);
     expect(datesIn('31 JAN 1990'), [DateTime(1990, 1, 31)]);
     expect(datesIn('JANUARY 31, 1990'), [DateTime(1990, 1, 31)]);
+    expect(datesIn('JANUARY 31,1990'), [DateTime(1990, 1, 31)]);
+    expect(datesIn('JAN31, 1990'), [DateTime(1990, 1, 31)]);
     expect(datesIn('1990/02/30'), isEmpty);
   });
 
@@ -66,6 +68,21 @@ void main() {
     expect(n('CRN 0111-1234567-8'), '011112345678');
     expect(n('PASSPORT NO P1234567A'), 'P1234567A');
     expect(n('NO NUMBER HERE'), isNull);
+    // What a text reader really gives: spaces, long dashes, O for 0, no dash.
+    expect(n('1234 5678 9012 3456'), '1234567890123456');
+    expect(n('1234 – 5678 – 9012 – 3456'), '1234567890123456');
+    expect(n('LICENSE NO.\nNO1-23-4S6789'), 'N0123456789');
+    expect(n('N0123456789'), 'N0123456789');
+    expect(n('TIN 123-456-789-00000'), '12345678900000');
+    expect(n('PHILHEALTH\n12-345678901-2'), '123456789012');
+    // Other IDs: next to or under the label.
+    expect(n('REGISTRATION NO. 0123456'), '0123456');
+    expect(n('PRN\n100012AB34567 P'), '100012AB34567');
+    // Dates, phone numbers and words are not ID numbers.
+    expect(n('DATE OF BIRTH 1990-01-31\n2030/01/31'), isNull);
+    expect(n('IN CASE OF EMERGENCY\n0917 123 4567\n+63 917 123 4567'), isNull);
+    expect(n('ID NO.\nJUAN SANTOS'), isNull);
+    expect(n('SOLIBOLLO BISSOZ'), isNull);
     expect(
       readIdText(
         _license,

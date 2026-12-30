@@ -283,20 +283,43 @@ void main() {
       ..._item(['government_id', 'selfie'], roles: ['customer']),
       'face': {
         'result': 'staff',
-        'reasons': ['score', 'colors'],
+        'reasons': ['score', 'id_unread'],
         'score': 0.41,
-        'color_face': 0.012,
-        'face_follows': false,
-        'color_eyes': null,
-        'eyes_follow': false,
+        'table': [
+          {'k': 'score', 'v': 0.41, 'need': 0.5, 'r': 'staff'},
+          {
+            'k': 'score_more',
+            'v': [0.4, 0.38],
+            'r': 'info',
+          },
+          {'k': 'color_eyes', 'v': null, 'need': 0.05, 'r': 'info'},
+          {'k': 'sharp', 'v': true, 'r': 'pass'},
+          {'k': 'adult', 'v': false, 'r': 'fail'},
+          {'k': 'id_number', 'v': 'unread', 'r': 'staff'},
+          {'k': 'from_a_newer_server', 'v': 1, 'r': 'pass'},
+        ],
       },
     });
     await _open(tester, repo);
     // In the list behind and in the case.
     expect(find.text('Face score 0.41'), findsNWidgets(2));
     expect(find.textContaining('not high enough to pass'), findsOneWidget);
-    expect(find.text('Screen color on the face: no (0.01)'), findsOneWidget);
-    expect(find.text('Screen color in the eyes: not seen'), findsOneWidget);
+    expect(
+      find.textContaining('ID number could not be read from the photo'),
+      findsOneWidget,
+    );
+    final table = find.byKey(const Key('check-table'));
+    Finder cell(String text) =>
+        find.descendant(of: table, matching: find.text(text));
+    expect(cell('0.41'), findsOneWidget);
+    expect(cell('0.50 or more'), findsOneWidget);
+    expect(cell('0.40 and 0.38'), findsOneWidget);
+    expect(cell('Not seen'), findsOneWidget);
+    expect(cell('Under 18'), findsOneWidget);
+    expect(cell('Staff'), findsNWidgets(2));
+    expect(cell('Pass'), findsOneWidget);
+    expect(cell('Fail'), findsOneWidget);
+    expect(cell('Info'), findsNWidgets(2));
   });
 
   testWidgets('a super admin changes the automatic check', (tester) async {

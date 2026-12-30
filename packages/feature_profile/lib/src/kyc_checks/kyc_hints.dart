@@ -180,7 +180,7 @@ List<DateTime> datesIn(String line) {
     if (m != null) add(int.parse(x[3]!), m, int.parse(x[1]!));
   }
   for (final x in RegExp(
-    r'\b([A-Z]{3})[A-Z]*[ .]+(\d{1,2}),? (\d{4})\b',
+    r'\b([A-Z]{3})[A-Z]*[ .]*(\d{1,2})[ ,.]+(\d{4})\b',
   ).allMatches(s)) {
     final m = _months[x[1]];
     if (m != null) add(int.parse(x[3]!), m, int.parse(x[2]!));
@@ -191,15 +191,106 @@ List<DateTime> datesIn(String line) {
 String _plain(String s) =>
     s.toUpperCase().replaceAll('Ñ', 'N').replaceAll(RegExp('[^A-Z0-9 ]'), ' ');
 
-/// ID number patterns seen on Philippine IDs, most specific first.
-final _idPatterns = <RegExp>[
-  RegExp(r'\b\d{4}[- ]\d{4}[- ]\d{4}[- ]\d{4}\b'), // PhilSys PCN
-  RegExp(r'\b[A-Z]\d{2}[- ]\d{2}[- ]\d{6}\b'), // LTO driver's license
-  RegExp(r'\b\d{4}[- ]\d{7}[- ]\d\b'), // UMID CRN
-  RegExp(r'\b\d{2}[- ]\d{7}[- ]\d\b'), // SSS
-  RegExp(r'\b\d{3}[- ]\d{3}[- ]\d{3}(?:[- ]\d{3,5})?\b'), // TIN
-  RegExp(r'\b[A-Z]{1,2}\d{7}[A-Z]?\b'), // passport
+/// ID number shapes seen on Philippine IDs, most specific first. In a shape,
+/// A = letter, 9 = digit, - = a dash, a dot, a space or nothing.
+const _idShapes = [
+  '9999-9999-9999-9999', // National ID (PCN)
+  'A99-99-999999', // LTO driver's license
+  '9999-9999999-9', // UMID (CRN)
+  '99-999999999-9', // PhilHealth
+  '99-9999999-9', // SSS
+  '999-999-999-99999', // TIN with a long branch code
+  '999-999-999-999', // TIN with a branch code
+  '999-999-999', // TIN
+  'A9999999A', // passport
+  'AA9999999', // old passport
+  'A9999999',
 ];
+
+RegExp _shapeToRegExp(String shape) {
+  final body = shape
+      .split('')
+      .map(
+        (c) => switch (c) {
+          'A' => '[A-Z]',
+          '9' => _digit,
+          _ => '[-. ]{0,3}',
+        },
+      )
+      .join();
+  return RegExp('(?<![A-Z0-9])$body(?![A-Z0-9])');
+}
+
+/// A digit, or a letter that a text reader often gives for one.
+const _digit = '[0-9OQILSBZ]';
+const _lookalikes = {
+  'O': '0', 'Q': '0', 'I': '1', 'L': '1', 'S': '5', 'B': '8', 'Z': '2', //
+};
+
+/// Words that stand before or above the number.
+final _numberLabel = RegExp(
+  r'\b(?:PCN|PSN|CRN|TIN|SSS|MID|PRN|PIN|VIN)\b'
+  r'|\b(?:ID|LICEN[SC]E|PASSPORT|PASAPORTE|CARD|REGISTRATION|REG|CONTROL|REFERENCE|REF|MEMBERSHIP)'
+  r'\W{0,3}(?:NO|NUMBER|NUM|BLG)\b',
+);
+
+/// The ID number in the text of an ID, only letters and digits; null when
+/// none is found. The server compares it with the numbers of other accounts,
+/// so a reading slip (O for 0) must give the same number each time.
+String? idNumberIn(String text) {
+  final lines = [
+    for (final l in text.toUpperCase().split('\n'))
+      // Long dashes, and no dates or +63 numbers.
+      l
+          .replaceAll(RegExp('[\u2010-\u2015\u2212_~]'), '-')
+          .replaceAll(RegExp(r'\+\s?63[-\d ]+'), '#')
+          .replaceAll(
+            RegExp(
+              r'\b(?:\d{4}[-/. ]\d{1,2}[-/. ]\d{1,2}|\d{1,2}[-/. ]\d{1,2}[-/. ]\d{4})\b(?![-. ]?\d)',
+            ),
+            '#',
+          ),
+  ];
+  for (final shape in _idShapes) {
+    final p = _shapeToRegExp(shape);
+    for (final l in lines) {
+      for (final m in p.allMatches(l)) {
+        final n = _asShape(m[0]!, shape.replaceAll('-', ''));
+        if (n != null) return n;
+      }
+    }
+  }
+  // Other IDs: what stands next to or under the words "ID No.".
+  for (var i = 0; i < lines.length; i++) {
+    final label = _numberLabel.firstMatch(lines[i]);
+    if (label == null) continue;
+    for (final l in [
+      lines[i].substring(label.end),
+      if (i + 1 < lines.length) lines[i + 1],
+    ]) {
+      final m = RegExp('[A-Z0-9][A-Z0-9-]{4,}[A-Z0-9]').firstMatch(l);
+      final n = m == null ? null : m[0]!.replaceAll('-', '');
+      if (n != null && n.length <= 20 && RegExp('[0-9]{4}').hasMatch(n)) {
+        return n;
+      }
+    }
+  }
+  return null;
+}
+
+/// [found] without dashes, with letters in the place of a digit corrected.
+/// Null when too many were letters, so it is a word and not a number.
+String? _asShape(String found, String shape) {
+  final s = found.replaceAll(RegExp('[^A-Z0-9]'), '');
+  final out = StringBuffer();
+  var fixed = 0;
+  for (var i = 0; i < s.length; i++) {
+    final digit = shape[i] == '9' ? _lookalikes[s[i]] : null;
+    if (digit != null) fixed++;
+    out.write(digit ?? s[i]);
+  }
+  return fixed > 3 ? null : out.toString();
+}
 
 /// Name, age, expiry and ID number from the text read off an ID.
 KycHints readIdText(
@@ -252,22 +343,11 @@ KycHints readIdText(
   }
   final expired = expiry?.isBefore(today);
 
-  String? number;
-  if (wantIdNumber) {
-    final upper = text.toUpperCase();
-    for (final p in _idPatterns) {
-      final m = p.firstMatch(upper);
-      if (m != null) {
-        number = m[0]!.replaceAll(RegExp('[^A-Z0-9]'), '');
-        break;
-      }
-    }
-  }
   return KycHints(
     name: name,
     adult: adult,
     expired: expired,
-    idNumber: number,
+    idNumber: wantIdNumber ? idNumberIn(text) : null,
     engine: 'mlkit',
   );
 }
