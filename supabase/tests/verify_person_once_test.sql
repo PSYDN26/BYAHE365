@@ -10,7 +10,7 @@ create function pg_temp.u(k int) returns uuid language sql immutable as
 create function pg_temp.send(p int, tag text, variadic types text[]) returns void language sql as $$
   insert into storage.objects (bucket_id, name) select 'kyc', pg_temp.u(p) || '/' || t || '-' || tag || '.webp' from unnest(types) t;
   insert into core.kyc_documents (user_id, doc_type, storage_path, notice_version, created_at)
-  select pg_temp.u(p), t::core.kyc_doc_type, pg_temp.u(p) || '/' || t || '-' || tag || '.webp', 'kyc-v2', clock_timestamp()
+  select pg_temp.u(p), t::core.kyc_doc_type, pg_temp.u(p) || '/' || t || '-' || tag || '.webp', 'kyc-v4', clock_timestamp()
   from unnest(types) t;
 $$;
 create function pg_temp.kase(p int) returns jsonb language sql as
@@ -106,7 +106,7 @@ update core.account_roles set status = 'active' where user_id = pg_temp.u(4);
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-000000007804","role":"authenticated"}';
 select lives_ok($$insert into storage.objects (bucket_id, name) values ('kyc', '00000000-0000-0000-0000-000000007804/selfie-a.webp')$$, 'an active store uploads the missing selfie');
-select lives_ok($$insert into core.kyc_documents (doc_type, storage_path, notice_version) values ('selfie', '00000000-0000-0000-0000-000000007804/selfie-a.webp', 'kyc-v2')$$, 'and sends it');
+select lives_ok($$insert into core.kyc_documents (doc_type, storage_path, notice_version) values ('selfie', '00000000-0000-0000-0000-000000007804/selfie-a.webp', 'kyc-v4')$$, 'and sends it');
 select throws_ok($$insert into storage.objects (bucket_id, name) values ('kyc', '00000000-0000-0000-0000-000000007804/business_permit-b.webp')$$, '42501', null, 'an approved paper cannot be replaced');
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-000000007809","role":"authenticated","aal":"aal2"}';
 select is(pg_temp.types(4) || ',' || pg_temp.st(4, 'merchant'), 'selfie,active', 'staff see it and the store stays active');

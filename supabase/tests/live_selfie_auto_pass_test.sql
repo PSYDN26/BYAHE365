@@ -77,8 +77,8 @@ select pg_temp.send(6, 'government_id', 'a', pg_temp.good_id(), 'A1234567006');
 select pg_temp.send(6, 'selfie', 'a', jsonb_set(pg_temp.good_selfie(), '{live,closer}', 'false'));
 select is(pg_temp.level(6), 'none', 'a step of the live selfie was skipped');
 select pg_temp.send(7, 'government_id', 'a', pg_temp.good_id(), 'A1234567007', 'kyc-v3');
-select pg_temp.send(7, 'selfie', 'a', pg_temp.good_selfie(), null, 'kyc-v3');
-select is(pg_temp.level(7), 'none', 'the old notice did not explain the face match');
+insert into core.kyc_documents (user_id, doc_type, storage_path, notice_version) values (pg_temp.u(7), 'selfie', pg_temp.u(7) || '/selfie-a.webp', 'kyc-v3');
+select is(pg_temp.level(7), 'none', 'a selfie from an old app turns nothing on');
 
 -- 4) An ID that is on another account, also for the first account.
 select pg_temp.send(8, 'government_id', 'a', pg_temp.good_id(), 'a-1234567-008');

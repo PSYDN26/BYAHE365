@@ -20,8 +20,8 @@ set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000e1","role":"authenticated","aal":"aal1"}';
 select is(core.my_cod_eligible(),false,'unverified user cannot COD');
 select lives_ok($$insert into core.kyc_documents(doc_type,storage_path,notice_version)
- values ('government_id','00000000-0000-0000-0000-0000000000e1/government_id-test.webp','kyc-v1'),
- ('selfie','00000000-0000-0000-0000-0000000000e1/selfie-test.webp','kyc-v1')$$,'customer submits ID and selfie');
+ values ('government_id','00000000-0000-0000-0000-0000000000e1/government_id-test.webp','kyc-v4'),
+ ('selfie','00000000-0000-0000-0000-0000000000e1/selfie-test.webp','kyc-v4')$$,'customer submits ID and selfie');
 select is(core.my_cod_eligible(),false,'submission alone does not enable COD');
 select throws_ok($$select core.kyc_review_queue()$$,'42501','kyc_reviewer_required','applicant denied review queue');
 select throws_ok($$update core.kyc_documents set status='approved'$$,'42501',null,'cannot self-approve');

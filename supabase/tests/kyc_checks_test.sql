@@ -22,8 +22,8 @@ insert into storage.objects (bucket_id, name) values
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000c101","role":"authenticated"}';
 select lives_ok($$insert into core.kyc_documents (doc_type, storage_path, notice_version) values
-  ('government_id', '00000000-0000-0000-0000-00000000c101/government_id-a.webp', 'kyc-v2'),
-  ('selfie', '00000000-0000-0000-0000-00000000c101/selfie-a.webp', 'kyc-v2')$$, 'kyc-v2 consent is accepted');
+  ('government_id', '00000000-0000-0000-0000-00000000c101/government_id-a.webp', 'kyc-v4'),
+  ('selfie', '00000000-0000-0000-0000-00000000c101/selfie-a.webp', 'kyc-v4')$$, 'consent is accepted');
 select throws_ok($$insert into core.kyc_documents (doc_type, storage_path, notice_version) values
   ('selfie', '00000000-0000-0000-0000-00000000c101/selfie-a.webp', 'kyc-v9')$$, '42501', null, 'unknown consent version is refused');
 
@@ -41,8 +41,8 @@ select throws_ok($$select core.kyc_save_checks(
   (select id from core.kyc_documents d where d.storage_path like '%government_id-a.webp'), '{}', null)$$,
   'P0002', 'not_found', 'cannot save hints on another user''s document');
 insert into core.kyc_documents (doc_type, storage_path, notice_version) values
-  ('government_id', '00000000-0000-0000-0000-00000000c102/government_id-b.webp', 'kyc-v2'),
-  ('selfie', '00000000-0000-0000-0000-00000000c102/selfie-b.webp', 'kyc-v2');
+  ('government_id', '00000000-0000-0000-0000-00000000c102/government_id-b.webp', 'kyc-v4'),
+  ('selfie', '00000000-0000-0000-0000-00000000c102/selfie-b.webp', 'kyc-v4');
 -- Same number, other spacing: still the same ID.
 select lives_ok($$select core.kyc_save_checks(
   (select id from core.kyc_documents where storage_path like '%government_id-b.webp'), '{"sharp":false}', 'n01 23 456789')$$,

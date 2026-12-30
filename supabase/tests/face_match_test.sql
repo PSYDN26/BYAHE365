@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(47);
+select plan(50);
 
 create function pg_temp.u(k int) returns uuid language sql immutable as
   $$ select ('00000000-0000-0000-0000-0000000082' || lpad(k::text, 2, '0'))::uuid $$;
@@ -109,9 +109,19 @@ update core.kyc_auto_settings set need_eyes = false where id;
 
 -- 6) Consent and rights.
 select pg_temp.send(12, 'government_id', 'a', '{}', null, 'kyc-v3');
-select pg_temp.send(12, 'selfie', 'a', '{}', null, 'kyc-v3');
-select ok(core.kyc_face_task(pg_temp.u(12)) is null, 'no face match for photos sent under an older notice');
-select is(pg_temp.state(12), 'staff', 'staff check those');
+-- A selfie from an old app goes back at once (B365-084), also an old store's missing one.
+select pg_temp.login(12);
+insert into storage.objects (bucket_id, name) values ('kyc', pg_temp.u(12) || '/selfie-a.webp');
+set local role authenticated;
+select lives_ok($$insert into core.kyc_documents (doc_type, storage_path, notice_version)
+  values ('selfie', '00000000-0000-0000-0000-000000008212/selfie-a.webp', 'kyc-v2')$$, 'the old app gets no upload error');
+reset role;
+select is((select status || ',' || (review_note like '%Update the Byahe365 app%') || ',' || (reviewer_id is null) from core.kyc_documents
+  where user_id = pg_temp.u(12) and doc_type = 'selfie'), 'rejected,true,true', 'the system sends it back with what to do');
+select is(pg_temp.state(12), 'todo', 'the person must take the live selfie');
+select ok(core.kyc_face_task(pg_temp.u(12)) is null and not exists (select 1 from kyc_private.case_documents(pg_temp.u(12))), 'staff do not get it');
+select pg_temp.send(12, 'selfie', 'b', '{"v":1,"live":{"oval":true,"closer":true,"turn":true}}');
+select is(pg_temp.state(12), 'checking', 'the selfie of the new app goes to the face check, with the ID sent before');
 select ok(not has_function_privilege('authenticated', 'core.kyc_save_face_check(uuid, uuid, uuid, jsonb)', 'execute')
   and not has_function_privilege('authenticated', 'core.kyc_face_task(uuid)', 'execute')
   and not has_function_privilege('anon', 'core.my_identity()', 'execute'), 'a user cannot send a score');

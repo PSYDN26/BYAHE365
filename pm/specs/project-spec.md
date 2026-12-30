@@ -1,8 +1,8 @@
 ---
 title: Project spec
-version: 0.20.0
+version: 0.20.1
 updated: 2026-12-30
-checksum: 91f06607b651
+checksum: 4b52e49a1c69
 ---
 # Project spec
 
@@ -85,6 +85,7 @@ Acceptance:
 - Staff get one review per person, with all roles whose papers are complete.
 - The selfie is a guided live selfie without the ID in the hand: oval, turn the head, move closer, then the whole screen shines red, green and blue at full brightness. Any step can be skipped; staff then look closer.
 - Everyone does this first (step 1). Our own server compares the ID face with the live face: a high score with all checks good passes, a middle score goes to staff, a low score is sent back with a reason, and after 3 of those in a day staff decide. A super admin can change the scores (D56).
+- A selfie from an old app version is sent back at once with "update the app". Staff do not see it.
 - When staff send an ID or selfie back they pick a reason. After a photo problem or a wrong paper the system checks the next one. After "suspicious" staff always check it (D57).
 - Riders and stores can send their other papers only after step 1. People check those papers, no AI.
 - We keep the score, never a description of the face.
@@ -294,6 +295,7 @@ Claude's picks (change on Sherwin's word): a voucher code is 4 to 20 letters or 
 
 ## Change log
 
+- **0.20.1** (2026-12-30, claude-code): F-03 selfie from an old app goes back
 - **0.20.0** (2026-12-30, claude-code): F-03 staff reason decides the next check (D57)
 - **0.19.0** (2026-12-30, claude-code): F-03 KYC first, face match score (D56)
 - **0.18.0** (2026-12-29, claude-code): F-03 live selfie and automatic check for customers (D55)

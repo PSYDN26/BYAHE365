@@ -12,11 +12,11 @@ insert into auth.users (id, phone, raw_user_meta_data) values
 update core.profiles set role = 'admin_manager' where id = '00000000-0000-0000-0000-0000000000a9';
 update core.profiles set role = 'csr' where id = '00000000-0000-0000-0000-0000000000b9';
 insert into core.kyc_documents (id, user_id, doc_type, storage_path, notice_version) values
-  ('00000000-0000-0000-0000-00000000aa01', '00000000-0000-0000-0000-0000000000c9', 'government_id', '00000000-0000-0000-0000-0000000000c9/government_id-t.webp', 'kyc-v1'),
-  ('00000000-0000-0000-0000-00000000aa02', '00000000-0000-0000-0000-0000000000c9', 'selfie', '00000000-0000-0000-0000-0000000000c9/selfie-t.webp', 'kyc-v1'),
-  ('00000000-0000-0000-0000-00000000aa03', '00000000-0000-0000-0000-0000000000c9', 'drivers_license', '00000000-0000-0000-0000-0000000000c9/drivers_license-t.webp', 'kyc-v1'),
-  ('00000000-0000-0000-0000-00000000aa04', '00000000-0000-0000-0000-0000000000c9', 'vehicle_or_cr', '00000000-0000-0000-0000-0000000000c9/vehicle_or_cr-t.webp', 'kyc-v1'),
-  ('00000000-0000-0000-0000-00000000aa05', '00000000-0000-0000-0000-0000000000c9', 'nbi_clearance', '00000000-0000-0000-0000-0000000000c9/nbi_clearance-t.webp', 'kyc-v1');
+  ('00000000-0000-0000-0000-00000000aa01', '00000000-0000-0000-0000-0000000000c9', 'government_id', '00000000-0000-0000-0000-0000000000c9/government_id-t.webp', 'kyc-v4'),
+  ('00000000-0000-0000-0000-00000000aa02', '00000000-0000-0000-0000-0000000000c9', 'selfie', '00000000-0000-0000-0000-0000000000c9/selfie-t.webp', 'kyc-v4'),
+  ('00000000-0000-0000-0000-00000000aa03', '00000000-0000-0000-0000-0000000000c9', 'drivers_license', '00000000-0000-0000-0000-0000000000c9/drivers_license-t.webp', 'kyc-v4'),
+  ('00000000-0000-0000-0000-00000000aa04', '00000000-0000-0000-0000-0000000000c9', 'vehicle_or_cr', '00000000-0000-0000-0000-0000000000c9/vehicle_or_cr-t.webp', 'kyc-v4'),
+  ('00000000-0000-0000-0000-00000000aa05', '00000000-0000-0000-0000-0000000000c9', 'nbi_clearance', '00000000-0000-0000-0000-0000000000c9/nbi_clearance-t.webp', 'kyc-v4');
 insert into storage.objects (bucket_id, name)
   select 'kyc', storage_path from core.kyc_documents where user_id = '00000000-0000-0000-0000-0000000000c9';
 insert into food.stores (id, owner_id, status, name, barangay_code, street, location)
