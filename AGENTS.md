@@ -185,6 +185,7 @@ Each need is also the "Blocked" text of its ticket. The tickets are the current 
 Cloudflare Turnstile site key + secret · staging Auth settings confirmation (Phone, access-token hook, TOTP, rate limits; publishable key already verified) · Apple ad hoc signing (cert + profile) for sideload · Google Play $25 · Firebase project · Sentry · Supabase Pro for production · Semaphore key into Supabase secrets + go for live SMS · company legal details + lawyer review of `docs/legal` · support phone/email · final app IDs OK.
 
 ## 8. Change log (newest first, one line each)
+- 2026-12-30 Claude: B365-098 the Terms and policies link is teal, never orange or red (Sherwin): `AuthSwitchLink(cool: true)`.
 - 2026-12-30 Claude: B365-098 start, log-in and account pages in the glass style of Sherwin's pictures, outlined logo and word mark (customer and rider).
 - 2026-12-30 Claude: B365-097 no percentage in the delivery price: rider gets the whole delivery fee, fixed booking and convenience fee on every delivery (D61, migration 20261230180000).
 - 2026-12-30 Claude: B365-094 Add completed orders for the rider button on staging (about 45 delivered orders at the ₱500 limit), so M-48 needs one more order.

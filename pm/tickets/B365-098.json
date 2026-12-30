@@ -9,7 +9,8 @@
   "acceptance": [
     "Phone: photo, glass sheet and outlined logo as in Sherwin's picture",
     "Web landscape: see-through card on the right with the same opacity and blur",
-    "Rider app shows the helmet mark with the outline"
+    "Rider app shows the helmet mark with the outline",
+    "The Terms and policies link is teal on every page"
   ],
   "phase": "test",
   "history": [
@@ -27,5 +28,5 @@
     }
   ],
   "created": "2026-12-30T09:45:31.907Z",
-  "updated": "2026-12-30T09:45:32.108Z"
+  "updated": "2026-12-30T10:13:58.316Z"
 }

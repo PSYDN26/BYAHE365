@@ -132,12 +132,16 @@ class AuthSwitchLink extends StatelessWidget {
     required this.question,
     required this.link,
     required this.onTap,
+    this.cool = false,
     super.key,
   });
 
   final String question;
   final String link;
   final VoidCallback onTap;
+
+  /// Teal link instead of orange (Terms and policies).
+  final bool cool;
 
   @override
   Widget build(BuildContext context) {
@@ -163,14 +167,16 @@ class AuthSwitchLink extends StatelessWidget {
                         weight: FontWeight.w800,
                         // Orange letters do not read on the see-through card.
                         color: glass ?? false
-                            ? BColors.ink
-                            : context.colors.orangeText,
+                            ? (cool ? BColors.sidebarEnd : BColors.ink)
+                            : (cool
+                                  ? context.colors.green
+                                  : context.colors.orangeText),
                       )
                       .copyWith(
                         decoration: glass ?? false
                             ? TextDecoration.underline
                             : null,
-                        decorationColor: BColors.orange,
+                        decorationColor: cool ? BColors.green : BColors.orange,
                         decorationThickness: 2,
                       ),
                 ),

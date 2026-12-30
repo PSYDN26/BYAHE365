@@ -19,6 +19,7 @@ class LegalLink extends StatelessWidget {
   Widget build(BuildContext context) => AuthSwitchLink(
     question: 'Read our',
     link: 'Terms and policies',
+    cool: true,
     onTap: () => unawaited(context.push(AuthPaths.legal)),
   );
 }

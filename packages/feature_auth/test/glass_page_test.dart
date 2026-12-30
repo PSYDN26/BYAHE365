@@ -78,6 +78,21 @@ void main() {
     expect(find.text('Staff? Log in with email'), findsOneWidget);
   });
 
+  testWidgets('Terms and policies link is teal, not orange', (tester) async {
+    Color? link() {
+      final text = tester.widget<Text>(
+        find.textContaining('Terms and policies'),
+      );
+      final span = text.textSpan! as TextSpan;
+      return span.children!.single.style!.color;
+    }
+
+    await _open(tester, const Size(390, 844));
+    expect(link(), BColors.green);
+    await _open(tester, const Size(1440, 810));
+    expect(link(), BColors.sidebarEnd);
+  });
+
   testWidgets('rider app keeps the helmet mark, outlined', (tester) async {
     await _open(
       tester,
