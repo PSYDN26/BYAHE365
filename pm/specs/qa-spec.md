@@ -1,8 +1,8 @@
 ---
 title: QA spec
-version: 0.40.0
+version: 0.40.1
 updated: 2026-12-30
-checksum: 2ce69af2b3bf
+checksum: 969d4ad1ac4e
 ---
 # QA spec
 
@@ -183,6 +183,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 
 ## Change log
 
+- **0.40.1** (2026-12-30, claude-code): M-48 every delivery has cash today
 - **0.40.0** (2026-12-30, claude-code): M-48 with the near the cash limit button
 - **0.39.0** (2026-12-30, claude-code): M-111 terms and policies in the apps
 - **0.38.1** (2026-12-30, claude-code): M-109 order with the merchant number

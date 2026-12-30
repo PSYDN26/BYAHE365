@@ -4,14 +4,14 @@
   "type": "feature",
   "feature": "F-10",
   "priority": "P1",
-  "blocked": "",
+  "blocked": "Sherwin to run M-48 on staging",
   "description": "Sherwin, 2026-12-30: test data for M-48, without about 50 completed orders. Shows what happens at the rider cash limit.",
   "acceptance": [
     "Only a super admin on staging, only the saved test rider",
     "One real cash order reaches the limit, recorded cash frees the rider",
     "Safe to press again"
   ],
-  "phase": "build",
+  "phase": "test",
   "history": [
     {
       "phase": "backlog",
@@ -24,8 +24,14 @@
       "harness": "claude-code",
       "at": "2026-12-30T08:58:26.998Z",
       "note": "Migration, Edge Function action, button, tests"
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-30T09:01:21.444Z",
+      "note": "On staging. pgTAP 1,215 and 57 widget tests pass"
     }
   ],
   "created": "2026-12-30T08:58:26.957Z",
-  "updated": "2026-12-30T08:58:26.998Z"
+  "updated": "2026-12-30T09:01:21.487Z"
 }
