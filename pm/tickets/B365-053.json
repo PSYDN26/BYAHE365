@@ -36,8 +36,14 @@
       "harness": "claude-code",
       "at": "2026-12-30T05:45:21.390Z",
       "note": "Wiped again on 2026-12-30 at Sherwin's request, run 52689011900: 1 login, 0 people data, set-up kept. The admin login was used on 2026-12-30, after the first wipe, so it still signs in."
+    },
+    {
+      "phase": "done",
+      "harness": "claude-code",
+      "at": "2026-12-30T07:10:25.392Z",
+      "note": "Wiped a third time on 2026-12-30 at Sherwin's request, run 52700525221: 1 login left, 0 people data, set-up kept."
     }
   ],
   "created": "2026-12-28T06:48:35.619Z",
-  "updated": "2026-12-30T05:45:21.390Z"
+  "updated": "2026-12-30T07:10:25.394Z"
 }

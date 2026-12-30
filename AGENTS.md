@@ -172,6 +172,7 @@ Each need is also the "Blocked" text of its ticket. The tickets are the current 
 Cloudflare Turnstile site key + secret · staging Auth settings confirmation (Phone, access-token hook, TOTP, rate limits; publishable key already verified) · Apple ad hoc signing (cert + profile) for sideload · Google Play $25 · Firebase project · Sentry · Supabase Pro for production · Semaphore key into Supabase secrets + go for live SMS · company legal details + lawyer review of `docs/legal` · support phone/email · final app IDs OK.
 
 ## 8. Change log (newest first, one line each)
+- 2026-12-30 Claude: B365-053 staging wiped a third time at Sherwin's request, run 52700525221 (4 accounts, 15 ID papers, 8 face checks; admin login and set-up kept).
 - 2026-12-30 Claude: B365-053 staging wiped again for the automatic KYC test (admin login kept).
 - 2026-12-30 Claude: B365-085 standard table of checks in Identity reviews, exact ID number reason, better ID number reading (migration 20261230040000).
 - 2026-12-30 Claude: B365-084 a selfie from an old app or old web page is sent back at once instead of going to staff (migration 20261230030000).
