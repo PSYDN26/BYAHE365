@@ -10,9 +10,8 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { db } from "../_shared/db.ts";
 import { corsHeaders, fail, json } from "../_shared/http.ts";
-import { checkFaces, selfieFace } from "../_shared/face/check.ts";
+import { checkFaces } from "../_shared/face/check.ts";
 import { FaceEngine, likeness } from "../_shared/face/engine.ts";
-import { measureFaces } from "../_shared/face/measure.ts";
 import { open } from "../_shared/face/pictures.ts";
 
 const url = Deno.env.get("SUPABASE_URL")!;
@@ -59,8 +58,10 @@ async function probe(): Promise<Response> {
 }
 
 /**
- * With a server key only: measures the k-th newest check again and adds the new
- * numbers to it. The result and the reasons stay. Answers numbers, no ids.
+ * With a server key only, after the engine changed: measures the k-th newest
+ * check again. Nobody is passed or rejected by this. When the new score is no
+ * longer a mismatch, the check becomes "staff", so an error of ours does not
+ * count as a failed try. Answers numbers, no ids.
  */
 async function again(k: number): Promise<Response> {
   const sql = db();
@@ -70,30 +71,12 @@ async function again(k: number): Promise<Response> {
   if (!row) return json(200, { result: "none" });
   const [e, idBytes, selfieBytes] = await Promise.all([faceEngine(), file("kyc", row.id_path), file("kyc", row.selfie_path)]);
   const check = checkFaces(e, await open(idBytes), await open(selfieBytes));
-  await sql`update kyc_private.face_checks set detail = ${sql.json(check)} where id = ${row.id}`;
-  return json(200, { k, result: row.result, old_score: row.score, ...check });
-}
-
-/** With a server key only: why the k-th newest check scored as it did, and the same ID against check j. Numbers only. */
-async function why(k: number, j: number): Promise<Response> {
-  const sql = db();
-  const rows = await sql`select i.storage_path as id_path, s.storage_path as selfie_path
-    from kyc_private.face_checks c join core.kyc_documents i on i.id = c.id_doc join core.kyc_documents s on s.id = c.selfie_doc
-    order by c.created_at desc limit 20`;
-  if (!rows[k] || !rows[j]) return json(200, { result: "none" });
-  const [e, a, b, c] = await Promise.all([
-    faceEngine(), file("kyc", rows[k].id_path), file("kyc", rows[j].selfie_path), file("kyc", rows[j].id_path),
-  ]);
-  const first = async (bytes: Uint8Array<ArrayBuffer>) => {
-    const p = await open(bytes);
-    const f = e.find(p).toSorted((x, y) => y.w * y.h - x.w * x.h)[0];
-    return f ? [e.describe(p, f)] : [];
-  };
-  const selfie = await open(b);
-  const box = { x: 0, y: 0, w: selfie.width, h: selfie.height };
-  const s = selfieFace(e, selfie) ?? e.find(selfie, 640, box)[0];
-  const codes = [...(s ? [e.describe(selfie, s)] : []), ...(k === j ? [] : await first(c))];
-  return json(200, { id: k, selfie_and_id_of: j, ...measureFaces(e, await open(a), codes) });
+  const [now] = await sql`update kyc_private.face_checks c set detail = ${sql.json(check)}, score = ${check.score},
+      result = case when c.result = 'reject' and c.reasons = '{mismatch}' and ${check.score}::real >= s.face_reject then 'staff' else c.result end,
+      reasons = case when ${check.score}::real >= s.face_pass then array_remove(c.reasons, 'mismatch')
+        when ${check.score}::real >= s.face_reject then array_replace(c.reasons, 'mismatch', 'score') else c.reasons end
+    from core.kyc_auto_settings s where c.id = ${row.id} returning c.result, c.reasons`;
+  return json(200, { k, was: row.result, ...now, old_score: row.score, ...check });
 }
 
 Deno.serve(async (req) => {
@@ -105,10 +88,7 @@ Deno.serve(async (req) => {
   const user = data?.user;
   if (error || !user) {
     if (await isServerKey(token)) {
-      const q = new URL(req.url).searchParams;
-      const w = q.get("why");
-      if (w !== null) return await why(parseInt(w) || 0, parseInt(q.get("with") ?? w) || 0);
-      const k = q.get("again");
+      const k = new URL(req.url).searchParams.get("again");
       return k === null ? await probe() : await again(Math.max(0, parseInt(k) || 0));
     }
     return fail(401, "no_session", "Please sign in again.");

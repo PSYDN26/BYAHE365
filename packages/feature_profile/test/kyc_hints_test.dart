@@ -94,6 +94,34 @@ void main() {
     );
   });
 
+  test('an ID that lies on its side is read after a turn', () async {
+    final photo = _png(img.Image(width: 40, height: 20));
+    final widths = <int>[];
+    final h = await analyzeKycPhoto(
+      KycDocType.governmentId,
+      photo,
+      accountName: 'Juan Dela Cruz',
+      today: today,
+      scan: (bytes, {required text, required face}) async {
+        widths.add(img.decodeImage(bytes)!.width);
+        // The first reading gets a part of the name, the third one all.
+        return (
+          text: switch (widths.length) {
+            1 => 'JUAN',
+            3 => _license,
+            _ => '#',
+          },
+          face: true,
+        );
+      },
+    );
+    expect(widths, [40, 20, 40], reason: 'stops when the number is there');
+    expect(h.idNumber, 'N0123456789');
+    expect(h.name, NameMatch.match);
+    expect(h.adult, isTrue);
+    expect(h.face, isTrue);
+  });
+
   test('stored hints never carry the ID number', () {
     final h = readIdText(_license, accountName: 'Juan Dela Cruz', today: today);
     expect(h.toJson().toString(), isNot(contains('456789')));

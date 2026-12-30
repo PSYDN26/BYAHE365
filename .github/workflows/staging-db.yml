@@ -218,10 +218,6 @@ jobs:
             echo "$code $(cat /tmp/probe.json)"
             [ "$code" = 200 ] && jq -e '.self > 0.99' /tmp/probe.json > /dev/null || { echo "::error::the trial run failed"; exit 1; }
           done
-          echo "== why a score is low (numbers only; record k against the selfie and ID of record j)"
-          for q in "0&with=0" "1&with=1" "2&with=2" "3&with=3" "4&with=4" "5&with=5" "1&with=0" "2&with=0" "5&with=0" "0&with=1" "0&with=3" "1&with=2" "1&with=5"; do
-            curl -sS -X POST "https://$PROJECT_REF.supabase.co/functions/v1/kyc-face-check?why=$q" -H "Authorization: Bearer $key" -H "apikey: $key"; echo
-          done
           echo "== the newest checks measured again (no ids)"
           for k in 0 1 2 3 4 5; do
             curl -sS -X POST "https://$PROJECT_REF.supabase.co/functions/v1/kyc-face-check?again=$k" -H "Authorization: Bearer $key" -H "apikey: $key"; echo

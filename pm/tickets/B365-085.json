@@ -30,8 +30,14 @@
       "harness": "claude-code",
       "at": "2026-12-30T06:31:13.888Z",
       "note": "Database on staging Dec 30; web and apps building"
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-30T06:41:01.808Z",
+      "note": "Sideways ID photo gave 0.10 to 0.24 to real owners; fixed, now 0.43 to 0.52 on the same photos"
     }
   ],
   "created": "2026-12-30T06:20:23.292Z",
-  "updated": "2026-12-30T06:31:13.891Z"
+  "updated": "2026-12-30T06:41:01.810Z"
 }

@@ -90,6 +90,19 @@ class KycHints {
     live: other.live ?? live,
     engine: other.engine == 'mlkit' ? 'mlkit' : engine,
   );
+
+  /// Adds what a second reading of the SAME photo found. A clear answer of the
+  /// first reading stays; the better name match wins.
+  KycHints fillFrom(KycHints again) => again
+      .merge(this)
+      .merge(
+        KycHints(
+          name: (again.name?.index ?? 9) < (name?.index ?? 9)
+              ? again.name
+              : name,
+          engine: engine,
+        ),
+      );
 }
 
 /// Which documents get which checks.
@@ -102,6 +115,12 @@ extension KycDocChecks on KycDocType {
 
   bool get wantsText => isPhotoId || this == KycDocType.nbiClearance;
 }
+
+/// The photo turned to the right, `quarters` x 90 degrees, as JPEG.
+Uint8List turnPhoto(({Uint8List bytes, int quarters}) p) => img.encodeJpg(
+  img.copyRotate(img.decodeImage(p.bytes)!, angle: 90 * p.quarters),
+  quality: 92,
+);
 
 /// Sharpness and light from the picture itself (works on web too).
 ///
