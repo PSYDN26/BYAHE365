@@ -72,7 +72,7 @@ export function readGoogle(p: any, pack: string, wanted: string, staging: boolea
   return { os: "android", real, app };
 }
 
-async function android(b: Record<string, unknown>, wanted: Uint8Array, staging: boolean): Promise<Device> {
+async function android(b: Record<string, unknown>, wanted: Uint8Array): Promise<Device> {
   const no = (why: string): Device => ({ os: "android", real: null, app: null, why });
   if (typeof b.token !== "string" || b.token.length > 20_000) return no(code(b.why));
   if (!APPS.includes(b.app as string)) return no("other_package");
@@ -81,7 +81,7 @@ async function android(b: Record<string, unknown>, wanted: Uint8Array, staging: 
     await res.body?.cancel();
     return no(`google_${res.status}`);
   }
-  return readGoogle((await res.json()).tokenPayloadExternal, b.app as string, b64url(wanted), staging);
+  return readGoogle((await res.json()).tokenPayloadExternal, b.app as string, b64url(wanted), onStaging());
 }
 
 /** The team id is not in the code: Supabase secret APPLE_TEAM_ID. */
@@ -92,26 +92,27 @@ export function appleApp(appId: Uint8Array, development: boolean, team = Deno.en
   return ours.some((id) => same(hash(id), appId)) ? (development ? "test" : "ours") : "other";
 }
 
-function ios(b: Record<string, unknown>, wanted: Uint8Array, staging: boolean): Device {
+function ios(b: Record<string, unknown>, wanted: Uint8Array): Device {
   const no = (why: string): Device => ({ os: "ios", real: null, app: null, why });
   if (typeof b.token !== "string" || typeof b.key !== "string" || b.token.length > 40_000) return no(code(b.why));
   try {
     const a = checkApple(bytes(b.token), bytes(b.key), wanted);
     const app = appleApp(a.appId, a.development);
     // A development build runs only on phones that the team itself added.
-    return { os: "ios", real: true, app: app === "test" && !staging ? "other" : app, ...(app === null ? { why: "no_team" } : {}) };
+    return { os: "ios", real: true, app: app === "test" && !onStaging() ? "other" : app, ...(app === null ? { why: "no_team" } : {}) };
   } catch (e) {
     return no(code(e instanceof Error ? e.message.replace(/\W+/g, "_") : "failed"));
   }
 }
 
+const onStaging = () => Deno.env.get("SUPABASE_URL") === STAGING_URL;
+
 /** Never throws: no answer is an answer too, and the rules are in SQL (kyc_private.phone_state). */
 export async function checkDevice(body: unknown, selfieId: string): Promise<Device> {
   const b = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
-  const staging = Deno.env.get("SUPABASE_URL") === STAGING_URL;
   try {
-    if (b.os === "android") return await android(b, challenge(selfieId), staging);
-    if (b.os === "ios") return ios(b, challenge(selfieId), staging);
+    if (b.os === "android") return await android(b, challenge(selfieId));
+    if (b.os === "ios") return ios(b, challenge(selfieId));
   } catch {
     return { os: b.os as "android" | "ios", real: null, app: null, why: "no_answer" };
   }
