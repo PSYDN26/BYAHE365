@@ -5,6 +5,7 @@ import 'package:byahe_ui/byahe_ui.dart';
 import 'package:feature_orders/src/data/order_providers.dart';
 import 'package:feature_orders/src/data/store_modes.dart';
 import 'package:feature_orders/src/domain/models.dart';
+import 'package:feature_orders/src/presentation/chat_screen.dart';
 import 'package:feature_orders/src/presentation/order_routes.dart';
 import 'package:feature_orders/src/presentation/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -367,8 +368,7 @@ class _FohList extends ConsumerWidget {
                         size: 16,
                         color: BColors.green,
                       ),
-                      onPressed: () =>
-                          unawaited(context.push(OrderPaths.chat(o.id))),
+                      onPressed: () => openOrderChat(context, ref, o.id),
                     ),
                   ],
                 ),

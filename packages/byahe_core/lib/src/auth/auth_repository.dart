@@ -23,9 +23,14 @@ class AuthSession {
     this.publicId,
     this.roles = const {},
     this.mustChangePassword = false,
+    this.loginId,
   });
 
   final String userId;
+
+  /// This sign-in (claim `session_id`): the same after a restart of the app,
+  /// new after every sign-in. Null for tokens without it.
+  final String? loginId;
 
   /// Null when the token has no role yet (hook not enabled or profile missing).
   final AppRole? role;
@@ -69,6 +74,7 @@ class AuthSession {
       publicId: publicId,
       roles: roles,
       mustChangePassword: mustChangePassword,
+      loginId: loginId,
     );
   }
 
@@ -84,7 +90,8 @@ class AuthSession {
       other.status == status &&
       other.publicId == publicId &&
       mapEquals(other.roles, roles) &&
-      other.mustChangePassword == mustChangePassword;
+      other.mustChangePassword == mustChangePassword &&
+      other.loginId == loginId;
 
   @override
   int get hashCode => Object.hash(
@@ -93,12 +100,27 @@ class AuthSession {
     status,
     publicId,
     mustChangePassword,
+    loginId,
     Object.hashAllUnordered(roles.entries.map((e) => (e.key, e.value))),
   );
 }
 
 /// What kind of OTP the user is typing.
 enum OtpPurpose { signUp, passwordReset }
+
+/// Answer of [AuthRepository.claimLogin].
+enum LoginClaim {
+  /// This phone holds the app.
+  kept,
+
+  /// This phone holds the app now, and another one was logged out for it.
+  moved,
+
+  /// A newer sign-in on another phone holds the app.
+  ended;
+
+  static LoginClaim fromWire(String? w) => values.asNameMap()[w] ?? kept;
+}
 
 /// Account actions. Screens call this through controllers, never Supabase.
 abstract interface class AuthRepository {
@@ -185,6 +207,14 @@ abstract interface class AuthRepository {
   /// with their password). Customer is active at once; rider and merchant
   /// wait for review. Refreshes the token so the new role shows.
   Future<AccountStatus> addRole(AppRole role);
+
+  /// Makes this sign-in the only one of the account in [app] (B365-095).
+  /// The newest sign-in wins; the older phone is logged out.
+  Future<LoginClaim> claimLogin(ByaheApp app);
+
+  /// When another phone replaced the sign-in [loginId]; null when it ended in
+  /// another way (Log out, a ban, an old session).
+  Future<DateTime?> loginReplacedAt(String loginId);
 }
 
 /// Password rule shown on sign-up: 8+ characters with a letter and a number.
@@ -467,6 +497,33 @@ class SupabaseAuthRepository implements AuthRepository {
     return status;
   }
 
+  @override
+  Future<LoginClaim> claimLogin(ByaheApp app) async {
+    var claim = LoginClaim.kept;
+    await _guard(() async {
+      claim = LoginClaim.fromWire(
+        await _client
+            .schema('core')
+            .rpc<String>('claim_app_login', params: {'p_app': app.name}),
+      );
+      return null;
+    });
+    return claim;
+  }
+
+  @override
+  Future<DateTime?> loginReplacedAt(String loginId) async {
+    DateTime? at;
+    await _guard(() async {
+      final r = await _client
+          .schema('core')
+          .rpc<String?>('login_ended_at', params: {'p_login': loginId});
+      at = r == null ? null : DateTime.parse(r);
+      return null;
+    });
+    return at;
+  }
+
   Future<void> _guard(Future<Object?> Function() action) async {
     try {
       await action();
@@ -665,6 +722,7 @@ AuthSession? sessionFromJwt(String? jwt) {
     final userId = payload['sub'];
     if (userId is! String) return null;
     final publicId = payload['public_id'];
+    final loginId = payload['session_id'];
     final rawRoles = payload['app_roles'];
     final roles = <AppRole, AccountStatus>{
       if (rawRoles is Map)
@@ -678,6 +736,7 @@ AuthSession? sessionFromJwt(String? jwt) {
       publicId: publicId is String ? publicId : null,
       roles: roles,
       mustChangePassword: _firstStaffPassword(payload),
+      loginId: loginId is String ? loginId : null,
     );
   } on FormatException {
     return null;

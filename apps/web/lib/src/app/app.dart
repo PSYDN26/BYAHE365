@@ -42,21 +42,37 @@ class PartnersWebApp extends ConsumerWidget {
             onOpen: (m) {
               final id = m.orderId;
               if (id == null) return;
+              if (m.isChat &&
+                  ref.read(storePopupsProvider.notifier).openChat(id)) {
+                return;
+              }
               unawaited(
                 router.push(
                   m.isChat ? OrderPaths.chat(id) : OrderPaths.order(id),
                 ),
               );
             },
+            shownElsewhere: (m) =>
+                m.isChat &&
+                (ref.read(storePopupsProvider.notifier).canShow?.call() ??
+                    false),
             // In-app calls ring here while the app is open (B365-033); when it is
             // closed the push rings (B365-066).
             child: IncomingCallWatcher(
               enabled: merchant,
-              onIncoming: (id, {required answer}) => unawaited(
-                router.push(
-                  CallPaths.call(id, incoming: true, answer: answer),
-                ),
-              ),
+              onIncoming: (id, {required answer}) {
+                // A small window: the orders stay in view (B365-096).
+                if (ref
+                    .read(storePopupsProvider.notifier)
+                    .openCall(id, incoming: true, answer: answer)) {
+                  return;
+                }
+                unawaited(
+                  router.push(
+                    CallPaths.call(id, incoming: true, answer: answer),
+                  ),
+                );
+              },
               child: Column(
                 children: [
                   if (merchant) const CallAlertsCard(),

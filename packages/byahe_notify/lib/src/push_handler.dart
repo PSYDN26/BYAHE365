@@ -13,12 +13,17 @@ class PushHandler extends ConsumerWidget {
     required this.messengerKey,
     required this.onOpen,
     required this.child,
+    this.shownElsewhere,
     super.key,
   });
 
   final GlobalKey<ScaffoldMessengerState> messengerKey;
   final void Function(PushMessage message) onOpen;
   final Widget child;
+
+  /// True when the page already shows this message by itself (the store's
+  /// message window, B365-096): no snack bar and no second sound.
+  final bool Function(PushMessage message)? shownElsewhere;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -37,6 +42,7 @@ class PushHandler extends ConsumerWidget {
         onOpen(m);
         return;
       }
+      if (shownElsewhere?.call(m) ?? false) return;
       if (m.data['sound'] == 'new_order') {
         unawaited(playNewOrder());
       } else if (m.data['channel'] == 'alert') {

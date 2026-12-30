@@ -200,13 +200,9 @@ void main() {
       );
     });
 
-    test('stores call only from front-of-house or one-phone mode', () {
+    test('a store can call in every mode', () {
       final o = _order('accepted');
-      expect(
-        callTargetsFor(o, AppRole.merchant, 'm1', mode: StoreMode.pos),
-        isEmpty,
-      );
-      expect(callTargetsFor(o, AppRole.merchant, 'm1', mode: StoreMode.foh), [
+      expect(callTargetsFor(o, AppRole.merchant, 'm1'), [
         CallTarget.customer,
         CallTarget.rider,
       ]);
@@ -218,7 +214,6 @@ void main() {
           _order('accepted'),
           AppRole.merchant,
           'c1',
-          mode: StoreMode.foh,
         ),
         [CallTarget.rider],
       );
@@ -393,6 +388,10 @@ void main() {
       );
       return ProviderScope(
         overrides: [
+          storeMessagesProvider.overrideWith(
+            (_, _) => Stream.value(const <WaitingMessage>[]),
+          ),
+          blockedUsersProvider.overrideWith((_) async => <String>{}),
           appEnvProvider.overrideWithValue(AppEnv.fromDefines()),
           callAlertsProvider.overrideWithValue(alerts ?? _Alerts()),
           callRepositoryProvider.overrideWithValue(repo),
@@ -440,6 +439,43 @@ void main() {
       await tester.pump(const Duration(seconds: 3));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('call-rider')), findsOneWidget);
+    });
+
+    testWidgets('over the POS a call is a small window', (tester) async {
+      tester.view
+        ..physicalSize = const Size(1280, 700)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      var taps = 0;
+      await tester.pumpWidget(
+        app(
+          _Repo(),
+          _Media(),
+          StorePopupHost(
+            storeId: 's1',
+            child: Column(
+              children: [
+                const CallButton(orderId: 'o1', to: CallTarget.customer),
+                TextButton(
+                  onPressed: () => taps++,
+                  child: const Text('Accept order'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.byKey(const Key('call-customer')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('call-popup')), findsOneWidget);
+      expect(find.text('Calling…'), findsOneWidget);
+      await tester.tap(find.text('Accept order'));
+      expect(taps, 1);
+      await tester.tap(find.byKey(const Key('call-hangup')));
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pump();
+      expect(find.byKey(const Key('call-popup')), findsNothing);
+      expect(find.text('Accept order'), findsOneWidget);
     });
 
     testWidgets('a refused call shows the reason', (tester) async {

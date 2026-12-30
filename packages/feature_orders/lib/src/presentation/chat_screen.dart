@@ -5,18 +5,29 @@ import 'package:byahe_ui/byahe_ui.dart';
 import 'package:feature_orders/src/data/chat.dart';
 import 'package:feature_orders/src/data/order_providers.dart';
 import 'package:feature_orders/src/domain/models.dart';
+import 'package:feature_orders/src/presentation/merchant/store_popups.dart';
 import 'package:feature_orders/src/presentation/widgets.dart';
 import 'package:feature_profile/feature_profile.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// Opens the chat: a small window over the store pages when there is room
+/// (B365-096), else the full page.
+void openOrderChat(BuildContext context, WidgetRef ref, String orderId) {
+  if (ref.read(storePopupsProvider.notifier).openChat(orderId)) return;
+  unawaited(context.push('/orders/$orderId/chat'));
+}
+
 /// Order chat (D23). Open only while the order is active; then read-only.
 /// Long-press a message to report it or block the sender.
 class ChatScreen extends ConsumerStatefulWidget {
-  const ChatScreen({required this.orderId, super.key});
+  const ChatScreen({required this.orderId, this.onClose, super.key});
 
   final String orderId;
+
+  /// Set when the chat is a small window (StorePopupHost), not a page.
+  final VoidCallback? onClose;
 
   @override
   ConsumerState<ChatScreen> createState() => _ChatScreenState();
@@ -161,6 +172,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               order: order,
               side: side,
               onReport: () => unawaited(_report()),
+              onClose: widget.onClose,
             ),
             if (order != null) _Gate(order: order, side: side, open: open),
             Expanded(
@@ -334,11 +346,13 @@ class _Head extends StatelessWidget {
     required this.order,
     required this.side,
     required this.onReport,
+    this.onClose,
   });
 
   final Order? order;
   final _Side side;
   final VoidCallback onReport;
+  final VoidCallback? onClose;
 
   @override
   Widget build(BuildContext context) {
@@ -357,11 +371,19 @@ class _Head extends StatelessWidget {
       ),
       child: Row(
         children: [
-          BackSquare(
-            onTap: () => context.canPop()
-                ? context.pop()
-                : context.go(o == null ? '/' : '/orders/${o.id}'),
-          ),
+          if (onClose case final close?)
+            IconButton(
+              key: const Key('chat-close'),
+              tooltip: 'Close the chat',
+              icon: const Icon(Icons.close_rounded),
+              onPressed: close,
+            )
+          else
+            BackSquare(
+              onTap: () => context.canPop()
+                  ? context.pop()
+                  : context.go(o == null ? '/' : '/orders/${o.id}'),
+            ),
           const SizedBox(width: 10),
           Container(
             width: 38,

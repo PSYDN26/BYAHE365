@@ -1,8 +1,8 @@
 ---
 title: Project spec
-version: 0.22.0
+version: 0.23.0
 updated: 2026-12-30
-checksum: e95818dcfb52
+checksum: f20f9ee2738f
 ---
 # Project spec
 
@@ -74,6 +74,7 @@ Acceptance:
 - A person can delete the whole account, or only the rider or merchant role, in the app and on a public web page. The password is needed.
 - A deleted account closes at once, can be kept for 30 days, and is then erased.
 - A number banned from a role cannot apply for it or open its app, also after a new sign-up. The person sees the reason and can ask for a review one time (D53).
+- An account has one login in each app: a new sign-in logs the other phone out and says why (D60). Staff are not limited.
 
 ### F-03: Identity checks
 
@@ -169,7 +170,8 @@ Acceptance:
 - A new order blinks, and a voice says "New order" on every store page until it is accepted or declined.
 - The merchant edits categories, items, photos, hours and delivery range.
 - History shows orders and earnings by day.
-- A device can be set to POS, front-of-house or one-phone mode.
+- A device can be set to POS, front-of-house or one-phone mode. The merchant account is open on one device only (D60).
+- On a wide screen chats and calls open as small windows, and the orders stay in view and usable.
 - For a pick-up order the store hands it over and taps Collected, or cancels it when the customer does not come. History shows the pick-up fees the store owes BYAHE365 (D50).
 - The merchant asks to move the store with a new address, pin and reason. The old address stays until staff approve (D47).
 
@@ -297,6 +299,7 @@ Claude's picks (change on Sherwin's word): a voucher code is 4 to 20 letters or 
 
 ## Change log
 
+- **0.23.0** (2026-12-30, claude-code): F-02 one login per app, F-09 windows over the POS (D60)
 - **0.22.0** (2026-12-30, claude-code): F-17 terms and policies open inside every app
 - **0.21.1** (2026-12-30, claude-code): Photos are WebP from every browser
 - **0.21.0** (2026-12-30, claude-code): F-03 colors are a must, ID camera with a frame (D58)

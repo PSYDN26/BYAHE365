@@ -1,0 +1,31 @@
+{
+  "id": "B365-096",
+  "title": "Show chats and calls as small windows over the POS",
+  "type": "feature",
+  "feature": "F-11",
+  "priority": "P1",
+  "blocked": "Sherwin to run M-113 on staging",
+  "description": "Sherwin, 2026-12-30: a store has one device, so calls and messages must show as a pop-up that does not stop the current orders (D60).",
+  "acceptance": [
+    "A new message shows as a card on every store page",
+    "Chat and call open in the corner and the orders can still be used",
+    "The store can call from the POS"
+  ],
+  "phase": "test",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-30T09:07:30.608Z",
+      "note": ""
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-30T09:07:30.709Z",
+      "note": "store_popups_test and calls_test pass. Message card and chat window checked in the merchant web build. A real call in the window is not tried yet"
+    }
+  ],
+  "created": "2026-12-30T09:07:30.608Z",
+  "updated": "2026-12-30T09:07:30.809Z"
+}
