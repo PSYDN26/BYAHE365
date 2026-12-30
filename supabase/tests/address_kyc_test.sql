@@ -13,7 +13,7 @@ insert into auth.users (id, phone, raw_user_meta_data) values
 
 -- Synthetic storage metadata; no real ID file or identity data.
 insert into storage.objects(bucket_id,name)
-values ('kyc','00000000-0000-0000-0000-0000000000d2/drivers_license-test.webp');
+values ('kyc','00000000-0000-0000-0000-0000000000d2/government_id-test.webp');
 
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000d1","role":"authenticated"}';
@@ -30,7 +30,7 @@ select throws_ok($$insert into core.kyc_documents (doc_type, storage_path, notic
 
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000d2","role":"authenticated"}';
 select is((select count(*)::int from core.addresses), 0, 'rider cannot see customer addresses');
-select lives_ok($$insert into core.kyc_documents (doc_type, storage_path, notice_version) values ('drivers_license', '00000000-0000-0000-0000-0000000000d2/drivers_license-test.webp','kyc-v1')$$, 'pending rider uploads KYC');
+select lives_ok($$insert into core.kyc_documents (doc_type, storage_path, notice_version) values ('government_id', '00000000-0000-0000-0000-0000000000d2/government_id-test.webp','kyc-v1')$$, 'pending rider uploads KYC');
 select throws_ok($$insert into core.kyc_documents (doc_type, storage_path, status) values ('selfie', '00000000-0000-0000-0000-0000000000d2/s.webp', 'approved')$$, '42501', null, 'rider cannot self-approve');
 reset role;
 

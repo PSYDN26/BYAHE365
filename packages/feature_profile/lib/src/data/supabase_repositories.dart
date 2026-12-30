@@ -242,4 +242,25 @@ class SupabaseKycRepository implements KycRepository {
           params: {'p_doc': docId, 'p_hints': hints, 'p_id_number': idNumber},
         ),
   );
+
+  @override
+  Future<IdentityState> identity() => _guard(() async {
+    final r = await _db.schema('core').rpc<Map<String, dynamic>>('my_identity');
+    return IdentityState.values.asNameMap()[r['state']] ?? IdentityState.staff;
+  });
+
+  @override
+  Future<String> checkFaces() async {
+    try {
+      final r = await _db.functions.invoke('kyc-face-check');
+      return (r.data as Map<String, dynamic>)['result'] as String;
+    } on FunctionException catch (_) {
+      throw const UnexpectedFailure(
+        'We could not run the face check now. Our staff will check your '
+        'papers.',
+      );
+    } on Object catch (_) {
+      throw const NetworkFailure();
+    }
+  }
 }

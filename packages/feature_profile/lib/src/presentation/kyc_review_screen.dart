@@ -5,6 +5,7 @@ import 'package:byahe_core/byahe_core.dart';
 import 'package:byahe_ui/byahe_ui.dart';
 import 'package:feature_profile/src/domain/models.dart';
 import 'package:feature_profile/src/kyc_checks/kyc_hints.dart';
+import 'package:feature_profile/src/presentation/face_check_card.dart';
 import 'package:feature_profile/src/presentation/kyc_auto_card.dart';
 import 'package:feature_profile/src/presentation/kyc_hints_view.dart';
 import 'package:feature_profile/src/presentation/number_history.dart';
@@ -57,13 +58,14 @@ class KycReviewRepository {
         },
       );
 
-  /// The automatic pass for customers (B365-081).
+  /// The automatic check of the ID and selfie (B365-081, B365-082).
   Future<KycAutoSettings> autoSettings() async {
     final r = await _db
         .schema('core')
         .from('kyc_auto_settings')
         .select(
-          'enabled, max_order_centavos, max_open_orders, hold_repeat_numbers',
+          'enabled, max_order_centavos, max_open_orders, hold_repeat_numbers, '
+          'face_pass, face_reject, max_face_tries, need_eyes',
         )
         .single();
     return KycAutoSettings(
@@ -71,6 +73,10 @@ class KycReviewRepository {
       maxOrder: Money((r['max_order_centavos'] as num).toInt()),
       maxOpenOrders: (r['max_open_orders'] as num).toInt(),
       holdRepeatNumbers: r['hold_repeat_numbers'] as bool,
+      facePass: (r['face_pass'] as num).toDouble(),
+      faceReject: (r['face_reject'] as num).toDouble(),
+      maxFaceTries: (r['max_face_tries'] as num).toInt(),
+      needEyes: r['need_eyes'] as bool,
     );
   }
 
@@ -84,6 +90,10 @@ class KycReviewRepository {
           'p_max_order_centavos': s.maxOrder.centavos,
           'p_max_open_orders': s.maxOpenOrders,
           'p_hold_repeat_numbers': s.holdRepeatNumbers,
+          'p_face_pass': s.facePass,
+          'p_face_reject': s.faceReject,
+          'p_max_face_tries': s.maxFaceTries,
+          'p_need_eyes': s.needEyes,
         },
       );
 
@@ -225,6 +235,14 @@ class _KycReviewScreenState extends ConsumerState<KycReviewScreen> {
                                       'Cash orders on, with limit',
                                       background: context.colors.okBg,
                                       foreground: context.colors.okText,
+                                      size: 10,
+                                    )
+                                  else if ((item['face'] as Map?)?['score']
+                                      case final num score)
+                                    Tag(
+                                      'Face score ${score.toStringAsFixed(2)}',
+                                      background: context.colors.cream,
+                                      foreground: context.colors.orangeText,
                                       size: 10,
                                     ),
                                 ],
@@ -419,8 +437,9 @@ class _CaseDialogState extends ConsumerState<_CaseDialog> {
               Padding(
                 padding: const EdgeInsets.only(top: 4),
                 child: Text(
-                  'Big: straight. Middle: closer, then head turned. Right: '
-                  'under coral, green and blue light.',
+                  'Big: straight. Top right: closer, then head turned. Below: '
+                  'the face under each screen color. The bars show which '
+                  'color was on.',
                   style: context.bText(11, color: context.colors.s500),
                 ),
               ),
@@ -512,12 +531,17 @@ class _CaseDialogState extends ConsumerState<_CaseDialog> {
                     Padding(
                       padding: const EdgeInsets.only(bottom: BSpace.md),
                       child: Text(
-                        'The phone checks passed, so cash orders are already '
-                        'on with a limit. They do not compare the face with '
-                        'the ID, and they can be faked. Approve to remove '
-                        'the limit, or send a paper back to stop cash orders.',
+                        'The automatic check passed, so cash orders are '
+                        'already on with a limit. It can not tell if the ID '
+                        'is real. Approve to remove the limit, or send a '
+                        'paper back to stop cash orders.',
                         style: context.bText(13, color: context.colors.s600),
                       ),
+                    ),
+                  if (widget.item['face'] case final Map<String, dynamic> face)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: BSpace.md),
+                      child: FaceCheckCard(face: face),
                     ),
                   if (!snap.hasError && !ready)
                     LinearProgressIndicator(color: context.colors.green),

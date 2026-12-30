@@ -64,6 +64,12 @@ class _Waiting implements KycRepository {
     Map<String, Object?> hints, {
     String? idNumber,
   }) async {}
+
+  @override
+  Future<IdentityState> identity() async => IdentityState.todo;
+
+  @override
+  Future<String> checkFaces() async => 'none';
 }
 
 class _Kyc implements KycRepository {
@@ -105,6 +111,114 @@ class _Kyc implements KycRepository {
   }) async {
     this.hints.add(hints);
     numbers.add(idNumber);
+  }
+
+  @override
+  Future<IdentityState> identity() async => IdentityState.todo;
+
+  @override
+  Future<String> checkFaces() async => 'none';
+}
+
+/// Selfie sent before; the ID comes now. The server decides [result].
+class _Step1 implements KycRepository {
+  _Step1(this.result);
+
+  /// Null = the face check is down.
+  final String? result;
+  IdentityState state = IdentityState.todo;
+  final List<String> calls = [];
+
+  @override
+  Future<List<KycDocument>> mine() async => [
+    for (final t in [
+      KycDocType.selfie,
+      if (calls.contains('submit')) KycDocType.governmentId,
+    ])
+      KycDocument(
+        type: t,
+        status: calls.contains('reject')
+            ? KycStatus.rejected
+            : KycStatus.submitted,
+        reviewNote: calls.contains('reject') ? 'Faces look different' : null,
+        createdAt: DateTime(2026),
+      ),
+  ];
+
+  @override
+  Future<String> submit(
+    KycDocType type,
+    Uint8List bytes, {
+    required String mimeType,
+  }) async {
+    calls.add('submit');
+    state = IdentityState.checking;
+    return 'id';
+  }
+
+  @override
+  Future<void> saveChecks(
+    String docId,
+    Map<String, Object?> hints, {
+    String? idNumber,
+  }) async => calls.add('checks');
+
+  @override
+  Future<IdentityState> identity() async => state;
+
+  @override
+  Future<String> checkFaces() async {
+    calls.add('faces');
+    switch (result) {
+      case 'pass':
+        state = IdentityState.passed;
+      case 'reject':
+        calls.add('reject');
+        state = IdentityState.todo;
+      case _:
+        throw const NetworkFailure();
+    }
+    return result!;
+  }
+}
+
+Future<void> _openStep1(WidgetTester tester, _Step1 repo) async {
+  tester.view.physicalSize = const Size(1080, 3600);
+  tester.view.devicePixelRatio = 2.5;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        kycRepositoryProvider.overrideWithValue(repo),
+        authSessionProvider.overrideWithValue(
+          const AsyncData(
+            AuthSession(
+              userId: 'u',
+              role: AppRole.merchant,
+              status: AccountStatus.pendingReview,
+            ),
+          ),
+        ),
+      ],
+      child: MaterialApp(
+        theme: buildByaheTheme(),
+        home: KycScreen(
+          analyze: (type, bytes, {required accountName, today}) async =>
+              const KycHints(sharp: true),
+          recoverLost: () async => (
+            type: KycDocType.governmentId,
+            photo: WebpPhoto(
+              bytes: Uint8List(4),
+              mimeType: 'image/webp',
+              originalBytes: 4,
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  for (var i = 0; i < 20; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
   }
 }
 
@@ -201,7 +315,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Approved'), findsOneWidget);
     expect(find.text('Face not clear'), findsOneWidget);
-    expect(find.text('Not sent yet'), findsNWidgets(3));
+    // The ID is missing; two papers open only after step 1.
+    expect(find.text('Not sent yet'), findsOneWidget);
+    expect(find.text('Opens after step 1'), findsNWidgets(2));
+    expect(find.text('Upload'), findsOneWidget);
     expect(find.text('Replace'), findsOneWidget);
     // Sent and approved are counted apart (Dec 23: "0/4" beside four
     // "Waiting for review" lines read as nothing sent).
@@ -212,6 +329,37 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('1/5 approved'), findsOneWidget);
+  });
+
+  testWidgets('step 1: the faces are compared after the photo checks, then the '
+      'papers open', (tester) async {
+    final repo = _Step1('pass');
+    await _openStep1(tester, repo);
+    expect(repo.calls, ['submit', 'checks', 'faces']);
+    expect(find.byKey(const Key('identity-passed')), findsOneWidget);
+    expect(find.text('Checked'), findsNWidgets(2));
+    expect(find.text('Replace'), findsNothing);
+    expect(find.text('Opens after step 1'), findsNothing);
+    expect(find.text('Upload'), findsNWidgets(3));
+  });
+
+  testWidgets('step 1: different faces ask for both again', (tester) async {
+    await _openStep1(tester, _Step1('reject'));
+    expect(find.byKey(const Key('identity-todo')), findsOneWidget);
+    expect(find.text('Faces look different'), findsNWidgets(2));
+    expect(find.text('Replace'), findsNWidgets(2));
+    expect(find.text('Opens after step 1'), findsNWidgets(3));
+  });
+
+  testWidgets('step 1: a face check that is down says so and tries again', (
+    tester,
+  ) async {
+    final repo = _Step1(null);
+    await _openStep1(tester, repo);
+    expect(find.textContaining('Our staff will check your'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('face-retry')));
+    await tester.pump(const Duration(seconds: 1));
+    expect(repo.calls.where((c) => c == 'faces'), hasLength(2));
   });
 
   testWidgets('documents page finishes an upload cut off by Android', (

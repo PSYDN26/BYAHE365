@@ -45,4 +45,11 @@ abstract interface class KycRepository {
     Map<String, Object?> hints, {
     String? idNumber,
   });
+
+  /// Where this person is in step 1.
+  Future<IdentityState> identity();
+
+  /// Asks the server to compare the ID with the live selfie. Returns `pass`,
+  /// `staff`, `reject`, `none` or `changed`. The score never comes back.
+  Future<String> checkFaces();
 }

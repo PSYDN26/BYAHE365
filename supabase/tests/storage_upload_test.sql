@@ -31,10 +31,10 @@ set local role authenticated;
 -- Rider (pending review) sends KYC files.
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000005a2","role":"authenticated"}';
 select lives_ok($$insert into storage.objects (bucket_id, name, owner_id)
-  values ('kyc', '00000000-0000-0000-0000-0000000005a2/drivers_license-1.webp', '00000000-0000-0000-0000-0000000005a2')$$,
+  values ('kyc', '00000000-0000-0000-0000-0000000005a2/government_id-1.webp', '00000000-0000-0000-0000-0000000005a2')$$,
   'rider uploads a KYC file');
 select lives_ok($$insert into core.kyc_documents (doc_type, storage_path, notice_version)
-  values ('drivers_license', '00000000-0000-0000-0000-0000000005a2/drivers_license-1.webp', 'kyc-v1')$$,
+  values ('government_id', '00000000-0000-0000-0000-0000000005a2/government_id-1.webp', 'kyc-v1')$$,
   'rider records the KYC document');
 select throws_ok($$insert into storage.objects (bucket_id, name, owner_id)
   values ('kyc', '00000000-0000-0000-0000-0000000005a1/selfie-1.webp', '00000000-0000-0000-0000-0000000005a2')$$,

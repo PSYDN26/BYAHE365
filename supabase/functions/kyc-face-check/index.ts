@@ -1,0 +1,84 @@
+// POST /kyc-face-check — the signed-in person's newest ID photo against their
+// newest live selfie (B365-082, D56). Answers {result}:
+//   pass    KYC is done          staff   our staff look at it
+//   reject  sent back, the reason is on the paper      none  nothing to check
+//
+// The faces are compared HERE, not on the phone, so a changed app can't send
+// its own score. The rules are in SQL (core.kyc_save_face_check). The model
+// files are in the private bucket kyc-engine (staging-db.yml, step kyc-engine).
+// No picture and no face description is stored or logged.
+import { createClient } from "npm:@supabase/supabase-js@2";
+import { db } from "../_shared/db.ts";
+import { corsHeaders, fail, json } from "../_shared/http.ts";
+import { checkFaces } from "../_shared/face/check.ts";
+import { FaceEngine, likeness } from "../_shared/face/engine.ts";
+import { open } from "../_shared/face/pictures.ts";
+
+const url = Deno.env.get("SUPABASE_URL")!;
+const options = { auth: { persistSession: false, autoRefreshToken: false } };
+const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, options);
+
+async function file(bucket: string, path: string): Promise<Uint8Array<ArrayBuffer>> {
+  const { data, error } = await admin.storage.from(bucket).download(path);
+  if (error || !data) throw new Error(`no file in ${bucket}`);
+  return new Uint8Array(await data.arrayBuffer());
+}
+
+// Kept while this instance lives, so the next check starts at once.
+let engine: Promise<FaceEngine> | undefined;
+function faceEngine(): Promise<FaceEngine> {
+  engine ??= FaceEngine.open((name) => file("kyc-engine", name)).catch((e) => {
+    engine = undefined;
+    throw e;
+  });
+  return engine;
+}
+
+/** After a deploy (staging-db.yml): the model files load, and a check fits in the time limit. */
+async function probe(): Promise<Response> {
+  const at = performance.now();
+  const e = await faceEngine();
+  const opened = performance.now();
+  const p = { data: new Uint8Array(1650 * 1550 * 4).map((_, i) => (i * 7919) >> 5), width: 1650, height: 1550 };
+  const faces = checkFaces(e, p, p);
+  const face = { x: 0, y: 0, w: 300, h: 400, score: 1, points: [[90, 160], [210, 160], [150, 230], [100, 310], [200, 310]] as [number, number][] };
+  const self = likeness(e.describe(p, face), e.describe(p, face));
+  return json(200, {
+    engine: faces.engine,
+    self: Math.round(self * 1000) / 1000,
+    open_ms: Math.round(opened - at),
+    check_ms: Math.round(performance.now() - opened),
+  });
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "POST") return fail(405, "method_not_allowed", "Use POST.");
+  const token = req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
+  if (!token) return fail(401, "no_session", "Please sign in again.");
+  if (token === Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")) return await probe();
+  const { data, error } = await admin.auth.getUser(token);
+  const user = data?.user;
+  if (error || !user) return fail(401, "no_session", "Please sign in again.");
+
+  try {
+    const sql = db();
+    const [{ task }] = await sql`select core.kyc_face_task(${user.id}::uuid) as task`;
+    if (!task) return json(200, { result: "none" });
+    const [e, idBytes, selfieBytes] = await Promise.all([
+      faceEngine(),
+      file("kyc", task.id_path),
+      file("kyc", task.selfie_path),
+    ]);
+    const start = performance.now();
+    const check = checkFaces(e, await open(idBytes), await open(selfieBytes));
+    const [{ result }] = await sql`select core.kyc_save_face_check(${user.id}::uuid, ${task.id_doc}::uuid,
+      ${task.selfie_doc}::uuid, ${sql.json(check)}) as result`;
+    console.log(JSON.stringify({ result, ms: Math.round(performance.now() - start) }));
+    return json(200, { result });
+  } catch (e) {
+    // The papers stay "waiting", so staff see them. The app can try again.
+    console.error("kyc-face-check", e instanceof Error ? e.message : "failed");
+    return fail(503, "check_unavailable", "We could not run the face check now. Our staff will check your papers.");
+  }
+});

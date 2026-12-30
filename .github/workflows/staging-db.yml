@@ -18,6 +18,9 @@ name: Staging database and functions
 #   functions-external  sms-send (Semaphore), notify-send (FCM), ops-watch
 #                   (Semaphore credit). Only after Sherwin says go: sms-send
 #                   makes real OTP texts once the Auth Send SMS hook uses it.
+#   kyc-engine      puts the face match model files (OpenCV Zoo, checked by hash)
+#                   in the private bucket kyc-engine, deploys kyc-face-check and
+#                   tries it with made-up pictures (B365-082).
 #   diagnose-quotes read only: counts and ages for recent fee quotes and
 #                   quote errors. Prints no ids, phones or names (logs are public).
 #   diagnose-riders read only: status steps and ages of recent orders that have a
@@ -45,7 +48,7 @@ on:
         description: What to do
         required: true
         type: choice
-        options: [status, repair-history, dry-run, push, functions, functions-external, staff-invite, diagnose-quotes, diagnose-riders, diagnose-alerts, diagnose-promotions, push-cron, reset-inventory, reset-dry-run, reset-wipe]
+        options: [status, repair-history, dry-run, push, functions, functions-external, kyc-engine, staff-invite, diagnose-quotes, diagnose-riders, diagnose-alerts, diagnose-promotions, push-cron, reset-inventory, reset-dry-run, reset-wipe]
       staff_email:
         description: staff-invite only - work email of the new staff member
         required: false
@@ -168,7 +171,7 @@ jobs:
         if: inputs.step == 'functions'
         run: |
           set -euo pipefail
-          for f in account-delete staff-mfa-prepare quote-create order-place order-move rider-grab order-items-unavailable call-ice turn-usage; do
+          for f in account-delete staff-mfa-prepare quote-create order-place order-move rider-grab order-items-unavailable call-ice turn-usage kyc-face-check; do
             supabase functions deploy "$f" --remote="$PROJECT_REF" --use-api --yes --log-level info
           done
           supabase functions deploy otp-ticket --remote="$PROJECT_REF" --use-api --yes --log-level info --no-verify-jwt
@@ -181,6 +184,35 @@ jobs:
           set -euo pipefail
           for f in sms-send notify-send ops-watch; do
             supabase functions deploy "$f" --remote="$PROJECT_REF" --use-api --yes --log-level info --no-verify-jwt
+          done
+
+      - name: Face match (model files, function, trial run)
+        if: inputs.step == 'kyc-engine'
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/zoo /tmp/engine
+          zoo=https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models
+          curl -fsSL -o /tmp/zoo/face_detection_yunet_2023mar.onnx $zoo/face_detection_yunet/face_detection_yunet_2023mar.onnx
+          curl -fsSL -o /tmp/zoo/face_recognition_sface_2021dec.onnx $zoo/face_recognition_sface/face_recognition_sface_2021dec.onnx
+          python3 -m venv /tmp/py && /tmp/py/bin/pip install -q onnx==1.24.0 numpy==2.5.3
+          /tmp/py/bin/python tools/face-engine/export.py /tmp/zoo /tmp/engine
+          for f in yunet.bin sface.bin; do
+            grep -q "$(sha256sum /tmp/engine/$f | cut -d' ' -f1)" supabase/functions/_shared/face/engine.ts \
+              || { echo "::error::$f is not the file that engine.ts expects"; exit 1; }
+          done
+          key=$(curl -fsS -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            "https://api.supabase.com/v1/projects/$PROJECT_REF/api-keys?reveal=true" | jq -r '.[] | select(.name == "service_role") | .api_key')
+          echo "::add-mask::$key"
+          test -n "$key"
+          for f in yunet.bin sface.bin; do
+            curl -fsS -X POST "https://$PROJECT_REF.supabase.co/storage/v1/object/kyc-engine/$f" -H "Authorization: Bearer $key" \
+              -H "apikey: $key" -H "x-upsert: true" -H "Content-Type: application/octet-stream" --data-binary "@/tmp/engine/$f" > /dev/null
+          done
+          supabase functions deploy kyc-face-check --remote="$PROJECT_REF" --use-api --yes --log-level info
+          sleep 5
+          for i in 1 2 3; do
+            curl -sS -w ' %{http_code} %{time_total}s\n' -X POST "https://$PROJECT_REF.supabase.co/functions/v1/kyc-face-check" \
+              -H "Authorization: Bearer $key" -H "apikey: $key"
           done
 
       - name: Make a staff set-up code (printed encrypted only)

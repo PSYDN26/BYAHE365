@@ -50,23 +50,35 @@ class FaceSpot {
   double get cy => top + height / 2;
 }
 
-/// The steps of the live selfie, in the order the person does them. [closer]
-/// and [turn] change places at random.
-enum LiveStep { oval, closer, turn, colors }
+/// The steps of the live selfie, in this order: the last one before the colors
+/// brings the face close, so that the screen light is strong on it.
+enum LiveStep { oval, turn, closer, colors }
 
-/// Soft screen colors. Slow and pale on purpose: fast or strong flashes can
-/// trigger seizures.
+/// The screen colors. Full red, green and blue give the most light and are the
+/// easiest to tell apart on skin and in the eyes. Each stays about a second:
+/// far under the three flashes a second that can trigger seizures.
 enum LiveColor {
-  coral(0xFFFF9E8F),
-  green(0xFF9BE8A8),
-  blue(0xFF8FB8FF);
+  red(0xFFFF0000),
+  green(0xFF00FF00),
+  blue(0xFF0000FF);
 
   const LiveColor(this.argb);
   final int argb;
 }
 
+/// How many colors one person sees.
+const liveColorCount = 4;
+
+/// Red, green and blue in a random order, and one of them a second time (never
+/// twice in a row). A recording can't know the order.
+List<LiveColor> liveColorOrder(math.Random random) {
+  final all = [...LiveColor.values]..shuffle(random);
+  return [...all, all[random.nextInt(all.length - 1)]];
+}
+
 /// What the live selfie found. Every step is true only when it was really
-/// seen; a skipped or unclear step is false and staff look closer.
+/// seen; a skipped or unclear step is false and staff look closer. [colors]
+/// only says that all color pictures were taken: the server reads them.
 @immutable
 class LiveResult {
   const LiveResult({
@@ -95,6 +107,9 @@ const ovalMaxSize = 0.58;
 
 /// "Closer" = the face looks this much bigger than in the first picture.
 const closerFactor = 1.25;
+
+/// And at least this big, or the light of the screen is too weak on the face.
+const closerMinSize = 0.5;
 
 /// Degrees: up to [straightYaw] counts as straight, from [turnYaw] as turned.
 const straightYaw = 12.0;
@@ -129,9 +144,17 @@ const turnYaw = 18.0;
       }
       return (done: true, hint: 'Good.');
     case LiveStep.closer:
-      return f.size >= (first?.size ?? ovalMinSize) * closerFactor
-          ? (done: true, hint: 'Good.')
-          : (done: false, hint: 'Slowly move closer to the camera.');
+      final need = math.max(
+        (first?.size ?? ovalMinSize) * closerFactor,
+        closerMinSize,
+      );
+      if (f.size < need) {
+        return (done: false, hint: 'Slowly move closer to the camera.');
+      }
+      if (f.yaw.abs() > straightYaw) {
+        return (done: false, hint: 'Now look straight at the camera.');
+      }
+      return (done: true, hint: 'Good.');
     case LiveStep.turn:
       return f.yaw.abs() >= turnYaw
           ? (done: true, hint: 'Good.')
@@ -141,36 +164,8 @@ const turnYaw = 18.0;
   }
 }
 
-/// Did the light on the face change with the screen colors?
-///
-/// [light] is the average color of the face under each screen color. Under
-/// coral the red part must be higher than under the other two, and so on. In
-/// bright daylight the screen is too weak and this is false ("not clear").
-bool colorsFollowed(Map<LiveColor, ({double r, double g, double b})> light) {
-  if (light.length < LiveColor.values.length) return false;
-  double part(LiveColor under, LiveColor channel) {
-    final c = light[under]!;
-    final sum = c.r + c.g + c.b;
-    if (sum <= 0) return 0;
-    return switch (channel) {
-          LiveColor.coral => c.r,
-          LiveColor.green => c.g,
-          LiveColor.blue => c.b,
-        } /
-        sum;
-  }
-
-  var total = 0.0;
-  for (final c in LiveColor.values) {
-    final others = LiveColor.values.where((o) => o != c);
-    final rise =
-        part(c, c) -
-        others.map((o) => part(o, c)).reduce((a, b) => a + b) / others.length;
-    if (rise < 0.004) return false;
-    total += rise;
-  }
-  return total >= 0.015;
-}
+/// One picture under one screen color.
+typedef LiveLook = ({LiveColor color, Uint8List shot, FaceSpot? face});
 
 /// Pictures of one live selfie. Sent to an isolate, so plain data only.
 @immutable
@@ -180,7 +175,7 @@ class LiveShots {
     required this.face,
     this.closer,
     this.turn,
-    this.colors = const {},
+    this.looks = const [],
   });
 
   final Uint8List first;
@@ -189,15 +184,18 @@ class LiveShots {
   final FaceSpot? face;
   final Uint8List? closer;
   final Uint8List? turn;
-  final Map<LiveColor, (Uint8List, FaceSpot?)> colors;
+
+  /// In the order the screen showed the colors.
+  final List<LiveLook> looks;
 }
 
-/// Checks the colors and puts all pictures on ONE sheet: the straight picture
-/// big on the left, then closer and turned, then the three colors. One file
-/// keeps storage, retention and erasing the same as for other papers.
-({Uint8List sheet, Uint8List first, bool colorsOk}) buildLiveSheet(
-  LiveShots s,
-) {
+/// Puts all pictures on ONE sheet, so storage, retention and erasing stay the
+/// same as for other papers. The server reads the parts at these places
+/// (supabase/functions/_shared/face/sheet.ts): keep both sides the same.
+///
+/// Straight picture big on the left, closer and turned beside it. Per color:
+/// the whole picture, a bar with the color that was on, and the face alone.
+({Uint8List sheet, Uint8List first}) buildLiveSheet(LiveShots s) {
   img.Image? open(Uint8List? b) {
     final d = b == null ? null : img.decodeImage(b);
     return d == null ? null : img.bakeOrientation(d);
@@ -206,23 +204,14 @@ class LiveShots {
   final first = open(s.first);
   if (first == null) throw const FormatException('unreadable picture');
 
-  final light = <LiveColor, ({double r, double g, double b})>{};
-  final colorPics = <LiveColor, img.Image>{};
-  for (final MapEntry(:key, value: (bytes, face)) in s.colors.entries) {
-    final pic = open(bytes);
-    if (pic == null) continue;
-    colorPics[key] = pic;
-    if (face != null) light[key] = faceLight(pic, face);
-  }
-
-  final out = img.Image(width: 1650, height: 1200)
+  final out = img.Image(width: 1650, height: 1550)
     ..clear(img.ColorRgb8(255, 255, 255));
-  void put(img.Image? p, FaceSpot? face, int x, int y, int w, int h) {
+  void put(img.Image? p, int x, int y, int w, int h) {
     if (p == null) return;
     img.compositeImage(
       out,
       img.copyResize(
-        _portrait(p, face?.cx ?? 0.5),
+        p,
         width: w,
         height: h,
         interpolation: img.Interpolation.average,
@@ -232,16 +221,40 @@ class LiveShots {
     );
   }
 
-  put(first, s.face, 0, 0, 900, 1200);
-  put(open(s.closer), null, 900, 0, 450, 600);
-  put(open(s.turn), null, 900, 600, 450, 600);
-  for (final c in LiveColor.values) {
-    put(colorPics[c], s.colors[c]?.$2, 1350, c.index * 400, 300, 400);
+  img.Image? upright(img.Image? p, FaceSpot? f) =>
+      p == null ? null : _portrait(p, f?.cx ?? 0.5);
+
+  put(upright(first, s.face), 0, 0, 750, 1000);
+  put(upright(open(s.closer), null), 750, 0, 450, 600);
+  put(upright(open(s.turn), null), 1200, 0, 450, 600);
+  // The person holds still, so a face lost in one picture is about where it
+  // was in another one.
+  final anyFace = s.looks.map((l) => l.face).nonNulls.firstOrNull;
+  for (final (i, look) in s.looks.take(liveColorCount).indexed) {
+    final pic = open(look.shot);
+    if (pic == null) continue;
+    final face = look.face ?? anyFace;
+    put(upright(pic, face), 750 + i * 225, 600, 225, 300);
+    final c = look.color.argb;
+    img.fillRect(
+      out,
+      x1: 750 + i * 225,
+      y1: 900,
+      x2: 750 + i * 225 + 224,
+      y2: 999,
+      color: img.ColorRgb8(c >> 16 & 255, c >> 8 & 255, c & 255),
+    );
+    put(
+      face == null ? upright(pic, null) : _faceCut(pic, face),
+      i * 412,
+      1000,
+      412,
+      550,
+    );
   }
   return (
-    sheet: img.encodeJpg(out, quality: 90),
+    sheet: img.encodeJpg(out, quality: 95),
     first: img.encodeJpg(_portrait(first, s.face?.cx ?? 0.5), quality: 90),
-    colorsOk: colorsFollowed(light),
   );
 }
 
@@ -262,37 +275,16 @@ img.Image _portrait(img.Image p, double cx) {
   return img.copyCrop(p, x: x, y: 0, width: w, height: p.height);
 }
 
-/// Average color of the middle of the face (no hair, no background).
-@visibleForTesting
-({double r, double g, double b}) faceLight(img.Image p, FaceSpot f) {
-  final x0 = ((f.left + f.width * 0.25) * p.width).round().clamp(
-    0,
-    p.width - 1,
+/// The face with a little space around it, 3:4. Kept inside the picture.
+img.Image _faceCut(img.Image p, FaceSpot f) {
+  var w = f.width * p.width * 1.5;
+  w = math.min(w, math.min(p.width.toDouble(), p.height * 3 / 4));
+  final h = w * 4 / 3;
+  return img.copyCrop(
+    p,
+    x: (f.cx * p.width - w / 2).clamp(0, p.width - w).round(),
+    y: (f.cy * p.height - h / 2).clamp(0, p.height - h).round(),
+    width: w.floor(),
+    height: h.floor(),
   );
-  final x1 = ((f.left + f.width * 0.75) * p.width).round().clamp(
-    x0 + 1,
-    p.width,
-  );
-  final y0 = ((f.top + f.height * 0.25) * p.height).round().clamp(
-    0,
-    p.height - 1,
-  );
-  final y1 = ((f.top + f.height * 0.8) * p.height).round().clamp(
-    y0 + 1,
-    p.height,
-  );
-  var r = 0.0;
-  var g = 0.0;
-  var b = 0.0;
-  var n = 0;
-  for (var y = y0; y < y1; y += 2) {
-    for (var x = x0; x < x1; x += 2) {
-      final px = p.getPixel(x, y);
-      r += px.r;
-      g += px.g;
-      b += px.b;
-      n++;
-    }
-  }
-  return (r: r / n, g: g / n, b: b / n);
 }

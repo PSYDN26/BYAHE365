@@ -52,6 +52,12 @@ final myKycProvider = FutureProvider<List<KycDocument>>((ref) {
   return ref.watch(kycRepositoryProvider).mine();
 });
 
+/// Step 1 of every account: ID and live selfie (B365-082).
+final myIdentityProvider = FutureProvider<IdentityState>((ref) {
+  ref.watch(authSessionProvider.select((s) => s.value?.userId));
+  return ref.watch(kycRepositoryProvider).identity();
+});
+
 /// Server-side COD eligibility; fail closed if it cannot be confirmed.
 final myCodEligibleProvider = FutureProvider<bool>((ref) {
   ref.watch(authSessionProvider.select((s) => s.value?.userId));

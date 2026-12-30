@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:feature_profile/feature_profile.dart';
@@ -23,8 +24,6 @@ Uint8List shot(int r, int g, int b, {int w = 90, int h = 160}) => img.encodeJpg(
   img.Image(width: w, height: h)..clear(img.ColorRgb8(r, g, b)),
 );
 
-typedef Light = ({double r, double g, double b});
-
 void main() {
   test('oval: one straight face, in the middle, at a normal distance', () {
     String hint(List<FaceSpot> f) => checkStep(LiveStep.oval, f).hint;
@@ -43,6 +42,19 @@ void main() {
     expect(closer(0.4), isFalse);
     expect(closer(0.48), isFalse);
     expect(closer(0.51), isTrue);
+    // Small first face: still close enough for the light of the screen.
+    expect(
+      checkStep(LiveStep.closer, [
+        face(),
+      ], first: face(size: 0.25)).done,
+      isFalse,
+    );
+    expect(
+      checkStep(LiveStep.closer, [
+        face(size: 0.6, yaw: 25),
+      ], first: face()).hint,
+      contains('straight'),
+    );
   });
 
   test('turn: either side counts, a small move does not', () {
@@ -52,60 +64,44 @@ void main() {
     expect(turn(-20), isTrue);
   });
 
-  group('colors', () {
-    const coral = (r: 128.0, g: 100.0, b: 90.0);
-    const green = (r: 118.0, g: 110.0, b: 90.0);
-    const blue = (r: 118.0, g: 100.0, b: 100.0);
-
-    test('the light on the face follows the screen', () {
-      expect(
-        colorsFollowed({
-          LiveColor.coral: coral,
-          LiveColor.green: green,
-          LiveColor.blue: blue,
-        }),
-        isTrue,
-      );
-    });
-
-    test('a recording has the wrong colors, sunlight has no change', () {
-      expect(
-        colorsFollowed({
-          LiveColor.coral: blue,
-          LiveColor.green: coral,
-          LiveColor.blue: green,
-        }),
-        isFalse,
-      );
-      expect(
-        colorsFollowed({for (final c in LiveColor.values) c: coral}),
-        isFalse,
-      );
-      expect(colorsFollowed({LiveColor.coral: coral}), isFalse);
-    });
+  test('colors: all three, one twice, never the same twice in a row', () {
+    final seen = <String>{};
+    for (var i = 0; i < 60; i++) {
+      final o = liveColorOrder(math.Random(i));
+      expect(o, hasLength(liveColorCount));
+      expect(o.toSet(), hasLength(3));
+      expect(o[3], isNot(o[2]));
+      seen.add(o.map((c) => c.name).join());
+    }
+    expect(seen.length, 12);
   });
 
-  test('one sheet holds every picture, also from a wide laptop camera', () {
+  test('one sheet holds every picture at the places the server reads', () {
     final built = buildLiveSheet(
       LiveShots(
         first: shot(200, 0, 0, w: 320, h: 180),
         face: face(),
         turn: shot(0, 0, 200),
-        colors: {
-          LiveColor.coral: (shot(140, 100, 90), face()),
-          LiveColor.green: (shot(120, 120, 90), face()),
-          LiveColor.blue: (shot(120, 100, 110), face()),
-        },
+        looks: [
+          (color: LiveColor.blue, shot: shot(60, 60, 140), face: face()),
+          (color: LiveColor.red, shot: shot(140, 60, 60), face: null),
+        ],
       ),
     );
     final sheet = img.decodeJpg(built.sheet)!;
-    expect((sheet.width, sheet.height), (1650, 1200));
-    expect(sheet.getPixel(450, 600).r, greaterThan(180));
+    expect((sheet.width, sheet.height), (1650, 1550));
+    expect(sheet.getPixel(375, 500).r, greaterThan(180));
     // Skipped step: empty (white). Turned: blue.
-    expect(sheet.getPixel(1100, 300).g, greaterThan(240));
-    expect(sheet.getPixel(1100, 900).b, greaterThan(180));
-    expect(sheet.getPixel(1500, 200).r, closeTo(140, 6));
-    expect(built.colorsOk, isTrue);
+    expect(sheet.getPixel(975, 300).g, greaterThan(240));
+    expect(sheet.getPixel(1425, 300).b, greaterThan(180));
+    // Per color: the whole picture, the bar, the face.
+    expect(sheet.getPixel(860, 750).b, closeTo(140, 6));
+    expect(sheet.getPixel(860, 950).b, greaterThan(245));
+    expect(sheet.getPixel(206, 1275).b, closeTo(140, 6));
+    expect(sheet.getPixel(1085, 950).r, greaterThan(245));
+    expect(sheet.getPixel(618, 1275).r, closeTo(140, 6));
+    // Two colors only: the other bars stay white.
+    expect(sheet.getPixel(1310, 950).g, greaterThan(240));
     final first = img.decodeJpg(built.first)!;
     expect(first.width / first.height, closeTo(3 / 4, 0.01));
   });

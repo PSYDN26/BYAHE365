@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:byahe_ui/byahe_ui.dart';
 import 'package:feature_profile/src/live_selfie/face_reader.dart';
 import 'package:feature_profile/src/live_selfie/live_camera.dart';
+import 'package:feature_profile/src/live_selfie/live_screen.dart';
 import 'package:feature_profile/src/live_selfie/live_steps.dart';
 import 'package:feature_profile/src/media/webp_photo.dart';
 import 'package:flutter/foundation.dart';
@@ -28,26 +29,37 @@ class LiveSelfiePlainCamera extends LiveSelfieOutcome {
   const LiveSelfiePlainCamera();
 }
 
-/// The live selfie, no ID in the hand (B365-081). Oval, closer, head turn and
-/// soft screen colors. No step can lock a person out: each can be skipped
-/// after a while, and staff decide then.
+/// The server compares faces and reads the light on this picture: fine detail.
+Future<WebpPhoto> _sheetToWebp(Uint8List jpeg) => toWebp(jpeg, quality: 90);
+
+/// The live selfie, no ID in the hand (B365-081, B365-082). Oval, head turn,
+/// closer, then the whole screen shines red, green and blue on the face. No
+/// step can lock a person out: each can be skipped after a while, and staff
+/// decide then.
 class LiveSelfieScreen extends StatefulWidget {
   const LiveSelfieScreen({
     super.key,
     this.camera,
+    this.screen,
     this.faces = readFaces,
-    this.encode = toWebp,
+    this.encode = _sheetToWebp,
     this.random,
     this.skipAfter = const Duration(seconds: 15),
     this.pause = const Duration(milliseconds: 250),
+    this.colorTime = const Duration(milliseconds: 1000),
   });
 
   final LiveCamera? camera;
+  final LiveScreen? screen;
   final Future<List<FaceSpot>> Function(Uint8List jpeg) faces;
   final Future<WebpPhoto> Function(Uint8List jpeg) encode;
   final math.Random? random;
   final Duration skipAfter;
   final Duration pause;
+
+  /// How long a color shines before the picture. Never under 400 ms: more
+  /// than three flashes in a second can trigger seizures.
+  final Duration colorTime;
 
   @override
   State<LiveSelfieScreen> createState() => _LiveSelfieScreenState();
@@ -58,13 +70,17 @@ enum _Phase { intro, opening, steps, saving, noCamera }
 class _LiveSelfieScreenState extends State<LiveSelfieScreen>
     with WidgetsBindingObserver {
   late final LiveCamera _camera = widget.camera ?? DeviceLiveCamera();
+  late final LiveScreen _screen = widget.screen ?? DeviceLiveScreen();
   late final math.Random _random = widget.random ?? math.Random.secure();
 
   _Phase _phase = _Phase.intro;
   bool _useColors = true;
   LiveStep _step = LiveStep.oval;
   late List<LiveStep> _order;
-  LiveColor? _color;
+
+  /// Covers everything, also the top bar, while the screen is the lamp.
+  Color? _light;
+  String _lightText = '';
   String _hint = '';
   bool _canSkip = false;
   bool _skip = false;
@@ -89,6 +105,7 @@ class _LiveSelfieScreenState extends State<LiveSelfieScreen>
     _closed = true;
     WidgetsBinding.instance.removeObserver(this);
     unawaited(_camera.close());
+    unawaited(_screen.restore());
     super.dispose();
   }
 
@@ -104,19 +121,25 @@ class _LiveSelfieScreenState extends State<LiveSelfieScreen>
       if (mounted) setState(() => _phase = _Phase.noCamera);
       return;
     }
-    final middle = [LiveStep.closer, LiveStep.turn]..shuffle(_random);
     setState(() {
       _phase = _Phase.steps;
       _order = [
         LiveStep.oval,
-        ...middle,
+        LiveStep.turn,
+        LiveStep.closer,
         if (_useColors) LiveStep.colors,
       ];
     });
     try {
       await _run();
     } on Object {
-      if (mounted && !_closed) setState(() => _phase = _Phase.noCamera);
+      unawaited(_screen.restore());
+      if (mounted && !_closed) {
+        setState(() {
+          _light = null;
+          _phase = _Phase.noCamera;
+        });
+      }
     }
   }
 
@@ -126,10 +149,10 @@ class _LiveSelfieScreenState extends State<LiveSelfieScreen>
     Uint8List? closer;
     Uint8List? turned;
     final seen = <LiveStep>{};
-    final colors = <LiveColor, (Uint8List, FaceSpot?)>{};
+    var looks = const <LiveLook>[];
     for (final step in _order) {
       if (step == LiveStep.colors) {
-        await _runColors(colors);
+        looks = await _runColors();
         if (_closed) return;
         continue;
       }
@@ -150,7 +173,6 @@ class _LiveSelfieScreenState extends State<LiveSelfieScreen>
     if (_closed || first == null) return;
     setState(() {
       _phase = _Phase.saving;
-      _color = null;
     });
     final built = await compute(
       buildLiveSheet,
@@ -159,7 +181,7 @@ class _LiveSelfieScreenState extends State<LiveSelfieScreen>
         face: firstFace,
         closer: closer,
         turn: turned,
-        colors: colors,
+        looks: looks,
       ),
     );
     final photo = await widget.encode(built.sheet);
@@ -172,7 +194,9 @@ class _LiveSelfieScreenState extends State<LiveSelfieScreen>
           oval: seen.contains(LiveStep.oval),
           closer: seen.contains(LiveStep.closer),
           turn: seen.contains(LiveStep.turn),
-          colors: built.colorsOk,
+          colors:
+              looks.length == liveColorCount &&
+              looks.every((l) => l.face != null),
         ),
       )),
     );
@@ -220,29 +244,56 @@ class _LiveSelfieScreenState extends State<LiveSelfieScreen>
     }
   }
 
-  /// Three soft colors in a random order, each a bit over one second.
-  Future<void> _runColors(Map<LiveColor, (Uint8List, FaceSpot?)> out) async {
-    await _camera.holdExposure();
-    for (final c in [...LiveColor.values]..shuffle(_random)) {
-      if (_closed) return;
-      setState(() {
-        _step = LiveStep.colors;
-        _color = c;
-        _hint = 'Hold still and look at the camera.';
-        _canSkip = false;
-      });
-      // The fade takes 0.6 s, then the camera needs a moment.
-      await Future<void>.delayed(const Duration(milliseconds: 1100));
-      if (_closed) return;
-      final shot = await _camera.shoot();
-      FaceSpot? face;
-      try {
-        final f = await widget.faces(shot);
-        face = f.length == 1 ? f.single : null;
-      } on Object {
-        face = null;
+  /// The whole screen shines in [liveColorCount] colors at full brightness.
+  /// Once more when the face was lost on the way. The server then checks that
+  /// these colors, in this order, show on the skin and in the eyes.
+  Future<List<LiveLook>> _runColors() async {
+    var looks = const <LiveLook>[];
+    try {
+      await _screen.light();
+      for (var round = 0; round < 2; round++) {
+        if (_closed) return looks;
+        setState(() {
+          _step = LiveStep.colors;
+          _canSkip = false;
+          _light = Colors.white;
+          _lightText = round == 0
+              ? 'Stay this close and hold still.\n'
+                    'The whole screen will change color.'
+              : 'We lost your face. Stay close and hold still.\n'
+                    'One more time.';
+        });
+        await Future<void>.delayed(widget.colorTime * 2);
+        if (_closed) return looks;
+        // Fixed on the white light, so the camera does not hide the colors.
+        await _camera.holdExposure();
+        var facesWork = true;
+        final now = <LiveLook>[];
+        for (final c in liveColorOrder(_random)) {
+          if (_closed) return looks;
+          setState(() {
+            _light = Color(c.argb);
+            _lightText = '';
+          });
+          await Future<void>.delayed(widget.colorTime);
+          if (_closed) return looks;
+          final shot = await _camera.shoot();
+          FaceSpot? face;
+          try {
+            final f = await widget.faces(shot);
+            face = f.length == 1 ? f.single : null;
+          } on Object {
+            facesWork = false;
+          }
+          now.add((color: c, shot: shot, face: face));
+        }
+        looks = now;
+        if (!facesWork || looks.every((l) => l.face != null)) break;
       }
-      out[c] = (shot, face);
+      return looks;
+    } finally {
+      await _screen.restore();
+      if (mounted && !_closed) setState(() => _light = null);
     }
   }
 
@@ -254,14 +305,40 @@ class _LiveSelfieScreenState extends State<LiveSelfieScreen>
   };
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Live selfie')),
-    body: switch (_phase) {
-      _Phase.intro => _intro(),
-      _Phase.noCamera => _noCamera(),
-      _Phase.opening => const LoadingView(),
-      _Phase.steps || _Phase.saving => _live(),
-    },
+  Widget build(BuildContext context) => Stack(
+    children: [
+      Scaffold(
+        appBar: AppBar(title: const Text('Live selfie')),
+        body: switch (_phase) {
+          _Phase.intro => _intro(),
+          _Phase.noCamera => _noCamera(),
+          _Phase.opening => const LoadingView(),
+          _Phase.steps || _Phase.saving => _live(),
+        },
+      ),
+      // Over the camera view, not instead of it: a browser stops a camera
+      // view that leaves the page.
+      if (_light case final light?)
+        Positioned.fill(
+          child: Material(
+            key: const Key('live-light'),
+            color: light,
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(BSpace.lg),
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    _lightText,
+                    textAlign: TextAlign.center,
+                    style: bText(20, weight: FontWeight.w800, height: 1.4),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+    ],
   );
 
   Widget _intro() => ListView(
@@ -279,9 +356,9 @@ class _LiveSelfieScreenState extends State<LiveSelfieScreen>
       const SizedBox(height: BSpace.lg),
       for (final (icon, text) in const [
         (FA.faceSmile, 'Put your face in the oval'),
-        (FA.magnifyingGlassPlus, 'Move closer to the camera'),
         (FA.arrowsLeftRight, 'Turn your head to one side'),
-        (FA.palette, 'Hold still while the screen slowly changes color'),
+        (FA.magnifyingGlassPlus, 'Move closer to the camera'),
+        (FA.palette, 'Hold still while the whole screen changes color'),
       ])
         Padding(
           padding: const EdgeInsets.only(bottom: BSpace.sm),
@@ -297,8 +374,11 @@ class _LiveSelfieScreenState extends State<LiveSelfieScreen>
         ),
       const SizedBox(height: BSpace.sm),
       Text(
-        'Stay out of bright sunlight and turn your screen brightness up. '
-        'Take off your cap, mask and dark glasses.',
+        kIsWeb
+            ? 'Stay out of bright sunlight. Turn your screen brightness all '
+                  'the way up. Take off your cap, mask and glasses.'
+            : 'Stay out of bright sunlight. Your screen gets very bright for '
+                  'a few seconds. Take off your cap, mask and glasses.',
         style: bText(12, color: BColors.s500, height: 1.45),
       ),
       SwitchListTile(
@@ -307,6 +387,7 @@ class _LiveSelfieScreenState extends State<LiveSelfieScreen>
         value: _useColors,
         title: const Text('Screen color check'),
         subtitle: const Text(
+          'The screen shines red, green and blue, about one color a second. '
           'Turn this off if you are sensitive to light changes. Our staff '
           'then check your selfie.',
         ),
@@ -353,9 +434,8 @@ class _LiveSelfieScreenState extends State<LiveSelfieScreen>
   Widget _live() {
     final saving = _phase == _Phase.saving;
     final closer = _step == LiveStep.closer;
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 600),
-      color: _color == null ? Colors.white : Color(_color!.argb),
+    return Container(
+      color: Colors.white,
       padding: const EdgeInsets.all(BSpace.lg),
       child: Column(
         children: [

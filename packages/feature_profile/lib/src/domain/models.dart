@@ -130,8 +130,30 @@ class CodLimits {
 
 /// Consent text version saved with each KYC upload (kycConsentText in
 /// kyc_screen.dart). kyc-v2 added the free photo checks, kyc-v3 the live
-/// selfie and the automatic pass for customers.
-const kycNoticeVersion = 'kyc-v3';
+/// selfie and the automatic pass, kyc-v4 the face match (B365-082).
+const kycNoticeVersion = 'kyc-v4';
+
+/// Where a person is in step 1 (ID and live selfie). Same names as the
+/// `state` of `core.my_identity`.
+enum IdentityState {
+  /// Send the ID or the selfie, for the first time or again.
+  todo,
+
+  /// Both are sent; the face check did not run yet.
+  checking,
+
+  /// Our staff look at it.
+  staff,
+
+  /// The automatic check is enough to go on.
+  passed,
+
+  /// Staff approved it.
+  approved;
+
+  /// Step 1 is done: the papers of a rider or store open.
+  bool get done => this == passed || this == approved;
+}
 
 /// Identity and partner document types. Same names as `core.kyc_doc_type`.
 enum KycDocType {
@@ -155,6 +177,9 @@ enum KycDocType {
     }
     return null;
   }
+
+  /// Step 1, for every person. The other papers are step 2.
+  bool get isIdentity => this == governmentId || this == selfie;
 
   /// Papers each role needs. ID and selfie are the same for every role: the
   /// person is verified once (D52), then a role adds only its own papers.

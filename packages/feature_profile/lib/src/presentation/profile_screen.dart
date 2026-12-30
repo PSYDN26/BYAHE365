@@ -487,10 +487,10 @@ class _VerifyCard extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                 customer
-                    ? 'Send a photo of your ID and a selfie once. A person '
-                          'checks them, then you can pay cash on delivery.'
-                    : 'Send the documents for your account. A person checks '
-                          'them before you can start.',
+                    ? 'Send a photo of your ID and take a live selfie once. Then '
+                          'you can order with cash on delivery.'
+                    : 'First your ID and a live selfie, then your other '
+                          'papers. Our staff check them before you can start.',
                 style: context.bText(
                   12,
                   color: context.colors.s600,

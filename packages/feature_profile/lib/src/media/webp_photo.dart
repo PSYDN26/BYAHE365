@@ -51,5 +51,8 @@ Future<WebpPhoto?> recoverLostPhoto(PhotoUse use, {int quality = 80}) =>
     impl.recoverLostPhoto(use, quality: quality);
 
 /// Turns a picture we made ourselves (JPEG) into WebP, same rules as above.
-Future<WebpPhoto> toWebp(Uint8List bytes, {int maxSide = 1650}) =>
-    impl.toWebp(bytes, maxSide: maxSide);
+Future<WebpPhoto> toWebp(
+  Uint8List bytes, {
+  int maxSide = 1650,
+  int quality = 80,
+}) => impl.toWebp(bytes, maxSide: maxSide, quality: quality);

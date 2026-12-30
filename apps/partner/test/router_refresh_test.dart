@@ -29,6 +29,12 @@ class _NoKyc implements KycRepository {
     Map<String, Object?> hints, {
     String? idNumber,
   }) async {}
+
+  @override
+  Future<IdentityState> identity() async => IdentityState.todo;
+
+  @override
+  Future<String> checkFaces() async => 'none';
 }
 
 void main() {

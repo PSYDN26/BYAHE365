@@ -108,6 +108,13 @@ class Application {
   final String? storeStatus;
 
   int get sent => docs.where((d) => d.status != null).length;
+
+  /// ID or selfie still missing: the other papers open after them.
+  bool get identityFirst => docs.any(
+    (d) =>
+        (d.type == 'government_id' || d.type == 'selfie') &&
+        (d.status == null || d.status == 'rejected'),
+  );
   bool get anyRejected => docs.any((d) => d.status == 'rejected');
   bool get allSent => docs.isNotEmpty && sent == docs.length;
 }
@@ -174,7 +181,7 @@ final _promosProvider = FutureProvider.autoDispose.family<List<Promo>, AppRole>(
 /// Plain names of KYC document types (same names as `core.kyc_doc_type`).
 String docLabel(String type) => switch (type) {
   'government_id' => 'Valid government ID',
-  'selfie' => 'Selfie',
+  'selfie' => 'Live selfie',
   'drivers_license' => "Driver's license",
   'vehicle_or_cr' => 'Vehicle OR/CR',
   'nbi_clearance' => 'NBI clearance',
@@ -249,6 +256,15 @@ class _ApplicationCard extends ConsumerWidget {
               '${a.sent} of ${a.docs.length} documents sent',
               style: bText(12, color: BColors.s600),
             ),
+            if (a.identityFirst) ...[
+              const SizedBox(height: BSpace.xs),
+              Text(
+                'Send your ID and live selfie first. The other papers open '
+                'after that.',
+                key: const Key('identity-first'),
+                style: bText(12, color: BColors.s600),
+              ),
+            ],
             if (a.storeName != null) ...[
               const SizedBox(height: BSpace.xs),
               Text(

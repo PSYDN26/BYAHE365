@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:byahe_ui/byahe_ui.dart';
 import 'package:feature_profile/feature_profile.dart';
 import 'package:feature_profile/src/live_selfie/live_camera.dart';
+import 'package:feature_profile/src/live_selfie/live_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:material_ui/material_ui.dart';
@@ -38,6 +39,16 @@ class _Camera implements LiveCamera {
 
   @override
   Future<void> close() async => closed = true;
+}
+
+class _Screen implements LiveScreen {
+  final List<String> calls = [];
+
+  @override
+  Future<void> light() async => calls.add('light');
+
+  @override
+  Future<void> restore() async => calls.add('restore');
 }
 
 FaceSpot _face({double size = 0.4, double yaw = 0}) => FaceSpot(
@@ -99,28 +110,105 @@ Future<WebpPhoto> _encode(Uint8List b) async =>
 void main() {
   testWidgets('goes through all steps and returns one sheet', (tester) async {
     final camera = _Camera();
-    // Looks good at first, then follows every request.
+    final screen = _Screen();
     var n = 0;
     final out = await _open(
       tester,
       LiveSelfieScreen(
         camera: camera,
+        screen: screen,
         random: math.Random(1),
         pause: const Duration(milliseconds: 10),
+        colorTime: const Duration(milliseconds: 10),
         encode: _encode,
         faces: (_) async => [
-          if (n++ == 0) _face() else _face(size: 0.55, yaw: 25),
+          switch (n++) {
+            0 => _face(),
+            1 => _face(yaw: 25),
+            _ => _face(size: 0.55),
+          },
         ],
       ),
     )();
     final s = (out! as LiveSelfieDone).selfie;
-    expect(s.result.oval && s.result.closer && s.result.turn, isTrue);
-    // The fake light never changes: not clear, but the selfie still goes in.
-    expect(s.result.colors, isFalse);
-    expect(camera.shots, 6);
+    expect(s.result.toJson().values, everyElement(isTrue));
+    expect(camera.shots, 7);
+    expect(screen.calls.first, 'light');
+    expect(screen.calls, contains('restore'));
     expect(img.decodeJpg(s.photo.bytes)!.width, 1650);
     await tester.pumpAndSettle();
     expect(camera.closed, isTrue);
+  });
+
+  testWidgets('the color covers the whole screen, also the top bar', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1080, 2200);
+    tester.view.devicePixelRatio = 2.5;
+    addTearDown(tester.view.reset);
+    var n = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildByaheTheme(),
+        home: LiveSelfieScreen(
+          camera: _Camera(),
+          screen: _Screen(),
+          random: math.Random(1),
+          pause: const Duration(milliseconds: 10),
+          encode: _encode,
+          faces: (_) async => [
+            switch (n++) {
+              0 => _face(),
+              1 => _face(yaw: 25),
+              _ => _face(size: 0.55),
+            },
+          ],
+        ),
+      ),
+    );
+    await tester.ensureVisible(find.byKey(const Key('live-start')));
+    await tester.tap(find.byKey(const Key('live-start')));
+    await tester.pump(const Duration(milliseconds: 50));
+    final seen = <Color>{};
+    final light = find.byKey(const Key('live-light'));
+    for (var i = 0; i < 70; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+      if (light.evaluate().isEmpty) continue;
+      expect(tester.getSize(light), tester.getSize(find.byType(MaterialApp)));
+      seen.add(tester.widget<Material>(light).color!);
+    }
+    expect(seen, {
+      Colors.white,
+      for (final c in LiveColor.values) Color(c.argb),
+    });
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a face lost in the colors: one more time, then go on', (
+    tester,
+  ) async {
+    final camera = _Camera();
+    var n = 0;
+    final out = await _open(
+      tester,
+      LiveSelfieScreen(
+        camera: camera,
+        screen: _Screen(),
+        pause: const Duration(milliseconds: 10),
+        colorTime: const Duration(milliseconds: 10),
+        encode: _encode,
+        faces: (_) async => switch (n++) {
+          0 => [_face()],
+          1 => [_face(yaw: 25)],
+          2 => [_face(size: 0.55)],
+          _ => [],
+        },
+      ),
+    )();
+    final r = (out! as LiveSelfieDone).selfie.result;
+    expect(camera.shots, 3 + 2 * liveColorCount);
+    expect(r.closer, isTrue);
+    expect(r.colors, isFalse);
   });
 
   testWidgets('a phone that finds no faces never locks a person out', (
@@ -130,7 +218,9 @@ void main() {
       tester,
       LiveSelfieScreen(
         camera: _Camera(),
+        screen: _Screen(),
         pause: const Duration(milliseconds: 10),
+        colorTime: const Duration(milliseconds: 10),
         encode: _encode,
         faces: (_) => throw UnsupportedError('none'),
       ),
@@ -142,7 +232,11 @@ void main() {
   testWidgets('no camera: offers the normal selfie', (tester) async {
     final out = await _open(
       tester,
-      LiveSelfieScreen(camera: _Camera(broken: true), encode: _encode),
+      LiveSelfieScreen(
+        camera: _Camera(broken: true),
+        screen: _Screen(),
+        encode: _encode,
+      ),
     )();
     expect(out, isA<LiveSelfiePlainCamera>());
   });

@@ -13,5 +13,8 @@ Future<WebpPhoto?> recoverLostPhoto(
   required int quality,
 }) async => null;
 
-Future<WebpPhoto> toWebp(Uint8List bytes, {required int maxSide}) =>
-    throw UnsupportedError('WebP is not supported here.');
+Future<WebpPhoto> toWebp(
+  Uint8List bytes, {
+  required int maxSide,
+  int quality = 80,
+}) => throw UnsupportedError('WebP is not supported here.');

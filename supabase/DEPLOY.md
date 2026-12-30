@@ -23,6 +23,7 @@ supabase functions deploy account-delete               # called by signed-in use
 supabase functions deploy staff-mfa-prepare            # KYC reviewers: internal email so TOTP can enroll
 supabase functions deploy quote-create                 # server delivery fee
 supabase functions deploy call-ice                     # in-app calls: relay (TURN) login for the two people on a call
+supabase functions deploy kyc-face-check --use-api    # step 1 of KYC: ID face against live selfie; needs the model files, see below
 supabase functions deploy turn-usage                   # admin dashboard: relay use this month (managers and up)
 supabase functions deploy otp-ticket --no-verify-jwt   # before every SMS code: Turnstile (web), IP + device limits
 supabase functions deploy staff-setup --no-verify-jwt  # staff first sign-in: email + one-time code + own password (5 tries per code)
@@ -109,3 +110,13 @@ Without these secrets calls still work with free STUN only (most mobile networks
    the TURN key and sets Supabase secrets `TURN_KEY_ID`, `TURN_KEY_SECRET`,
    `CLOUDFLARE_ACCOUNT_ID` and (when given) `CLOUDFLARE_ANALYTICS_TOKEN`. Secrets are masked.
 3. Deploy `call-ice` and `turn-usage` (staging-db step `functions`).
+
+## Face match models (B365-082)
+
+`kyc-face-check` reads `yunet.bin` and `sface.bin` from the private bucket `kyc-engine`. The staging-db step `kyc-engine`
+makes them from the OpenCV model zoo (`tools/face-engine/export.py`, hashes checked), uploads them, deploys the function
+and runs a self test with times. Run that step once per project and after a model change. Without the files the function
+answers 503 and all papers wait for staff.
+
+Models: YuNet (MIT) and SFace (Apache-2.0), https://github.com/opencv/opencv_zoo. SFace was trained on public research
+face photos (CASIA-WebFace, VGGFace2, MS-Celeb-1M): a lawyer must confirm business use before launch.

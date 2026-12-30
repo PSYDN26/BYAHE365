@@ -17,7 +17,7 @@ declare
     'food.rider_remittances', 'food.store_category_links', 'food.store_devices', 'food.store_fee_ledger', 'food.store_hours',
     'food.store_ratings', 'food.support_messages', 'food.support_tickets', 'food.voucher_claims',
     'food.voucher_uses', 'kyc_private.doc_checks',
-    'kyc_private.auto_passes', 'kyc_private.live_checks', 'food.store_moves'];
+    'kyc_private.auto_passes', 'kyc_private.face_checks', 'kyc_private.live_checks', 'food.store_moves'];
   -- Set-up the apps need, and staff: not emptied. Rows of removed logins still go
   -- (profiles, account_roles by cascade; stores by the delete below).
   keep text[] := array[

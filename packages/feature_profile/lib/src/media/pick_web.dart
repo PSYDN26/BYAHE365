@@ -97,11 +97,15 @@ Future<WebpPhoto?> recoverLostPhoto(
   required int quality,
 }) async => null;
 
-Future<WebpPhoto> toWebp(Uint8List bytes, {required int maxSide}) async {
+Future<WebpPhoto> toWebp(
+  Uint8List bytes, {
+  required int maxSide,
+  int quality = 80,
+}) async {
   final done = await _encode(
     web.Blob([bytes.toJS].toJS, web.BlobPropertyBag(type: 'image/jpeg')),
     maxSide: maxSide,
-    quality: 80,
+    quality: quality,
   );
   return done ??
       WebpPhoto(

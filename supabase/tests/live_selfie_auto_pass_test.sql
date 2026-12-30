@@ -10,7 +10,7 @@ create function pg_temp.u(k int) returns uuid language sql immutable as
 create function pg_temp.login(k int, aal text default 'aal1') returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', pg_temp.u(k), 'role', 'authenticated', 'aal', aal)::text, true) $$;
 -- Sends one paper as the owner would, and what the phone found.
-create function pg_temp.send(p int, t text, tag text, hints jsonb, num text default null, notice text default 'kyc-v3') returns void
+create function pg_temp.send(p int, t text, tag text, hints jsonb, num text default null, notice text default 'kyc-v4') returns void
 language plpgsql as $$
 declare d uuid;
 begin
@@ -19,6 +19,10 @@ begin
   insert into core.kyc_documents (user_id, doc_type, storage_path, notice_version, created_at)
   values (pg_temp.u(p), t::core.kyc_doc_type, pg_temp.u(p) || '/' || t || '-' || tag || '.webp', notice, clock_timestamp()) returning id into d;
   perform core.kyc_save_checks(d, hints, num);
+  -- What the Edge Function does; here both faces always match (face_match_test has the rest).
+  perform core.kyc_save_face_check(pg_temp.u(p), (x ->> 'id_doc')::uuid, (x ->> 'selfie_doc')::uuid,
+    '{"score":0.7,"same":0.8,"id_face":true,"selfie_face":true,"turned":true,"face_follows":true,"eyes_follow":true}')
+  from core.kyc_face_task(pg_temp.u(p)) x where x is not null;
 end $$;
 create function pg_temp.good_id() returns jsonb language sql as
   $$ select '{"v":1,"sharp":true,"bright":true,"face":true,"name":"match","adult":true}'::jsonb $$;
@@ -43,7 +47,7 @@ delete from core.account_roles where user_id = pg_temp.u(90);
 
 -- 1) The start values.
 select is((select to_jsonb(s) - 'id' - 'updated_at' from core.kyc_auto_settings s),
-  '{"enabled": true, "max_open_orders": 1, "max_order_centavos": 50000, "hold_repeat_numbers": true}', 'on, PHP 500 and one open order');
+  '{"enabled": true, "max_open_orders": 1, "max_order_centavos": 50000, "hold_repeat_numbers": true, "face_pass": 0.50, "face_reject": 0.25, "max_face_tries": 3, "need_eyes": false}', 'on, PHP 500, one open order, and the first face cut-offs');
 
 -- 2) All checks pass: cash orders are on, and the papers still wait for staff.
 select is(pg_temp.level(1), 'none', 'nothing sent, no cash orders');
@@ -54,7 +58,7 @@ select is(pg_temp.level(1), 'limited', 'ID and live selfie pass');
 select is(core.my_cod_status(), '{"level": "limited", "max_open_orders": 1, "max_order_centavos": 50000}', 'the app gets the limits');
 select ok(core.my_cod_eligible(), 'the app may show the order button');
 select ok(not core.kyc_approved_for(pg_temp.u(1), 'customer'), 'it is not a staff approval');
-select is((select count(*)::int from core.audit_log where action = 'kyc.auto_pass' and target_id = pg_temp.u(1)::text), 1, 'it is in the audit log');
+select is((select count(*)::int from core.audit_log where action = 'kyc.face_check' and detail ->> 'result' = 'pass' and target_id = pg_temp.u(1)::text), 1, 'it is in the audit log');
 
 -- 3) Everything doubtful waits for staff.
 select pg_temp.send(2, 'government_id', 'a', pg_temp.good_id() || '{"name":"partial"}', 'A1234567002');
@@ -70,11 +74,11 @@ select pg_temp.send(5, 'government_id', 'a', pg_temp.good_id());
 select pg_temp.send(5, 'selfie', 'a', pg_temp.good_selfie());
 select is(pg_temp.level(5), 'none', 'no ID number was read');
 select pg_temp.send(6, 'government_id', 'a', pg_temp.good_id(), 'A1234567006');
-select pg_temp.send(6, 'selfie', 'a', jsonb_set(pg_temp.good_selfie(), '{live,colors}', 'false'));
-select is(pg_temp.level(6), 'none', 'the color check was not clear');
-select pg_temp.send(7, 'government_id', 'a', pg_temp.good_id(), 'A1234567007', 'kyc-v2');
-select pg_temp.send(7, 'selfie', 'a', pg_temp.good_selfie());
-select is(pg_temp.level(7), 'none', 'the old notice did not explain the automatic pass');
+select pg_temp.send(6, 'selfie', 'a', jsonb_set(pg_temp.good_selfie(), '{live,closer}', 'false'));
+select is(pg_temp.level(6), 'none', 'a step of the live selfie was skipped');
+select pg_temp.send(7, 'government_id', 'a', pg_temp.good_id(), 'A1234567007', 'kyc-v3');
+select pg_temp.send(7, 'selfie', 'a', pg_temp.good_selfie(), null, 'kyc-v3');
+select is(pg_temp.level(7), 'none', 'the old notice did not explain the face match');
 
 -- 4) An ID that is on another account, also for the first account.
 select pg_temp.send(8, 'government_id', 'a', pg_temp.good_id(), 'a-1234567-008');
@@ -154,14 +158,14 @@ select is(food.item_change_error('cod_limit_value') -> 'body' ->> 'code', 'cod_l
 
 -- 8) Settings: executives only, inside safe ranges.
 select pg_temp.login(1);
-select throws_ok('select core.admin_save_kyc_auto(true, 100000, 5, true)', '42501', null, 'a customer cannot change the limits');
+select throws_ok('select core.admin_save_kyc_auto(true, 100000, 5, true, 0.5, 0.25, 3, false)', '42501', null, 'a customer cannot change the limits');
 select pg_temp.login(90, 'aal2');
-select throws_ok('select core.admin_save_kyc_auto(true, 5000000, 5, true)', '22023', 'bad_settings', 'the limit has a maximum');
-select lives_ok('select core.admin_save_kyc_auto(true, 100000, 2, true)', 'an executive changes the limits');
+select throws_ok('select core.admin_save_kyc_auto(true, 5000000, 5, true, 0.5, 0.25, 3, false)', '22023', 'bad_settings', 'the limit has a maximum');
+select lives_ok('select core.admin_save_kyc_auto(true, 100000, 2, true, 0.5, 0.25, 3, false)', 'an executive changes the limits');
 select ok(pg_temp.place('0004', '00000000-0000-0000-0000-00000079f002') ->> 'order_id' is not null, 'the new limits work at once');
-select lives_ok('select core.admin_save_kyc_auto(false, 50000, 1, true)', 'and can turn it off');
+select lives_ok('select core.admin_save_kyc_auto(false, 50000, 1, true, 0.5, 0.25, 3, false)', 'and can turn it off');
 select is(pg_temp.level(1), 'none', 'off also stops passes given before');
-select lives_ok('select core.admin_save_kyc_auto(true, 50000, 1, true)', 'on again');
+select lives_ok('select core.admin_save_kyc_auto(true, 50000, 1, true, 0.5, 0.25, 3, false)', 'on again');
 
 -- 9) Staff look at the papers.
 set local role authenticated;

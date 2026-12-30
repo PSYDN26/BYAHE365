@@ -17,17 +17,18 @@ import 'package:material_ui/material_ui.dart';
 const kycConsentText =
     'Your ID and live selfie will be stored privately for authorized '
     'identity reviewers. They turn on cash on delivery or partner '
-    'registration. Your phone also checks that the photo is clear, looks '
-    'for a face, and reads the ID text to compare the name, age and expiry '
-    'with your account. The ID text stays on your phone: we keep only the '
-    'results and a protected code of the ID number to stop duplicate '
-    'accounts. In the live selfie the app finds your face and checks that '
-    'you move and that the light on your face changes. It does not compare '
-    'your face with your ID or with other people: no facial recognition is '
-    'used. For customers, if every check passes, the system turns on cash on '
-    'delivery by itself, with a limit, until our staff look at your ID. In '
-    'all other cases a person decides. Contact support for an alternative verification '
-    'method or privacy requests.';
+    'registration. Our own system compares the face on your ID with your '
+    'face in the live selfie and gives a score. It also checks that you move '
+    'and that the light of your screen shows on your face and in your eyes. '
+    'We keep the score, but no description of your face, and we do not look '
+    'for you among other people. Your phone checks that the photo is clear '
+    'and reads the ID text to compare the name, age and expiry with your '
+    'account. The ID text stays on your phone: we keep only the results and '
+    'a protected code of the ID number to stop duplicate accounts. If the '
+    'checks pass, you can go on at once. If the faces do not match, the '
+    'system asks you to try again, and after some tries a person checks. In '
+    'all other cases a person decides too. Contact support to ask for a '
+    'person, for another way to verify, or for privacy requests.';
 
 /// A picture that Android kept for us after it closed the app mid-upload.
 typedef LostKycPhoto = ({KycDocType type, WebpPhoto photo});
@@ -84,20 +85,33 @@ class _KycScreenState extends ConsumerState<KycScreen> {
   /// and requests for a new copy show without a manual refresh.
   Timer? _poll;
 
+  /// Photo checks still running. The face check waits for them, because the
+  /// server also looks at their results.
+  int _photoChecks = 0;
+  bool _faceRunning = false;
+  bool _faceFailed = false;
+
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_recover()));
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await _recover();
+      // Both papers were sent, but the app closed before the check.
+      await _faceCheck();
+    });
     _poll = Timer.periodic(const Duration(seconds: 30), (_) {
       final docs = ref.read(myKycProvider).value;
       if (!mounted || docs == null) return;
       if (docs.any((d) => d.status == KycStatus.submitted)) {
-        ref
-          ..invalidate(myKycProvider)
-          ..invalidate(myCodEligibleProvider);
+        _reload();
       }
     });
   }
+
+  void _reload() => ref
+    ..invalidate(myKycProvider)
+    ..invalidate(myIdentityProvider)
+    ..invalidate(myCodEligibleProvider);
 
   @override
   void dispose() {
@@ -124,11 +138,16 @@ class _KycScreenState extends ConsumerState<KycScreen> {
         photo.bytes,
         mimeType: photo.mimeType,
       );
-      ref
-        ..invalidate(myKycProvider)
-        ..invalidate(myCodEligibleProvider);
+      _faceFailed = false;
+      _reload();
       messenger.showSnackBar(
-        SnackBar(content: Text('${type.text} sent for review.')),
+        SnackBar(
+          content: Text(
+            type.isIdentity
+                ? '${type.text} sent.'
+                : '${type.text} sent for review.',
+          ),
+        ),
       );
       unawaited(_check(repo, docId, type, photo, live));
     } on AppFailure catch (f) {
@@ -145,6 +164,7 @@ class _KycScreenState extends ConsumerState<KycScreen> {
     WebpPhoto photo,
     LiveSelfie? live,
   ) async {
+    _photoChecks++;
     try {
       String? name;
       try {
@@ -167,10 +187,34 @@ class _KycScreenState extends ConsumerState<KycScreen> {
         );
       }
       await repo.saveChecks(docId, hints.toJson(), idNumber: hints.idNumber);
-      // When every check passes, the server turns on cash orders now.
-      if (mounted) ref.invalidate(myCodEligibleProvider);
     } on Object {
       // Hints are optional.
+    } finally {
+      _photoChecks--;
+    }
+    if (type.isIdentity) await _faceCheck();
+  }
+
+  /// Step 1: the server compares the ID with the live selfie, once both are
+  /// there. Staff see the papers in any case, so a failure stops nobody.
+  Future<void> _faceCheck() async {
+    if (!mounted || _faceRunning || _photoChecks > 0) return;
+    final repo = ref.read(kycRepositoryProvider);
+    _faceRunning = true;
+    var failed = false;
+    try {
+      if (await repo.identity() != IdentityState.checking) return;
+      if (!mounted) return;
+      ref.invalidate(myIdentityProvider);
+      await repo.checkFaces();
+    } on Object {
+      failed = true;
+    } finally {
+      _faceRunning = false;
+      if (mounted) {
+        setState(() => _faceFailed = failed);
+        _reload();
+      }
     }
   }
 
@@ -282,7 +326,18 @@ class _KycScreenState extends ConsumerState<KycScreen> {
         );
       }
     });
-    final role = ref.watch(authSessionProvider).value?.role;
+    ref.listen(myIdentityProvider, (prev, next) {
+      if ((prev?.value?.done ?? true) || !(next.value?.done ?? false)) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('You are verified.')));
+    });
+    final session = ref.watch(authSessionProvider).value;
+    final role = session?.role;
+    final identity = ref.watch(myIdentityProvider).value;
+    // An active rider or store may still need to send a paper again.
+    final papersOpen =
+        (identity?.done ?? false) || session?.status == AccountStatus.active;
     final docs = ref.watch(myKycProvider);
     final needed = role == null
         ? const <KycDocType>[]
@@ -316,11 +371,7 @@ class _KycScreenState extends ConsumerState<KycScreen> {
             return st == KycStatus.submitted || st == KycStatus.approved;
           }).length;
           return RefreshIndicator(
-            onRefresh: () async {
-              ref
-                ..invalidate(myKycProvider)
-                ..invalidate(myCodEligibleProvider);
-            },
+            onRefresh: () async => _reload(),
             child: SingleChildScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.all(BSpace.lg),
@@ -341,10 +392,44 @@ class _KycScreenState extends ConsumerState<KycScreen> {
                               '${needed.length} sent, $approvedCount approved)',
                   ),
                   const SizedBox(height: BSpace.sm),
-                  for (final type in needed)
+                  if (needed.isNotEmpty) ...[
+                    _StepTitle(
+                      number: needed.any((t) => !t.isIdentity) ? 1 : null,
+                      text: 'Verify yourself',
+                    ),
+                    _IdentityCard(
+                      state: identity,
+                      failed: _faceFailed,
+                      partner: role != AppRole.customer,
+                      onRetry: _faceCheck,
+                    ),
+                  ],
+                  for (final type in needed.where((t) => t.isIdentity))
                     _DocTile(
                       type: type,
                       latest: sent.where((d) => d.type == type).firstOrNull,
+                      verified: identity?.done ?? false,
+                      onUpload: () => _upload(type),
+                    ),
+                  if (needed.any((t) => !t.isIdentity)) ...[
+                    const SizedBox(height: BSpace.sm),
+                    const _StepTitle(number: 2, text: 'Send your other papers'),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: BSpace.sm),
+                      child: Text(
+                        papersOpen
+                            ? 'Our staff check these papers.'
+                            : 'These open when step 1 is done. Our staff check '
+                                  'them.',
+                        style: bText(12, color: BColors.s600, height: 1.45),
+                      ),
+                    ),
+                  ],
+                  for (final type in needed.where((t) => !t.isIdentity))
+                    _DocTile(
+                      type: type,
+                      latest: sent.where((d) => d.type == type).firstOrNull,
+                      locked: !papersOpen,
                       onUpload: () => _upload(type),
                     ),
                 ],
@@ -352,6 +437,128 @@ class _KycScreenState extends ConsumerState<KycScreen> {
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+class _StepTitle extends StatelessWidget {
+  const _StepTitle({required this.number, required this.text});
+
+  final int? number;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: BSpace.sm),
+    child: Text(
+      number == null ? text : 'Step $number: $text',
+      style: bText(15, weight: FontWeight.w800),
+    ),
+  );
+}
+
+/// What happens with the ID and selfie, in one line.
+class _IdentityCard extends StatelessWidget {
+  const _IdentityCard({
+    required this.state,
+    required this.failed,
+    required this.partner,
+    required this.onRetry,
+  });
+
+  final IdentityState? state;
+
+  /// The face check could not run just now.
+  final bool failed;
+  final bool partner;
+  final Future<void> Function() onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = state;
+    if (s == null) return const SizedBox.shrink();
+    final (icon, color, background, text) = switch (s) {
+      IdentityState.todo => (
+        FA.solidIdCard,
+        BColors.green,
+        BColors.mint,
+        'Send a photo of your ID, then take a live selfie. The system '
+            'compares the two faces.',
+      ),
+      IdentityState.checking when failed => (
+        FA.clock,
+        BColors.orangeText,
+        BColors.cream,
+        'We could not run the face check now. Our staff will check your '
+            'papers, or you can try again.',
+      ),
+      IdentityState.checking => (
+        FA.clock,
+        BColors.green,
+        BColors.mint,
+        'Checking your ID and selfie. This takes a few seconds…',
+      ),
+      IdentityState.staff => (
+        FA.clock,
+        BColors.orangeText,
+        BColors.cream,
+        'Our staff are checking your ID and selfie. You see the result here.',
+      ),
+      IdentityState.passed || IdentityState.approved => (
+        FA.circleCheck,
+        BColors.okText,
+        BColors.okBg,
+        partner ? 'You are verified. Go on with step 2.' : 'You are verified.',
+      ),
+    };
+    return Padding(
+      key: Key('identity-${s.name}'),
+      padding: const EdgeInsets.only(bottom: BSpace.sm),
+      child: BCard(
+        padding: const EdgeInsets.all(14),
+        color: background,
+        border: background,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                if (s == IdentityState.checking && !failed)
+                  const SizedBox.square(
+                    dimension: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                else
+                  FaIcon(icon, size: 16, color: color),
+                const SizedBox(width: BSpace.md),
+                Expanded(
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      text,
+                      style: bText(
+                        13,
+                        weight: FontWeight.w700,
+                        color: color,
+                        height: 1.4,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            if (s == IdentityState.checking && failed) ...[
+              const SizedBox(height: BSpace.sm),
+              ActionButton(
+                key: const Key('face-retry'),
+                label: 'Try again',
+                variant: ActionButtonVariant.outline,
+                onPressed: onRetry,
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }
@@ -466,10 +673,11 @@ class _StatusSummaryCard extends ConsumerWidget {
                 ],
                 Text(
                   isCustomer
-                      ? 'Verify your identity to enable cash on delivery. '
-                            'You can browse before approval.'
-                      : 'Send a clear photo of each document. Your ID and selfie are '
-                            'checked once and count for all your roles.',
+                      ? 'Verify yourself once to order with cash on delivery. '
+                            'You can browse before that.'
+                      : 'First verify yourself, then send your other papers. '
+                            'Your ID and selfie are checked once and count '
+                            'for all your roles.',
                   style: bText(12, color: BColors.s600, height: 1.45),
                 ),
                 if (codLimits case final l?) ...[
@@ -511,10 +719,18 @@ class _DocTile extends StatelessWidget {
     required this.type,
     required this.latest,
     required this.onUpload,
+    this.verified = false,
+    this.locked = false,
   });
 
   final KycDocType type;
   final KycDocument? latest;
+
+  /// Step 1 is done, also when staff did not look yet.
+  final bool verified;
+
+  /// Step 1 is not done, so the server refuses this paper.
+  final bool locked;
   final Future<void> Function() onUpload;
 
   @override
@@ -527,6 +743,12 @@ class _DocTile extends StatelessWidget {
         BColors.okBg,
         'Approved',
       ),
+      KycStatus.submitted when verified => (
+        FA.circleCheck,
+        BColors.okText,
+        BColors.okBg,
+        'Checked',
+      ),
       KycStatus.submitted => (
         FA.clock,
         BColors.orangeText,
@@ -538,6 +760,12 @@ class _DocTile extends StatelessWidget {
         BColors.danger,
         const Color(0xFFFEE4E2),
         latest?.reviewNote ?? 'Please send a new photo',
+      ),
+      null when locked => (
+        FA.lock,
+        BColors.s500,
+        BColors.s100,
+        'Opens after step 1',
       ),
       null => (FA.fileArrowUp, BColors.s500, BColors.s100, 'Not sent yet'),
     };
@@ -572,7 +800,7 @@ class _DocTile extends StatelessWidget {
                 ],
               ),
             ),
-            if (status != KycStatus.approved) ...[
+            if (status != KycStatus.approved && !verified && !locked) ...[
               const SizedBox(width: BSpace.sm),
               ActionButton(
                 label: status == null ? 'Upload' : 'Replace',

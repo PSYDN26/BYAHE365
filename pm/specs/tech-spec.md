@@ -1,8 +1,8 @@
 ---
 title: Tech spec
-version: 0.2.1
-updated: 2026-12-29
-checksum: 9f1aaebba7ec
+version: 0.3.0
+updated: 2026-12-30
+checksum: 63e45d8d4472
 ---
 # Tech spec
 
@@ -23,6 +23,7 @@ The stack and the rules for changing it. `AGENTS.md` holds the hard rules, the c
 | Web hosting | Cloudflare Pages | D35 |
 | Place search | Our own OpenStreetMap index in Supabase | 2026-12-22 |
 | Push | Firebase Cloud Messaging. The code is ready, and the project is not made yet | D7 |
+| Face match | YuNet (MIT) and SFace (Apache-2.0) from the OpenCV model zoo, run by our own small WebAssembly engine (`tools/face-engine`) in the Edge Function `kyc-face-check`. No paid service, no pictures to an AI company. `screen_brightness` (MIT) for the color step | Built, limits to be tuned |
 | In-app calls | WebRTC with Cloudflare TURN. Built (B365-033). Android rings while closed through our own native code in `byahe_notify`, no extra package; iPhone needs CallKit (B365-067) | Built |
 
 ## Environments
@@ -60,6 +61,7 @@ The stack and the rules for changing it. `AGENTS.md` holds the hard rules, the c
 
 ## Change log
 
+- **0.3.0** (2026-12-30, claude-code): Face match engine
 - **0.2.1** (2026-12-29, claude-code): iPhone ringing is ticket B365-067
 - **0.2.0** (2026-12-29, claude-code): In-app calls are built; Android ringing is native
 - **0.1.0** (2026-12-25, claude-code): First version, drawn from docs/flutter-plan, AGENTS.md and Sherwin's later decisions.

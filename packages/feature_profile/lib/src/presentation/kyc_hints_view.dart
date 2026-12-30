@@ -89,7 +89,7 @@ class _KycHintsViewState extends State<KycHintsView> {
         if (h.live case final live?) ...[
           _tag(live['closer'], 'Moved closer', 'Did not move closer'),
           _tag(live['turn'], 'Turned head', 'Did not turn head'),
-          _tag(live['colors'], 'Colors match', 'Color check not clear'),
+          _tag(live['colors'], 'Color pictures taken', 'No color pictures'),
         ],
         _tag(h.expired == null ? null : !h.expired!, 'Not expired', 'Expired'),
       ],

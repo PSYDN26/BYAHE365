@@ -236,9 +236,9 @@ void main() {
       ),
     );
     await _open(tester, repo);
-    expect(find.textContaining('cash orders are already on'), findsOneWidget);
+    expect(find.textContaining('already on with a limit'), findsOneWidget);
     expect(find.text('Turned head'), findsOneWidget);
-    expect(find.text('Color check not clear'), findsOneWidget);
+    expect(find.text('No color pictures'), findsOneWidget);
     expect(find.byKey(const Key('live-checked')), findsNothing);
     await tester.tap(find.text('I checked the required documents'));
     await tester.tap(find.text('I manually compared ID and selfie'));
@@ -246,6 +246,27 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Approve'));
     await tester.pumpAndSettle();
     expect(repo.saved.single.live, isFalse);
+  });
+
+  testWidgets('the reviewer sees the score and why it waits', (tester) async {
+    final repo = _Repo({
+      ..._item(['government_id', 'selfie'], roles: ['customer']),
+      'face': {
+        'result': 'staff',
+        'reasons': ['score', 'colors'],
+        'score': 0.41,
+        'color_face': 0.012,
+        'face_follows': false,
+        'color_eyes': null,
+        'eyes_follow': false,
+      },
+    });
+    await _open(tester, repo);
+    // In the list behind and in the case.
+    expect(find.text('Face score 0.41'), findsNWidgets(2));
+    expect(find.textContaining('not high enough to pass'), findsOneWidget);
+    expect(find.text('Screen color on the face: no (0.01)'), findsOneWidget);
+    expect(find.text('Screen color in the eyes: not seen'), findsOneWidget);
   });
 
   testWidgets('a super admin changes the automatic check', (tester) async {
@@ -260,11 +281,21 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Use ₱100 to'), findsOneWidget);
     await tester.enterText(find.byKey(const Key('kyc-auto-pesos')), '800');
+    await tester.enterText(find.byKey(const Key('kyc-face-pass')), '0.2');
+    await tester.tap(find.byKey(const Key('kyc-auto-save')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Use 0.36 to 0.90'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('kyc-face-pass')), '0.55');
+    await tester.enterText(find.byKey(const Key('kyc-face-reject')), '0.3');
     await tester.enterText(find.byKey(const Key('kyc-auto-open')), '2');
     await tester.tap(find.byKey(const Key('kyc-auto-save')));
     await tester.pumpAndSettle();
     expect(repo.auto.maxOrder, const Money(80000));
     expect(repo.auto.maxOpenOrders, 2);
+    expect(repo.auto.facePass, 0.55);
+    expect(repo.auto.faceReject, 0.3);
+    expect(repo.auto.maxFaceTries, 3);
+    expect(repo.auto.needEyes, isFalse);
     expect(find.textContaining('2 open at a time'), findsOneWidget);
   });
 

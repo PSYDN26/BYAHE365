@@ -1,8 +1,10 @@
 # Free KYC for cash-on-delivery and partner registration
 
-Status: proposed implementation for staging; no paid KYC provider or biometric matching service.
+Status: proposed implementation for staging; no paid KYC provider.
 
 > **Changed on 2026-12-29 (D55, B365-081):** the selfie has no ID in the hand and is a guided live selfie. A customer whose phone checks all pass gets cash orders at once, with limits, before staff look (`core.cod_level` = `limited`). The phone reports the results and a changed app can fake them, so the limits matter. Riders and stores still need staff. Where the text below differs, this note wins.
+
+> **Changed on 2026-12-30 (D56, B365-082):** gate 1 for every user is ID + live selfie with a face match on the server (Edge Function `kyc-face-check`). Score from 0.50 and all checks good = passed; under 0.25 or no face = sent back with a reason; the rest, and after 3 sent back in a day = staff. Riders and stores send their other papers only after gate 1, and people check those. The match runs on the server, so a changed app can't send its own score; the pictures still come from the app, so a changed app can send fake pictures, and the limits and the staff look stay. No face description is stored. Where the text below differs, this note wins.
 
 ## Product rules
 
