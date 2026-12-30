@@ -23,8 +23,14 @@
       "harness": "claude-code",
       "at": "2026-12-30T05:37:36.793Z",
       "note": "Full pgTAP (1100) passes locally"
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-30T05:38:52.662Z",
+      "note": "On staging Dec 30 (database and websites)"
     }
   ],
   "created": "2026-12-30T05:37:36.736Z",
-  "updated": "2026-12-30T05:37:36.793Z"
+  "updated": "2026-12-30T05:38:52.662Z"
 }
