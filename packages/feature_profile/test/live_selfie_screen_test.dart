@@ -99,6 +99,7 @@ Future<LiveSelfieOutcome?> Function() _open(
       }
       final plain = find.byKey(const Key('live-plain'));
       if (plain.evaluate().isNotEmpty) await tester.tap(plain);
+      if (find.byKey(const Key('live-again')).evaluate().isNotEmpty) break;
     }
     return out;
   };
@@ -184,31 +185,95 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('a face lost in the colors: one more time, then go on', (
+  testWidgets(
+    'a face lost in the colors: one more time, then no selfie without them',
+    (
+      tester,
+    ) async {
+      final camera = _Camera();
+      var n = 0;
+      final out = await _open(
+        tester,
+        LiveSelfieScreen(
+          camera: camera,
+          screen: _Screen(),
+          pause: const Duration(milliseconds: 10),
+          colorTime: const Duration(milliseconds: 10),
+          encode: _encode,
+          faces: (_) async => switch (n++) {
+            0 => [_face()],
+            1 => [_face(yaw: 25)],
+            2 => [_face(size: 0.55)],
+            _ => [],
+          },
+        ),
+      )();
+      expect(out, isNull);
+      expect(camera.shots, 3 + 2 * liveColorCount);
+      expect(find.textContaining('could not see your face'), findsOneWidget);
+      expect(find.byKey(const Key('live-ask-staff')), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets('sensitive to light: no colors, and staff are asked', (
     tester,
   ) async {
-    final camera = _Camera();
+    final screen = _Screen();
     var n = 0;
-    final out = await _open(
-      tester,
-      LiveSelfieScreen(
-        camera: camera,
-        screen: _Screen(),
-        pause: const Duration(milliseconds: 10),
-        colorTime: const Duration(milliseconds: 10),
-        encode: _encode,
-        faces: (_) async => switch (n++) {
-          0 => [_face()],
-          1 => [_face(yaw: 25)],
-          2 => [_face(size: 0.55)],
-          _ => [],
-        },
+    LiveSelfieOutcome? out;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildByaheTheme(),
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () async =>
+                out = await Navigator.of(context).push<LiveSelfieOutcome>(
+                  MaterialPageRoute(
+                    builder: (_) => LiveSelfieScreen(
+                      camera: _Camera(),
+                      screen: screen,
+                      pause: const Duration(milliseconds: 10),
+                      encode: _encode,
+                      faces: (_) async => [
+                        switch (n++) {
+                          0 => _face(),
+                          1 => _face(yaw: 25),
+                          _ => _face(size: 0.55),
+                        },
+                      ],
+                    ),
+                  ),
+                ),
+            child: const Text('GO'),
+          ),
+        ),
       ),
-    )();
+    );
+    await tester.tap(find.text('GO'));
+    await tester.pumpAndSettle();
+    expect(find.byType(Switch), findsNothing, reason: 'no off switch');
+    final link = find.byKey(const Key('live-no-colors'));
+    await tester.ensureVisible(link);
+    await tester.tap(link);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('video call'), findsWidgets);
+    await tester.tap(find.byKey(const Key('live-no-colors-ok')));
+    for (var i = 0; i < 80 && out == null; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+    }
     final r = (out! as LiveSelfieDone).selfie.result;
-    expect(camera.shots, 3 + 2 * liveColorCount);
-    expect(r.closer, isTrue);
-    expect(r.colors, isFalse);
+    expect(r.toJson(), {
+      'oval': true,
+      'closer': true,
+      'turn': true,
+      'colors': false,
+      'staff': true,
+    });
+    expect(screen.calls, isNot(contains('light')));
   });
 
   testWidgets('a phone that finds no faces never locks a person out', (

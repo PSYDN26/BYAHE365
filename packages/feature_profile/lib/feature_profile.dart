@@ -5,6 +5,8 @@ export 'src/data/place_search.dart';
 export 'src/data/profile_providers.dart';
 export 'src/domain/models.dart';
 export 'src/domain/repositories.dart';
+export 'src/id_camera/id_camera_screen.dart';
+export 'src/id_camera/id_outline.dart';
 export 'src/kyc_checks/kyc_analyzer.dart';
 export 'src/kyc_checks/kyc_hints.dart';
 export 'src/live_selfie/live_selfie_screen.dart';

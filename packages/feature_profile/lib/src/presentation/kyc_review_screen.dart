@@ -668,7 +668,8 @@ class _CaseDialogState extends ConsumerState<_CaseDialog> {
                             ? 'In person or in a video call. Every rider '
                                   'needs this.'
                             : 'In person or in a video call. The live steps '
-                                  'of this selfie are not complete.',
+                                  'or the color test of this selfie are not '
+                                  'complete.',
                       ),
                       onChanged: ready && !_busy
                           ? (v) => setState(() => _liveChecked = v ?? false)

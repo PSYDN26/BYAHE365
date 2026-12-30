@@ -5,9 +5,11 @@ import 'package:byahe_ui/byahe_ui.dart';
 import 'package:feature_profile/src/data/profile_providers.dart';
 import 'package:feature_profile/src/domain/models.dart';
 import 'package:feature_profile/src/domain/repositories.dart';
+import 'package:feature_profile/src/id_camera/id_camera_screen.dart';
 import 'package:feature_profile/src/kyc_checks/kyc_analyzer.dart';
 import 'package:feature_profile/src/kyc_checks/kyc_hints.dart';
 import 'package:feature_profile/src/live_selfie/live_selfie_screen.dart';
+import 'package:feature_profile/src/live_selfie/live_steps.dart';
 import 'package:feature_profile/src/media/webp_photo.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -40,6 +42,7 @@ class KycScreen extends ConsumerStatefulWidget {
     this.recoverLost = recoverLostKycPhoto,
     this.analyze = analyzeKycPhoto,
     this.liveSelfie = const LiveSelfieScreen(),
+    this.idCamera,
   });
 
   /// Finds an upload that Android cut off by closing the app (tests fake it).
@@ -56,6 +59,9 @@ class KycScreen extends ConsumerStatefulWidget {
 
   /// The live selfie page (tests fake it).
   final Widget liveSelfie;
+
+  /// The ID camera (tests fake it).
+  final Widget? idCamera;
 
   @override
   ConsumerState<KycScreen> createState() => _KycScreenState();
@@ -130,6 +136,8 @@ class _KycScreenState extends ConsumerState<KycScreen> {
     KycDocType type,
     WebpPhoto photo, {
     LiveSelfie? live,
+    Uint8List? read,
+    bool askStaff = false,
   }) async {
     final repo = ref.read(kycRepositoryProvider);
     try {
@@ -149,7 +157,15 @@ class _KycScreenState extends ConsumerState<KycScreen> {
           ),
         ),
       );
-      unawaited(_check(repo, docId, type, photo, live));
+      unawaited(
+        _check(
+          repo,
+          docId,
+          type,
+          read ?? live?.first ?? photo.bytes,
+          live?.result ?? (askStaff ? const LiveResult(staff: true) : null),
+        ),
+      );
     } on AppFailure catch (f) {
       messenger.showSnackBar(SnackBar(content: Text(f.message)));
     }
@@ -161,8 +177,8 @@ class _KycScreenState extends ConsumerState<KycScreen> {
     KycRepository repo,
     String docId,
     KycDocType type,
-    WebpPhoto photo,
-    LiveSelfie? live,
+    Uint8List picture,
+    LiveResult? live,
   ) async {
     _photoChecks++;
     try {
@@ -174,14 +190,14 @@ class _KycScreenState extends ConsumerState<KycScreen> {
       }
       var hints = await widget.analyze(
         type,
-        live?.first ?? photo.bytes,
+        picture,
         accountName: name,
       );
       if (live != null) {
         hints = hints.merge(
           KycHints(
-            face: live.result.oval ? true : null,
-            live: live.result.toJson(),
+            face: live.oval ? true : null,
+            live: live.toJson(),
             engine: hints.engine,
           ),
         );
@@ -249,7 +265,19 @@ class _KycScreenState extends ConsumerState<KycScreen> {
       }
     }
     var source = selfie ? PhotoSource.camera : PhotoSource.gallery;
-    if (!kIsWeb && !selfie) {
+    if (type.isPhotoId) {
+      final done = await Navigator.of(context).push<IdCameraOutcome>(
+        MaterialPageRoute(
+          builder: (_) =>
+              widget.idCamera ??
+              IdCameraScreen(allowPassport: type == KycDocType.governmentId),
+        ),
+      );
+      if (done == null || !mounted) return;
+      if (done case IdCameraDone(:final id)) {
+        return _send(messenger, type, id.photo, read: id.read);
+      }
+    } else if (!kIsWeb && !selfie) {
       final chosen = await showModalBottomSheet<PhotoSource>(
         context: context,
         builder: (context) => SafeArea(
@@ -301,7 +329,7 @@ class _KycScreenState extends ConsumerState<KycScreen> {
     }
     if (!kIsWeb) await PhotoPickMarker.clear();
     if (photo == null) return;
-    await _send(messenger, type, photo);
+    await _send(messenger, type, photo, askStaff: selfie);
   }
 
   @override

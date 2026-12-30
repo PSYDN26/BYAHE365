@@ -3,7 +3,7 @@ import 'package:feature_profile/src/live_selfie/face_reader.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
-/// The front camera inside our own page (tests fake it).
+/// A camera inside our own page (tests fake it).
 abstract class LiveCamera {
   Future<void> open();
   Widget preview();
@@ -18,19 +18,26 @@ abstract class LiveCamera {
 }
 
 class DeviceLiveCamera implements LiveCamera {
+  DeviceLiveCamera({this.back = false});
+
+  /// The main camera, with more detail, for papers. False = the front one.
+  final bool back;
   CameraController? _c;
 
   @override
   Future<void> open() async {
+    await close();
     final all = await availableCameras();
     if (all.isEmpty) throw CameraException('none', 'No camera.');
-    final front = all.firstWhere(
-      (c) => c.lensDirection == CameraLensDirection.front,
+    final chosen = all.firstWhere(
+      (c) =>
+          c.lensDirection ==
+          (back ? CameraLensDirection.back : CameraLensDirection.front),
       orElse: () => all.first,
     );
     final c = CameraController(
-      front,
-      ResolutionPreset.high,
+      chosen,
+      back ? ResolutionPreset.ultraHigh : ResolutionPreset.high,
       enableAudio: false,
     );
     _c = c;
@@ -38,7 +45,7 @@ class DeviceLiveCamera implements LiveCamera {
     try {
       await c.setFlashMode(FlashMode.off);
     } on Object {
-      // Most front cameras have no flash.
+      // Some cameras have no flash.
     }
   }
 

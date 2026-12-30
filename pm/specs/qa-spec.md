@@ -1,8 +1,8 @@
 ---
 title: QA spec
-version: 0.33.0
+version: 0.34.0
 updated: 2026-12-30
-checksum: 66f3057104c6
+checksum: 7a21a657c41f
 ---
 # QA spec
 
@@ -16,7 +16,7 @@ Add a row when a feature is added to the project spec, before anyone builds it. 
 | --- | --- | --- |
 | F-01: Project board | M-01, M-02 | `node --test pm/tests/pm.test.mjs` |
 | F-02: Accounts and roles | M-10 to M-13, M-64 to M-66, M-84, M-88, M-89 | pgTAP, widget tests, Playwright |
-| F-03: Identity checks | M-14, M-15, M-85, M-86, M-94 to M-103 | pgTAP (incl. verify_person_once_test, live_selfie_auto_pass_test, face_match_test), Deno face tests, widget tests (kyc_review_test, live_selfie_screen_test, live_steps_test) |
+| F-03: Identity checks | M-14, M-15, M-85, M-86, M-94 to M-105 | pgTAP (incl. verify_person_once_test, live_selfie_auto_pass_test, face_match_test), Deno face tests, widget tests (kyc_review_test, live_selfie_screen_test, live_steps_test) |
 | F-04: Food and Pasalubong orders | M-20 to M-22, M-70 to M-72 for replacing missing items, M-77 and M-78 for preparation and arrival times, M-80 and M-81 for pick-up orders | Order E2E, pgTAP (incl. item_change_test, preparation_time_test, customer_pickup_test), widget tests (item_change_test, preparation_time_test, customer_pickup_test), Playwright |
 | F-05: Express parcels | M-23, M-82, M-83 | Order E2E, pgTAP |
 | F-06: Maps, fees and service areas | M-24, M-25, M-75 and M-76 for the pin and address | pgTAP, Deno and widget tests; pin_address_sync_test, pinned_address_test |
@@ -150,6 +150,8 @@ Run these on staging with test accounts. Write down the build label at the botto
 | M-101 | Do the live selfie in front of a video of a face on another screen. As staff open the case and read the Face score card | It does not pass by itself. Staff see the score, the screen color on the face and in the eyes, and why it waits. Write down the numbers for real people too: they set the final limits |
 | M-102 | As staff send an ID back with Photo problem. As the person send a clear ID again. Do the same on another number with Suspicious | Photo problem: the system checks it and can say You are verified without staff. Suspicious: it goes to staff, and the person never sees the word suspicious |
 | M-103 | With the newest app send a clear, close photo of each kind of ID you have (National ID, driver's license, passport, UMID, PhilHealth). As staff open the case | The table shows one row per check with result, limit and Pass, Staff or Fail. ID number says Read. Write down the kind of ID when it says Not read |
+| M-104 | With the newest app tap the ID in My documents. Fit the ID in the frame and take the photo. Move the phone on purpose for a second one. For a government ID try Passport too | The frame has the shape of the ID. The next page shows only the ID, upright, with no table around it. The blurry one shows a warning and Take it again. As staff all ID photos have the same size |
+| M-105 | Live selfie: look for a way to skip the colors. Then hold the phone away from the face while the colors shine. On another number tap I am sensitive to light changes | There is no off switch. Without the face the app asks to try again and sends nothing. The other number goes to staff, and Approve waits for the video call box |
 
 ## Devices
 
@@ -175,6 +177,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 
 ## Change log
 
+- **0.34.0** (2026-12-30, claude-code): M-104 ID frame, M-105 colors are a must
 - **0.33.0** (2026-12-30, claude-code): M-103 table of checks and ID number reading
 - **0.32.1** (2026-12-30, claude-code): M-102 order
 - **0.32.0** (2026-12-30, claude-code): M-102 send back with a reason

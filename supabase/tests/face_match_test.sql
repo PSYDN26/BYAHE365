@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(50);
+select plan(56);
 
 create function pg_temp.u(k int) returns uuid language sql immutable as
   $$ select ('00000000-0000-0000-0000-0000000082' || lpad(k::text, 2, '0'))::uuid $$;
@@ -68,7 +68,16 @@ select is(pg_temp.face(3, 0.25), 'staff', 'the reject score itself is still for 
 
 -- 3) A high score with something doubtful goes to staff too.
 select pg_temp.pair(4, 'a');
-select is(pg_temp.face(4, 0.9, '{"face_follows":false}') || ':' || pg_temp.why(4), 'staff:colors', 'the screen color was not on the face');
+select is(pg_temp.face(4, 0.9, '{"face_follows":false}') || ':' || pg_temp.why(4), 'reject:no_colors', 'the screen color was not on the face');
+select is((select string_agg(doc_type || ' ' || status, ',' order by doc_type) from core.kyc_documents where user_id = pg_temp.u(4)), 'government_id submitted,selfie rejected', 'only the selfie goes back');
+select ok((select review_note like '%do the color step%' from core.kyc_documents where user_id = pg_temp.u(4) and doc_type = 'selfie'), 'and says what to do');
+-- The person can not do the color test: staff, and only after a video call.
+select pg_temp.send(4, 'selfie', 'b', '{"v":1,"live":{"oval":true,"closer":true,"turn":true,"staff":true}}');
+select is(pg_temp.face(4, 0.9, '{"face_follows":false}') || ':' || pg_temp.why(4), 'staff:asked_staff', 'asked for staff: a perfect score does not pass');
+select pg_temp.login(90, 'aal2');
+select is(pg_temp.kase(4) -> 'live' -> 'doubtful', 'true'::jsonb, 'staff need a video call');
+select throws_ok($$select core.review_kyc_person(pg_temp.u(4), pg_temp.docs(4), '{}', true, true, false)$$, '23514', 'kyc_checks_required', 'no approval without the video call');
+select lives_ok($$select core.review_kyc_person(pg_temp.u(4), pg_temp.docs(4), '{}', true, true, true)$$, 'approved after it');
 select pg_temp.pair(5, 'a');
 select is(pg_temp.face(5, 0.9, '{"same":0.2,"turned":false}') || ':' || pg_temp.why(5), 'staff:same,steps', 'the live pictures show two people, and no turned head');
 select pg_temp.pair(6, 'a', '{"name":"no","expired":true}');

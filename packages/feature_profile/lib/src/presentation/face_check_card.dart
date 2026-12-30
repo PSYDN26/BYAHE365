@@ -9,6 +9,9 @@ String faceReasonText(String code) => switch (code) {
   'same' => 'The pictures inside the live selfie may not be one person',
   'steps' => 'A live step was skipped or not clear',
   'colors' => 'The screen color did not show clearly on the face or eyes',
+  'no_colors' => 'The screen color did not show on the face',
+  'asked_staff' =>
+    'The person can not do the color test and asked for a video call',
   'photo' => 'The ID photo may be blurry or too dark, or was not checked',
   'name' => 'The name on the ID was not read or does not match',
   'age' => 'The age was not read or is under 18',

@@ -14,8 +14,9 @@ import 'package:material_ui/material_ui.dart';
 /// alone (for the photo checks) and what was seen.
 typedef LiveSelfie = ({WebpPhoto photo, Uint8List first, LiveResult result});
 
-/// What the page returns. `plainCamera` = our camera page did not work here,
-/// so take a normal selfie; staff then look closer.
+/// What the page returns. [LiveSelfiePlainCamera] = our camera page did not
+/// work here and the person asked for staff: take a normal selfie, and staff
+/// then check the person in a video call.
 sealed class LiveSelfieOutcome {
   const LiveSelfieOutcome();
 }
@@ -33,9 +34,9 @@ class LiveSelfiePlainCamera extends LiveSelfieOutcome {
 Future<WebpPhoto> _sheetToWebp(Uint8List jpeg) => toWebp(jpeg, quality: 90);
 
 /// The live selfie, no ID in the hand (B365-081, B365-082). Oval, head turn,
-/// closer, then the whole screen shines red, green and blue on the face. No
-/// step can lock a person out: each can be skipped after a while, and staff
-/// decide then.
+/// closer, then the whole screen shines red, green and blue on the face. The
+/// colors are a must (D58): who can't do them asks for a video call with our
+/// staff. The other steps can be skipped after a while; staff decide then.
 class LiveSelfieScreen extends StatefulWidget {
   const LiveSelfieScreen({
     super.key,
@@ -65,7 +66,7 @@ class LiveSelfieScreen extends StatefulWidget {
   State<LiveSelfieScreen> createState() => _LiveSelfieScreenState();
 }
 
-enum _Phase { intro, opening, steps, saving, noCamera }
+enum _Phase { intro, opening, steps, saving, noCamera, noFace }
 
 class _LiveSelfieScreenState extends State<LiveSelfieScreen>
     with WidgetsBindingObserver {
@@ -74,7 +75,9 @@ class _LiveSelfieScreenState extends State<LiveSelfieScreen>
   late final math.Random _random = widget.random ?? math.Random.secure();
 
   _Phase _phase = _Phase.intro;
-  bool _useColors = true;
+
+  /// The person can't do the colors: a video call with our staff instead.
+  bool _askStaff = false;
   LiveStep _step = LiveStep.oval;
   late List<LiveStep> _order;
 
@@ -127,7 +130,7 @@ class _LiveSelfieScreenState extends State<LiveSelfieScreen>
         LiveStep.oval,
         LiveStep.turn,
         LiveStep.closer,
-        if (_useColors) LiveStep.colors,
+        if (!_askStaff) LiveStep.colors,
       ];
     });
     try {
@@ -152,8 +155,14 @@ class _LiveSelfieScreenState extends State<LiveSelfieScreen>
     var looks = const <LiveLook>[];
     for (final step in _order) {
       if (step == LiveStep.colors) {
-        looks = await _runColors();
+        final colors = await _runColors();
         if (_closed) return;
+        if (colors == null) {
+          // Without the face the server would send the selfie back.
+          setState(() => _phase = _Phase.noFace);
+          return;
+        }
+        looks = colors;
         continue;
       }
       final r = await _runStep(step, firstFace);
@@ -197,6 +206,7 @@ class _LiveSelfieScreenState extends State<LiveSelfieScreen>
           colors:
               looks.length == liveColorCount &&
               looks.every((l) => l.face != null),
+          staff: _askStaff,
         ),
       )),
     );
@@ -245,9 +255,10 @@ class _LiveSelfieScreenState extends State<LiveSelfieScreen>
   }
 
   /// The whole screen shines in [liveColorCount] colors at full brightness.
-  /// Once more when the face was lost on the way. The server then checks that
-  /// these colors, in this order, show on the skin and in the eyes.
-  Future<List<LiveLook>> _runColors() async {
+  /// Once more when the face was lost on the way, and null when it was lost
+  /// again. The server then checks that these colors, in this order, show on
+  /// the skin and in the eyes.
+  Future<List<LiveLook>?> _runColors() async {
     var looks = const <LiveLook>[];
     try {
       await _screen.light();
@@ -288,9 +299,10 @@ class _LiveSelfieScreenState extends State<LiveSelfieScreen>
           now.add((color: c, shot: shot, face: face));
         }
         looks = now;
-        if (!facesWork || looks.every((l) => l.face != null)) break;
+        // A device that can't find faces: the server looks for them.
+        if (!facesWork || looks.every((l) => l.face != null)) return looks;
       }
-      return looks;
+      return null;
     } finally {
       await _screen.restore();
       if (mounted && !_closed) setState(() => _light = null);
@@ -311,7 +323,21 @@ class _LiveSelfieScreenState extends State<LiveSelfieScreen>
         appBar: AppBar(title: const Text('Live selfie')),
         body: switch (_phase) {
           _Phase.intro => _intro(),
-          _Phase.noCamera => _noCamera(),
+          _Phase.noCamera => _stopped(
+            title: 'The camera did not open',
+            text: 'Allow the camera for Byahe365 and try again.',
+            staffKey: const Key('live-plain'),
+            onStaff: () =>
+                Navigator.of(context).pop(const LiveSelfiePlainCamera()),
+          ),
+          _Phase.noFace => _stopped(
+            title: 'We could not see your face in the colors',
+            text:
+                'Go indoors, away from sunlight. Hold the phone close, look '
+                'at it and stay still until the colors end.',
+            staffKey: const Key('live-ask-staff'),
+            onStaff: _startWithStaff,
+          ),
           _Phase.opening => const LoadingView(),
           _Phase.steps || _Phase.saving => _live(),
         },
@@ -381,17 +407,12 @@ class _LiveSelfieScreenState extends State<LiveSelfieScreen>
                   'a few seconds. Take off your cap, mask and glasses.',
         style: bText(12, color: BColors.s500, height: 1.45),
       ),
-      SwitchListTile(
-        key: const Key('use-colors'),
-        contentPadding: EdgeInsets.zero,
-        value: _useColors,
-        title: const Text('Screen color check'),
-        subtitle: const Text(
-          'The screen shines red, green and blue, about one color a second. '
-          'Turn this off if you are sensitive to light changes. Our staff '
-          'then check your selfie.',
-        ),
-        onChanged: (v) => setState(() => _useColors = v),
+      const SizedBox(height: BSpace.sm),
+      Text(
+        'The screen shines red, green and blue, about one color a second. '
+        'This step is needed: it helps us see that a real person is in '
+        'front of the camera.',
+        style: bText(12, color: BColors.s500, height: 1.45),
       ),
       const SizedBox(height: BSpace.md),
       ActionButton(
@@ -399,33 +420,74 @@ class _LiveSelfieScreenState extends State<LiveSelfieScreen>
         label: 'Start',
         onPressed: _start,
       ),
+      const SizedBox(height: BSpace.xs),
+      TextButton(
+        key: const Key('live-no-colors'),
+        onPressed: () => unawaited(_confirmStaff()),
+        child: const Text('I am sensitive to light changes'),
+      ),
     ],
   );
 
-  Widget _noCamera() => Padding(
+  Future<void> _confirmStaff() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Video call with our staff'),
+        content: const Text(
+          'We leave out the colors. Our staff then check you in a short video '
+          'call before you are verified. This takes longer.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            key: const Key('live-no-colors-ok'),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Continue'),
+          ),
+        ],
+      ),
+    );
+    if (ok == true && mounted) _startWithStaff();
+  }
+
+  void _startWithStaff() {
+    _askStaff = true;
+    unawaited(_start());
+  }
+
+  Widget _stopped({
+    required String title,
+    required String text,
+    required Key staffKey,
+    required VoidCallback onStaff,
+  }) => Padding(
     padding: const EdgeInsets.all(BSpace.lg),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          'The camera did not open',
-          style: bText(18, weight: FontWeight.w800),
-        ),
+        Text(title, style: bText(18, weight: FontWeight.w800)),
         const SizedBox(height: BSpace.xs),
         Text(
-          'Allow the camera for Byahe365 and try again. You can also take a '
-          'normal selfie. Our staff then check it, which takes longer.',
+          '$text If it does not work, our staff can check you in a video call. '
+          'This takes longer.',
           style: bText(13, color: BColors.s600, height: 1.45),
         ),
         const SizedBox(height: BSpace.lg),
-        ActionButton(label: 'Try again', onPressed: _start),
+        ActionButton(
+          key: const Key('live-again'),
+          label: 'Try again',
+          onPressed: _start,
+        ),
         const SizedBox(height: BSpace.sm),
         ActionButton(
-          key: const Key('live-plain'),
-          label: 'Take a normal selfie',
+          key: staffKey,
+          label: 'Ask for a video call',
           variant: ActionButtonVariant.outline,
-          onPressed: () async =>
-              Navigator.of(context).pop(const LiveSelfiePlainCamera()),
+          onPressed: () async => onStaff(),
         ),
       ],
     ),

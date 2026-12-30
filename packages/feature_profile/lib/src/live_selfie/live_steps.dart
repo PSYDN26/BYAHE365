@@ -86,6 +86,7 @@ class LiveResult {
     this.closer = false,
     this.turn = false,
     this.colors = false,
+    this.staff = false,
   });
 
   final bool oval;
@@ -93,11 +94,15 @@ class LiveResult {
   final bool turn;
   final bool colors;
 
+  /// The person can't do the colors and asked for a video call with staff.
+  final bool staff;
+
   Map<String, bool> toJson() => {
     'oval': oval,
     'closer': closer,
     'turn': turn,
     'colors': colors,
+    if (staff) 'staff': true,
   };
 }
 
