@@ -1,8 +1,8 @@
 ---
 title: QA spec
-version: 0.42.0
+version: 0.43.0
 updated: 2026-12-30
-checksum: e014e9389149
+checksum: e5a35b3e0dff
 ---
 # QA spec
 
@@ -15,7 +15,7 @@ Add a row when a feature is added to the project spec, before anyone builds it. 
 | Feature | Manual | Automated |
 | --- | --- | --- |
 | F-01: Project board | M-01, M-02 | `node --test pm/tests/pm.test.mjs` |
-| F-02: Accounts and roles | M-10 to M-13, M-64 to M-66, M-84, M-88, M-89, M-112 for one login | pgTAP (incl. one_login_test), order E2E, widget tests (incl. one_login_test), Playwright |
+| F-02: Accounts and roles | M-10 to M-13, M-64 to M-66, M-84, M-88, M-89, M-112 for one login, M-115 for the look of the log-in pages | pgTAP (incl. one_login_test), order E2E, widget tests (incl. one_login_test, glass_page_test), Playwright |
 | F-03: Identity checks | M-14, M-15, M-85, M-86, M-94 to M-105, M-107, M-108 | pgTAP (incl. verify_person_once_test, live_selfie_auto_pass_test, face_match_test, real_phone_test), Deno face and device tests, widget tests (kyc_review_test, live_selfie_screen_test, live_steps_test) |
 | F-04: Food and Pasalubong orders | M-20 to M-22, M-110 for WebP photos, M-70 to M-72 for replacing missing items, M-77 and M-78 for preparation and arrival times, M-80 and M-81 for pick-up orders | Order E2E, pgTAP (incl. item_change_test, preparation_time_test, customer_pickup_test), widget tests (item_change_test, preparation_time_test, customer_pickup_test), Playwright |
 | F-05: Express parcels | M-23, M-82, M-83 | Order E2E, pgTAP |
@@ -161,6 +161,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 | M-112 | New apps on two phones. Log in to the Customer app on phone A, then with the same number on phone B. Then log in again on phone A. Do the same with the Rider app while the rider is online, and with the merchant website on two computers. Also use the Customer app and the Rider app with one number on one phone | The newest login works and says that the other one was logged out. The other phone goes to the log-in page within a few seconds (or when it is opened again) with You are logged out here and the time. It gets no more alerts or calls. The Customer app and the Rider app work together. Staff can still be logged in on two computers |
 | M-113 | Merchant website on a computer or tablet with two open orders. As the customer send a message, then call the store. Answer, and accept the other order during the call. Tap the message and write back. Repeat on a phone | A message shows as a small card with a beep, also on the Menu page. The chat and the call open in the bottom right corner, and the orders stay in view and can be accepted. X closes the chat. On a phone the chat and the call open as full pages |
 | M-114 | New Customer and Rider apps, on staging. As an executive or super admin open Delivery fares: look at the amounts, then change the convenience fee to ₱7 with a reason. Order food and book a parcel. Deliver both as the rider and look at Earnings and Cash to hand in | There is no percentage and no rider share box. Checkout shows Delivery fee, Booking fee ₱5, Convenience fee ₱7 and the total. The rider earns the whole delivery fee, collects the total, and Cash to hand in goes up by ₱12 for each delivery. Older orders keep their amounts |
+| M-115 | New Customer and Rider apps, and both websites in a wide window. Look at the start, log-in, sign-up and forgot password pages. Turn a phone sideways. Open the keyboard on a small, older Android phone and scroll | Photo, glass and outlined logo as in the pictures (helmet logo in the Rider app). Every text is easy to read, every button can be reached, and scrolling is smooth |
 
 ## Devices
 
@@ -186,6 +187,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 
 ## Change log
 
+- **0.43.0** (2026-12-30, claude-code): Look of the log-in pages
 - **0.42.0** (2026-12-30, claude-code): M-114 fixed delivery fees; M-48, M-55 and M-72 amounts
 - **0.41.1** (2026-12-30, claude-code): M-48 with completed orders
 - **0.41.0** (2026-12-30, claude-code): M-112 one login per app, M-113 windows over the POS; M-49 and M-62 changed

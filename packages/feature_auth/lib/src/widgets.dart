@@ -7,7 +7,7 @@ import 'package:material_ui/material_ui.dart';
 /// (`core.home_banners`, public read) or the bundled photos.
 final authSpotsProvider = FutureProvider<List<LocalSpot>>((ref) async {
   if (ref.watch(backendStatusProvider) != BackendStatus.ready) {
-    return kFallbackSpots;
+    return kSignInSpots;
   }
   final client = ref.watch(supabaseClientProvider);
   try {
@@ -29,110 +29,101 @@ final authSpotsProvider = FutureProvider<List<LocalSpot>>((ref) async {
           subtitle: r['subtitle'] as String?,
         ),
     ];
-    return spots.isEmpty ? kFallbackSpots : spots;
+    return spots.isEmpty ? kSignInSpots : spots;
   } on Object {
-    return kFallbackSpots;
+    return kSignInSpots;
   }
 });
 
-/// Approved teal sign-in layout: local place photo on top, white panel with
-/// the brand and form (60 white / 30 teal / 10 orange).
+/// Page of the account screens: local photo, glass sheet or card, outlined
+/// logo and word mark, then the form (Sherwin's pictures, 2026-12-30).
 class AuthScaffold extends ConsumerWidget {
   const AuthScaffold({
-    required this.title,
     required this.children,
+    this.title,
     this.subtitle,
     this.showBack = true,
+    this.solid = false,
     super.key,
   });
 
-  final String title;
+  final String? title;
   final String? subtitle;
   final List<Widget> children;
   final bool showBack;
 
+  /// See [GlassPage.solid].
+  final bool solid;
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final spots = ref.watch(authSpotsProvider).value ?? kFallbackSpots;
-    final canPop = showBack && Navigator.of(context).canPop();
-    return Scaffold(
-      backgroundColor: context.colors.surface,
-      body: Stack(
+  Widget build(BuildContext context, WidgetRef ref) => GlassPage(
+    spots: ref.watch(authSpotsProvider).value ?? kSignInSpots,
+    showBack: showBack && Navigator.of(context).canPop(),
+    solid: solid,
+    child: AutofillGroup(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            height: 300,
-            child: LocalSpots(spots: spots, background: true),
-          ),
-          SafeArea(
-            bottom: false,
-            child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  SizedBox(
-                    height: 52,
-                    child: canPop
-                        ? const Padding(
-                            padding: EdgeInsets.fromLTRB(20, 12, 20, 0),
-                            child: Align(
-                              alignment: Alignment.centerRight,
-                              child: BackSquare(),
-                            ),
-                          )
-                        : null,
-                  ),
-                  const SizedBox(height: 120),
-                  WhitePanel(
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 420),
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
-                          child: AutofillGroup(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                const Center(child: BrandLockup()),
-                                const SizedBox(height: 28),
-                                Text(
-                                  title,
-                                  textAlign: TextAlign.center,
-                                  style: context.bText(
-                                    22,
-                                    weight: FontWeight.w800,
-                                  ),
-                                ),
-                                if (subtitle != null) ...[
-                                  const SizedBox(height: BSpace.sm),
-                                  Text(
-                                    subtitle!,
-                                    textAlign: TextAlign.center,
-                                    style: context.bText(
-                                      14,
-                                      color: context.colors.s500,
-                                    ),
-                                  ),
-                                ],
-                                const SizedBox(height: 28),
-                                ...children,
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+          if (title != null) ...[
+            const SizedBox(height: BSpace.md),
+            Text(
+              title!,
+              textAlign: TextAlign.center,
+              style: context.bText(20, weight: FontWeight.w800),
             ),
-          ),
+          ],
+          if (subtitle != null) ...[
+            const SizedBox(height: BSpace.xs),
+            GlassText(subtitle!, size: 14),
+          ],
+          const SizedBox(height: BSpace.lg),
+          ...children,
         ],
       ),
-    );
-  }
+    ),
+  );
+}
+
+/// Centered body text that stays readable on the see-through card.
+class GlassText extends StatelessWidget {
+  const GlassText(this.text, {this.size = 12, super.key});
+
+  final String text;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    text,
+    textAlign: TextAlign.center,
+    style: context.bText(
+      size,
+      color: GlassScope.text(context, context.colors.s700),
+    ),
+  );
+}
+
+/// Light label above a field, as in the sign-in pictures.
+class AuthField extends StatelessWidget {
+  const AuthField(this.label, {required this.child, super.key});
+
+  final String label;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Text(
+        label,
+        style: context.bText(
+          13,
+          color: GlassScope.text(context, context.colors.s700),
+        ),
+      ),
+      const SizedBox(height: 6),
+      child,
+    ],
+  );
 }
 
 /// "Question? Link" line under auth forms (link in orange text).
@@ -149,30 +140,47 @@ class AuthSwitchLink extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: BSpace.lg),
-    child: Center(
-      child: TextButton(
-        onPressed: onTap,
-        child: Text.rich(
-          TextSpan(
-            text: '$question ',
-            style: context.bText(13, color: context.colors.s500),
-            children: [
-              TextSpan(
-                text: link,
-                style: context.bText(
-                  13,
-                  weight: FontWeight.w800,
-                  color: context.colors.orangeText,
-                ),
+  Widget build(BuildContext context) {
+    final glass = GlassScope.cardOf(context);
+    return Padding(
+      padding: EdgeInsets.only(top: glass == null ? BSpace.lg : 0),
+      child: Center(
+        child: TextButton(
+          onPressed: onTap,
+          child: Text.rich(
+            TextSpan(
+              text: '$question ',
+              style: context.bText(
+                13,
+                color: glass == null ? context.colors.s500 : BColors.ink,
               ),
-            ],
+              children: [
+                TextSpan(
+                  text: link,
+                  style: context
+                      .bText(
+                        13,
+                        weight: FontWeight.w800,
+                        // Orange letters do not read on the see-through card.
+                        color: glass ?? false
+                            ? BColors.ink
+                            : context.colors.orangeText,
+                      )
+                      .copyWith(
+                        decoration: glass ?? false
+                            ? TextDecoration.underline
+                            : null,
+                        decorationColor: BColors.orange,
+                        decorationThickness: 2,
+                      ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// PH mobile number field. Shows +63 and accepts 09.. or 9.. input.
@@ -182,14 +190,17 @@ class PhoneField extends StatelessWidget {
   final TextEditingController controller;
 
   @override
-  Widget build(BuildContext context) => FieldLabel(
+  Widget build(BuildContext context) => AuthField(
     'Mobile number',
     child: TextFormField(
       controller: controller,
       keyboardType: TextInputType.phone,
       autofillHints: const [AutofillHints.telephoneNumber],
       textInputAction: TextInputAction.next,
-      decoration: const InputDecoration(hintText: '09XX XXX XXXX'),
+      decoration: const InputDecoration(
+        hintText: '09XX XXX XXXX',
+        prefixIcon: Icon(Icons.phone_iphone_rounded, size: 20),
+      ),
       validator: (v) => PhoneNumber.tryParse(v ?? '') == null
           ? 'Enter a PH mobile number, like 0917 123 4567.'
           : null,
@@ -220,7 +231,7 @@ class _PasswordFieldState extends State<PasswordField> {
   bool _hidden = true;
 
   @override
-  Widget build(BuildContext context) => FieldLabel(
+  Widget build(BuildContext context) => AuthField(
     widget.label,
     child: _field(),
   );
@@ -237,10 +248,11 @@ class _PasswordFieldState extends State<PasswordField> {
       helperText: widget.isNew
           ? 'At least 8 characters, letters and numbers.'
           : null,
+      prefixIcon: const Icon(Icons.lock_outline_rounded, size: 20),
       suffixIcon: IconButton(
         tooltip: _hidden ? 'Show password' : 'Hide password',
         icon: Icon(
-          _hidden ? Icons.visibility_rounded : Icons.visibility_off_rounded,
+          _hidden ? Icons.visibility_outlined : Icons.visibility_off_outlined,
         ),
         onPressed: () => setState(() => _hidden = !_hidden),
       ),

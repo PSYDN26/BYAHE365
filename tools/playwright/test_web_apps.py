@@ -1381,7 +1381,7 @@ class ByaheWebPlaywrightSuite(unittest.TestCase):
             # Deep-linking to /#/home while signed out must redirect to /sign-in.
             page.goto(f"{self.customer_server.url}/#/home", wait_until="domcontentloaded")
             enable_flutter_semantics(page)
-            wait_for_text(page, "Welcome back")
+            wait_for_text(page, "Log in to your Byahe365 account")
 
             self._assert_clean(backend, cerrs, perrs)
             self._record(
@@ -1431,14 +1431,14 @@ class ByaheWebPlaywrightSuite(unittest.TestCase):
         try:
             wait_for_text(page, "Log in")
             click_semantics(page, "Log in", exact=True)
-            wait_for_text(page, "Welcome back")
+            wait_for_text(page, "Log in to your Byahe365 account")
 
             # Wrong password check first.
             fill_input_by_index(page, 0, "09171234567")
             fill_input_by_index(page, 1, "WrongPass9")
             click_semantics(page, "Log in", exact=True)
             page.wait_for_timeout(800)
-            wait_for_text(page, "Welcome back")
+            wait_for_text(page, "Log in to your Byahe365 account")
             # Same body as Supabase Auth today (error_code), so the app's real
             # message shows, not the generic "Something went wrong".
             wait_for_text(page, "Wrong mobile number or password.")
@@ -1602,7 +1602,7 @@ class ByaheWebPlaywrightSuite(unittest.TestCase):
         ctx, page, backend, cerrs, perrs = self._open_page(self.ops_server.url)
         try:
             click_semantics(page, "Log in", exact=True)
-            wait_for_text(page, "Welcome back")
+            wait_for_text(page, "Log in to your Byahe365 account")
             fill_input_by_index(page, 0, "09171234567")
             fill_input_by_index(page, 1, "TestPass123")
             click_semantics(page, "Log in", exact=True)
@@ -1623,7 +1623,7 @@ class ByaheWebPlaywrightSuite(unittest.TestCase):
         ctx2, page2, backend2, cerrs2, perrs2 = self._open_page(self.ops_server.url)
         try:
             click_semantics(page2, "Log in", exact=True)
-            wait_for_text(page2, "Welcome back")
+            wait_for_text(page2, "Log in to your Byahe365 account")
             fill_input_by_index(page2, 0, "09173333333")
             fill_input_by_index(page2, 1, "TestPass123")
             click_semantics(page2, "Log in", exact=True)
@@ -1651,7 +1651,7 @@ class ByaheWebPlaywrightSuite(unittest.TestCase):
         ctx, page, backend, cerrs, perrs = self._open_page(self.ops_server.url)
         try:
             click_semantics(page, "Log in", exact=True)
-            wait_for_text(page, "Welcome back")
+            wait_for_text(page, "Log in to your Byahe365 account")
             fill_input_by_index(page, 0, "09172222222")
             fill_input_by_index(page, 1, "TestPass123")
             click_semantics(page, "Log in", exact=True)
@@ -1836,7 +1836,7 @@ class ByaheWebPlaywrightSuite(unittest.TestCase):
                 }"""
             )
             click_semantics(page, "Log in", exact=True)
-            wait_for_text(page, "Welcome back")
+            wait_for_text(page, "Log in to your Byahe365 account")
             fill_input_by_index(page, 0, "09172222222")
             fill_input_by_index(page, 1, "TestPass123")
             click_semantics(page, "Log in", exact=True)
@@ -1885,7 +1885,7 @@ class ByaheWebPlaywrightSuite(unittest.TestCase):
         )
         try:
             click_semantics(page, "Log in", exact=True)
-            wait_for_text(page, "Welcome back")
+            wait_for_text(page, "Log in to your Byahe365 account")
             fill_input_by_index(page, 0, "09171234567")
             fill_input_by_index(page, 1, "TestPass123")
             click_semantics(page, "Log in", exact=True)
@@ -1925,7 +1925,7 @@ class ByaheWebPlaywrightSuite(unittest.TestCase):
                 "booking_fee_centavos": 500, "convenience_fee_centavos": 500, "cash_due_centavos": 34000,
             }
             click_semantics(page, "Log in", exact=True)
-            wait_for_text(page, "Welcome back")
+            wait_for_text(page, "Log in to your Byahe365 account")
             fill_input_by_index(page, 0, "09172222222")
             fill_input_by_index(page, 1, "TestPass123")
             click_semantics(page, "Log in", exact=True)

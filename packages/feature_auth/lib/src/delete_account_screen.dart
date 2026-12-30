@@ -82,6 +82,7 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
       title: 'Delete your account',
       subtitle: 'Byahe365 customer and partner accounts',
       showBack: canPop,
+      solid: true,
       children: [
         if (_done case final done?) ...[
           BCard(

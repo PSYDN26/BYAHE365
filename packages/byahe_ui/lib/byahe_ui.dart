@@ -9,6 +9,7 @@ export 'package:font_awesome_flutter/font_awesome_flutter.dart';
 export 'src/action_button.dart';
 export 'src/app_shell.dart';
 export 'src/brand.dart';
+export 'src/glass.dart';
 export 'src/header_status.dart';
 export 'src/kit.dart';
 export 'src/local_spots.dart';

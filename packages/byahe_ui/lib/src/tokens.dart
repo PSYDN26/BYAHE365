@@ -41,6 +41,11 @@ abstract final class BColors {
     end: Alignment.bottomRight,
     colors: [green, greenLight],
   );
+
+  /// Teal to orange, only for the main button of the sign-in pages.
+  static const gradBrand = LinearGradient(
+    colors: [Color(0xFF00BD9C), Color(0xFFF97015)],
+  );
 }
 
 /// Spacing scale (4-point grid).

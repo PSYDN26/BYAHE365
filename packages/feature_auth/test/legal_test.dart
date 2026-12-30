@@ -127,7 +127,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
-    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.text('Log in to your Byahe365 account'), findsOneWidget);
   });
 
   testWidgets('sign-up links open in the app and keep the form', (

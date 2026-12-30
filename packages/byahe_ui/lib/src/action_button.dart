@@ -13,6 +13,12 @@ enum ActionButtonVariant {
 
   /// Cancel / decline: light red fill with a red border (prototype).
   danger,
+
+  /// Main button of the sign-in pages: teal to orange pill.
+  brand,
+
+  /// Second button of the sign-in pages: see-through white pill.
+  glass,
 }
 
 /// The only button for actions that change data (layer 1 of "No double actions").
@@ -74,6 +80,7 @@ class _ActionButtonState extends State<ActionButton> {
     final enabled = widget.onPressed != null && !_busy;
     final fg = switch (widget.variant) {
       ActionButtonVariant.outline => context.colors.green,
+      ActionButtonVariant.glass => BColors.greenDark,
       ActionButtonVariant.danger => context.colors.dangerText,
       _ => Colors.white,
     };
@@ -97,7 +104,10 @@ class _ActionButtonState extends State<ActionButton> {
     final onPressed = enabled ? () => unawaited(_run()) : null;
     // Approved prototype look: teal or orange gradient with a soft shadow,
     // outline = white with a teal border. Height 50, radius 14, bold text.
-    final radius = BorderRadius.circular(BRadius.control);
+    final brand = widget.variant == ActionButtonVariant.brand;
+    final radius = BorderRadius.circular(
+      brand ? BRadius.pill : BRadius.control,
+    );
     final Widget button;
     if (widget.variant == ActionButtonVariant.danger) {
       button = OutlinedButton(
@@ -110,6 +120,22 @@ class _ActionButtonState extends State<ActionButton> {
             width: 1.5,
           ),
           textStyle: context.bText(14, weight: FontWeight.w700),
+        ),
+        onPressed: onPressed,
+        child: child,
+      );
+    } else if (widget.variant == ActionButtonVariant.glass) {
+      button = OutlinedButton(
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size(kMinTouchTarget, 52),
+          backgroundColor: const Color(0x80FFFFFF),
+          foregroundColor: fg,
+          side: BorderSide(
+            color: enabled ? BColors.green : context.colors.s400,
+            width: 1.5,
+          ),
+          shape: const StadiumBorder(),
+          textStyle: context.bText(16, weight: FontWeight.w700),
         ),
         onPressed: onPressed,
         child: child,
@@ -129,9 +155,11 @@ class _ActionButtonState extends State<ActionButton> {
         child: child,
       );
     } else {
-      final gradient = widget.variant == ActionButtonVariant.accent
-          ? kOrangeGradient
-          : BColors.grad;
+      final gradient = switch (widget.variant) {
+        ActionButtonVariant.accent => kOrangeGradient,
+        ActionButtonVariant.brand => BColors.gradBrand,
+        _ => BColors.grad,
+      };
       final glow = widget.variant == ActionButtonVariant.accent
           ? BColors.orange
           : BColors.green;
@@ -140,6 +168,9 @@ class _ActionButtonState extends State<ActionButton> {
           gradient: enabled || _busy ? gradient : null,
           color: enabled || _busy ? null : context.colors.s300,
           borderRadius: radius,
+          border: brand
+              ? Border.all(color: const Color(0x4DFFFFFF), width: 2)
+              : null,
           boxShadow: enabled
               ? [
                   BoxShadow(
@@ -157,9 +188,18 @@ class _ActionButtonState extends State<ActionButton> {
             foregroundColor: Colors.white,
             disabledForegroundColor: Colors.white,
             shadowColor: Colors.transparent,
-            minimumSize: const Size(kMinTouchTarget, 50),
+            minimumSize: Size(kMinTouchTarget, brand ? 52 : 50),
             shape: RoundedRectangleBorder(borderRadius: radius),
-            textStyle: context.bText(15, weight: FontWeight.w800),
+            textStyle: brand
+                ? context
+                      .bText(17, weight: FontWeight.w700)
+                      .copyWith(
+                        // White on the light middle needs a soft edge.
+                        shadows: const [
+                          Shadow(color: Color(0x66000000), blurRadius: 4),
+                        ],
+                      )
+                : context.bText(15, weight: FontWeight.w800),
           ),
           onPressed: onPressed,
           child: child,

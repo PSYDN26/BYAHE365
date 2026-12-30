@@ -5,7 +5,7 @@ status: proposed
 ---
 # UI and UX standards
 
-The look is fixed by the prototype and [[01 Decisions]] (teal palette, word mark, white sign-in, 1:1 with the React screens). This note sets the rules that keep it consistent and easy to use.
+The look is fixed by the prototype and [[01 Decisions]] (teal palette, word mark, glass sign-in (D62), 1:1 with the React screens). This note sets the rules that keep it consistent and easy to use.
 
 ## 1. Design system (`byahe_ui`)
 | Item | Rule |

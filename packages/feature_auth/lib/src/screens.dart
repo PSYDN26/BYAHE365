@@ -75,7 +75,6 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   Widget build(BuildContext context) {
     final config = ref.watch(authConfigProvider);
     return AuthScaffold(
-      title: 'Welcome back',
       subtitle: 'Log in to your Byahe365 account',
       children: [
         Form(
@@ -83,18 +82,24 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           child: Column(
             children: [
               if (_staffEmail)
-                TextFormField(
-                  key: const Key('staff-email'),
-                  controller: _email,
-                  keyboardType: TextInputType.emailAddress,
-                  autofillHints: const [AutofillHints.email],
-                  decoration: const InputDecoration(labelText: 'Staff email'),
-                  validator: (v) =>
-                      RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(
-                        (v ?? '').trim(),
-                      )
-                      ? null
-                      : 'Enter your staff email.',
+                AuthField(
+                  'Staff email',
+                  child: TextFormField(
+                    key: const Key('staff-email'),
+                    controller: _email,
+                    keyboardType: TextInputType.emailAddress,
+                    autofillHints: const [AutofillHints.email],
+                    decoration: const InputDecoration(
+                      hintText: 'name@company.com',
+                      prefixIcon: Icon(Icons.mail_outline_rounded, size: 20),
+                    ),
+                    validator: (v) =>
+                        RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(
+                          (v ?? '').trim(),
+                        )
+                        ? null
+                        : 'Enter your staff email.',
+                  ),
                 )
               else
                 PhoneField(controller: _phone),
@@ -111,7 +116,11 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           ),
         ),
         const SizedBox(height: BSpace.sm),
-        ActionButton(label: 'Log in', onPressed: _submit),
+        ActionButton(
+          label: 'Log in',
+          variant: ActionButtonVariant.brand,
+          onPressed: _submit,
+        ),
         if (config.app == ByaheApp.web)
           Center(
             child: TextButton(
@@ -135,7 +144,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
         if (config.allowSignUp)
           AuthSwitchLink(
             question: "Don't have an account?",
-            link: 'Create one',
+            link: 'Sign up',
             onTap: () => unawaited(context.push(AuthPaths.signUp)),
           ),
         const LegalLink(),
@@ -223,12 +232,6 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen>
   @override
   Widget build(BuildContext context) {
     final config = ref.watch(authConfigProvider);
-    final small = Theme.of(context).textTheme.bodySmall;
-    final link = small?.copyWith(
-      color: context.colors.green,
-      fontWeight: FontWeight.w700,
-      decoration: TextDecoration.underline,
-    );
     return AuthScaffold(
       title: config.signUpTitle,
       subtitle: config.signUpAs == null
@@ -239,7 +242,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen>
           key: _form,
           child: Column(
             children: [
-              FieldLabel(
+              AuthField(
                 'Full name',
                 child: TextFormField(
                   controller: _name,
@@ -250,6 +253,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen>
                   decoration: const InputDecoration(
                     hintText: 'Juan dela Cruz',
                     counterText: '',
+                    prefixIcon: Icon(Icons.person_outline_rounded, size: 20),
                   ),
                   validator: (v) =>
                       (v ?? '').trim().isEmpty ? 'Enter your name.' : null,
@@ -273,29 +277,42 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen>
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.only(top: 12),
-                child: Text.rich(
-                  TextSpan(
-                    style: small,
-                    children: [
-                      const TextSpan(
-                        text: 'I am 18 or older and I agree to the ',
-                      ),
+                child: Builder(
+                  builder: (context) {
+                    final small = context.bText(
+                      12,
+                      color: GlassScope.text(context, context.colors.muted),
+                    );
+                    final link = small.copyWith(
+                      color: GlassScope.text(context, context.colors.green),
+                      fontWeight: FontWeight.w700,
+                      decoration: TextDecoration.underline,
+                    );
+                    return Text.rich(
                       TextSpan(
-                        text: 'Terms',
-                        style: link,
-                        recognizer: _termsTap,
+                        style: small,
+                        children: [
+                          const TextSpan(
+                            text: 'I am 18 or older and I agree to the ',
+                          ),
+                          TextSpan(
+                            text: 'Terms',
+                            style: link,
+                            recognizer: _termsTap,
+                          ),
+                          const TextSpan(text: ' and the '),
+                          TextSpan(
+                            text: 'Privacy Policy',
+                            style: link,
+                            recognizer: _privacyTap,
+                          ),
+                          const TextSpan(
+                            text: '. Byahe365 uses my data to run my orders, as the Data Privacy Act of 2012 allows.',
+                          ),
+                        ],
                       ),
-                      const TextSpan(text: ' and the '),
-                      TextSpan(
-                        text: 'Privacy Policy',
-                        style: link,
-                        recognizer: _privacyTap,
-                      ),
-                      const TextSpan(
-                        text: '. Byahe365 uses my data to run my orders, as the Data Privacy Act of 2012 allows.',
-                      ),
-                    ],
-                  ),
+                    );
+                  },
                 ),
               ),
             ),
@@ -305,7 +322,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen>
         const SizedBox(height: BSpace.lg),
         ActionButton(
           label: 'Send SMS code',
-          variant: ActionButtonVariant.accent,
+          variant: ActionButtonVariant.brand,
           onPressed: _submit,
         ),
         AuthSwitchLink(
@@ -418,7 +435,11 @@ class _OtpScreenState extends ConsumerState<OtpScreen>
         onSubmitted: (_) => unawaited(_verify()),
       ),
       const SizedBox(height: BSpace.xl),
-      ActionButton(label: 'Confirm', onPressed: _verify),
+      ActionButton(
+        label: 'Confirm',
+        variant: ActionButtonVariant.brand,
+        onPressed: _verify,
+      ),
       const SizedBox(height: BSpace.md),
       if (_wait <= 0) _captchaField(),
       Center(
@@ -430,11 +451,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen>
         ),
       ),
       const SizedBox(height: BSpace.sm),
-      Text(
-        'Never share this code, even with Byahe365 staff.',
-        style: Theme.of(context).textTheme.bodySmall,
-        textAlign: TextAlign.center,
-      ),
+      const GlassText('Never share this code, even with Byahe365 staff.'),
     ],
   );
 }
@@ -544,6 +561,7 @@ class _StaffSetupScreenState extends ConsumerState<StaffSetupScreen> {
       ActionButton(
         key: const Key('setup-submit'),
         label: 'Save password and log in',
+        variant: ActionButtonVariant.brand,
         onPressed: _submit,
       ),
     ],
@@ -606,7 +624,11 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen>
       const SizedBox(height: BSpace.lg),
       _captchaField(),
       const SizedBox(height: BSpace.md),
-      ActionButton(label: 'Send SMS code', onPressed: _submit),
+      ActionButton(
+        label: 'Send SMS code',
+        variant: ActionButtonVariant.brand,
+        onPressed: _submit,
+      ),
     ],
   );
 }
@@ -653,7 +675,11 @@ class _NewPasswordScreenState extends ConsumerState<NewPasswordScreen> {
         ),
       ),
       const SizedBox(height: BSpace.xl),
-      ActionButton(label: 'Save password', onPressed: _submit),
+      ActionButton(
+        label: 'Save password',
+        variant: ActionButtonVariant.brand,
+        onPressed: _submit,
+      ),
     ],
   );
 }
@@ -740,13 +766,14 @@ class _WrongAppScreenState extends ConsumerState<WrongAppScreen> {
           ActionButton(
             key: const Key('add-role'),
             label: label,
+            variant: ActionButtonVariant.brand,
             onPressed: _busy ? null : () => _add(addable),
           ),
           const SizedBox(height: BSpace.md),
         ],
         ActionButton(
           label: 'Log out',
-          variant: ActionButtonVariant.outline,
+          variant: ActionButtonVariant.glass,
           onPressed: () => ref.read(authRepositoryProvider).signOut(),
         ),
         const LegalLink(),
@@ -898,6 +925,7 @@ class _PendingScreenState extends ConsumerState<PendingScreen>
     return AuthScaffold(
       title: title,
       subtitle: message,
+      solid: true,
       showBack: false,
       children: [
         if (session?.publicId != null)
@@ -927,7 +955,7 @@ class _PendingScreenState extends ConsumerState<PendingScreen>
               key: const Key('pending-view-docs'),
               label: 'View my documents',
               icon: Icons.folder_open_rounded,
-              variant: ActionButtonVariant.outline,
+              variant: ActionButtonVariant.glass,
               onPressed: () async => context.push(AuthPaths.documents),
             )
           else
@@ -943,7 +971,7 @@ class _PendingScreenState extends ConsumerState<PendingScreen>
           key: const Key('pending-check-again'),
           label: 'Check again',
           icon: Icons.refresh_rounded,
-          variant: ActionButtonVariant.outline,
+          variant: ActionButtonVariant.glass,
           onPressed: _checking ? null : _check,
         ),
         const SizedBox(height: BSpace.md),
