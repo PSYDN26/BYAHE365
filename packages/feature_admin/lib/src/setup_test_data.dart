@@ -206,7 +206,8 @@ class _SetUpTestDataDialogState extends ConsumerState<SetUpTestDataDialog> {
             '${done.merchant} has the open store ${done.store} with '
             '${done.items} items. ${done.rider} is an approved rider.\n\n'
             'Before a test order, sign in to the Rider app and switch on '
-            'Online. Order with a third number that has an approved ID.',
+            "Online. To order, sign in to the Customer app with the merchant's "
+            'number and tap Add customer account. It is approved already.',
             key: const Key('qa-done'),
           ),
         ),

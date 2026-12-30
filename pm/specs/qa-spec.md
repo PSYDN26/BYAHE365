@@ -1,8 +1,8 @@
 ---
 title: QA spec
-version: 0.38.0
+version: 0.38.1
 updated: 2026-12-30
-checksum: 93ceaafde7c4
+checksum: 51124a705578
 ---
 # QA spec
 
@@ -153,7 +153,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 | M-104 | With the newest app tap the ID in My documents. Fit the ID in the frame and take the photo. Move the phone on purpose for a second one. For a government ID try Passport too | The frame has the shape of the ID. The next page shows only the ID, upright, with no table around it. The blurry one shows a warning and Take it again. As staff all ID photos have the same size |
 | M-105 | Live selfie: look for a way to skip the colors. Then hold the phone away from the face while the colors shine. On another number tap I am sensitive to light changes | There is no off switch. Without the face the app asks to try again and sends nothing. The other number goes to staff, and Approve waits for the video call box |
 | M-106 | As super admin on staging open My account and tap Wipe test data. Type wrong words, then WIPE STAGING. Look at the same page as a manager | It shows how much it removes. Wipe now works only with the exact words. After it only super admins are left, fares and settings stay, and old numbers can register again. A manager does not see the button |
-| M-109 | As super admin on staging open My account and tap Set up test accounts. Type two numbers and a password. Sign in to the web as the merchant and to the Rider app as the rider. Press the button again. Then wipe and press it once more | Both sign in with no SMS code and are approved. The store is open with 6 items. The second press adds nothing twice. After a wipe the numbers are still filled in |
+| M-109 | As super admin on staging open My account and tap Set up test accounts. Type two numbers and a password. Sign in to the web as the merchant and to the Rider app as the rider. Order from the store with the merchant number in the Customer app (Add customer account). Press the button again. Then wipe and press it once more | Both sign in with no SMS code and are approved. The store is open with 6 items. The own-store order goes through. The second press adds nothing twice. After a wipe the numbers are still filled in |
 | M-107 | After the Google step in `supabase/DEPLOY.md`: do step 1 with the new Android app, and with the iPhone app. Then as staff open Identity reviews and look at the row Real phone, real app. Also try an Android emulator | Android phone: Yes (test build). Emulator: Not a normal phone. iPhone: Yes (test build), or a reason in brackets when the way of installing it does not allow the check. Nobody is stopped |
 | M-108 | On two numbers: (1) send a blurry ID photo, (2) turn the head too little in the live selfie | The photo goes back at once with what to do, and staff do not get it. After 3 failed tries in a day staff get it |
 | M-110 | On an iPhone open the merchant website in Safari and add a photo to a menu item. Add another one from the Android or iPhone app in the chat of an order. Open the store and the chat as the customer | Both photos show, upright and sharp. The logos look the same as before |
@@ -182,6 +182,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 
 ## Change log
 
+- **0.38.1** (2026-12-30, claude-code): M-109 order with the merchant number
 - **0.38.0** (2026-12-30, claude-code): M-110 WebP photos
 - **0.37.0** (2026-12-30, claude-code): M-109 test accounts button
 - **0.36.0** (2026-12-30, claude-code): M-107 real phone check, M-108 photos that go back without staff
