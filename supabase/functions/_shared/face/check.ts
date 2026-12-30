@@ -12,6 +12,8 @@ export type FaceCheck = {
   id_face: boolean;
   /** Width of the face on the ID photo, in dots. Under about 80 the score is less sure. */
   id_face_px: number | null;
+  /** Quarter turns to the right that made the ID face upright: 0 to 3. */
+  id_turn: number | null;
   /** Second check: the ID face against two OTHER pictures of the live selfie. */
   id_closer: number | null;
   id_color: number | null;
@@ -30,6 +32,32 @@ export type FaceCheck = {
 const biggest = (f: Face[]): Face | undefined => f.toSorted((a, b) => b.w * b.h - a.w * a.h)[0];
 const only = (f: Face[]): Face | undefined => f.length === 1 ? f[0] : undefined;
 
+/**
+ * The face on the ID, and the ID photo turned so that the face is upright. An
+ * ID can lie on its side or upside down in the photo. YuNet then often still
+ * finds "a face", less sure and with eyes and mouth in the wrong places, and
+ * the likeness is worthless (B365-085: real owners got 0.10 to 0.24). So look
+ * in all 4 directions and take the surest one, not the first one.
+ */
+export function idFaceOf(e: FaceEngine, id: Picture): { picture: Picture; face: Face | undefined; turn: number } {
+  let best = { picture: id, face: undefined as Face | undefined, turn: 0 };
+  let picture = id;
+  for (let turn = 0; turn < 4; turn++) {
+    if (turn) picture = quarterTurn(picture);
+    // The biggest face: many IDs have a second, small one.
+    const face = biggest(e.find(picture));
+    if (face && (!best.face || upright(face) > upright(best.face))) best = { picture, face, turn };
+  }
+  return best;
+}
+
+/** How sure the face is, less when the eyes are not level or the nose is not between them. */
+const upright = (f: Face): number => {
+  const [l, r] = f.points;
+  const tilt = Math.abs(Math.atan2(r[1] - l[1], r[0] - l[0]));
+  return f.score - Math.max(0, tilt - 0.35) * 0.5 - Math.max(0, Math.abs(side(f)) - 0.15);
+};
+
 /** The face in the first picture of the live selfie. */
 export function selfieFace(e: FaceEngine, selfie: Picture): Face | undefined {
   const k = selfie.width / SHEET.w;
@@ -42,13 +70,9 @@ export function checkFaces(e: FaceEngine, id: Picture, selfie: Picture): FaceChe
   const at = (b: Box): Box => sheet ? { x: b.x * k, y: b.y * k, w: b.w * k, h: b.h * k } : b;
   const whole: Box = { x: 0, y: 0, w: selfie.width, h: selfie.height };
 
-  // An ID photo can lie on its side or upside down.
-  let idPic = id;
-  let idFace = biggest(e.find(idPic));
-  for (let turn = 0; !idFace && turn < 3; turn++) {
-    idPic = quarterTurn(idPic);
-    idFace = biggest(e.find(idPic));
-  }
+  const found = idFaceOf(e, id);
+  const idPic = found.picture;
+  let idFace = found.face;
   // Under 36 dots wide there is too little of the face to compare.
   if (idFace && idFace.w < 36) idFace = undefined;
 
@@ -62,6 +86,7 @@ export function checkFaces(e: FaceEngine, id: Picture, selfie: Picture): FaceChe
     score,
     id_face: !!idFace,
     id_face_px: idFace ? Math.round(idFace.w) : null,
+    id_turn: idFace ? found.turn : null,
     id_closer: null,
     id_color: null,
     selfie_face: !!first,
