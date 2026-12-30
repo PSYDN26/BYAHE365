@@ -17,6 +17,9 @@ abstract final class AuthPaths {
   /// Public account-deletion page (Google Play wants a web link).
   static const deleteAccount = '/delete-account';
 
+  /// Terms and policies, inside the app. Open to everybody, signed in or not.
+  static const legal = '/legal';
+
   /// Partner documents page; pending partners may open it.
   static const documents = '/profile/documents';
 
@@ -52,6 +55,11 @@ String? authRedirect({
 String? _redirect(String location, AuthSession? session, AuthConfig config) {
   final path = Uri.parse(location).path;
   final isPublic = AuthPaths.public.contains(path);
+
+  // Everybody may read the terms and policies, whatever the account state.
+  if (path == AuthPaths.legal || path.startsWith('${AuthPaths.legal}/')) {
+    return null;
+  }
 
   if (session == null) {
     return isPublic ? null : AuthPaths.signIn;

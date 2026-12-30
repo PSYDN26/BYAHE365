@@ -1,6 +1,6 @@
 ---
 tags: [legal, public]
-updated: 2026-12-19
+updated: 2026-12-30
 status: DRAFT — for lawyer review. Not yet in force.
 ---
 # Byahe365 Community Rules
@@ -40,7 +40,7 @@ These rules apply to everyone on Byahe365: customers, riders and store staff. Th
 | Serious | Repeated rudeness, asking for personal numbers, fake review | Temporary suspension |
 | Severe | Threats, sexual harassment, fraud, fake deposit proof, violence, illegal content | Permanent ban; report to authorities where needed |
 
-You can appeal a decision once through Help & Support within [7] days.
+You can appeal a decision once through Support in the app within [7] days.
 
 ## Chat records
 Chats are kept for 180 days after the order (longer if under a report). Byahe365 staff read a chat only to handle a report, a ticket, a safety issue or a legal request.

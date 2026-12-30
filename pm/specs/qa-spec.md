@@ -1,8 +1,8 @@
 ---
 title: QA spec
-version: 0.38.1
+version: 0.39.0
 updated: 2026-12-30
-checksum: 51124a705578
+checksum: 48257ec2c077
 ---
 # QA spec
 
@@ -30,7 +30,7 @@ Add a row when a feature is added to the project spec, before anyone builds it. 
 | F-14: Homepage and ads | M-38 | pgTAP, widget tests |
 | F-15: Support and ratings | M-44 for support tickets, M-51 for ratings | pgTAP (support_tickets_test, store_ratings_test), widget tests (support_test, rate_store_test), order E2E |
 | F-16: Launch | M-40, M-41 | CI checks Play rules on every Android build |
-| F-17: Legal and privacy | M-13, M-42 | pgTAP for deletion, bans and every keep period (account_delete_test); end-to-end run of the daily clean-up with files and sign-in (order_flow_e2e) |
+| F-17: Legal and privacy | M-13, M-42, M-111 | Widget tests for the terms in the apps (legal_test); pgTAP for deletion, bans and every keep period (account_delete_test); end-to-end run of the daily clean-up with files and sign-in (order_flow_e2e) |
 | F-18: Merchant promotions | M-54, M-61 for a deleted store | pgTAP (promotions_test: end on account deletion, pricing, dates, voucher rules, no stacking, place_order), widget tests (promotions_test: form, card, sale price, store strip, checkout voucher) |
 
 ## Manual tests
@@ -157,6 +157,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 | M-107 | After the Google step in `supabase/DEPLOY.md`: do step 1 with the new Android app, and with the iPhone app. Then as staff open Identity reviews and look at the row Real phone, real app. Also try an Android emulator | Android phone: Yes (test build). Emulator: Not a normal phone. iPhone: Yes (test build), or a reason in brackets when the way of installing it does not allow the check. Nobody is stopped |
 | M-108 | On two numbers: (1) send a blurry ID photo, (2) turn the head too little in the live selfie | The photo goes back at once with what to do, and staff do not get it. After 3 failed tries in a day staff get it |
 | M-110 | On an iPhone open the merchant website in Safari and add a photo to a menu item. Add another one from the Android or iPhone app in the chat of an order. Open the store and the chat as the customer | Both photos show, upright and sharp. The logos look the same as before |
+| M-111 | New app, not logged in, internet off after it opened: on the log-in page tap Terms and policies and open each one. At sign-up type a name, then tap Terms and Privacy Policy. Log in and open the profile. Do it in the Customer app, the Rider app and the merchant website | Every text opens inside the app and scrolls to the end. Back returns to the sign-up form with the name still there. The Rider app also has the rider agreement, the website the merchant agreement |
 
 ## Devices
 
@@ -182,6 +183,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 
 ## Change log
 
+- **0.39.0** (2026-12-30, claude-code): M-111 terms and policies in the apps
 - **0.38.1** (2026-12-30, claude-code): M-109 order with the merchant number
 - **0.38.0** (2026-12-30, claude-code): M-110 WebP photos
 - **0.37.0** (2026-12-30, claude-code): M-109 test accounts button

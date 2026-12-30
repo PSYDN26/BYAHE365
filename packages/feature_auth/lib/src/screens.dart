@@ -6,6 +6,8 @@ import 'package:feature_auth/src/auth_config.dart';
 import 'package:feature_auth/src/auth_redirect.dart';
 import 'package:feature_auth/src/ban_card.dart';
 import 'package:feature_auth/src/closing_card.dart';
+import 'package:feature_auth/src/legal/legal_docs.dart';
+import 'package:feature_auth/src/legal/legal_screens.dart';
 import 'package:feature_auth/src/turnstile/turnstile.dart';
 import 'package:feature_auth/src/waiting_room.dart';
 import 'package:feature_auth/src/widgets.dart';
@@ -14,7 +16,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 // ---------------------------------------------------------------- Sign in
 
@@ -137,6 +138,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
             link: 'Create one',
             onTap: () => unawaited(context.push(AuthPaths.signUp)),
           ),
+        const LegalLink(),
       ],
     );
   }
@@ -165,9 +167,9 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen>
   void initState() {
     super.initState();
     _termsTap = TapGestureRecognizer()
-      ..onTap = () => unawaited(launchUrl(LegalLinks.terms));
+      ..onTap = () => openLegal(context, LegalDoc.terms);
     _privacyTap = TapGestureRecognizer()
-      ..onTap = () => unawaited(launchUrl(LegalLinks.privacy));
+      ..onTap = () => openLegal(context, LegalDoc.privacy);
   }
 
   @override
@@ -747,6 +749,7 @@ class _WrongAppScreenState extends ConsumerState<WrongAppScreen> {
           variant: ActionButtonVariant.outline,
           onPressed: () => ref.read(authRepositoryProvider).signOut(),
         ),
+        const LegalLink(),
       ],
     );
   }
@@ -948,6 +951,7 @@ class _PendingScreenState extends ConsumerState<PendingScreen>
           onPressed: () => ref.read(authRepositoryProvider).signOut(),
           child: const Text('Log out'),
         ),
+        const LegalLink(),
       ],
     );
   }

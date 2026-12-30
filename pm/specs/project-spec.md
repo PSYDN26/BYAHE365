@@ -1,8 +1,8 @@
 ---
 title: Project spec
-version: 0.21.1
+version: 0.22.0
 updated: 2026-12-30
-checksum: f6b37f92d6e5
+checksum: e95818dcfb52
 ---
 # Project spec
 
@@ -262,6 +262,7 @@ The documents and registrations that the law and the app stores require.
 Acceptance:
 
 - Privacy Policy, Terms and account deletion have public pages.
+- The terms and policies open inside every app, without an account and without internet.
 - A lawyer has reviewed the drafts in `docs/legal`.
 - Every record of a deleted account is erased on the date in section 5 of the Privacy Policy (D44).
 
@@ -296,6 +297,7 @@ Claude's picks (change on Sherwin's word): a voucher code is 4 to 20 letters or 
 
 ## Change log
 
+- **0.22.0** (2026-12-30, claude-code): F-17 terms and policies open inside every app
 - **0.21.1** (2026-12-30, claude-code): Photos are WebP from every browser
 - **0.21.0** (2026-12-30, claude-code): F-03 colors are a must, ID camera with a frame (D58)
 - **0.20.1** (2026-12-30, claude-code): F-03 selfie from an old app goes back

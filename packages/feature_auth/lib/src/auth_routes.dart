@@ -1,7 +1,10 @@
 import 'package:byahe_core/byahe_core.dart';
 import 'package:feature_auth/src/auth_redirect.dart';
 import 'package:feature_auth/src/delete_account_screen.dart';
+import 'package:feature_auth/src/legal/legal_docs.dart';
+import 'package:feature_auth/src/legal/legal_screens.dart';
 import 'package:feature_auth/src/screens.dart';
+import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 
 /// Account routes to add to an app's GoRouter.
@@ -50,5 +53,20 @@ List<RouteBase> authRoutes() => [
   GoRoute(
     path: AuthPaths.pending,
     builder: (context, state) => const PendingScreen(),
+  ),
+  GoRoute(
+    path: AuthPaths.legal,
+    builder: (context, state) => const LegalListScreen(),
+  ),
+  GoRoute(
+    path: '${AuthPaths.legal}/:doc',
+    redirect: (context, state) =>
+        LegalDoc.bySlug(state.pathParameters['doc']) == null
+        ? AuthPaths.legal
+        : null,
+    builder: (context, state) {
+      final doc = LegalDoc.bySlug(state.pathParameters['doc'])!;
+      return LegalDocScreen(key: ValueKey(doc), doc: doc);
+    },
   ),
 ];

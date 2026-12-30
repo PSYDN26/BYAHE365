@@ -1,0 +1,31 @@
+{
+  "id": "B365-093",
+  "title": "Show the terms and policies inside the apps",
+  "type": "bug",
+  "feature": "F-17",
+  "priority": "P1",
+  "blocked": "Sherwin to run M-111 with the new apps",
+  "description": "Sherwin, 2026-12-30: the terms show only at sign-up, as a link that does not load. They must open inside the apps, to scroll and read, also when not logged in: on the log-in page and in the profile.",
+  "acceptance": [
+    "The log-in page and the profile have a Terms and policies text link",
+    "The full texts open and scroll inside the app, without internet and without an account",
+    "The Terms and Privacy Policy links at sign-up open in the app and the form keeps what was typed"
+  ],
+  "phase": "test",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-30T08:33:30.883Z",
+      "note": ""
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-30T08:33:52.311Z",
+      "note": "Widget tests of feature_auth, feature_profile and the 3 apps pass, analyze clean. Screens checked in the customer web build. The Playwright suite only fails its console check here, because this machine cannot reach gstatic.com. Not on a real phone yet"
+    }
+  ],
+  "created": "2026-12-30T08:33:30.883Z",
+  "updated": "2026-12-30T08:33:52.311Z"
+}

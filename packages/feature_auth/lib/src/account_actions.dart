@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:byahe_core/byahe_core.dart';
 import 'package:byahe_ui/byahe_ui.dart';
 import 'package:feature_auth/src/auth_redirect.dart';
+import 'package:feature_auth/src/legal/legal_screens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -23,6 +24,7 @@ class AccountActions extends ConsumerWidget {
         variant: ActionButtonVariant.danger,
         onPressed: () => ref.read(authRepositoryProvider).signOut(),
       ),
+      const LegalLink(),
       if (allowDelete) ...[
         const SizedBox(height: BSpace.sm),
         TextButton(

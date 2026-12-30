@@ -1,6 +1,6 @@
 ---
 tags: [legal, public, privacy]
-updated: 2026-12-29
+updated: 2026-12-30
 status: DRAFT — for lawyer review. Not yet in force.
 ---
 # Byahe365 Privacy Policy
@@ -31,7 +31,7 @@ Data Protection Officer (DPO): **[DPO FULL NAME]** · dpo@byahe365.com · [PHONE
 
 **Automatic ID checks (hints for staff).** When you upload an ID, your phone checks that the photo is clear and bright, looks for a face, and reads the ID text to compare the name, age and expiry with your account. The text is read on your phone and is not sent to us or to any AI company. We keep only the results (for example "name matches") and a protected code (a keyed hash) of the ID number with its last 4 characters, to find the same ID used on another account. These phone checks never reject you on their own.
 
-**Live selfie and face match.** Everyone who orders with cash, delivers or sells first takes a short live selfie in the app, without an ID in the hand. The app finds your face in the camera picture and asks you to turn your head and move closer. Then your screen shines in different colors, and we check that the light shows on your face and in your eyes. This helps us stop photos, recorded videos and fake cameras. You can turn the color step off; a person then checks your selfie.
+**Live selfie and face match.** Everyone who orders with cash, delivers or sells first takes a short live selfie in the app, without an ID in the hand. The app finds your face in the camera picture and asks you to turn your head and move closer. Then your screen shines in different colors, and we check that the light shows on your face and in your eyes. This helps us stop photos, recorded videos and fake cameras. If you are sensitive to light changes, tap that choice in the app; a person then checks your selfie.
 
 Our own system compares the face on your ID with your face in the live selfie, one to one, and gives a score. To do this it makes a short description of each face in numbers (biometric data). The numbers are deleted right after the comparison. We keep the pictures, the score and the results of the checks. We do not search for you among other people, and we do not send your pictures to an AI company. We use the face match only with your consent.
 
@@ -97,7 +97,7 @@ Records of an open report, support ticket or legal case are kept until it is clo
 
 ## 6. Your rights
 You have the right to: be informed; access your data; object; correct; delete or block; **data portability** (get a copy in a common format); withdraw consent; and file a complaint with the NPC (privacy.gov.ph).
-Use **Profile → Privacy** in the app, or email dpo@byahe365.com. We reply within [15] days. We may ask you to prove your identity.
+Write to us in the app (**Profile → Support**), or email dpo@byahe365.com. We reply within [15] days. We may ask you to prove your identity.
 
 ## 7. Security
 We use encryption in transit (HTTPS) and at rest, strict access rules per role, hidden phone numbers, private storage for IDs and proofs, short-lived download links, logging of staff access, and regular security tests. If a breach is likely to cause you serious harm, we will tell you and the NPC **within 72 hours** of knowing about it.
