@@ -119,5 +119,13 @@ makes them from the OpenCV model zoo (`tools/face-engine/export.py`, hashes chec
 and runs a self test with times. Run that step once per project and after a model change. Without the files the function
 answers 503 and all papers wait for staff.
 
+Real phone check (B365-089). Without these steps the check only says "no answer" and stops nobody:
+
+1. Google Cloud, project `byahe365` (the Firebase project): turn on the Play Integrity API,
+   https://console.cloud.google.com/apis/library/playintegrity.googleapis.com?project=byahe365 . Free, 10,000 a day.
+2. Supabase → Edge Functions → Secrets: `APPLE_TEAM_ID` = the 10 letters and digits from
+   https://developer.apple.com/account → Membership details.
+3. Run `staging-db.yml` step `kyc-engine`: it prints `"google":"ready"` and `"apple_team":true`.
+
 Models: YuNet (MIT) and SFace (Apache-2.0), https://github.com/opencv/opencv_zoo. SFace was trained on public research
 face photos (CASIA-WebFace, VGGFace2, MS-Celeb-1M): a lawyer must confirm business use before launch.

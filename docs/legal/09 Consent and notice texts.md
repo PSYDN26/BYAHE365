@@ -33,6 +33,8 @@ In-app version kyc-v3 (Dec 29 2026, live selfie and automatic check): "Your ID a
 
 In-app version kyc-v4 (Dec 30 2026, face match, D56; for lawyer review): "Your ID and live selfie will be stored privately for authorized identity reviewers. They turn on cash on delivery or partner registration. Our own system compares the face on your ID with your face in the live selfie and gives a score. It also checks that you move and that the light of your screen shows on your face and in your eyes. We keep the score, but no description of your face, and we do not look for you among other people. Your phone checks that the photo is clear and reads the ID text to compare the name, age and expiry with your account. The ID text stays on your phone: we keep only the results and a protected code of the ID number to stop duplicate accounts. If the checks pass, you can go on at once. If the faces do not match, the system asks you to try again, and after some tries a person checks. In all other cases a person decides too. Contact support to ask for a person, for another way to verify, or for privacy requests."
 
+In-app version kyc-v5 (Dec 30 2026, phone check, D59; for lawyer review): the text of kyc-v4 with this added after "to stop duplicate accounts": "On a phone, Google or Apple also tells us if this is a real phone with the real Byahe365 app." And: "If the faces do not match, or a photo is not clear, the system asks you to try again, and after some tries a person checks."
+
 ## Large-order deposit (customer chat card)
 "This store asks for a deposit of ₱{amount} for orders of ₱{limit} or more. Pay **directly to the store** using the QR below, then tap **Add proof of deposit**. The deposit is deducted from your cash due. Unpaid orders cancel after 30 minutes."
 

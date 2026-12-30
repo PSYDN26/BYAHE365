@@ -130,8 +130,9 @@ class CodLimits {
 
 /// Consent text version saved with each KYC upload (kycConsentText in
 /// kyc_screen.dart). kyc-v2 added the free photo checks, kyc-v3 the live
-/// selfie and the automatic pass, kyc-v4 the face match (B365-082).
-const kycNoticeVersion = 'kyc-v4';
+/// selfie and the automatic pass, kyc-v4 the face match (B365-082),
+/// kyc-v5 the phone check (B365-089).
+const kycNoticeVersion = 'kyc-v5';
 
 /// Where a person is in step 1 (ID and live selfie). Same names as the
 /// `state` of `core.my_identity`.

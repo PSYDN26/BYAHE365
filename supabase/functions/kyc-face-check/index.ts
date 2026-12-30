@@ -7,9 +7,13 @@
 // its own score. The rules are in SQL (core.kyc_save_face_check). The model
 // files are in the private bucket kyc-engine (staging-db.yml, step kyc-engine).
 // No picture and no face description is stored or logged.
+//
+// The body has the signed answer of Google or Apple about the phone (B365-089).
+// It is optional: without it the result says so, and the check goes on.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { db } from "../_shared/db.ts";
 import { corsHeaders, fail, json } from "../_shared/http.ts";
+import { checkDevice, googleState } from "../_shared/device/check.ts";
 import { checkFaces } from "../_shared/face/check.ts";
 import { FaceEngine, likeness } from "../_shared/face/engine.ts";
 import { open } from "../_shared/face/pictures.ts";
@@ -51,6 +55,8 @@ async function probe(): Promise<Response> {
   const self = likeness(e.describe(p, face), e.describe(p, face));
   return json(200, {
     engine: faces.engine,
+    google: await googleState(),
+    apple_team: /^[A-Z0-9]{10}$/.test(Deno.env.get("APPLE_TEAM_ID") ?? ""),
     self: Math.round(self * 1000) / 1000,
     open_ms: Math.round(opened - at),
     check_ms: Math.round(performance.now() - opened),
@@ -71,7 +77,7 @@ async function again(k: number): Promise<Response> {
   if (!row) return json(200, { result: "none" });
   const [e, idBytes, selfieBytes] = await Promise.all([faceEngine(), file("kyc", row.id_path), file("kyc", row.selfie_path)]);
   const check = checkFaces(e, await open(idBytes), await open(selfieBytes));
-  const [now] = await sql`update kyc_private.face_checks c set detail = ${sql.json(check)}, score = ${check.score},
+  const [now] = await sql`update kyc_private.face_checks c set detail = ${sql.json(check)}::jsonb || jsonb_strip_nulls(jsonb_build_object('device', c.detail -> 'device')), score = ${check.score},
       result = case when c.result = 'reject' and c.reasons = '{mismatch}' and ${check.score}::real >= s.face_reject then 'staff' else c.result end,
       reasons = case when ${check.score}::real >= s.face_pass then array_remove(c.reasons, 'mismatch')
         when ${check.score}::real >= s.face_reject then array_replace(c.reasons, 'mismatch', 'score') else c.reasons end
@@ -98,16 +104,18 @@ Deno.serve(async (req) => {
     const sql = db();
     const [{ task }] = await sql`select core.kyc_face_task(${user.id}::uuid) as task`;
     if (!task) return json(200, { result: "none" });
-    const [e, idBytes, selfieBytes] = await Promise.all([
+    const body = await req.json().catch(() => null);
+    const [e, idBytes, selfieBytes, device] = await Promise.all([
       faceEngine(),
       file("kyc", task.id_path),
       file("kyc", task.selfie_path),
+      checkDevice(body?.device, task.selfie_doc),
     ]);
     const start = performance.now();
-    const check = checkFaces(e, await open(idBytes), await open(selfieBytes));
+    const check = { ...checkFaces(e, await open(idBytes), await open(selfieBytes)), device };
     const [{ result }] = await sql`select core.kyc_save_face_check(${user.id}::uuid, ${task.id_doc}::uuid,
       ${task.selfie_doc}::uuid, ${sql.json(check)}) as result`;
-    console.log(JSON.stringify({ result, ms: Math.round(performance.now() - start) }));
+    console.log(JSON.stringify({ result, device, ms: Math.round(performance.now() - start) }));
     return json(200, { result });
   } catch (e) {
     // The papers stay "waiting", so staff see them. The app can try again.

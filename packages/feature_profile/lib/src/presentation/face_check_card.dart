@@ -20,6 +20,7 @@ String faceReasonText(String code) => switch (code) {
   'id_used' => 'Another account uses this ID number',
   'id_banned' => 'This ID number is banned',
   'sent_back' => 'Staff sent a paper back as suspicious, or without a reason',
+  'phone' => 'Not confirmed as a real phone with our real app',
   'ban' => 'This person or number has a ban',
   'number' => 'This number had another account or deletion',
   'no_face_id' => 'No clear face on the ID photo',
@@ -218,6 +219,19 @@ class _CheckTable extends StatelessWidget {
       what: 'Screen color in the eyes',
       result: v == null ? 'Not seen' : score(v),
       needed: limit,
+    ),
+    'phone' => (
+      what: 'Real phone, real app',
+      result: switch (v) {
+        'ok' => row['app'] == 'test' ? 'Yes (test build)' : 'Yes',
+        'not_real' => 'Not a normal phone',
+        'other_app' => 'Not our app',
+        'app_unknown' => 'Real phone, app not known',
+        'web' => 'Sent from the web',
+        'old_app' => 'Older app, not asked',
+        _ => 'No answer${row['why'] is String ? ' (${row['why']})' : ''}',
+      },
+      needed: 'Yes, by Google or Apple',
     ),
     'sharp' => (
       what: 'ID photo is sharp',

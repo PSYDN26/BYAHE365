@@ -26,11 +26,13 @@ const kycConsentText =
     'for you among other people. Your phone checks that the photo is clear '
     'and reads the ID text to compare the name, age and expiry with your '
     'account. The ID text stays on your phone: we keep only the results and '
-    'a protected code of the ID number to stop duplicate accounts. If the '
-    'checks pass, you can go on at once. If the faces do not match, the '
-    'system asks you to try again, and after some tries a person checks. In '
-    'all other cases a person decides too. Contact support to ask for a '
-    'person, for another way to verify, or for privacy requests.';
+    'a protected code of the ID number to stop duplicate accounts. On a '
+    'phone, Google or Apple also tells us if this is a real phone with the '
+    'real Byahe365 app. If the checks pass, you can go on at once. If the '
+    'faces do not match, or a photo is not clear, the system asks you to try '
+    'again, and after some tries a person checks. In all other cases a '
+    'person decides too. Contact support to ask for a person, for another '
+    'way to verify, or for privacy requests.';
 
 /// A picture that Android kept for us after it closed the app mid-upload.
 typedef LostKycPhoto = ({KycDocType type, WebpPhoto photo});

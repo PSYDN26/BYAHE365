@@ -413,7 +413,7 @@ jobs:
           echo "== face checks"
           q "select date_trunc('minute', c.created_at) as at, c.result, c.reasons, round(c.score::numeric, 3) as score, c.detail - 'engine' - 'score' as detail from kyc_private.face_checks c where c.created_at > now() - interval '2 days' order by c.created_at"
           echo "== settings"
-          q "select enabled, hold_repeat_numbers, face_pass, face_reject, max_face_tries, need_eyes from core.kyc_auto_settings"
+          q "select enabled, hold_repeat_numbers, face_pass, face_reject, max_face_tries, need_eyes, need_phone from core.kyc_auto_settings"
 
       - name: QA reset (B365-053)
         if: startsWith(inputs.step, 'reset-')

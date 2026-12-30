@@ -18,6 +18,7 @@ class KycAutoSettings {
     this.faceReject = 0.25,
     this.maxFaceTries = 3,
     this.needEyes = false,
+    this.needPhone = false,
   });
 
   final bool enabled;
@@ -37,6 +38,9 @@ class KycAutoSettings {
 
   /// Also ask for the screen color in the eyes.
   final bool needEyes;
+
+  /// Pass only when Google or Apple says it is a real phone with our app.
+  final bool needPhone;
 }
 
 final kycAutoSettingsProvider = FutureProvider<KycAutoSettings>(
@@ -134,6 +138,7 @@ class _AutoDialogState extends ConsumerState<_AutoDialog> {
     text: '${widget.current.maxFaceTries}',
   );
   late bool _eyes = widget.current.needEyes;
+  late bool _phone = widget.current.needPhone;
   String? _error;
 
   @override
@@ -179,6 +184,7 @@ class _AutoDialogState extends ConsumerState<_AutoDialog> {
               faceReject: reject,
               maxFaceTries: tries,
               needEyes: _eyes,
+              needPhone: _phone,
             ),
           );
       ref.invalidate(kycAutoSettingsProvider);
@@ -256,6 +262,18 @@ class _AutoDialogState extends ConsumerState<_AutoDialog> {
                 'Stricter. Turn on after you see good results in the reviews.',
               ),
               onChanged: (v) => setState(() => _eyes = v),
+            ),
+            SwitchListTile(
+              key: const Key('kyc-need-phone'),
+              contentPadding: EdgeInsets.zero,
+              value: _phone,
+              title: const Text('Only a real phone with our app passes'),
+              subtitle: const Text(
+                'Google or Apple must confirm it. Others, and people on the '
+                'web, wait for staff. Turn on after you see good results in '
+                'the reviews.',
+              ),
+              onChanged: (v) => setState(() => _phone = v),
             ),
             TextField(
               key: const Key('kyc-auto-pesos'),

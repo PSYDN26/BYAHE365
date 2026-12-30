@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:byahe_core/byahe_core.dart';
+import 'package:byahe_device/byahe_device.dart';
 import 'package:feature_profile/src/domain/models.dart';
 import 'package:feature_profile/src/domain/repositories.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -249,10 +250,30 @@ class SupabaseKycRepository implements KycRepository {
     return IdentityState.values.asNameMap()[r['state']] ?? IdentityState.staff;
   });
 
+  /// A real phone with our app? Signed by Google or Apple for the newest
+  /// selfie only. No answer is fine: the server decides what to do.
+  Future<Map<String, Object?>?> _phone() async {
+    final uid = _db.auth.currentUser?.id;
+    if (uid == null) return null;
+    final selfie = await _db
+        .schema('core')
+        .from('kyc_documents')
+        .select('id')
+        .eq('user_id', uid)
+        .eq('doc_type', KycDocType.selfie.wire)
+        .order('created_at', ascending: false)
+        .limit(1)
+        .maybeSingle();
+    return selfie == null ? null : await phoneProof(selfie['id'] as String);
+  }
+
   @override
   Future<String> checkFaces() async {
     try {
-      final r = await _db.functions.invoke('kyc-face-check');
+      final r = await _db.functions.invoke(
+        'kyc-face-check',
+        body: {'device': await _phone()},
+      );
       return (r.data as Map<String, dynamic>)['result'] as String;
     } on FunctionException catch (_) {
       throw const UnexpectedFailure(

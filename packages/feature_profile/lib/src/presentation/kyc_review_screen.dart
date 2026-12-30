@@ -103,7 +103,8 @@ class KycReviewRepository {
         .from('kyc_auto_settings')
         .select(
           'enabled, max_order_centavos, max_open_orders, hold_repeat_numbers, '
-          'face_pass, face_reject, max_face_tries, need_eyes',
+          'face_pass, face_reject, max_face_tries, need_eyes, '
+          'need_phone',
         )
         .single();
     return KycAutoSettings(
@@ -115,6 +116,7 @@ class KycReviewRepository {
       faceReject: (r['face_reject'] as num).toDouble(),
       maxFaceTries: (r['max_face_tries'] as num).toInt(),
       needEyes: r['need_eyes'] as bool,
+      needPhone: r['need_phone'] as bool,
     );
   }
 
@@ -132,6 +134,7 @@ class KycReviewRepository {
           'p_face_reject': s.faceReject,
           'p_max_face_tries': s.maxFaceTries,
           'p_need_eyes': s.needEyes,
+          'p_need_phone': s.needPhone,
         },
       );
 

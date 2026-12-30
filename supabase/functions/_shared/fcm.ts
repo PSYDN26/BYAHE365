@@ -3,7 +3,7 @@
 
 type ServiceAccount = { project_id: string; client_email: string; private_key: string };
 
-let cached: { token: string; until: number } | undefined;
+const cached = new Map<string, { token: string; until: number }>();
 
 function b64url(data: Uint8Array | string): string {
   const bytes = typeof data === "string" ? new TextEncoder().encode(data) : data;
@@ -28,13 +28,18 @@ export function serviceAccount(): ServiceAccount | null {
   return sa;
 }
 
-async function accessToken(sa: ServiceAccount): Promise<string> {
+/** A token of our Google service account for one kind of work. */
+export async function googleToken(
+  sa: ServiceAccount,
+  scope = "https://www.googleapis.com/auth/firebase.messaging",
+): Promise<string> {
   const now = Math.floor(Date.now() / 1000);
-  if (cached && cached.until > now + 60) return cached.token;
+  const known = cached.get(scope);
+  if (known && known.until > now + 60) return known.token;
   const header = b64url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
   const claims = b64url(JSON.stringify({
     iss: sa.client_email,
-    scope: "https://www.googleapis.com/auth/firebase.messaging",
+    scope,
     aud: "https://oauth2.googleapis.com/token",
     iat: now,
     exp: now + 3600,
@@ -58,8 +63,8 @@ async function accessToken(sa: ServiceAccount): Promise<string> {
   });
   if (!res.ok) throw new Error(`oauth http ${res.status}`);
   const body = await res.json();
-  cached = { token: body.access_token, until: now + (body.expires_in ?? 3600) };
-  return cached.token;
+  cached.set(scope, { token: body.access_token, until: now + (body.expires_in ?? 3600) });
+  return body.access_token;
 }
 
 export type Push = {
@@ -149,7 +154,7 @@ export async function sendPush(sa: ServiceAccount, p: Push): Promise<"ok" | "dea
   const message = p.data.type === "call" ? buildCallMessage(p) : buildMessage(p);
   const res = await fetch(`https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`, {
     method: "POST",
-    headers: { Authorization: `Bearer ${await accessToken(sa)}`, "Content-Type": "application/json" },
+    headers: { Authorization: `Bearer ${await googleToken(sa)}`, "Content-Type": "application/json" },
     body: JSON.stringify({ message }),
     signal: AbortSignal.timeout(8000),
   });

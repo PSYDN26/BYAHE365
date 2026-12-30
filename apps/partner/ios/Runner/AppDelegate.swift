@@ -1,3 +1,4 @@
+import DeviceCheck
 import Flutter
 import UIKit
 import Vision
@@ -15,6 +16,9 @@ import Vision
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "ByaheVision") {
       ByaheVision.register(registrar.messenger())
+    }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "ByaheDevice") {
+      ByaheDevice.register(registrar.messenger())
     }
   }
 }
@@ -90,5 +94,52 @@ enum ByaheVision {
     case .rightMirrored: return .rightMirrored
     @unknown default: return .up
     }
+  }
+}
+
+/// Asks Apple (App Attest) to sign that this is a real iPhone with this app
+/// (B365-089). The server checks the answer. Dart side: packages/byahe_device.
+/// The same code is in apps/customer and apps/partner.
+enum ByaheDevice {
+  static func register(_ messenger: FlutterBinaryMessenger) {
+    let channel = FlutterMethodChannel(name: "byahe365/device", binaryMessenger: messenger)
+    channel.setMethodCallHandler { call, result in
+      guard call.method == "proof", let args = call.arguments as? [String: Any],
+        let text = args["hash"] as? String, let hash = bytes(text)
+      else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      guard #available(iOS 14.0, *) else {
+        result(FlutterError(code: "old_ios", message: nil, details: nil))
+        return
+      }
+      let service = DCAppAttestService.shared
+      guard service.isSupported else {
+        result(FlutterError(code: "not_supported", message: nil, details: nil))
+        return
+      }
+      service.generateKey { key, error in
+        guard let key = key else { return answer(result, failure(error)) }
+        service.attestKey(key, clientDataHash: hash) { attestation, error in
+          guard let attestation = attestation else { return answer(result, failure(error)) }
+          answer(result, ["key": key, "token": attestation.base64EncodedString()])
+        }
+      }
+    }
+  }
+
+  private static func answer(_ result: @escaping FlutterResult, _ value: Any) {
+    DispatchQueue.main.async { result(value) }
+  }
+
+  private static func failure(_ error: Error?) -> FlutterError {
+    FlutterError(code: "apple_\((error as NSError?)?.code ?? -1)", message: nil, details: nil)
+  }
+
+  private static func bytes(_ text: String) -> Data? {
+    let plain = text.replacingOccurrences(of: "-", with: "+")
+      .replacingOccurrences(of: "_", with: "/")
+    return Data(base64Encoded: plain + String(repeating: "=", count: (4 - plain.count % 4) % 4))
   }
 }

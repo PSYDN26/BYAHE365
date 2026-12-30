@@ -43,7 +43,7 @@ delete from core.account_roles where user_id = pg_temp.u(90);
 
 -- 1) All good, but the phone did not read the ID number.
 select is(pg_temp.check(1, 'a', null, 0.53, '{"id_closer":0.497,"id_color":0.508}') || ':' || pg_temp.why(1), 'staff:id_unread', 'the reason says: not read');
-select is(jsonb_array_length(pg_temp.tab(1)), 18, 'one row for each check');
+select is(jsonb_array_length(pg_temp.tab(1)), 19, 'one row for each check');
 select is(pg_temp.line(1, 'score'), '0.53|0.50|pass', 'score, limit, result');
 select is(pg_temp.line(1, 'score_more'), '[0.50, 0.51]|info', 'the other pictures are for information');
 select is(pg_temp.line(1, 'id_number'), 'unread|staff', 'the ID number waits for staff');

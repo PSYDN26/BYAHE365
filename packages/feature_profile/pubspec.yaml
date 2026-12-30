@@ -11,6 +11,8 @@ environment:
 dependencies:
   byahe_core:
     path: ../byahe_core
+  byahe_device:
+    path: ../byahe_device
   byahe_maps:
     path: ../byahe_maps
   byahe_ui:

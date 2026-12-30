@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(56);
+select plan(57);
 
 create function pg_temp.u(k int) returns uuid language sql immutable as
   $$ select ('00000000-0000-0000-0000-0000000082' || lpad(k::text, 2, '0'))::uuid $$;
@@ -81,7 +81,9 @@ select lives_ok($$select core.review_kyc_person(pg_temp.u(4), pg_temp.docs(4), '
 select pg_temp.pair(5, 'a');
 select is(pg_temp.face(5, 0.9, '{"same":0.2,"turned":false}') || ':' || pg_temp.why(5), 'staff:same,steps', 'the live pictures show two people, and no turned head');
 select pg_temp.pair(6, 'a', '{"name":"no","expired":true}');
-select is(pg_temp.face(6, 0.9) || ':' || pg_temp.why(6), 'staff:name,expired', 'the ID text does not fit');
+select is(pg_temp.face(6, 0.9) || ':' || pg_temp.why(6), 'reject:expired', 'an expired ID goes back at once');
+select pg_temp.pair(6, 'b', '{"name":"no"}');
+select is(pg_temp.face(6, 0.9) || ':' || pg_temp.why(6), 'staff:name', 'another name is for staff');
 
 -- 4) A low score goes back, with a reason, and the person tries again.
 select pg_temp.pair(7, 'a');

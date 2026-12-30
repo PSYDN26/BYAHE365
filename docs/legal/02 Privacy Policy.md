@@ -35,6 +35,8 @@ Data Protection Officer (DPO): **[DPO FULL NAME]** · dpo@byahe365.com · [PHONE
 
 Our own system compares the face on your ID with your face in the live selfie, one to one, and gives a score. To do this it makes a short description of each face in numbers (biometric data). The numbers are deleted right after the comparison. We keep the pictures, the score and the results of the checks. We do not search for you among other people, and we do not send your pictures to an AI company. We use the face match only with your consent.
 
+On a phone, the app also asks Google (Play Integrity) or Apple (App Attest) to confirm that it is a real phone with our real app. We keep only the result, not an ID of your phone.
+
 What happens with the result: if the score is high and every other check passes, you can go on at once. As a customer you then have a limit on the order value and on open orders until our staff look at your ID. If the score is very low or no face can be seen, the system asks you to send a new photo. After some tries in one day it stops asking and a person decides. In all other cases a person decides. You can always ask for a person to review a result, or for another way to verify, through support. The other papers of riders and merchants are always checked by a person.
 
 We do not collect data from children. Users must be 18 or older.

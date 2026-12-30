@@ -47,7 +47,7 @@ delete from core.account_roles where user_id = pg_temp.u(90);
 
 -- 1) The start values.
 select is((select to_jsonb(s) - 'id' - 'updated_at' from core.kyc_auto_settings s),
-  '{"enabled": true, "max_open_orders": 1, "max_order_centavos": 50000, "hold_repeat_numbers": true, "face_pass": 0.50, "face_reject": 0.25, "max_face_tries": 3, "need_eyes": false}', 'on, PHP 500, one open order, and the first face cut-offs');
+  '{"enabled": true, "max_open_orders": 1, "max_order_centavos": 50000, "hold_repeat_numbers": true, "face_pass": 0.50, "face_reject": 0.25, "max_face_tries": 3, "need_eyes": false, "need_phone": false}', 'on, PHP 500, one open order, and the first face cut-offs');
 
 -- 2) All checks pass: cash orders are on, and the papers still wait for staff.
 select is(pg_temp.level(1), 'none', 'nothing sent, no cash orders');
@@ -176,7 +176,7 @@ reset role;
 select is(pg_temp.level(1), 'full', 'staff approval removes the limits');
 select pg_temp.login(90, 'aal2');
 set local role authenticated;
-select throws_ok($$select core.review_kyc_person(pg_temp.u(6), pg_temp.docs(6), '{}', true, false, false)$$, '23514', 'kyc_checks_required', 'staff must compare the ID and the selfie');
+select throws_ok($$select core.review_kyc_person(pg_temp.u(5), pg_temp.docs(5), '{}', true, false, false)$$, '23514', 'kyc_checks_required', 'staff must compare the ID and the selfie');
 reset role;
 -- User 2: staff send the ID back, then a perfect new one still waits for staff.
 set local role authenticated;

@@ -359,4 +359,14 @@ void main() {
     expect(find.byKey(const Key('kyc-auto')), findsOneWidget);
     expect(find.byKey(const Key('kyc-auto-edit')), findsNothing);
   });
+
+  test('the phone check in plain words', () {
+    String? result(Map<String, dynamic> row) =>
+        checkRowText({'k': 'phone', ...row})?.result;
+    expect(result({'v': 'ok', 'app': 'store'}), 'Yes');
+    expect(result({'v': 'ok', 'app': 'test'}), 'Yes (test build)');
+    expect(result({'v': 'not_real'}), 'Not a normal phone');
+    expect(result({'v': 'no_answer', 'why': 'slow'}), 'No answer (slow)');
+    expect(result({'v': 'no_answer'}), 'No answer');
+  });
 }
