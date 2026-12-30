@@ -1,6 +1,7 @@
 import 'package:byahe_core/byahe_core.dart';
 import 'package:byahe_web/src/home/home_screen.dart';
 import 'package:byahe_web/src/start/start_screen.dart';
+import 'package:feature_admin/feature_admin.dart';
 import 'package:feature_auth/feature_auth.dart';
 import 'package:feature_orders/feature_orders.dart';
 import 'package:feature_profile/feature_profile.dart';
@@ -38,7 +39,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/account',
         builder: (context, state) => Scaffold(
           appBar: AppBar(title: const Text('My account')),
-          body: const ProfileView(showAddresses: false),
+          body: const ProfileView(
+            showAddresses: false,
+            extra: [WipeTestDataCard()],
+          ),
         ),
       ),
     ],

@@ -34,7 +34,7 @@ name: Staging database and functions
 #                   owners. Prints no ids, titles, codes or names.
 #   reset-inventory read only: row and file counts before a QA reset (B365-053).
 #   reset-dry-run   runs the reset in one transaction and rolls it back.
-#   reset-wipe      CANNOT BE UNDONE. Removes every login except the one admin and
+#   reset-wipe      CANNOT BE UNDONE. Removes every login except super admins and
 #                   everything people made; keeps set-up. Only after Sherwin says so
 #                   each time, with reset_confirm = WIPE STAGING.
 
@@ -173,7 +173,7 @@ jobs:
         if: inputs.step == 'functions'
         run: |
           set -euo pipefail
-          for f in account-delete staff-mfa-prepare quote-create order-place order-move rider-grab order-items-unavailable call-ice turn-usage kyc-face-check; do
+          for f in account-delete staff-mfa-prepare quote-create order-place order-move rider-grab order-items-unavailable call-ice turn-usage kyc-face-check wipe-test-data; do
             supabase functions deploy "$f" --remote="$PROJECT_REF" --use-api --yes --log-level info
           done
           supabase functions deploy otp-ticket --remote="$PROJECT_REF" --use-api --yes --log-level info --no-verify-jwt

@@ -25,6 +25,7 @@ supabase functions deploy quote-create                 # server delivery fee
 supabase functions deploy call-ice                     # in-app calls: relay (TURN) login for the two people on a call
 supabase functions deploy kyc-face-check --use-api    # step 1 of KYC: ID face against live selfie; needs the model files, see below
 supabase functions deploy turn-usage                   # admin dashboard: relay use this month (managers and up)
+supabase functions deploy wipe-test-data              # STAGING ONLY, never production: the super admin's Wipe test data button
 supabase functions deploy otp-ticket --no-verify-jwt   # before every SMS code: Turnstile (web), IP + device limits
 supabase functions deploy staff-setup --no-verify-jwt  # staff first sign-in: email + one-time code + own password (5 tries per code)
 supabase functions deploy ops-watch --no-verify-jwt    # hourly cron: Semaphore credit check (x-cron-secret)

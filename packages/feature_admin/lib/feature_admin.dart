@@ -16,3 +16,4 @@ export 'src/service_areas_admin.dart';
 export 'src/store_fees_admin.dart';
 export 'src/store_moves_review.dart';
 export 'src/user_admin.dart';
+export 'src/wipe_test_data.dart';

@@ -27,9 +27,7 @@ case "$1" in
     key=$(curl -fsS -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" "$api/api-keys?reveal=true" |
       jq -r '[.[] | select(.type == "secret" or .name == "service_role")][0].api_key')
     echo "::add-mask::$key"
-    # Banner and ad pictures (media/home, media/promo) are set-up and stay.
-    files=$(echo "select bucket_id, jsonb_agg(name) as names from storage.objects
-      where not (bucket_id = 'media' and (storage.foldername(name))[1] in ('home', 'promo')) and bucket_id <> 'kyc-engine' group by 1" | query)
+    files=$(echo "select bucket as bucket_id, jsonb_agg(path) as names from core.wipe_files() group by 1" | query)
     jq -c '.[]' <<< "$files" | while read -r row; do
       bucket=$(jq -r .bucket_id <<< "$row")
       jq -c '.names as $n | range(0; $n | length; 100) as $i | {prefixes: $n[$i:$i + 100]}' <<< "$row" | while read -r body; do
