@@ -23,7 +23,7 @@ Every production workflow run waits for Sherwin's approval (GitHub environment
 | 14 | Legal pages public (Privacy, Terms, delete-account URL) | Sherwin + lawyer | Play listing needs the URLs |
 | 15 | Release builds `stage=prod` → AAB to Play internal testing → closed test → production | Claude builds, Sherwin uploads | Only after ALL QA passes |
 
-Never deploy `wipe-test-data` to production. The wipe also refuses there: it runs only when the
+Never deploy `wipe-test-data` or `setup-test-data` to production. The wipe also refuses there: it runs only when the
 Vault secret `project_url` is the staging project, so production must hold its own URL.
 
 Rules: never `db reset` production, never replay migrations, never copy staging

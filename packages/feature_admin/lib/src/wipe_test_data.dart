@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:byahe_core/byahe_core.dart';
 import 'package:byahe_ui/byahe_ui.dart';
+import 'package:feature_admin/src/setup_test_data.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -60,34 +61,18 @@ class SupabaseWipeRepository implements WipeRepository {
   Future<WipeCounts> wipe(String confirm) =>
       _call({'action': 'wipe', 'confirm': confirm});
 
-  Future<WipeCounts> _call(Map<String, dynamic> body) async {
-    try {
-      final r = await _client.functions.invoke('wipe-test-data', body: body);
-      return WipeCounts.fromJson(Map<String, dynamic>.from(r.data as Map));
-    } on FunctionException catch (e) {
-      final details = e.details;
-      final error = details is Map ? details['error'] : null;
-      if (error is Map && error['message'] is String) {
-        throw RejectedFailure(
-          error['message'] as String,
-          code: error['code'] as String? ?? 'refused',
-        );
-      }
-      throw const NetworkFailure();
-    } on Exception catch (_) {
-      throw const NetworkFailure();
-    }
-  }
+  Future<WipeCounts> _call(Map<String, dynamic> body) async =>
+      WipeCounts.fromJson(await callTestTool(_client, 'wipe-test-data', body));
 }
 
 final wipeRepositoryProvider = Provider<WipeRepository>(
   (ref) => SupabaseWipeRepository(Supabase.instance.client),
 );
 
-/// "Wipe test data" on the super admin's My account page. Staging builds only;
-/// the server refuses it everywhere else.
-class WipeTestDataCard extends ConsumerWidget {
-  const WipeTestDataCard({super.key});
+/// Test tools on the super admin's My account page: set up test accounts and
+/// wipe. Staging builds only; the server refuses both everywhere else.
+class TestToolsCard extends ConsumerWidget {
+  const TestToolsCard({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -108,11 +93,25 @@ class WipeTestDataCard extends ConsumerWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              'Remove all accounts, stores, orders and ID papers so testing '
-              'starts from zero. Super admin logins and settings stay.',
+              'Set up makes an approved merchant with a store, and an '
+              'approved rider. Wipe removes all accounts, stores, orders and '
+              'ID papers. Super admin logins and settings stay.',
               style: context.bText(13, color: context.colors.s600),
             ),
             const SizedBox(height: BSpace.md),
+            ActionButton(
+              key: const Key('qa-open'),
+              label: 'Set up test accounts',
+              variant: ActionButtonVariant.outline,
+              onPressed: () async {
+                showDialog<void>(
+                  context: context,
+                  barrierDismissible: false,
+                  builder: (_) => const SetUpTestDataDialog(),
+                );
+              },
+            ),
+            const SizedBox(height: BSpace.sm),
             ActionButton(
               key: const Key('wipe-open'),
               label: 'Wipe test data',

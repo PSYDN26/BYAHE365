@@ -41,7 +41,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           appBar: AppBar(title: const Text('My account')),
           body: const ProfileView(
             showAddresses: false,
-            extra: [WipeTestDataCard()],
+            extra: [TestToolsCard()],
           ),
         ),
       ),

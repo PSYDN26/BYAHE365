@@ -119,6 +119,7 @@ jobs:
               hook_send_sms_enabled, hook_send_sms_uri,
               mfa_totp_enroll_enabled, mfa_totp_verify_enabled, mfa_max_enrolled_factors,
               external_email_enabled, mailer_autoconfirm,
+              password_min_length, password_required_characters, password_hibp_enabled,
               jwt_exp, refresh_token_rotation_enabled, security_refresh_token_reuse_interval,
               sessions_timebox, sessions_inactivity_timeout}'
 
@@ -173,7 +174,7 @@ jobs:
         if: inputs.step == 'functions'
         run: |
           set -euo pipefail
-          for f in account-delete staff-mfa-prepare quote-create order-place order-move rider-grab order-items-unavailable call-ice turn-usage kyc-face-check wipe-test-data; do
+          for f in account-delete staff-mfa-prepare quote-create order-place order-move rider-grab order-items-unavailable call-ice turn-usage kyc-face-check wipe-test-data setup-test-data; do
             supabase functions deploy "$f" --remote="$PROJECT_REF" --use-api --yes --log-level info
           done
           supabase functions deploy otp-ticket --remote="$PROJECT_REF" --use-api --yes --log-level info --no-verify-jwt

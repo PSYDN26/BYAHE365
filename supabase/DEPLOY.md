@@ -26,6 +26,7 @@ supabase functions deploy call-ice                     # in-app calls: relay (TU
 supabase functions deploy kyc-face-check --use-api    # step 1 of KYC: ID face against live selfie; needs the model files, see below
 supabase functions deploy turn-usage                   # admin dashboard: relay use this month (managers and up)
 supabase functions deploy wipe-test-data              # STAGING ONLY, never production: the super admin's Wipe test data button
+supabase functions deploy setup-test-data             # STAGING ONLY, never production: the super admin's Set up test accounts button
 supabase functions deploy otp-ticket --no-verify-jwt   # before every SMS code: Turnstile (web), IP + device limits
 supabase functions deploy staff-setup --no-verify-jwt  # staff first sign-in: email + one-time code + own password (5 tries per code)
 supabase functions deploy ops-watch --no-verify-jwt    # hourly cron: Semaphore credit check (x-cron-secret)
@@ -119,7 +120,7 @@ makes them from the OpenCV model zoo (`tools/face-engine/export.py`, hashes chec
 and runs a self test with times. Run that step once per project and after a model change. Without the files the function
 answers 503 and all papers wait for staff.
 
-Real phone check (B365-089). Without these steps the check only says "no answer" and stops nobody:
+Real phone check (B365-091). Without these steps the check only says "no answer" and stops nobody:
 
 1. Google Cloud, project `byahe365` (the Firebase project): turn on the Play Integrity API,
    https://console.cloud.google.com/apis/library/playintegrity.googleapis.com?project=byahe365 . Free, 10,000 a day.

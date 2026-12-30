@@ -4,28 +4,15 @@
 //   files_left (over 0 = press again; the wipe is safe to repeat).
 // Never deployed to production (prod-db.yml), refused here on any other
 // project, and refused again by core.wipe_test_data.
-import { createClient } from "npm:@supabase/supabase-js@2";
 import { db } from "../_shared/db.ts";
-import { corsHeaders, fail, json } from "../_shared/http.ts";
-import { CONFIRM, fileGroups, isStaging } from "../_shared/wipe.ts";
+import { fail, json } from "../_shared/http.ts";
+import { stagingAdmin } from "../_shared/staging_admin.ts";
+import { CONFIRM, fileGroups } from "../_shared/wipe.ts";
 
 Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
-  if (req.method !== "POST") return fail(405, "method_not_allowed", "Use POST.");
-  const url = Deno.env.get("SUPABASE_URL");
-  if (!isStaging(url)) return fail(403, "not_staging", "This works on staging only.");
-
-  const token = req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
-  if (!token) return fail(401, "no_session", "Please sign in again.");
-  const admin = createClient(url!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-  const { data } = await admin.auth.getUser(token);
-  const userId = data?.user?.id;
-  if (!userId) return fail(401, "no_session", "Please sign in again.");
-  const [p] = await db()<{ role: string; status: string }[]>`
-    select role::text, status::text from core.profiles where id = ${userId}::uuid`;
-  if (p?.role !== "super_admin" || p.status !== "active") return fail(403, "not_allowed", "Only the super admin can do this.");
+  const who = await stagingAdmin(req);
+  if (who instanceof Response) return who;
+  const { admin, userId } = who;
 
   const body = await req.json().catch(() => ({}));
   try {

@@ -1,0 +1,31 @@
+{
+  "id": "B365-091",
+  "title": "Set up test accounts button for the super admin on staging",
+  "type": "feature",
+  "feature": "F-10",
+  "priority": "P1",
+  "blocked": "",
+  "description": "Sherwin, 2026-12-30: a button that makes a merchant with a store and items and a rider, both KYC approved, for easy QA. He types the numbers and the password in the app.",
+  "acceptance": [
+    "Only a super admin on staging can use it",
+    "Both can sign in, no SMS, store is open with items",
+    "Safe to press again"
+  ],
+  "phase": "build",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-30T07:53:57.560Z",
+      "note": ""
+    },
+    {
+      "phase": "build",
+      "harness": "claude-code",
+      "at": "2026-12-30T07:53:57.826Z",
+      "note": "Migration, Edge Function, button, tests; ran end to end on a local stack"
+    }
+  ],
+  "created": "2026-12-30T07:53:57.560Z",
+  "updated": "2026-12-30T07:53:57.826Z"
+}

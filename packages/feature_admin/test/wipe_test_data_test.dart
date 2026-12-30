@@ -56,7 +56,7 @@ Future<void> _pump(
       ],
       child: MaterialApp(
         theme: buildByaheTheme(),
-        home: const Scaffold(body: WipeTestDataCard()),
+        home: const Scaffold(body: TestToolsCard()),
       ),
     ),
   );
