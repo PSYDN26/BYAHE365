@@ -1,8 +1,8 @@
 ---
 title: QA spec
-version: 0.40.2
+version: 0.41.1
 updated: 2026-12-30
-checksum: 27e0bb28c129
+checksum: 1f96a72b6e2b
 ---
 # QA spec
 
@@ -15,7 +15,7 @@ Add a row when a feature is added to the project spec, before anyone builds it. 
 | Feature | Manual | Automated |
 | --- | --- | --- |
 | F-01: Project board | M-01, M-02 | `node --test pm/tests/pm.test.mjs` |
-| F-02: Accounts and roles | M-10 to M-13, M-64 to M-66, M-84, M-88, M-89 | pgTAP, widget tests, Playwright |
+| F-02: Accounts and roles | M-10 to M-13, M-64 to M-66, M-84, M-88, M-89, M-112 for one login | pgTAP (incl. one_login_test), order E2E, widget tests (incl. one_login_test), Playwright |
 | F-03: Identity checks | M-14, M-15, M-85, M-86, M-94 to M-105, M-107, M-108 | pgTAP (incl. verify_person_once_test, live_selfie_auto_pass_test, face_match_test, real_phone_test), Deno face and device tests, widget tests (kyc_review_test, live_selfie_screen_test, live_steps_test) |
 | F-04: Food and Pasalubong orders | M-20 to M-22, M-110 for WebP photos, M-70 to M-72 for replacing missing items, M-77 and M-78 for preparation and arrival times, M-80 and M-81 for pick-up orders | Order E2E, pgTAP (incl. item_change_test, preparation_time_test, customer_pickup_test), widget tests (item_change_test, preparation_time_test, customer_pickup_test), Playwright |
 | F-05: Express parcels | M-23, M-82, M-83 | Order E2E, pgTAP |
@@ -24,7 +24,7 @@ Add a row when a feature is added to the project spec, before anyone builds it. 
 | F-08: Rider app | M-30, M-31, M-39, M-48 for the cash limit, M-50 for the route, M-56, M-57, M-67 and M-69 for jobs, job alerts and online status | Order E2E, pgTAP (incl. rider_cash_test, delivery_route_test, alerts_per_app_test), widget tests (rider_cash_test, rider_online_test, job_alert_test) |
 | F-09: Merchant web | M-32, M-33, M-49 and M-62 for modes, M-73 and M-74 for moving the store, M-79 for the new order voice | Order E2E, pgTAP (merchant_modes_test, store_moves_test), widget tests (store_modes_test, store_move_test), Playwright |
 | F-10: Admin and support web | M-34, M-45 for fares, M-47 for rider assign, M-63 for dark mode, M-87 to M-90 for bans, M-91 and M-92 for the use of a number, M-106 for the test data wipe, M-109 for test accounts | pgTAP (incl. wipe_test_data_test, setup_test_accounts_test, test_rider_cash_test, fare_admin_test, assign_rider_test, bans_test, number_history_test), widget tests, Playwright |
-| F-11: Chat and calls | M-35 for chat, M-93 for chat photos, M-52 for calls, M-68 for ringing while the app is closed, M-53 for the relay usage card | pgTAP (chat_test, calls_test, calls_ring_test), widget tests (chat_photo_test, calls_test, call_alerts_test, relay_usage_test), Deno (turn_test) |
+| F-11: Chat and calls | M-35 for chat, M-93 for chat photos, M-52 for calls, M-68 for ringing while the app is closed, M-53 for the relay usage card, M-113 for the windows over the POS | pgTAP (chat_test, calls_test, calls_ring_test), widget tests (chat_photo_test, calls_test, store_popups_test, call_alerts_test, relay_usage_test), Deno (turn_test) |
 | F-12: Alerts and notifications | M-36 and M-43, need Firebase; M-46 for the in-app list; M-60 for the credit alert | pgTAP for the queue, the list and the progress notification (notification_list_test, order_progress_notification_test), Deno (fcm_test), pgTAP otp_guard_test for system alerts, widget tests (notifications_test) |
 | F-13: Large-order deposits and paying the store | M-37, M-55 | Order E2E, pgTAP (store_payment_test), unit tests (store_payment_test) |
 | F-14: Homepage and ads | M-38 | pgTAP, widget tests |
@@ -95,7 +95,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 | M-46 | Place an order, let the store accept it, then open Profile > Notifications (customer and rider apps) or Notifications (staff site) | Each alert shows once, unread ones have an orange dot that clears after viewing, tapping opens the order |
 | M-47 | As CSR, open Orders while a food order waits over 10 minutes with no rider; tap Assign rider, pick a free rider, write a reason | The order shows in the red late panel and the dashboard 'Late orders' tile; the rider gets the job alert and sees the order in Jobs; a picked-up order has no Assign button |
 | M-48 | Staging. As super admin open My account and tap Set up test accounts (one time), then Add completed orders for the rider (about 45 when the limit is ₱500). As the test rider go Online and look at Cash to hand in on Jobs. Deliver one cash order. Place one more cash order. Then as CSR or super admin record ₱100 on Rider cash. Press the button again to repeat | Before: the orders show in the rider's Earnings, the cash is just under the limit, cash jobs show and can be taken. After the delivery (it adds only Byahe365's share, not the food price or the rider's pay): the card turns orange, the new cash job is hidden and cannot be taken. (Only a job with no cash to collect would still show, and today every delivery has at least the delivery fee in cash.) After the cash is recorded: 'Cash received' alert, the cash job shows again |
-| M-49 | With a live store, open the merchant site on a laptop (it opens in POS); then open it on a phone and tap POS, then Front of house; then One phone on a third device | The phone is told the laptop has POS and can move it (the laptop returns to the picker within a minute); Front of house shows only deposits and chats; One phone shows an orange bar for new orders on every page |
+| M-49 | With a live store, open the merchant site on a laptop. Tap Change mode and pick Front of house, then One phone, then POS. Then log in on a phone with the same account | Front of house shows only deposits and chats. One phone shows an orange bar for new orders on every page. The phone opens in POS with no question, and the laptop is logged out (D60) |
 | M-50 | As a rider, take a job of each service (Food, Express, Pasalubong) and open it before pick-up; tap Picked up; then ride about 500 m away from the green line | There is no Confirm route button; the card says Shortest route with the km, and it matches the km the customer saw at checkout; Picked up works at once; an orange warning appears within a minute and says the fee stays the same; the order's fee and cash due do not change |
 | M-51 | As a customer, open a delivered food order, tap 4 stars, write a note, send; open the order again; open the store page | The rating saves once (the form is gone on reopening); the store page shows the new average and count; the note is not shown publicly |
 | M-52 | Two phones: customer with an active order that has a rider, rider on the same order. Customer taps Call rider; rider app is open. Rider taps Answer, both talk, try Mute and Speaker, then Hang up. Repeat with the rider declining, and with no answer for 45 seconds. Then put the merchant web in POS mode and check there is no Call customer button; switch to front of house and check it is there | The rider's app shows the incoming call within a few seconds; voice works both ways; Mute and Speaker work; Hang up closes both screens; Decline shows "Call declined" to the caller; no answer shows "No answer"; no phone number is shown anywhere; a finished order has no call buttons |
@@ -108,7 +108,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 | M-59 | As staff, open Orders with a late order placed by a customer who is also a rider; tap Assign rider. Then give another late order to a different rider, and give a third one to that same, now busy rider from a dialog opened before | The customer is not in the list of riders; the first hand-over works; the refused one says that rider already has a job, not "No connection"; the orders below the red panel match it |
 | M-60 | With the Semaphore balance under the alert limit, tap Resolve on the credit alert in the staff dashboard, then look again the next day | The credit alert does not come back by itself. It comes again only when the balance is half of the last one told, or after 7 days, and there is never more than one credit card |
 | M-61 | As a merchant, start one automatic discount and one voucher, then delete the merchant account in Profile. As staff, open Promotions | No promotion of that store is on the staff list. Promotions of other stores are still there |
-| M-62 | Sign in as a merchant with a live store, then log out and sign in on the same browser as a merchant with no store yet. Also leave a store on "waiting for approval" on the Orders page while staff approve it | The live store opens in POS with no question. The mode choice shows only from Change mode, or when POS was used on another device in the last 10 minutes. The merchant with no store sees "Set up your store" and never the mode choice. The approved store opens in POS within a minute, with no refresh |
+| M-62 | Sign in as a merchant with a live store, then log out and sign in on the same browser as a merchant with no store yet. Also leave a store on "waiting for approval" on the Orders page while staff approve it | The live store opens in POS with no question. The mode choice shows only from Change mode. The merchant with no store sees "Set up your store" and never the mode choice. The approved store opens in POS within a minute, with no refresh |
 | M-63 | Sign in as a super admin on the web. In the side menu, turn on Dark mode, open every page, one order, one chat and one form, then refresh. Log out, then sign in on the same browser as a merchant | All pages are dark and every text is easy to read (maps stay light). Dark mode is still on after the refresh. The sign-in page and the merchant pages are light, and the merchant has no Dark mode switch |
 | M-64 | Sign in again to the account from M-13 and tap Keep my account | The account works again with its name, addresses and orders |
 | M-65 | With a number that is a customer and a rider, delete only the rider role | The Rider app shows the closing page with Keep my rider account. The Customer app still works |
@@ -158,6 +158,8 @@ Run these on staging with test accounts. Write down the build label at the botto
 | M-108 | On two numbers: (1) send a blurry ID photo, (2) turn the head too little in the live selfie | The photo goes back at once with what to do, and staff do not get it. After 3 failed tries in a day staff get it |
 | M-110 | On an iPhone open the merchant website in Safari and add a photo to a menu item. Add another one from the Android or iPhone app in the chat of an order. Open the store and the chat as the customer | Both photos show, upright and sharp. The logos look the same as before |
 | M-111 | New app, not logged in, internet off after it opened: on the log-in page tap Terms and policies and open each one. At sign-up type a name, then tap Terms and Privacy Policy. Log in and open the profile. Do it in the Customer app, the Rider app and the merchant website | Every text opens inside the app and scrolls to the end. Back returns to the sign-up form with the name still there. The Rider app also has the rider agreement, the website the merchant agreement |
+| M-112 | New apps on two phones. Log in to the Customer app on phone A, then with the same number on phone B. Then log in again on phone A. Do the same with the Rider app while the rider is online, and with the merchant website on two computers. Also use the Customer app and the Rider app with one number on one phone | The newest login works and says that the other one was logged out. The other phone goes to the log-in page within a few seconds (or when it is opened again) with You are logged out here and the time. It gets no more alerts or calls. The Customer app and the Rider app work together. Staff can still be logged in on two computers |
+| M-113 | Merchant website on a computer or tablet with two open orders. As the customer send a message, then call the store. Answer, and accept the other order during the call. Tap the message and write back. Repeat on a phone | A message shows as a small card with a beep, also on the Menu page. The chat and the call open in the bottom right corner, and the orders stay in view and can be accepted. X closes the chat. On a phone the chat and the call open as full pages |
 
 ## Devices
 
@@ -183,7 +185,8 @@ Run these on staging with test accounts. Write down the build label at the botto
 
 ## Change log
 
-- **0.40.2** (2026-12-30, claude-code): M-48 with completed orders
+- **0.41.1** (2026-12-30, claude-code): M-48 with completed orders
+- **0.41.0** (2026-12-30, claude-code): M-112 one login per app, M-113 windows over the POS; M-49 and M-62 changed
 - **0.40.1** (2026-12-30, claude-code): M-48 every delivery has cash today
 - **0.40.0** (2026-12-30, claude-code): M-48 with the near the cash limit button
 - **0.39.0** (2026-12-30, claude-code): M-111 terms and policies in the apps

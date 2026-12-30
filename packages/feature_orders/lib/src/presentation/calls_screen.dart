@@ -6,6 +6,7 @@ import 'package:byahe_ui/byahe_ui.dart';
 import 'package:feature_orders/src/data/call_media.dart';
 import 'package:feature_orders/src/data/call_session.dart';
 import 'package:feature_orders/src/data/calls.dart';
+import 'package:feature_orders/src/presentation/merchant/store_popups.dart';
 import 'package:feature_orders/src/presentation/widgets.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -30,11 +31,15 @@ class CallScreen extends ConsumerStatefulWidget {
     required this.callId,
     this.incoming = false,
     this.answer = false,
+    this.onClose,
     super.key,
   });
 
   final String callId;
   final bool incoming;
+
+  /// Set when the call is a small window (StorePopupHost), not a page.
+  final VoidCallback? onClose;
 
   /// Pick up at once: Answer was tapped on the notification.
   final bool answer;
@@ -84,7 +89,9 @@ class _CallScreenState extends ConsumerState<CallScreen> {
     _ring();
     if (_session?.view.value.phase == CallPhase.ended && _close == null) {
       _close = Timer(const Duration(seconds: 2), () {
-        if (mounted && context.canPop()) context.pop();
+        if (!mounted) return;
+        if (widget.onClose case final close?) return close();
+        if (context.canPop()) context.pop();
       });
     }
   }
@@ -115,7 +122,7 @@ class _CallScreenState extends ConsumerState<CallScreen> {
       );
     }
     return PopScope(
-      canPop: s.view.value.phase == CallPhase.ended,
+      canPop: widget.onClose != null || s.view.value.phase == CallPhase.ended,
       child: Scaffold(
         backgroundColor: BColors.green,
         body: SafeArea(
@@ -281,7 +288,11 @@ class CallButton extends ConsumerWidget {
       onPressed: () async {
         try {
           final id = await ref.read(callRepositoryProvider).start(orderId, to);
-          if (context.mounted) unawaited(context.push(CallPaths.call(id)));
+          if (!context.mounted ||
+              ref.read(storePopupsProvider.notifier).openCall(id)) {
+            return;
+          }
+          unawaited(context.push(CallPaths.call(id)));
         } on AppFailure catch (e) {
           if (context.mounted) showFailure(context, e);
         }

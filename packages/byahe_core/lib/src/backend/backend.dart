@@ -1,3 +1,4 @@
+import 'package:byahe_core/src/backend/login_ended_client.dart';
 import 'package:byahe_core/src/config/app_env.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -15,6 +16,7 @@ Future<BackendStatus> initBackend(AppEnv env) async {
     await Supabase.initialize(
       url: env.supabaseUrl,
       publishableKey: env.supabasePublishableKey,
+      httpClient: LoginEndedClient(),
     );
     return BackendStatus.ready;
   } on Object {

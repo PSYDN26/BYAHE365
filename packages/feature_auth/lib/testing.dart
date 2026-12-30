@@ -193,4 +193,19 @@ class FakeAuthRepository implements AuthRepository {
     });
     return status;
   }
+
+  /// Answer of the next [claimLogin].
+  LoginClaim nextClaim = LoginClaim.kept;
+
+  /// Sign-ins that another phone replaced.
+  final Map<String, DateTime> replaced = {};
+
+  @override
+  Future<LoginClaim> claimLogin(ByaheApp app) async {
+    await _step('claimLogin:${app.name}');
+    return nextClaim;
+  }
+
+  @override
+  Future<DateTime?> loginReplacedAt(String loginId) async => replaced[loginId];
 }

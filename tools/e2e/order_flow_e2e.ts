@@ -422,6 +422,24 @@ try {
   const [{ n }] = await sql`select count(*)::int as n from food.orders where id = ${orderId}`;
   check(n === 1, "the order record is kept", n);
   check((await signIn()).status >= 400, "an erased account cannot sign in again");
+  // One login per app (B365-095): PostgREST runs core.check_login first, so
+  // the replaced phone is refused at once although its token is still good.
+  const twoPhones = await makeUser("two-phones");
+  const phoneA = await tokenFor(twoPhones);
+  await rpcCore(phoneA, "claim_app_login", { p_app: "customer" });
+  const phoneB = await tokenFor(twoPhones);
+  const moved = await rpcCore(phoneB, "claim_app_login", { p_app: "customer" });
+  check(moved.body === "moved", "the second phone takes the login", moved);
+  const oldPhone = await rpcCore(phoneA, "unread_notifications", { p_app: "customer" });
+  check(oldPhone.status === 401 && oldPhone.body?.message === "login_ended", "the first phone is refused at once", oldPhone);
+  const newPhone = await rpcCore(phoneB, "unread_notifications", { p_app: "customer" });
+  check(newPhone.status === 200, "the second phone works", newPhone);
+  const oldFn = await call("quote-create", phoneA, {});
+  check(oldFn.status === 401, "Edge Functions refuse the first phone too", oldFn);
+  const oldLogin = JSON.parse(atob(phoneA.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).session_id;
+  const why = await rpcCore(ANON, "login_ended_at", { p_login: oldLogin });
+  check(why.status === 200 && typeof why.body === "string", "the first phone can ask why it was logged out", why);
+
 } finally {
   await sql.end();
   for (const p of procs) {

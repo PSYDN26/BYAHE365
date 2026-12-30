@@ -4,16 +4,15 @@ import 'package:byahe_core/byahe_core.dart';
 import 'package:byahe_ui/byahe_ui.dart';
 import 'package:feature_orders/src/data/calls.dart';
 import 'package:feature_orders/src/data/order_providers.dart';
-import 'package:feature_orders/src/data/store_modes.dart';
 import 'package:feature_orders/src/data/support.dart';
 import 'package:feature_orders/src/domain/models.dart';
 import 'package:feature_orders/src/domain/repositories.dart';
 import 'package:feature_orders/src/presentation/calls_screen.dart';
+import 'package:feature_orders/src/presentation/chat_screen.dart';
 import 'package:feature_orders/src/presentation/customer/item_change.dart';
 import 'package:feature_orders/src/presentation/customer/rate_store_card.dart';
 import 'package:feature_orders/src/presentation/deposit_qr.dart';
 import 'package:feature_orders/src/presentation/merchant/live_orders_screen.dart';
-import 'package:feature_orders/src/presentation/order_routes.dart';
 import 'package:feature_orders/src/presentation/order_times.dart';
 import 'package:feature_orders/src/presentation/rider/route_card.dart';
 import 'package:feature_orders/src/presentation/support_screens.dart';
@@ -217,9 +216,6 @@ class OrderDetail extends ConsumerWidget {
           o,
           role,
           ref.watch(authSessionProvider).value?.userId,
-          mode: role == AppRole.merchant
-              ? ref.watch(storeModeProvider).value
-              : null,
         ))
           CallButton(orderId: o.id, to: to),
         Padding(
@@ -228,7 +224,7 @@ class OrderDetail extends ConsumerWidget {
             key: const Key('open-chat'),
             label: o.status.isActive ? 'Chat' : 'Chat history and report',
             variant: ActionButtonVariant.outline,
-            onPressed: () async => context.push(OrderPaths.chat(o.id)),
+            onPressed: () async => openOrderChat(context, ref, o.id),
           ),
         ),
         if (!worker) RateStoreCard(order: o),
@@ -786,15 +782,10 @@ class _Step extends StatelessWidget {
   );
 }
 
-/// Who this person may call about the order (B365-033). Stores call from
-/// the front-of-house or one-phone device only (D30); the server checks
-/// that the caller is on the order.
-List<CallTarget> callTargetsFor(
-  Order o,
-  AppRole? role,
-  String? userId, {
-  StoreMode? mode,
-}) {
+/// Who this person may call about the order (B365-033). A store has one
+/// device (D60), so it can call in every mode, POS too. The server checks that
+/// the caller is on the order.
+List<CallTarget> callTargetsFor(Order o, AppRole? role, String? userId) {
   if (!o.status.isActive) return const [];
   final storeCanTalk = o.storeId != null && o.status != OrderStatus.pickedUp;
   return switch (role) {
@@ -806,12 +797,11 @@ List<CallTarget> callTargetsFor(
       CallTarget.customer,
       if (storeCanTalk) CallTarget.store,
     ],
-    AppRole.merchant when mode == StoreMode.foh || mode == StoreMode.onePhone =>
-      [
-        // The owner who ordered from their own store cannot call themselves.
-        if (o.customerId != userId) CallTarget.customer,
-        if (o.riderId != null) CallTarget.rider,
-      ],
+    AppRole.merchant => [
+      // The owner who ordered from their own store cannot call themselves.
+      if (o.customerId != userId) CallTarget.customer,
+      if (o.riderId != null) CallTarget.rider,
+    ],
     _ => const [],
   };
 }

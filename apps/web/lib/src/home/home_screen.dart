@@ -215,7 +215,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           _mode = mode;
           _index = 0;
         }
-        final shell = _shell(context, ready, role);
+        final shell = StorePopupHost(
+          storeId: storeId,
+          child: _shell(context, ready, role),
+        );
         // The front-of-house device does not accept orders, so it is quiet.
         return mode == StoreMode.foh
             ? shell

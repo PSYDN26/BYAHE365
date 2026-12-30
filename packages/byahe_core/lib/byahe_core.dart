@@ -8,6 +8,7 @@ export 'src/auth/auth_providers.dart';
 export 'src/auth/auth_repository.dart';
 export 'src/auth/phone_number.dart';
 export 'src/backend/backend.dart';
+export 'src/backend/login_ended_client.dart';
 export 'src/config/app_env.dart';
 export 'src/config/build_info.dart';
 export 'src/errors/app_failure.dart';
