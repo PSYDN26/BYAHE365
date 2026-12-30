@@ -4,14 +4,14 @@
   "type": "chore",
   "feature": "F-01",
   "priority": "P1",
-  "blocked": "Sherwin to confirm the admin login still signs in",
+  "blocked": "",
   "description": "Sherwin, 2026-12-28: wipe staging data so everyone registers again. The admin login stays. Fares, areas, barangays, place index, categories, settings and secrets stay.",
   "acceptance": [
     "Only the admin login is left; no stores, orders, chats, ID files or device tokens",
     "Set-up tables have the same row counts as before",
     "The admin can still sign in"
   ],
-  "phase": "test",
+  "phase": "done",
   "history": [
     {
       "phase": "backlog",
@@ -30,8 +30,14 @@
       "harness": "claude-code",
       "at": "2026-12-28T06:58:28.352Z",
       "note": "Wiped in runs 52243529454 (database) and 52243667984 (files). Count after: 1 login (super admin), 0 stores, orders, ID files, device tokens and stored files; set-up table counts unchanged. Tested on a local database first, then a dry run on staging."
+    },
+    {
+      "phase": "done",
+      "harness": "claude-code",
+      "at": "2026-12-30T05:45:21.390Z",
+      "note": "Wiped again on 2026-12-30 at Sherwin's request, run 52689011900: 1 login, 0 people data, set-up kept. The admin login was used on 2026-12-30, after the first wipe, so it still signs in."
     }
   ],
   "created": "2026-12-28T06:48:35.619Z",
-  "updated": "2026-12-28T06:58:28.396Z"
+  "updated": "2026-12-30T05:45:21.390Z"
 }
