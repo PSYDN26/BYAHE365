@@ -1,8 +1,8 @@
 ---
 title: QA spec
-version: 0.40.1
+version: 0.40.2
 updated: 2026-12-30
-checksum: 969d4ad1ac4e
+checksum: 27e0bb28c129
 ---
 # QA spec
 
@@ -94,7 +94,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 | M-45 | Executive: Delivery fares, change the Food base fee with a reason. Manager: open the same page. Customer: get a new quote, and open an older order | Executive saves version 2 and the audit log shows old and new values; the manager can only read; the new quote uses the new fee; the older order keeps its fee |
 | M-46 | Place an order, let the store accept it, then open Profile > Notifications (customer and rider apps) or Notifications (staff site) | Each alert shows once, unread ones have an orange dot that clears after viewing, tapping opens the order |
 | M-47 | As CSR, open Orders while a food order waits over 10 minutes with no rider; tap Assign rider, pick a free rider, write a reason | The order shows in the red late panel and the dashboard 'Late orders' tile; the rider gets the job alert and sees the order in Jobs; a picked-up order has no Assign button |
-| M-48 | Staging. As super admin open My account and tap Set up test accounts (one time), then Put test rider near the cash limit. As the test rider go Online and look at Cash to hand in on Jobs. Deliver one cash order. Place one more cash order. Then as CSR or super admin record ₱100 on Rider cash. Press the button again to repeat | Before: ₱1 under the limit, cash jobs show and can be taken. After the delivery (it adds only Byahe365's share, not the food price or the rider's pay): the card turns orange, the new cash job is hidden and cannot be taken. (Only a job with no cash to collect would still show, and today every delivery has at least the delivery fee in cash.) After the cash is recorded: 'Cash received' alert, the cash job shows again |
+| M-48 | Staging. As super admin open My account and tap Set up test accounts (one time), then Add completed orders for the rider (about 45 when the limit is ₱500). As the test rider go Online and look at Cash to hand in on Jobs. Deliver one cash order. Place one more cash order. Then as CSR or super admin record ₱100 on Rider cash. Press the button again to repeat | Before: the orders show in the rider's Earnings, the cash is just under the limit, cash jobs show and can be taken. After the delivery (it adds only Byahe365's share, not the food price or the rider's pay): the card turns orange, the new cash job is hidden and cannot be taken. (Only a job with no cash to collect would still show, and today every delivery has at least the delivery fee in cash.) After the cash is recorded: 'Cash received' alert, the cash job shows again |
 | M-49 | With a live store, open the merchant site on a laptop (it opens in POS); then open it on a phone and tap POS, then Front of house; then One phone on a third device | The phone is told the laptop has POS and can move it (the laptop returns to the picker within a minute); Front of house shows only deposits and chats; One phone shows an orange bar for new orders on every page |
 | M-50 | As a rider, take a job of each service (Food, Express, Pasalubong) and open it before pick-up; tap Picked up; then ride about 500 m away from the green line | There is no Confirm route button; the card says Shortest route with the km, and it matches the km the customer saw at checkout; Picked up works at once; an orange warning appears within a minute and says the fee stays the same; the order's fee and cash due do not change |
 | M-51 | As a customer, open a delivered food order, tap 4 stars, write a note, send; open the order again; open the store page | The rating saves once (the form is gone on reopening); the store page shows the new average and count; the note is not shown publicly |
@@ -183,6 +183,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 
 ## Change log
 
+- **0.40.2** (2026-12-30, claude-code): M-48 with completed orders
 - **0.40.1** (2026-12-30, claude-code): M-48 every delivery has cash today
 - **0.40.0** (2026-12-30, claude-code): M-48 with the near the cash limit button
 - **0.39.0** (2026-12-30, claude-code): M-111 terms and policies in the apps

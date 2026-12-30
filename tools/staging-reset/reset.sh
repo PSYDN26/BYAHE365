@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# QA reset of STAGING only. Usage: reset.sh inventory | dry-run | wipe
+# QA reset of STAGING only. Usage: reset.sh inventory | dry-run | wipe | rider-orders
 # Needs PROJECT_REF and SUPABASE_ACCESS_TOKEN. Prints counts only: logs are public.
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -38,5 +38,10 @@ case "$1" in
     done
     inventory
     ;;
-  *) echo "usage: reset.sh inventory | dry-run | wipe"; exit 1 ;;
+  rider-orders)
+    # Adds only: completed orders for the test rider (B365-094). Prints no name.
+    out=$(echo "select core.add_test_rider_orders(null) - 'rider' as r" | query)
+    jq -e '.[0].r' <<< "$out" 2> /dev/null || { jq -r '.message // .' <<< "$out"; exit 1; }
+    ;;
+  *) echo "usage: reset.sh inventory | dry-run | wipe | rider-orders"; exit 1 ;;
 esac

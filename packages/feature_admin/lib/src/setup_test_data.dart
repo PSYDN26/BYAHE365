@@ -51,17 +51,22 @@ class QaResult {
 class QaRiderCash {
   const QaRiderCash({
     required this.rider,
+    required this.orders,
     required this.owed,
     required this.limit,
   });
 
   factory QaRiderCash.fromJson(Map<String, dynamic> j) => QaRiderCash(
     rider: j['rider'] as String? ?? '',
+    orders: (j['orders'] as num?)?.toInt() ?? 0,
     owed: Money((j['owed_centavos'] as num).toInt()),
     limit: Money((j['limit_centavos'] as num).toInt()),
   );
 
   final String rider;
+
+  /// Completed orders that were added.
+  final int orders;
   final Money owed;
   final Money limit;
 }
@@ -76,7 +81,8 @@ abstract interface class QaAccountsRepository {
     required String password,
   });
 
-  /// Puts the test rider just under the cash limit (B365-094, QA M-48).
+  /// Adds completed orders for the test rider, to just under the cash limit
+  /// (B365-094, QA M-48).
   Future<QaRiderCash> nearCashLimit();
 }
 
@@ -332,7 +338,7 @@ class _SetUpTestDataDialogState extends ConsumerState<SetUpTestDataDialog> {
   }
 }
 
-/// Puts the test rider just under the cash limit, then says what to try.
+/// Adds completed orders for the test rider, then says what to try.
 class RiderCashTestDialog extends ConsumerStatefulWidget {
   const RiderCashTestDialog({super.key});
 
@@ -367,7 +373,7 @@ class _RiderCashTestDialogState extends ConsumerState<RiderCashTestDialog> {
     return AlertDialog(
       title: Text(
         done == null
-            ? 'Put the rider near the cash limit?'
+            ? 'Add completed orders?'
             : 'The rider is near the cash limit',
       ),
       content: SizedBox(
@@ -378,10 +384,10 @@ class _RiderCashTestDialogState extends ConsumerState<RiderCashTestDialog> {
           children: [
             Text(
               done == null
-                  ? 'The test rider will hold ₱1 less than the limit, so you '
-                        'do not need many orders. Orders and remittances are '
-                        'not changed.'
-                  : '${done.rider} now holds ${done.owed.format()} of '
+                  ? 'Adds delivered cash orders for the test rider, until one '
+                        'more delivery reaches the cash limit. A higher limit '
+                        'needs more orders. Nothing is changed or removed.'
+                  : 'Added ${done.orders} completed orders. ${done.rider} now holds ${done.owed.format()} of '
                         '${done.limit.format()}.\n\n'
                         'Deliver one cash order to reach the limit. New cash '
                         'jobs then stop until staff record cash on the Rider '

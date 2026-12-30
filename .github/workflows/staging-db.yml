@@ -37,6 +37,8 @@ name: Staging database and functions
 #   reset-wipe      CANNOT BE UNDONE. Removes every login except super admins and
 #                   everything people made; keeps set-up. Only after Sherwin says so
 #                   each time, with reset_confirm = WIPE STAGING.
+#   reset-rider-orders adds completed orders for the test rider, to just under the
+#                   cash limit (B365-094). Removes nothing.
 
 on:
   # The push trigger only registers this workflow on the branch (the job is
@@ -50,7 +52,7 @@ on:
         description: What to do
         required: true
         type: choice
-        options: [status, repair-history, dry-run, push, functions, functions-external, kyc-engine, staff-invite, diagnose-quotes, diagnose-riders, diagnose-alerts, diagnose-promotions, diagnose-kyc, push-cron, reset-inventory, reset-dry-run, reset-wipe]
+        options: [status, repair-history, dry-run, push, functions, functions-external, kyc-engine, staff-invite, diagnose-quotes, diagnose-riders, diagnose-alerts, diagnose-promotions, diagnose-kyc, push-cron, reset-inventory, reset-dry-run, reset-wipe, reset-rider-orders]
       staff_email:
         description: staff-invite only - work email of the new staff member
         required: false

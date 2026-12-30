@@ -35,6 +35,7 @@ class _Repo implements QaAccountsRepository {
     if (error case final e?) throw e;
     return const QaRiderCash(
       rider: 'Juan',
+      orders: 45,
       owed: Money(499900),
       limit: Money(500000),
     );
@@ -135,11 +136,12 @@ void main() {
     expect(find.text('Test accounts are ready'), findsNothing);
   });
 
-  testWidgets('puts the rider near the cash limit', (tester) async {
-    const button = 'Put test rider near the cash limit';
+  testWidgets('adds completed orders near the cash limit', (tester) async {
+    const button = 'Add completed orders for the rider';
     await _open(tester, _Repo(const QaSaved()), button: button);
     await tester.tap(find.byKey(const Key('rider-cash-go')));
     await tester.pumpAndSettle();
+    expect(find.textContaining('Added 45 completed orders'), findsOneWidget);
     expect(find.textContaining('₱4,999 of ₱5,000'), findsOneWidget);
   });
 
@@ -150,7 +152,7 @@ void main() {
         const QaSaved(),
         error: const RejectedFailure('Set up first.', code: 'no_test_rider'),
       ),
-      button: 'Put test rider near the cash limit',
+      button: 'Add completed orders for the rider',
     );
     await tester.tap(find.byKey(const Key('rider-cash-go')));
     await tester.pumpAndSettle();

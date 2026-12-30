@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(20);
+select plan(26);
 
 create function pg_temp.u(n int) returns uuid language sql immutable as $$ select ('00000000-0000-0000-0000-00000000dc0' || n)::uuid $$;
 create function pg_temp.act(n int) returns void language sql as $$
@@ -18,17 +18,27 @@ update core.profiles set role = 'super_admin' where id = pg_temp.u(1);
 update core.profiles set role = 'csr' where id = pg_temp.u(5);
 
 delete from vault.secrets where name in ('project_url', 'qa_accounts');
-select throws_ok($$ select core.set_test_rider_cash(pg_temp.u(1)) $$, '42501', 'not_staging', 'refused outside staging');
+select throws_ok($$ select core.add_test_rider_orders(pg_temp.u(1)) $$, '42501', 'not_staging', 'refused outside staging');
 select vault.create_secret('https://jpvzoqzzxdulxlvomofe.supabase.co', 'project_url');
-select throws_ok($$ select core.set_test_rider_cash(pg_temp.u(5)) $$, '42501', 'not_allowed', 'a CSR cannot');
-select throws_ok($$ select core.set_test_rider_cash(pg_temp.u(1)) $$, 'P0002', 'no_test_rider', 'needs the test accounts first');
-select ok(not has_function_privilege('authenticated', 'core.set_test_rider_cash(uuid)', 'execute')
-  and not has_function_privilege('service_role', 'core.set_test_rider_cash(uuid)', 'execute'), 'no app role can call it');
+select throws_ok($$ select core.add_test_rider_orders(pg_temp.u(5)) $$, '42501', 'not_allowed', 'a CSR cannot');
+select throws_ok($$ select core.add_test_rider_orders(pg_temp.u(1)) $$, 'P0002', 'no_test_rider', 'needs the test accounts first');
+select ok(not has_function_privilege('authenticated', 'core.add_test_rider_orders(uuid)', 'execute')
+  and not has_function_privilege('service_role', 'core.add_test_rider_orders(uuid)', 'execute'), 'no app role can call it');
 
 select core.setup_test_accounts(pg_temp.u(1), pg_temp.u(2), pg_temp.u(3));
 select core.qa_accounts_save('{"merchant":"+639176890002","rider":"+639176890003"}');
-select is(core.set_test_rider_cash(pg_temp.u(1)) - 'rider', '{"owed_centavos":499900,"limit_centavos":500000}', 'PHP 1 under the PHP 5,000 limit');
-select is(core.set_test_rider_cash(pg_temp.u(1)) ->> 'owed_centavos', '499900', 'a second press changes nothing');
+update core.dispatch_settings set rider_cash_limit_centavos = 50000;
+create temp table r1 as select core.add_test_rider_orders(pg_temp.u(1)) as j;
+select ok((select (j ->> 'owed_centavos')::int from r1) between 49020 and 49999, 'just under the PHP 500 limit');
+select ok((select (j ->> 'orders')::int from r1) between 40 and 51, 'with about 45 orders');
+select is((select count(*)::int from food.orders where rider_id = pg_temp.u(3) and status = 'delivered'
+  and cash_due_centavos = items_total_centavos + delivery_fee_centavos and items_total_centavos > 0),
+  (select (j ->> 'orders')::int from r1), 'each is a delivered cash order with items');
+select is((select count(*) from food.orders o where not exists (select 1 from food.order_events e where e.order_id = o.id and e.to_status = 'delivered')), 0::bigint, 'with its steps');
+select is((select count(*) from core.notification_outbox where data ->> 'type' = 'order'), 0::bigint, 'and nobody gets alerts');
+select is(core.add_test_rider_orders(pg_temp.u(1)) ->> 'orders', '0', 'a second press adds nothing');
+select is_empty($$ select 1 from pg_trigger where tgrelid in ('food.orders'::regclass, 'food.order_events'::regclass) and tgenabled <> 'O' $$, 'triggers are on again');
+create temp table base as select food.rider_cash_owed(pg_temp.u(3)) as owed;
 
 -- A store order made straight in the table: fee 49, rider pay 39, food 120.
 create function pg_temp.new_order(p_items int, p_due int) returns uuid language sql as $$
@@ -49,7 +59,7 @@ create temp table o as select pg_temp.new_order(12000, 16900) as first;
 select is((select count(*)::int from food.rider_pool()), 1, 'just under the limit: the cash job shows');
 select is(pg_temp.grab((select first from o)), null, 'and the rider takes it');
 update food.orders set status = 'delivered' where id = (select first from o);
-select is((food.my_cash() ->> 'owed_centavos')::int, 500900, 'one delivery adds PHP 10: not the food price, not the rider pay');
+select is((food.my_cash() ->> 'owed_centavos')::int - (select owed from base), 1000, 'one delivery adds PHP 10: not the food price, not the rider pay');
 
 alter table o add column cash uuid, add column paid uuid;
 update o set cash = pg_temp.new_order(12000, 16900);
@@ -61,15 +71,19 @@ select is(pg_temp.grab((select paid from o)), null, 'and can be taken');
 update food.orders set status = 'delivered' where id = (select paid from o);
 
 select pg_temp.act(5);
-select is(food.admin_record_remittance(pg_temp.u(3), 900, null), 500000, 'staff record a part');
+select throws_ok($$ select core.add_test_rider_orders(pg_temp.u(1)) $$, '22023', 'at_limit', 'no more orders at the limit');
+select is(food.admin_record_remittance(pg_temp.u(3), food.rider_cash_owed(pg_temp.u(3)) - 50000, null), 50000, 'staff record a part');
 select is(pg_temp.grab((select cash from o)), 'cash_limit', 'exactly at the limit is still blocked');
-select is(food.admin_record_remittance(pg_temp.u(3), 100, null), 499900, 'staff record PHP 1 more');
+select is(food.admin_record_remittance(pg_temp.u(3), 100, null), 49900, 'staff record PHP 1 more');
 select is((select count(*)::int from core.notification_outbox where user_id = pg_temp.u(3) and title = 'Cash received'), 2, 'the rider is told');
 select pg_temp.act(3);
 select is(pg_temp.grab((select cash from o)), null, 'under the limit again: the cash job can be taken');
 
-update core.dispatch_settings set rider_cash_limit_centavos = 50000;
-select is(core.set_test_rider_cash(pg_temp.u(1)) ->> 'owed_centavos', '49900', 'follows a lower limit, after remittances');
+update food.orders set status = 'delivered' where id = (select cash from o);
+select food.admin_record_remittance(pg_temp.u(3), food.rider_cash_owed(pg_temp.u(3)), null)
+from (select set_config('request.jwt.claims', jsonb_build_object('sub', pg_temp.u(5), 'role', 'authenticated')::text, true)) x;
+delete from vault.secrets where name = 'qa_accounts';
+select ok((core.add_test_rider_orders(null) ->> 'orders')::int > 40, 'again from zero after a remittance, for the only rider, without saved numbers');
 select lives_ok($$ select core.wipe_test_data(pg_temp.u(1), 'WIPE STAGING') $$, 'the wipe removes it');
 select * from finish();
 rollback;

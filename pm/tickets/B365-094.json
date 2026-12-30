@@ -1,6 +1,6 @@
 {
   "id": "B365-094",
-  "title": "Button that puts the test rider near the cash limit on staging",
+  "title": "Completed orders for the test rider near the cash limit, on staging",
   "type": "feature",
   "feature": "F-10",
   "priority": "P1",
@@ -33,5 +33,5 @@
     }
   ],
   "created": "2026-12-30T08:58:26.957Z",
-  "updated": "2026-12-30T09:01:21.487Z"
+  "updated": "2026-12-30T09:09:20.102Z"
 }
