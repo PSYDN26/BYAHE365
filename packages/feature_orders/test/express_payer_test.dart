@@ -104,9 +104,11 @@ void main() {
       'rider_id': 'r1',
       'items_total_centavos': 0,
       'delivery_fee_centavos': 4900,
-      'rider_pay_centavos': 3920,
+      'rider_pay_centavos': 4900,
+      'booking_fee_centavos': 500,
+      'convenience_fee_centavos': 500,
       'deposit_centavos': 0,
-      'cash_due_centavos': 4900,
+      'cash_due_centavos': 5900,
       'if_missing': 'remove',
       'pickup_text': 'Rizal St.',
       'dropoff_text': 'Mabini St.',
@@ -152,6 +154,10 @@ void main() {
     );
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
+    // B365-097: the fixed fees show next to the delivery fee.
+    expect(find.text('Booking fee'), findsOneWidget);
+    expect(find.text('Convenience fee'), findsOneWidget);
+    expect(find.text('₱59'), findsWidgets);
     expect(find.text('Lola Nena · +639171110009'), findsOneWidget);
     expect(find.text('Ana · +639171110001'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());

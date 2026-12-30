@@ -35,7 +35,7 @@ Before the store goes live, the Merchant gives: business name; DTI or SEC regist
 5.5 If the Merchant cancels an order **after** a deposit is confirmed, the Merchant must **refund the deposit in full within [24 hours]**. Byahe365 customer service tracks the ticket and may suspend the store until it is resolved.
 
 ## 6. Fees
-6.1 Byahe365 charges [commission __% of item total / fixed monthly fee / none during pilot]. The current fees are shown on the partners website.
+6.1 Byahe365 charges no percentage of the Merchant's sales. [Fixed monthly fee / none during pilot.] For a pick-up order the Merchant collects the pick-up fee for Byahe365. The current fees are shown on the partners website.
 6.2 Byahe365 gives [30] days' notice before changing fees.
 6.3 Cash collected by riders is remitted as shown in the app's settlement page.
 

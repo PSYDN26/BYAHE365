@@ -37,6 +37,16 @@ class _FakeAdminRepo implements AdminRepository {
     return f.version;
   }
 
+  final fixedSaves = <(FixedFees, String)>[];
+
+  @override
+  Future<FixedFees> fixedFees() async =>
+      (booking: const Money(500), convenience: const Money(500));
+
+  @override
+  Future<void> setFixedFees(FixedFees f, {required String reason}) async =>
+      fixedSaves.add((f, reason));
+
   final remits = <(String, int, String?)>[];
   final limits = <int>[];
   AppFailure? remitError;
@@ -957,6 +967,8 @@ void main() {
     expect(find.byKey(const Key('fare-food')), findsOneWidget);
     expect(find.textContaining('5 km ₱85'), findsOneWidget);
     expect(find.byKey(const Key('fare-edit-food')), findsNothing);
+    expect(find.byKey(const Key('fixed-fees-edit')), findsNothing);
+    expect(find.textContaining('hands in ₱10 per delivery'), findsOneWidget);
 
     await tester.pumpWidget(_wrap(const FaresAdmin(canEdit: true), repo: repo));
     await tester.pumpAndSettle();
@@ -975,6 +987,27 @@ void main() {
     expect(repo.fareSaves.single.$1.baseFee.centavos, 5900);
     expect(repo.fareSaves.single.$2, 'Fuel up');
     expect(find.byKey(const Key('fare-save')), findsNothing);
+  });
+
+  testWidgets('Fares: executives change the two fixed fees', (tester) async {
+    final repo = _FakeAdminRepo();
+    await tester.pumpWidget(_wrap(const FaresAdmin(canEdit: true), repo: repo));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('fixed-fees-edit')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('fixed-booking')), '7.50');
+    await tester.tap(find.byKey(const Key('fixed-save')));
+    await tester.pumpAndSettle();
+    expect(find.text('Write why the fees change.'), findsOneWidget);
+    expect(repo.fixedSaves, isEmpty);
+    await tester.enterText(find.byKey(const Key('fixed-reason')), 'New price');
+    await tester.tap(find.byKey(const Key('fixed-save')));
+    await tester.pumpAndSettle();
+    expect(repo.fixedSaves.single, (
+      (booking: const Money(750), convenience: const Money(500)),
+      'New price',
+    ));
+    expect(find.byKey(const Key('fixed-save')), findsNothing);
   });
 
   testWidgets('Fares: server refusal is shown in the dialog', (tester) async {

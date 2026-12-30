@@ -100,7 +100,7 @@ select is(food.store_confirm_items((select id from o1), gen_random_uuid()) -> 'b
 select is(pg_temp.told('3', 'Pick up at'), 0, 'riders hear nothing before Accept');
 select pg_temp.act('2');
 select is(food.store_confirm_items((select id from o1), gen_random_uuid(), p_prep_minutes => 10) -> 'body' ->> 'status', 'accepted', 'the store confirms and accepts in one step');
-select is((select cash_due_centavos - delivery_fee_centavos from food.orders where id = (select id from o1)), 35000, 'the rider collects the new total');
+select is((select cash_due_centavos - delivery_fee_centavos from food.orders where id = (select id from o1)), 36000, 'the rider collects the new total and the fixed fees');
 select is(pg_temp.told('3', 'Pick up at'), 1, 'then riders get the job');
 select is(pg_temp.told('1', 'The store confirmed your order'), 1, 'the customer hears it is accepted');
 
@@ -118,10 +118,10 @@ select is(pg_temp.accept((select id from o2)), 'all_items_missing', 'nothing lef
 create temp table o3 as select pg_temp.place(3, 'customer') id;
 select food.order_move('00000000-0000-0000-0000-0000000e1002', gen_random_uuid(), (select id from o3), 'awaiting_deposit', 'placed');
 select pg_temp.mark((select id from o3), 'Halo-halo');
-select is((select cash_due_centavos - delivery_fee_centavos from food.orders where id = (select id from o3)), 0, 'the rider still collects the delivery fee');
+select is((select cash_due_centavos - delivery_fee_centavos from food.orders where id = (select id from o3)), 1000, 'the rider still collects the delivery fee and the fixed fees');
 select is((food.preview_item_change((select id from o3), '[]') -> 'body' ->> 'store_refund_centavos')::int, 9000, 'the store gives 90 back');
 select food.customer_change_items((select id from o3), gen_random_uuid(), pg_temp.flan(2));
-select is((select cash_due_centavos - delivery_fee_centavos from food.orders where id = (select id from o3)), 11000, 'costs more: the rider collects the difference');
+select is((select cash_due_centavos - delivery_fee_centavos from food.orders where id = (select id from o3)), 12000, 'costs more: the rider collects the difference');
 select is((select food.store_cash(o) from food.orders o where id = (select id from o3)), 11000, 'and pays it to the store at pick-up');
 select pg_temp.act('2');
 select is(food.store_confirm_items((select id from o3), gen_random_uuid(), array[pg_temp.line((select id from o3), 'Leche flan')], 10) -> 'body' ->> 'status',

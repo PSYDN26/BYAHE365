@@ -248,7 +248,8 @@ class AdminRepository {
         ),
         'fare_out_of_range' => const RejectedFailure(
           'A value is outside the safe range. Base fee up to ₱500, per km up '
-          'to ₱100, rider share 50% to 100%, longest trip 1 to 60 km.',
+          'to ₱100, longest trip 1 to 60 km, booking and convenience fee '
+          'up to ₱100 each.',
         ),
         _ when e.code == '23505' => const RejectedFailure(
           'That name is already used. Choose another name.',
@@ -673,8 +674,35 @@ class AdminRepository {
         'p_size_addon_centavos': {
           for (final e in f.sizeAddon.entries) e.key: e.value.centavos,
         },
-        'p_rider_share_bp': f.riderShareBp,
         'p_max_distance_m': f.maxDistanceM,
+        'p_reason': reason,
+      },
+    ),
+  );
+
+  /// Byahe365's two fixed fees on every delivery (B365-097).
+  Future<FixedFees> fixedFees() => _guard(() async {
+    final r = await _core
+        .from('dispatch_settings')
+        .select(
+          'delivery_booking_fee_centavos, delivery_convenience_fee_centavos',
+        )
+        .single();
+    return (
+      booking: Money((r['delivery_booking_fee_centavos'] as num).toInt()),
+      convenience: Money(
+        (r['delivery_convenience_fee_centavos'] as num).toInt(),
+      ),
+    );
+  });
+
+  /// Executives and up. Applies to new quotes.
+  Future<void> setFixedFees(FixedFees f, {required String reason}) => _guard(
+    () => _core.rpc<void>(
+      'admin_set_delivery_fees',
+      params: {
+        'p_booking_centavos': f.booking.centavos,
+        'p_convenience_centavos': f.convenience.centavos,
         'p_reason': reason,
       },
     ),
@@ -830,8 +858,8 @@ class AdminRepository {
   );
 }
 
-/// A delivery area for the admin screen (ENH-002).
-@immutable
+typedef FixedFees = ({Money booking, Money convenience});
+
 /// One version of a delivery fare (core.fare_configs).
 @immutable
 class FareRow {
@@ -842,7 +870,6 @@ class FareRow {
     required this.baseDistanceM,
     required this.perKm,
     required this.sizeAddon,
-    required this.riderShareBp,
     required this.maxDistanceM,
     required this.active,
     this.createdAt,
@@ -860,7 +887,6 @@ class FareRow {
         for (final k in const ['small', 'medium', 'large'])
           k: Money(((addon[k] as num?) ?? 0).toInt()),
       },
-      riderShareBp: (r['rider_share_bp'] as num).toInt(),
       maxDistanceM: (r['max_distance_m'] as num).toInt(),
       active: r['is_active'] as bool,
       createdAt: r['created_at'] == null
@@ -875,7 +901,6 @@ class FareRow {
   final int baseDistanceM;
   final Money perKm;
   final Map<String, Money> sizeAddon;
-  final int riderShareBp;
   final int maxDistanceM;
   final bool active;
   final DateTime? createdAt;

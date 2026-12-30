@@ -155,8 +155,8 @@ class _HistoryList extends StatelessWidget {
               const SizedBox(height: 6),
               Text(
                 'Earnings are the item totals of delivered and collected '
-                'orders. Delivery fees go to the rider. Pick-up fees go to '
-                'Byahe365.',
+                'orders. Delivery fees go to the rider. Booking and '
+                'convenience fees go to Byahe365.',
                 style: bText(11, color: BColors.s500, height: 1.4),
               ),
             ],

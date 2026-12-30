@@ -684,13 +684,18 @@ class _ExpressScreenState extends ConsumerState<ExpressScreen> {
                               ),
                             ],
                           )
-                        else if (quote != null)
+                        else if (quote != null) ...[
                           KeyValueRow(
                             'Delivery fee (${quote.km.toStringAsFixed(1)} km '
                             'road, ${sizeLabel(_size)})',
                             quote.fee.format(),
-                          )
-                        else
+                          ),
+                          KeyValueRow('Booking fee', quote.bookingFee.format()),
+                          KeyValueRow(
+                            'Convenience fee',
+                            quote.convenienceFee.format(),
+                          ),
+                        ] else
                           Text(
                             'Set both points to see the fee.',
                             style: bText(12, color: BColors.s500),
@@ -702,7 +707,11 @@ class _ExpressScreenState extends ConsumerState<ExpressScreen> {
                         ),
                         if (quote != null) ...[
                           const Divider(height: 16, color: BColors.s100),
-                          KeyValueRow('Total', quote.fee.format(), bold: true),
+                          KeyValueRow(
+                            'Total',
+                            quote.total.format(),
+                            bold: true,
+                          ),
                         ],
                       ],
                     ),
@@ -713,7 +722,7 @@ class _ExpressScreenState extends ConsumerState<ExpressScreen> {
                       key: const Key('book-express'),
                       label: quote == null
                           ? 'Book Express'
-                          : 'Book Express · ${quote.fee.format()}',
+                          : 'Book Express · ${quote.total.format()}',
                       onPressed: quote == null || _quoting ? null : _book,
                     ),
                   ),

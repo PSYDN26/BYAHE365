@@ -43,7 +43,7 @@ create temp table o1 as select * from food.orders where id = (select (r -> 'body
 select is((select store_paid_by from o1), 'rider', 'no choice = the rider pays the store');
 select is((select status::text from o1), 'placed', 'no deposit wait');
 select is((select food.store_cash(o) from food.orders o where id = (select id from o1)), 30000, 'the rider hands the items total to the store');
-select is((select cash_due_centavos from o1), 30000 + (select delivery_fee_centavos from o1), 'the rider collects everything');
+select is((select cash_due_centavos from o1), 30000 + (select delivery_fee_centavos from o1) + 1000, 'the rider collects everything');
 
 -- 2. The customer pays the store directly: works like a full deposit.
 create temp table r2 as select pg_temp.place(2, 'customer') r;
@@ -52,7 +52,7 @@ select is((select store_paid_by from o2), 'customer', 'customer pays the store')
 select is((select status::text from o2), 'awaiting_deposit', 'the store confirms the payment first');
 select is((select deposit_centavos from o2), 30000, 'the whole items total is paid to the store');
 select is((select food.store_cash(o) from food.orders o where id = (select id from o2)), 0, 'the rider pays the store nothing');
-select is((select cash_due_centavos from o2), (select delivery_fee_centavos from o2), 'the rider collects only the delivery fee');
+select is((select cash_due_centavos from o2), (select delivery_fee_centavos from o2) + 1000, 'the rider collects only the delivery fee and the fixed fees');
 
 -- 3. Bad value.
 select is(pg_temp.place(3, 'bank') -> 'body' ->> 'code', 'bad_pay_store', 'only rider or customer');
@@ -61,8 +61,7 @@ select is(pg_temp.place(3, 'bank') -> 'body' ->> 'code', 'bad_pay_store', 'only 
 update food.orders set status = 'delivered', rider_id = '00000000-0000-0000-0000-0000000d1003'
 where id in ((select id from o1), (select id from o2));
 select is(food.rider_cash_owed('00000000-0000-0000-0000-0000000d1003'),
-  2 * ((select delivery_fee_centavos from o1) - (select rider_pay_centavos from o1)),
-  'owed = delivery fee minus rider pay on each order');
+  2 * 1000, 'owed = the two fixed fees of each order; the rider keeps the whole delivery fee');
 select is((select food.store_cash(o) from food.orders o where id = (select id from o2)), 0,
   'still nothing for the store after delivery when the customer paid');
 

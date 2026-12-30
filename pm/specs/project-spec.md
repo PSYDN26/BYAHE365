@@ -1,8 +1,8 @@
 ---
 title: Project spec
-version: 0.23.0
+version: 0.24.0
 updated: 2026-12-30
-checksum: f20f9ee2738f
+checksum: 236596333ef6
 ---
 # Project spec
 
@@ -24,6 +24,7 @@ BYAHE365 is a local service app for Calapan and Oriental Mindoro. Customers orde
 - MVP services are Food, Pasalubong and Express only (D20). Nothing unfinished or "coming soon" is shown.
 - Cash only (D6). A customer needs an approved ID before a cash order.
 - The delivery fee uses the shortest road route, which is also the cheapest, never a straight line (D22, D42).
+- No percentage in the price (D61). Delivery fee = base fee that covers the first km, then a fee per km, up to the longest trip. The rider gets all of it. Every delivery also has a fixed booking fee and a fixed convenience fee, and these are BYAHE365's share.
 - One phone number can hold several roles. The app that is opened decides the role. Rider and merchant roles need approval. Staff accounts stay separate. This replaced D4 on 2026-12-22.
 - All pictures are uploaded and stored as WebP, never linked (D25).
 - The server decides money, fees and permissions. The app never does.
@@ -46,7 +47,7 @@ BYAHE365 is a local service app for Calapan and Oriental Mindoro. Customers orde
 ## Open questions
 
 - May Pasalubong stores sell alcohol? This changes the age rating of the app.
-- What are the merchant commission, the rider pay and the settlement cycle? The pilot default is no commission.
+- Is there a fixed fee for merchants, and what is the settlement cycle? There is no percentage (D61). The pilot default is no merchant fee.
 
 ## Features
 
@@ -135,6 +136,7 @@ Acceptance:
 - A point outside the service area is refused with a clear message.
 - Admins can draw areas and set their services and hours.
 - Stores set how far they deliver.
+- The customer sees the delivery fee, the booking fee, the convenience fee and the total before ordering (D61). A price already shown does not change when staff change the fees.
 
 ### F-07: Place search and community places
 
@@ -184,7 +186,7 @@ Acceptance:
 - Staff can check people and stores and support orders.
 - Managers can ban a number as a rider, as a store owner or fully, with a reason and an optional end date, and lift the ban (D53).
 - Staff see how many times a number made and deleted an account, with the days, also after the account is erased (D54).
-- Admins manage the homepage, store categories, service areas, ads and delivery fares.
+- Admins manage the homepage, store categories, service areas, ads, delivery fares and the two fixed fees of a delivery.
 - Staff can assign a rider, and late orders stand out.
 - Staff see the pick-up fees each store owes and record what it pays (D50).
 - Every staff change is recorded in the audit log.
@@ -226,7 +228,7 @@ Acceptance:
 Paying the store (Sherwin, 2026-12-27, D40):
 
 - By default the rider pays the store in cash at pick-up and collects the full amount from the customer.
-- The customer may instead pay the store directly, outside the app (for example GCash). It works like a full deposit: proof in the chat, the store confirms, and the rider collects only the delivery fee.
+- The customer may instead pay the store directly, outside the app (for example GCash). It works like a full deposit: proof in the chat, the store confirms, and the rider collects only the delivery fee and the two fixed fees.
 - The rider's cash owed to BYAHE365 leaves out what the rider paid the store.
 
 ### F-14: Homepage and ads
@@ -299,6 +301,7 @@ Claude's picks (change on Sherwin's word): a voucher code is 4 to 20 letters or 
 
 ## Change log
 
+- **0.24.0** (2026-12-30, claude-code): D61 fixed delivery fees, no percentage
 - **0.23.0** (2026-12-30, claude-code): F-02 one login per app, F-09 windows over the POS (D60)
 - **0.22.0** (2026-12-30, claude-code): F-17 terms and policies open inside every app
 - **0.21.1** (2026-12-30, claude-code): Photos are WebP from every browser

@@ -119,7 +119,7 @@ create temp table o1 as select * from food.orders where id = (select (r -> 'body
 select is((select items_total_centavos from o1), 140000, 'lechon tray 2,000 -> 1,400 with the voucher');
 select is((select discount_centavos from o1), 60000, 'the discount is recorded');
 select is((select deposit_centavos from o1), 70000, 'deposit is 50% of the discounted total');
-select is((select cash_due_centavos from o1), 140000 + (select delivery_fee_centavos from o1) - 70000, 'cash due uses the discounted total');
+select is((select cash_due_centavos from o1), 140000 + (select delivery_fee_centavos from o1) + 1000 - 70000, 'cash due uses the discounted total');
 select is((select list_price_centavos || '/' || unit_price_centavos || '/' || discount_percent from food.order_items
   where order_id = (select id from o1)), '200000/140000/30', 'order line keeps the base price and the percent');
 select is((food.place_order('00000000-0000-0000-0000-0000000e0001', '018f0000-0000-7000-8000-0000000e0a02', repeat('b', 64),

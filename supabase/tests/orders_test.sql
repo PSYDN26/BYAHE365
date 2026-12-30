@@ -57,7 +57,7 @@ create temp table r1 as select food.place_order('00000000-0000-0000-0000-0000000
 select is((select (r ->> 'http_status')::int from r1), 201, 'order placed');
 create temp table o1 as select ((r -> 'body') ->> 'order_id')::uuid as id from r1;
 select is((select items_total_centavos from food.orders where id = (select id from o1)), 12900 * 2 + 9500 * 2, 'items priced from the menu');
-select is((select cash_due_centavos from food.orders where id = (select id from o1)), 12900 * 2 + 9500 * 2 + 6300, 'cash due = items + delivery fee');
+select is((select cash_due_centavos from food.orders where id = (select id from o1)), 12900 * 2 + 9500 * 2 + 6300 + 1000, 'cash due = items + delivery fee + fixed fees');
 
 -- 2) Same key again (double tap) returns the same order, no second order.
 select is((select ((food.place_order('00000000-0000-0000-0000-0000000000a1', '018f0000-0000-7000-8000-00000000aa01', repeat('a', 64), '{}') -> 'body') ->> 'order_id')::uuid), (select id from o1), 'double tap replays the first order');
@@ -77,14 +77,14 @@ create temp table r2 as select food.place_order('00000000-0000-0000-0000-0000000
     'items', jsonb_build_array(jsonb_build_object('menu_item_id', '00000000-0000-0000-0000-00000000f003', 'qty', 1)))) as r;
 select is((select (r -> 'body') ->> 'status' from r2), 'awaiting_deposit', 'large order waits for deposit');
 select is((select deposit_centavos from food.orders where id = ((select r -> 'body' ->> 'order_id' from r2))::uuid), 60000, 'deposit is 50% of items');
-select is((select cash_due_centavos from food.orders where id = ((select r -> 'body' ->> 'order_id' from r2))::uuid), 120000 + 6300 - 60000, 'cash due minus deposit');
+select is((select cash_due_centavos from food.orders where id = ((select r -> 'body' ->> 'order_id' from r2))::uuid), 120000 + 6300 + 1000 - 60000, 'cash due minus deposit');
 
 -- 5) State machine
 select is((food.order_move('00000000-0000-0000-0000-0000000000a1', '018f0000-0000-7000-8000-00000000bb01', (select id from o1), 'placed', 'accepted', p_prep_minutes => 10) ->> 'http_status')::int, 403, 'customer cannot accept');
 select is((food.mark_items_unavailable('00000000-0000-0000-0000-0000000000a2', (select id from o1), array['00000000-0000-0000-0000-00000000f002'::uuid]
   || array(select id from food.order_items where order_id = (select id from o1) and menu_item_id = '00000000-0000-0000-0000-00000000f002')) -> 'body' ->> 'items_total_centavos')::int,
   25800, 'missing item removed from total');
-select is((select cash_due_centavos from food.orders where id = (select id from o1)), 25800 + 6300, 'cash due updated');
+select is((select cash_due_centavos from food.orders where id = (select id from o1)), 25800 + 6300 + 1000, 'cash due updated');
 -- The customer had their turn to replace it (item_change_test.sql).
 update food.orders set change_turn = 'done' where id = (select id from o1);
 select is((food.order_move('00000000-0000-0000-0000-0000000000a2', '018f0000-0000-7000-8000-00000000bb02', (select id from o1), 'placed', 'accepted', p_prep_minutes => 10) ->> 'http_status')::int, 200, 'merchant accepts');

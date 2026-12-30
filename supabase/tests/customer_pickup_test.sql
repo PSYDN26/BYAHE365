@@ -156,7 +156,7 @@ update core.dispatch_settings set pause_without_riders = false;
 update food.stores set deposit_threshold_centavos = null, deposit_kind = null, deposit_value = null;
 create temp table o5 as select (pg_temp.place('1', jsonb_build_object('fulfilment', 'delivery', 'quote_id', (select id from q),
   'address_id', '00000000-0000-0000-0000-0000000ead01')) -> 'body' ->> 'order_id')::uuid id;
-select is((select booking_fee_centavos + convenience_fee_centavos from food.orders where id = (select id from o5)), 0, 'a delivery has no pick-up fees');
+select is((select booking_fee_centavos + convenience_fee_centavos from food.orders where id = (select id from o5)), 1000, 'a delivery has its own two fixed fees');
 update food.orders set status = 'ready' where id = (select id from o5);
 select is(pg_temp.move('2', (select id from o5), 'ready', 'delivered'), 'not_allowed', 'the store cannot close a delivery');
 select is(pg_temp.move('2', (select id from o5), 'ready', 'cancelled'), 'not_allowed', 'or cancel it when it is ready');

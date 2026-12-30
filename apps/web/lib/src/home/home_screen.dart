@@ -183,7 +183,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           FA.pesoSign,
           'Delivery fares',
           FaresAdmin(canEdit: level >= 3),
-          subtitle: 'Base fee, per km and rider share per service',
+          subtitle: 'Base fee, per km, booking and convenience fee',
         ),
       if (level >= 4)
         const _Item(

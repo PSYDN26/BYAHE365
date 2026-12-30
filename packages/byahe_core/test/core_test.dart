@@ -70,6 +70,18 @@ void main() {
       'polyline6': 'abc',
     });
     expect(q.fee.format(), '₱63');
+    expect(q.total, q.fee, reason: 'an old quote has no fixed fees');
+    final now = FeeQuote.fromJson(const {
+      'quote_id': 'q2',
+      'fee_centavos': 6300,
+      'booking_fee_centavos': 500,
+      'convenience_fee_centavos': 700,
+      'distance_m': 3100,
+      'duration_s': 480,
+      'expires_at': '2026-12-19T12:10:00Z',
+      'polyline6': 'abc',
+    });
+    expect(now.total, const Money(7500));
     expect(q.km, 3.1);
     expect(q.isExpired(DateTime.now()), isFalse);
   });

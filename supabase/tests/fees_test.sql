@@ -9,7 +9,7 @@ select is((core.compute_fee('food', 2000)).fee_centavos, 4900, '2.0 km = base fe
 select is((core.compute_fee('food', 2001)).fee_centavos, 5100, '2.001 km -> 0.1 km extra -> 50.20 -> rounds up to 51');
 select is((core.compute_fee('food', 5000)).fee_centavos, 8500, '5 km = 49 + 3x12 = 85');
 select is((core.compute_fee('express', 5000, 'large')).fee_centavos, 13500, 'large parcel adds 50');
-select is((core.compute_fee('food', 5000)).rider_pay_centavos, 6800, 'rider gets 80% of 85');
+select is((core.compute_fee('food', 5000)).rider_pay_centavos, 8500, 'the rider gets the whole fee');
 select throws_ok($$select core.compute_fee('food', 99999)$$, '22023', null, 'too far is refused');
 
 insert into auth.users (id, phone) values ('00000000-0000-0000-0000-0000000000e1', '639170000021');

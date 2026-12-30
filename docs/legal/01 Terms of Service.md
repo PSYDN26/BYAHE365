@@ -26,15 +26,15 @@ By creating an account or using the Service, you agree to these Terms, our [[02 
 2.6 You can delete your account, or only your rider or merchant role, at any time in **Profile → Delete account**. It closes at once, and you can undo it for 30 days. Some records stay for a set time (see the Privacy Policy, section 5).
 
 ## 3. Orders
-3.1 The app shows the price of items, the delivery fee, any deposit, and the total before you place an order.
-3.2 **Delivery fee.** The fee uses the **cheapest road route** from the store (or pick-up point) to you, as our system calculates it. The quoted fee does not change if the rider takes a different road.
+3.1 The app shows the price of items, the delivery fee, the booking fee, the convenience fee, any deposit, and the total before you place an order.
+3.2 **Delivery fee.** The fee uses the **cheapest road route** from the store (or pick-up point) to you, as our system calculates it. The quoted fee does not change if the rider takes a different road. It is a base fee that covers the first kilometers, plus a fee for each kilometer after that. The rider gets all of it. On every delivery you also pay Byahe365 a fixed **booking fee** and a fixed **convenience fee**.
 3.3 **Item not available.** At checkout you choose what happens if an item is out: remove the item, or ask the store to call you. If the store marks an item as missing, you can replace it or add other items **one time**. The app shows the new total each time.
 3.4 An order is confirmed only when the merchant accepts it.
 3.5 Pictures are for reference. Real items may look a little different.
 3.6 **Pick-up.** You can choose to get the order at the store yourself. Then there is no rider and no delivery fee. A small pick-up fee, shown before you order, is paid to the store with the order.
 
 ## 4. Payment
-4.1 **Cash only** for now. Pay the rider the "cash due" amount shown in the app. You may also pay the store directly, outside the app; the rider then collects only what is still owed, such as the delivery fee.
+4.1 **Cash only** for now. Pay the rider the "cash due" amount shown in the app. You may also pay the store directly, outside the app; the rider then collects only what is still owed, such as the delivery fee, the booking fee and the convenience fee.
 4.2 **Large-order deposit.** Some merchants ask for a deposit on large orders. The deposit is paid **directly to the merchant** using the merchant's official QR, shown in the order chat. You upload a proof of deposit in the chat. The deposit is deducted from the cash due. If you do not upload proof within **30 minutes**, the order may be cancelled.
 4.3 Byahe365 does not hold deposits. Disputes about a deposit go through a support ticket. Byahe365 customer service will help resolve it with the merchant (see the Refund Policy).
 4.4 Prices include VAT where applicable. Receipts/invoices are issued by the party that sells the item or service.

@@ -19,6 +19,8 @@ class FeeQuote {
     required this.durationSeconds,
     required this.expiresAt,
     required this.polyline6,
+    this.bookingFee = Money.zero,
+    this.convenienceFee = Money.zero,
     DateTime? receivedAt,
   }) : _receivedAt = receivedAt; // ignore: prefer_initializing_formals, a private named parameter is not allowed.
 
@@ -31,11 +33,22 @@ class FeeQuote {
         durationSeconds: j['duration_s'] as int,
         expiresAt: DateTime.parse(j['expires_at'] as String),
         polyline6: j['polyline6'] as String,
+        bookingFee: Money(j['booking_fee_centavos'] as int? ?? 0),
+        convenienceFee: Money(j['convenience_fee_centavos'] as int? ?? 0),
         receivedAt: receivedAt ?? DateTime.now(),
       );
 
   final String id;
+
+  /// The delivery fee. All of it goes to the rider.
   final Money fee;
+
+  /// Byahe365's two fixed fees on every delivery (B365-097).
+  final Money bookingFee;
+  final Money convenienceFee;
+
+  /// Everything the customer pays for the trip.
+  Money get total => fee + bookingFee + convenienceFee;
   final int distanceMeters;
   final int durationSeconds;
   final DateTime expiresAt;

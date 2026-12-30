@@ -1,6 +1,6 @@
 // POST /quote-create  — the server-side delivery fee (Maps and routing §4, D22).
 // Body: { service: "food"|"pasalubong"|"express", pickup:{lat,lng}, dropoff:{lat,lng}, size?: "small"|"medium"|"large" }
-// Returns: { quote_id, fee_centavos, distance_m, duration_s, expires_at, polyline6 }
+// Returns: { quote_id, fee_centavos, booking_fee_centavos, convenience_fee_centavos, distance_m, duration_s, expires_at, polyline6 }
 // Secrets: ROUTING_URL (OSRM moto-cheapest base URL), ROUTING_TOKEN (shared header).
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { db } from "../_shared/db.ts";
@@ -64,13 +64,15 @@ Deno.serve(async (req) => {
     }
 
     const cells = routeCells(decodePolyline(route.polyline6));
-    const [q] = await sql`select id, fee_centavos, distance_m, duration_s, expires_at, polyline6
+    const [q] = await sql`select id, fee_centavos, booking_fee_centavos, convenience_fee_centavos, distance_m, duration_s, expires_at, polyline6
       from core.create_fee_quote(${userId}::uuid, ${service}::core.service_kind, ${size}::core.parcel_size,
         ${pickup.lat}, ${pickup.lng}, ${dropoff.lat}, ${dropoff.lng},
         ${route.distance_m}, ${route.duration_s}, ${route.polyline6}, ${cells}::text[])`;
     return json(200, {
       quote_id: q.id,
       fee_centavos: q.fee_centavos,
+      booking_fee_centavos: q.booking_fee_centavos,
+      convenience_fee_centavos: q.convenience_fee_centavos,
       distance_m: q.distance_m,
       duration_s: q.duration_s,
       expires_at: q.expires_at,

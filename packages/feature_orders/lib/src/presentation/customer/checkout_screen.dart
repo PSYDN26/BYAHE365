@@ -286,7 +286,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     final flat = pickupFees?.value;
     final fee = _pickup
         ? (flat == null ? Money.zero : flat.booking + flat.convenience)
-        : quote?.fee ?? Money.zero;
+        : quote?.total ?? Money.zero;
     final feeKnown = _pickup ? flat != null : quote != null;
     final total = itemsTotal + fee;
     final cashDue = total - deposit;
@@ -475,7 +475,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                               'I pay the store directly',
                               'Pay ${store.name} the items total yourself, for '
                                   'example by GCash, then add proof in the chat. '
-                                  'You pay the rider only the delivery fee.',
+                                  'You pay the rider only the fees.',
                             ),
                           ])
                             Padding(
@@ -592,6 +592,11 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                                 ),
                               ],
                             ),
+                          ),
+                          KeyValueRow('Booking fee', quote.bookingFee.format()),
+                          KeyValueRow(
+                            'Convenience fee',
+                            quote.convenienceFee.format(),
                           ),
                         ] else if (address != null && !address.hasPin)
                           Text(

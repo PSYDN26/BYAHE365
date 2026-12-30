@@ -220,9 +220,11 @@ try {
   check(again.body.order_id === orderId, "same key again returns the same order", again);
   const reused = await call("order-place", tc, placeBody);
   check(reused.status === 409 && reused.body.reason === "quote_used", "a used quote is refused (quote_used)", reused);
-  const [o] = await sql`select items_total_centavos, delivery_fee_centavos, cash_due_centavos from food.orders where id = ${orderId}`;
+  const [o] = await sql`select items_total_centavos, delivery_fee_centavos, rider_pay_centavos, booking_fee_centavos, convenience_fee_centavos, cash_due_centavos from food.orders where id = ${orderId}`;
   check(o?.items_total_centavos === 25800, "items priced from the menu", o);
-  check(o?.cash_due_centavos === o?.items_total_centavos + o?.delivery_fee_centavos, "cash due = items + delivery fee", o);
+  check(q.body.booking_fee_centavos === 500 && q.body.convenience_fee_centavos === 500, "the quote shows the two fixed fees", q);
+  check(o?.cash_due_centavos === o?.items_total_centavos + q.body.fee_centavos + 1000, "cash due = items + delivery fee + fixed fees", o);
+  check(o?.rider_pay_centavos === o?.delivery_fee_centavos && o?.delivery_fee_centavos === q.body.fee_centavos, "the rider gets the whole delivery fee", o);
 
   // 2) Merchant, rider: the whole way to delivered.
   const move = (t: string, from: string, to: string) => call("order-move", t, { order_id: orderId, from, to, ...(to === "accepted" ? { prep_minutes: 10 } : {}) });
@@ -285,7 +287,7 @@ try {
   check(ex.status === 201 && ex.body.status === "placed", "Express parcel is placed", ex);
   const exId = ex.body.order_id as string;
   const [exo] = await sql`select store_id, cash_due_centavos, delivery_fee_centavos, payer::text, sender_name, sender_phone from food.orders where id = ${exId}`;
-  check(exo?.store_id === null && exo?.cash_due_centavos === exo?.delivery_fee_centavos && exo?.payer === "recipient",
+  check(exo?.store_id === null && exo?.cash_due_centavos === exo?.delivery_fee_centavos + 1000 && exo?.payer === "recipient",
     "Express: no store, cash due = delivery fee, recipient pays", exo);
   check(exo?.sender_name === "E2E Sender" && exo?.sender_phone === "+639990000002", "Express: the pick-up person is on the order", exo);
   check((await moveId(tm, exId, "placed", "accepted")).status >= 400, "Express: a merchant cannot move a parcel");
@@ -313,7 +315,7 @@ try {
   const depId = dep.body.order_id as string;
   check(dep.body.deposit_centavos === 19350, "deposit is 50% of items (387 pesos -> 193.50)", dep.body);
   const [depo] = await sql`select cash_due_centavos, delivery_fee_centavos from food.orders where id = ${depId}`;
-  check(depo?.cash_due_centavos === 38700 + depo?.delivery_fee_centavos - 19350, "cash due = items + fee - deposit", depo);
+  check(depo?.cash_due_centavos === 38700 + depo?.delivery_fee_centavos + 1000 - 19350, "cash due = items + fees - deposit", depo);
   check((await moveId(tr, depId, "awaiting_deposit", "placed")).status >= 400, "rider cannot confirm a deposit");
   check((await moveId(tm, depId, "awaiting_deposit", "placed")).status === 200, "merchant confirms the deposit");
   check((await moveId(tc, depId, "placed", "cancelled")).status === 200, "customer cancels before the store accepts");
@@ -331,7 +333,7 @@ try {
   const outA = await call("order-items-unavailable", tm, { order_id: miId, order_item_ids: [line.id] });
   check(outA.status === 200, "merchant marks Halo-halo as not available", outA);
   const [mio] = await sql`select items_total_centavos, cash_due_centavos, delivery_fee_centavos from food.orders where id = ${miId}`;
-  check(mio?.items_total_centavos === 12900 && mio?.cash_due_centavos === 12900 + mio?.delivery_fee_centavos,
+  check(mio?.items_total_centavos === 12900 && mio?.cash_due_centavos === 12900 + mio?.delivery_fee_centavos + 1000,
     "items total and cash due drop the missing item", mio);
   // One-time item change (B365-069): the customer replaces it, the store checks.
   check((await moveId(tm, miId, "placed", "accepted")).body.code === "waiting_customer", "store waits while the customer chooses");

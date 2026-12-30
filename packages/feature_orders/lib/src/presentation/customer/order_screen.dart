@@ -305,11 +305,13 @@ class OrderDetail extends ConsumerWidget {
                   valueColor: context.colors.okText,
                   key: const Key('order-discount'),
                 ),
-              if (o.isPickup) ...[
+              if (!o.isPickup) _MoneyLine('Delivery fee', o.deliveryFee),
+              // Orders from before B365-097 have no fixed fees.
+              if (o.isPickup ||
+                  (o.bookingFee + o.convenienceFee).centavos > 0) ...[
                 _MoneyLine('Booking fee', o.bookingFee),
                 _MoneyLine('Convenience fee', o.convenienceFee),
-              ] else
-                _MoneyLine('Delivery fee', o.deliveryFee),
+              ],
               Divider(height: 16, color: context.colors.s100),
               if (o.deposit.centavos > 0) ...[
                 KeyValueRow(

@@ -320,7 +320,7 @@ class _ItemChangeScreenState extends ConsumerState<ItemChangeScreen> {
                 const Divider(height: 20),
                 MoneyRow('Items total', price.itemsTotal),
                 MoneyRow(
-                  order.isPickup ? 'Pick-up fee' : 'Delivery fee',
+                  order.isPickup ? 'Pick-up fee' : 'Delivery and fixed fees',
                   order.fees,
                 ),
                 if (order.deposit.centavos > 0)
