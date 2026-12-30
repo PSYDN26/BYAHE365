@@ -218,6 +218,10 @@ jobs:
             echo "$code $(cat /tmp/probe.json)"
             [ "$code" = 200 ] && jq -e '.self > 0.99' /tmp/probe.json > /dev/null || { echo "::error::the trial run failed"; exit 1; }
           done
+          echo "== the newest checks measured again (no ids)"
+          for k in 0 1 2 3 4 5; do
+            curl -sS -X POST "https://$PROJECT_REF.supabase.co/functions/v1/kyc-face-check?again=$k" -H "Authorization: Bearer $key" -H "apikey: $key"; echo
+          done
 
       - name: Make a staff set-up code (printed encrypted only)
         if: inputs.step == 'staff-invite'

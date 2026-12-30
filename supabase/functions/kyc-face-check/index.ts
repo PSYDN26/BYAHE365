@@ -57,6 +57,22 @@ async function probe(): Promise<Response> {
   });
 }
 
+/**
+ * With a server key only: measures the k-th newest check again and adds the new
+ * numbers to it. The result and the reasons stay. Answers numbers, no ids.
+ */
+async function again(k: number): Promise<Response> {
+  const sql = db();
+  const [row] = await sql`select c.id, c.result, c.score, i.storage_path as id_path, s.storage_path as selfie_path
+    from kyc_private.face_checks c join core.kyc_documents i on i.id = c.id_doc join core.kyc_documents s on s.id = c.selfie_doc
+    order by c.created_at desc offset ${k} limit 1`;
+  if (!row) return json(200, { result: "none" });
+  const [e, idBytes, selfieBytes] = await Promise.all([faceEngine(), file("kyc", row.id_path), file("kyc", row.selfie_path)]);
+  const check = checkFaces(e, await open(idBytes), await open(selfieBytes));
+  await sql`update kyc_private.face_checks set detail = ${sql.json(check)} where id = ${row.id}`;
+  return json(200, { k, result: row.result, old_score: row.score, ...check });
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return fail(405, "method_not_allowed", "Use POST.");
@@ -65,7 +81,10 @@ Deno.serve(async (req) => {
   const { data, error } = await admin.auth.getUser(token);
   const user = data?.user;
   if (error || !user) {
-    if (await isServerKey(token)) return await probe();
+    if (await isServerKey(token)) {
+      const k = new URL(req.url).searchParams.get("again");
+      return k === null ? await probe() : await again(Math.max(0, parseInt(k) || 0));
+    }
     return fail(401, "no_session", "Please sign in again.");
   }
 

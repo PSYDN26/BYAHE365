@@ -10,6 +10,11 @@ export type FaceCheck = {
   /** Likeness of the ID face and the selfie face. Null when one was not found. */
   score: number | null;
   id_face: boolean;
+  /** Width of the face on the ID photo, in dots. Under about 80 the score is less sure. */
+  id_face_px: number | null;
+  /** Second check: the ID face against two OTHER pictures of the live selfie. */
+  id_closer: number | null;
+  id_color: number | null;
   selfie_face: boolean;
   /** Lowest likeness between the pictures of the live selfie itself. */
   same: number | null;
@@ -43,12 +48,16 @@ export function checkFaces(e: FaceEngine, id: Picture, selfie: Picture): FaceChe
 
   const first = only(e.find(selfie, 480, sheet ? at(FIRST) : whole));
   const firstCode = first && e.describe(selfie, first);
-  const score = idFace && firstCode ? likeness(e.describe(idPic, idFace), firstCode) : null;
+  const idCode = idFace && firstCode && e.describe(idPic, idFace);
+  const score = idCode && firstCode ? likeness(idCode, firstCode) : null;
 
   const out: FaceCheck = {
     engine: ENGINE,
     score,
     id_face: !!idFace,
+    id_face_px: idFace ? Math.round(idFace.w) : null,
+    id_closer: null,
+    id_color: null,
     selfie_face: !!first,
     same: null,
     turned: null,
@@ -88,8 +97,11 @@ export function checkFaces(e: FaceEngine, id: Picture, selfie: Picture): FaceChe
     out.face_follows = r.face !== null && r.face >= FACE_FOLLOWS;
     out.eyes_follow = r.eyes !== null && r.eyes >= EYES_FOLLOW;
   }
-  const codes = [closer, colorFace].filter((f): f is Face => !!f).map((f) => likeness(firstCode, e.describe(selfie, f)));
-  if (codes.length === 2) out.same = Math.min(...codes);
+  const closerCode = closer && e.describe(selfie, closer);
+  const colorCode = colorFace && e.describe(selfie, colorFace);
+  if (closerCode && colorCode) out.same = Math.min(likeness(firstCode, closerCode), likeness(firstCode, colorCode));
+  if (idCode && closerCode) out.id_closer = likeness(idCode, closerCode);
+  if (idCode && colorCode) out.id_color = likeness(idCode, colorCode);
   return out;
 }
 
