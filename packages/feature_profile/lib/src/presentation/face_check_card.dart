@@ -228,6 +228,7 @@ class _CheckTable extends StatelessWidget {
         'other_app' => 'Not our app',
         'app_unknown' => 'Real phone, app not known',
         'web' => 'Sent from the web',
+        'not_set_up' => 'iPhone check not set up yet',
         'old_app' => 'Older app, not asked',
         _ => 'No answer${row['why'] is String ? ' (${row['why']})' : ''}',
       },

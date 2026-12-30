@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(26);
+select plan(28);
 
 create function pg_temp.u(k int) returns uuid language sql immutable as
   $$ select ('00000000-0000-0000-0000-0000000089' || lpad(k::text, 2, '0'))::uuid $$;
@@ -45,7 +45,7 @@ begin
 end $$;
 
 insert into auth.users (id, phone, raw_user_meta_data)
-select pg_temp.u(k), '6391789000' || lpad(k::text, 2, '0'), '{}' from unnest(array[1,2,3,4,5,6,7,8,9,10,90]) k;
+select pg_temp.u(k), '6391789000' || lpad(k::text, 2, '0'), '{}' from unnest(array[1,2,3,4,5,6,7,8,9,10,11,12,90]) k;
 update core.profiles set role = 'super_admin' where id = pg_temp.u(90);
 delete from core.account_roles where user_id = pg_temp.u(90);
 
@@ -76,6 +76,11 @@ select is(pg_temp.face(4, 0.9, pg_temp.dev('android', 'false', null)) || ':' || 
 select is(pg_temp.line(4), 'not_real|android|staff', 'the table says why');
 select pg_temp.pair(5, 'a');
 select is(pg_temp.face(5, 0.9, pg_temp.dev('web', null, null)) || ':' || pg_temp.why(5), 'staff:phone', 'a browser too');
+-- No Apple team id yet: an iPhone is not held back.
+select pg_temp.pair(11, 'a');
+select is(pg_temp.face(11, 0.9, '{"device":{"os":"ios","real":null,"app":null,"why":"not_supported","setup":false}}'), 'pass', 'an iPhone passes while Apple is not set up');
+select pg_temp.pair(12, 'a');
+select is(pg_temp.face(12, 0.9, '{"device":{"os":"ios","real":null,"app":null,"why":"not_supported"}}') || ':' || pg_temp.why(12), 'staff:phone', 'after the set-up it counts');
 update core.kyc_auto_settings set need_phone = false where id;
 
 -- 4) The person mends it alone.

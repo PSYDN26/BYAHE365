@@ -18,6 +18,8 @@ export type Device = {
   app: "store" | "ours" | "test" | "other" | null;
   /** Why there is no answer. A short code, never anything about the person. */
   why?: string;
+  /** false = we have no Apple team id yet, so no iPhone is held back for this. */
+  setup?: false;
 };
 
 const APPS = ["com.byahe365.app", "com.byahe365.partner"];
@@ -105,6 +107,7 @@ function ios(b: Record<string, unknown>, wanted: Uint8Array): Device {
   }
 }
 
+export const hasTeam = () => /^[A-Z0-9]{10}$/.test(Deno.env.get("APPLE_TEAM_ID") ?? "");
 const onStaging = () => Deno.env.get("SUPABASE_URL") === STAGING_URL;
 
 /** Never throws: no answer is an answer too, and the rules are in SQL (kyc_private.phone_state). */
@@ -112,7 +115,10 @@ export async function checkDevice(body: unknown, selfieId: string): Promise<Devi
   const b = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
   try {
     if (b.os === "android") return await android(b, challenge(selfieId));
-    if (b.os === "ios") return ios(b, challenge(selfieId));
+    if (b.os === "ios") {
+      const answer = ios(b, challenge(selfieId));
+      return hasTeam() ? answer : { ...answer, setup: false };
+    }
   } catch {
     return { os: b.os as "android" | "ios", real: null, app: null, why: "no_answer" };
   }

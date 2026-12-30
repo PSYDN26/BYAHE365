@@ -13,7 +13,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { db } from "../_shared/db.ts";
 import { corsHeaders, fail, json } from "../_shared/http.ts";
-import { checkDevice, googleState } from "../_shared/device/check.ts";
+import { checkDevice, googleState, hasTeam } from "../_shared/device/check.ts";
 import { checkFaces } from "../_shared/face/check.ts";
 import { FaceEngine, likeness } from "../_shared/face/engine.ts";
 import { open } from "../_shared/face/pictures.ts";
@@ -56,7 +56,7 @@ async function probe(): Promise<Response> {
   return json(200, {
     engine: faces.engine,
     google: await googleState(),
-    apple_team: /^[A-Z0-9]{10}$/.test(Deno.env.get("APPLE_TEAM_ID") ?? ""),
+    apple_team: hasTeam(),
     self: Math.round(self * 1000) / 1000,
     open_ms: Math.round(opened - at),
     check_ms: Math.round(performance.now() - opened),

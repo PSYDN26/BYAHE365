@@ -4,7 +4,7 @@
   "type": "feature",
   "feature": "F-03",
   "priority": "P1",
-  "blocked": "Sherwin to turn on the Play Integrity API and give the Apple team ID, then M-107",
+  "blocked": "Sherwin to run M-107 on Android. iPhone waits for the Apple team ID (DUNS)",
   "description": "Sherwin, 2026-12-30: do the real phone check now, so that automatic passes can be trusted more.",
   "acceptance": [
     "Google or Apple signs that this selfie came from a real phone with our app",
@@ -27,5 +27,5 @@
     }
   ],
   "created": "2026-12-30T07:52:40.160Z",
-  "updated": "2026-12-30T07:52:40.293Z"
+  "updated": "2026-12-30T08:04:21.746Z"
 }

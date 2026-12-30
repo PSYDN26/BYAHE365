@@ -270,8 +270,9 @@ class _AutoDialogState extends ConsumerState<_AutoDialog> {
               title: const Text('Only a real phone with our app passes'),
               subtitle: const Text(
                 'Google or Apple must confirm it. Others, and people on the '
-                'web, wait for staff. Turn on after you see good results in '
-                'the reviews.',
+                'web, wait for staff. iPhones pass without it until the Apple '
+                'team ID is set. Turn on after you see good results in the '
+                'reviews.',
               ),
               onChanged: (v) => setState(() => _phone = v),
             ),
