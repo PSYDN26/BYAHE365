@@ -244,7 +244,7 @@ class _AutoDialogState extends ConsumerState<_AutoDialog> {
               keyboardType: TextInputType.number,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               decoration: const InputDecoration(
-                labelText: 'Automatic "send again" in a day, then staff decide',
+                labelText: 'Failed tries in a day, then staff decide',
               ),
             ),
             SwitchListTile(

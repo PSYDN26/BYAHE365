@@ -15,6 +15,7 @@ final Uint8List _png = base64Decode(
 typedef _Saved = ({
   List<String> docs,
   Map<String, String> back,
+  Map<String, SendBackReason> why,
   bool face,
   bool live,
 });
@@ -56,12 +57,14 @@ class _Repo implements KycReviewRepository {
     required String userId,
     required List<String> documents,
     required Map<String, String> sendBack,
+    required Map<String, SendBackReason> reasons,
     required bool documentChecked,
     required bool faceChecked,
     required bool liveChecked,
   }) async => saved.add((
     docs: documents,
     back: sendBack,
+    why: reasons,
     face: faceChecked,
     live: liveChecked,
   ));
@@ -185,6 +188,13 @@ void main() {
     await tester.pumpAndSettle();
     const label = 'Approve 2, send back 1';
     expect(_enabled(tester, label), isFalse, reason: 'needs a reason');
+    await tester.tap(find.byKey(const Key('why-suspicious-nbi_clearance')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('We could not accept this'), findsOneWidget);
+    // Another reason brings its own words.
+    await tester.tap(find.byKey(const Key('why-photo-nbi_clearance')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('We could not accept this'), findsNothing);
     await tester.enterText(
       find.byKey(const Key('reason-nbi_clearance')),
       'Blurry',
@@ -193,8 +203,28 @@ void main() {
     await tester.tap(find.text(label));
     await tester.pumpAndSettle();
     expect(repo.saved.single.back, {'d-nbi_clearance': 'Blurry'});
+    expect(repo.saved.single.why, {'d-nbi_clearance': SendBackReason.photo});
     expect(repo.saved.single.docs, hasLength(3));
     expect(repo.saved.single.face, isTrue);
+  });
+
+  testWidgets('says who checks the next ID, and keeps typed feedback', (
+    tester,
+  ) async {
+    await _open(tester, _Repo(_item(['government_id', 'selfie'])));
+    await tester.tap(find.byKey(const Key('send-back-government_id')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('reason-government_id')),
+      'Top is cut off',
+    );
+    await tester.tap(find.byKey(const Key('why-photo-government_id')));
+    await tester.pumpAndSettle();
+    expect(find.text('Top is cut off'), findsOneWidget);
+    expect(find.textContaining('The system checks the next one'), findsOne);
+    await tester.tap(find.byKey(const Key('why-suspicious-government_id')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('always comes to staff'), findsOne);
   });
 
   testWidgets('a new selfie is shown with the ID approved before', (

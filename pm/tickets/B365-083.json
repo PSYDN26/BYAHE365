@@ -1,0 +1,31 @@
+{
+  "id": "B365-083",
+  "title": "The staff reason decides who checks the next ID",
+  "type": "feature",
+  "feature": "F-03",
+  "priority": "P1",
+  "blocked": "Sherwin to run M-102 on staging",
+  "description": "Sherwin, 2026-12-30: when staff send an ID or selfie back with feedback, the system should be able to check the next one. Only suspicious cases must always go to staff.",
+  "acceptance": [
+    "Staff pick a reason from a short list, and the person sees the feedback",
+    "Photo problem or wrong paper: the system checks the next one and can pass it",
+    "Suspicious, or 3 failed tries in a day: staff"
+  ],
+  "phase": "test",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-30T05:28:30.459Z",
+      "note": ""
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-30T05:29:00.919Z",
+      "note": "Full pgTAP (1097), feature_profile tests and analyze pass locally"
+    }
+  ],
+  "created": "2026-12-30T05:28:30.459Z",
+  "updated": "2026-12-30T05:29:00.919Z"
+}

@@ -14,13 +14,13 @@ String faceReasonText(String code) => switch (code) {
   'age' => 'The age was not read or is under 18',
   'expired' => 'The ID looks expired',
   'id_number' => 'The ID number was not read, or another account uses it',
-  'sent_back' => 'Staff sent a paper back before',
+  'sent_back' => 'Staff sent a paper back as suspicious, or without a reason',
   'ban' => 'This person or number has a ban',
   'number' => 'This number had another account or deletion',
   'no_face_id' => 'No clear face on the ID photo',
   'no_face_selfie' => 'No clear single face in the selfie',
   'mismatch' => 'The faces look different',
-  'tries' => 'Too many tries today, so staff decide',
+  'tries' => 'Too many failed tries today, so staff decide',
   _ => code,
 };
 

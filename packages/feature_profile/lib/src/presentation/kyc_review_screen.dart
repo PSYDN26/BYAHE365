@@ -14,6 +14,41 @@ import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart'
     show PostgrestException, SupabaseClient;
 
+/// Why staff send a paper back. It decides who checks the next ID or selfie
+/// (B365-083). Same names as `kyc_private.send_backs.code`. The person sees
+/// only the feedback text, never the code.
+enum SendBackReason {
+  photo(
+    'photo',
+    'Photo problem',
+    'The photo is not clear. Please take it again in good light, with the '
+        'whole card in the picture.',
+  ),
+  wrongPaper(
+    'wrong_paper',
+    'Wrong or expired',
+    'This is not the right paper, or it is expired. Please send a valid one.',
+  ),
+  suspicious(
+    'suspicious',
+    'Suspicious',
+    'We could not accept this. Please send it again. Our staff will check it.',
+  );
+
+  const SendBackReason(this.wire, this.label, this.feedback);
+  final String wire;
+  final String label;
+
+  final String feedback;
+
+  /// Filled in for staff, who can change it.
+  String feedbackFor(KycDocType? type) =>
+      this == photo && type == KycDocType.selfie
+      ? 'We can not see your face well. Please take the live selfie again in '
+            'good light, without a cap, mask or glasses.'
+      : feedback;
+}
+
 /// What the reviewer page needs from the server (tests fake it).
 class KycReviewRepository {
   const KycReviewRepository(this._db);
@@ -36,11 +71,13 @@ class KycReviewRepository {
   Future<String> photoUrl(String path) =>
       _db.storage.from('kyc').createSignedUrl(path, 60);
 
-  /// [sendBack] = document id to reason. All other [documents] are approved.
+  /// [sendBack] = document id to feedback, [reasons] = document id to the
+  /// reason from the list. All other [documents] are approved.
   Future<void> review({
     required String userId,
     required List<String> documents,
     required Map<String, String> sendBack,
+    required Map<String, SendBackReason> reasons,
     required bool documentChecked,
     required bool faceChecked,
     required bool liveChecked,
@@ -55,6 +92,7 @@ class KycReviewRepository {
           'p_document_checked': documentChecked,
           'p_face_checked': faceChecked,
           'p_live_checked': liveChecked,
+          'p_codes': {for (final e in reasons.entries) e.key: e.value.wire},
         },
       );
 
@@ -293,6 +331,7 @@ class _CaseDialogState extends ConsumerState<_CaseDialog> {
 
   /// Papers to send back, each with its reason.
   final Map<String, TextEditingController> _back = {};
+  final Map<String, SendBackReason> _why = {};
   bool _documentChecked = false;
   bool _faceChecked = false;
   bool _liveChecked = false;
@@ -322,6 +361,7 @@ class _CaseDialogState extends ConsumerState<_CaseDialog> {
 
   bool get _complete =>
       _back.values.every((c) => c.text.trim().isNotEmpty) &&
+      _back.keys.every(_why.containsKey) &&
       (_approving.isEmpty ||
           (_documentChecked &&
               (!_needsFace || _faceChecked) &&
@@ -349,6 +389,7 @@ class _CaseDialogState extends ConsumerState<_CaseDialog> {
 
   void _toggleBack(String id) => setState(() {
     final had = _back.remove(id);
+    _why.remove(id);
     if (had == null) {
       _back[id] = TextEditingController();
     } else {
@@ -356,6 +397,17 @@ class _CaseDialogState extends ConsumerState<_CaseDialog> {
       WidgetsBinding.instance.addPostFrameCallback((_) => had.dispose());
     }
   });
+
+  void _pickReason(String id, KycDocType? type, SendBackReason reason) =>
+      setState(() {
+        final text = _back[id]!;
+        // Keep words that staff typed themselves.
+        if (text.text.trim().isEmpty ||
+            text.text == _why[id]?.feedbackFor(type)) {
+          text.text = reason.feedbackFor(type);
+        }
+        _why[id] = reason;
+      });
 
   Future<void> _review() async {
     setState(() => _busy = true);
@@ -368,6 +420,7 @@ class _CaseDialogState extends ConsumerState<_CaseDialog> {
             sendBack: {
               for (final e in _back.entries) e.key: e.value.text.trim(),
             },
+            reasons: _why,
             documentChecked: _documentChecked,
             faceChecked: _needsFace && _faceChecked,
             liveChecked: _needsLive && _liveChecked,
@@ -460,7 +513,37 @@ class _CaseDialogState extends ConsumerState<_CaseDialog> {
                 title: const Text('Send this one back'),
                 onChanged: _busy ? null : (_) => _toggleBack(id),
               ),
-              if (reason != null)
+              if (reason != null) ...[
+                Wrap(
+                  spacing: BSpace.sm,
+                  runSpacing: 4,
+                  children: [
+                    for (final r in SendBackReason.values)
+                      if (r != SendBackReason.wrongPaper ||
+                          type != KycDocType.selfie)
+                        ChoiceChip(
+                          key: Key('why-${r.wire}-${doc['type']}'),
+                          label: Text(r.label),
+                          selected: _why[id] == r,
+                          onSelected: _busy
+                              ? null
+                              : (_) => _pickReason(id, type, r),
+                        ),
+                  ],
+                ),
+                if (_why[id] case final why? when type?.isIdentity ?? false)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      why == SendBackReason.suspicious
+                          ? 'The next one always comes to staff. The person '
+                                'does not see this reason.'
+                          : 'The system checks the next one and can pass it. '
+                                'After too many tries in a day it comes to '
+                                'staff.',
+                      style: context.bText(12, color: context.colors.s600),
+                    ),
+                  ),
                 TextField(
                   key: Key('reason-${doc['type']}'),
                   controller: reason,
@@ -470,6 +553,7 @@ class _CaseDialogState extends ConsumerState<_CaseDialog> {
                     labelText: 'What is wrong? The applicant sees this',
                   ),
                 ),
+              ],
             ],
           ],
         ),
