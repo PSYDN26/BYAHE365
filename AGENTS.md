@@ -144,6 +144,7 @@ _Last updated: 2026-12-24 Manila by Claude (pre-launch batch: deletion fix, phon
 - **Functions:** `deno check <fn>/index.ts` in `supabase/functions`. Add new functions to the `mvp-ci.yml` deno list, `staging-db.yml` and `DEPLOY.md`.
 - **Staging (GitHub Actions → "Staging database and functions" → Run workflow):** steps `status` → `dry-run` → `push` → `functions`. Read the log between steps. `repair-history` was a one-time step and is done; do not run it again.
 - **Manual workflows** (`staging-db.yml`, `release-builds.yml`) are registered from this branch by a `push` trigger on their own file (GitHub only lists `workflow_dispatch` workflows that are on the default branch). Keep that trigger; jobs check `github.event_name == 'workflow_dispatch'`. macOS runner minutes cost 10x, so run iOS only when needed (`platform=ios`).
+- **Staging APK release:** never pass `--target` when editing the `staging-latest` release: GitHub refuses it (403) when the commit changed a workflow file. The notes name the commit.
 - **CI concurrency** cancels older runs on new pushes. Let a run finish before you push again if you need its artifact. `mvp-ci.yml` currently triggers on PR path changes or manual dispatch; its direct push filters match `mvp`/`mvp/**`, not `feat/free-kyc-cod`.
 
 ### Gotchas

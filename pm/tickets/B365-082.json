@@ -31,8 +31,14 @@
       "harness": "claude-code",
       "at": "2026-12-30T04:17:13.146Z",
       "note": "Full pgTAP (1081), app tests, analyze and Deno face tests pass locally. Not on staging or real phones yet"
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-30T04:45:44.795Z",
+      "note": "On staging: database, face check (trial run 200, about 0.5 s) and websites bd3a158. Android and iPhone builds running. Not on real phones yet"
     }
   ],
   "created": "2026-12-30T04:15:06.083Z",
-  "updated": "2026-12-30T04:17:13.146Z"
+  "updated": "2026-12-30T04:45:44.798Z"
 }
