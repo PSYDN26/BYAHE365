@@ -30,6 +30,12 @@ export type FaceCheck = {
 const biggest = (f: Face[]): Face | undefined => f.toSorted((a, b) => b.w * b.h - a.w * a.h)[0];
 const only = (f: Face[]): Face | undefined => f.length === 1 ? f[0] : undefined;
 
+/** The face in the first picture of the live selfie. */
+export function selfieFace(e: FaceEngine, selfie: Picture): Face | undefined {
+  const k = selfie.width / SHEET.w;
+  return e.find(selfie, 480, { x: FIRST.x * k, y: FIRST.y * k, w: FIRST.w * k, h: FIRST.h * k })[0];
+}
+
 export function checkFaces(e: FaceEngine, id: Picture, selfie: Picture): FaceCheck {
   const sheet = Math.abs(selfie.width / selfie.height - SHEET.w / SHEET.h) < 0.01 && selfie.width >= 1200;
   const k = selfie.width / SHEET.w;

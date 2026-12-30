@@ -10,8 +10,9 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { db } from "../_shared/db.ts";
 import { corsHeaders, fail, json } from "../_shared/http.ts";
-import { checkFaces } from "../_shared/face/check.ts";
+import { checkFaces, selfieFace } from "../_shared/face/check.ts";
 import { FaceEngine, likeness } from "../_shared/face/engine.ts";
+import { measureFaces } from "../_shared/face/measure.ts";
 import { open } from "../_shared/face/pictures.ts";
 
 const url = Deno.env.get("SUPABASE_URL")!;
@@ -73,6 +74,28 @@ async function again(k: number): Promise<Response> {
   return json(200, { k, result: row.result, old_score: row.score, ...check });
 }
 
+/** With a server key only: why the k-th newest check scored as it did, and the same ID against check j. Numbers only. */
+async function why(k: number, j: number): Promise<Response> {
+  const sql = db();
+  const rows = await sql`select i.storage_path as id_path, s.storage_path as selfie_path
+    from kyc_private.face_checks c join core.kyc_documents i on i.id = c.id_doc join core.kyc_documents s on s.id = c.selfie_doc
+    order by c.created_at desc limit 20`;
+  if (!rows[k] || !rows[j]) return json(200, { result: "none" });
+  const [e, a, b, c] = await Promise.all([
+    faceEngine(), file("kyc", rows[k].id_path), file("kyc", rows[j].selfie_path), file("kyc", rows[j].id_path),
+  ]);
+  const first = async (bytes: Uint8Array<ArrayBuffer>) => {
+    const p = await open(bytes);
+    const f = e.find(p).toSorted((x, y) => y.w * y.h - x.w * x.h)[0];
+    return f ? [e.describe(p, f)] : [];
+  };
+  const selfie = await open(b);
+  const box = { x: 0, y: 0, w: selfie.width, h: selfie.height };
+  const s = selfieFace(e, selfie) ?? e.find(selfie, 640, box)[0];
+  const codes = [...(s ? [e.describe(selfie, s)] : []), ...(k === j ? [] : await first(c))];
+  return json(200, { id: k, selfie_and_id_of: j, ...measureFaces(e, await open(a), codes) });
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return fail(405, "method_not_allowed", "Use POST.");
@@ -82,7 +105,10 @@ Deno.serve(async (req) => {
   const user = data?.user;
   if (error || !user) {
     if (await isServerKey(token)) {
-      const k = new URL(req.url).searchParams.get("again");
+      const q = new URL(req.url).searchParams;
+      const w = q.get("why");
+      if (w !== null) return await why(parseInt(w) || 0, parseInt(q.get("with") ?? w) || 0);
+      const k = q.get("again");
       return k === null ? await probe() : await again(Math.max(0, parseInt(k) || 0));
     }
     return fail(401, "no_session", "Please sign in again.");
