@@ -34,6 +34,12 @@ function faceEngine(): Promise<FaceEngine> {
   return engine;
 }
 
+/** Only a server key can read the private bucket. Keys have more than one form, so comparing text is not enough. */
+async function isServerKey(token: string): Promise<boolean> {
+  const { data } = await createClient(url, token, options).storage.from("kyc-engine").list("", { limit: 1 });
+  return !!data?.length;
+}
+
 /** After a deploy (staging-db.yml): the model files load, and a check fits in the time limit. */
 async function probe(): Promise<Response> {
   const at = performance.now();
@@ -56,10 +62,12 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return fail(405, "method_not_allowed", "Use POST.");
   const token = req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
   if (!token) return fail(401, "no_session", "Please sign in again.");
-  if (token === Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")) return await probe();
   const { data, error } = await admin.auth.getUser(token);
   const user = data?.user;
-  if (error || !user) return fail(401, "no_session", "Please sign in again.");
+  if (error || !user) {
+    if (await isServerKey(token)) return await probe();
+    return fail(401, "no_session", "Please sign in again.");
+  }
 
   try {
     const sql = db();

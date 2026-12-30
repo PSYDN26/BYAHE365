@@ -211,8 +211,10 @@ jobs:
           supabase functions deploy kyc-face-check --remote="$PROJECT_REF" --use-api --yes --log-level info
           sleep 5
           for i in 1 2 3; do
-            curl -sS -w ' %{http_code} %{time_total}s\n' -X POST "https://$PROJECT_REF.supabase.co/functions/v1/kyc-face-check" \
-              -H "Authorization: Bearer $key" -H "apikey: $key"
+            code=$(curl -sS -o /tmp/probe.json -w '%{http_code}' -X POST "https://$PROJECT_REF.supabase.co/functions/v1/kyc-face-check" \
+              -H "Authorization: Bearer $key" -H "apikey: $key")
+            echo "$code $(cat /tmp/probe.json)"
+            [ "$code" = 200 ] && jq -e '.self > 0.99' /tmp/probe.json > /dev/null || { echo "::error::the trial run failed"; exit 1; }
           done
 
       - name: Make a staff set-up code (printed encrypted only)
