@@ -1,8 +1,8 @@
 ---
 title: QA spec
-version: 0.39.0
+version: 0.40.0
 updated: 2026-12-30
-checksum: 48257ec2c077
+checksum: 2ce69af2b3bf
 ---
 # QA spec
 
@@ -23,7 +23,7 @@ Add a row when a feature is added to the project spec, before anyone builds it. 
 | F-07: Place search and community places | M-26 | pgTAP, widget tests |
 | F-08: Rider app | M-30, M-31, M-39, M-48 for the cash limit, M-50 for the route, M-56, M-57, M-67 and M-69 for jobs, job alerts and online status | Order E2E, pgTAP (incl. rider_cash_test, delivery_route_test, alerts_per_app_test), widget tests (rider_cash_test, rider_online_test, job_alert_test) |
 | F-09: Merchant web | M-32, M-33, M-49 and M-62 for modes, M-73 and M-74 for moving the store, M-79 for the new order voice | Order E2E, pgTAP (merchant_modes_test, store_moves_test), widget tests (store_modes_test, store_move_test), Playwright |
-| F-10: Admin and support web | M-34, M-45 for fares, M-47 for rider assign, M-63 for dark mode, M-87 to M-90 for bans, M-91 and M-92 for the use of a number, M-106 for the test data wipe, M-109 for test accounts | pgTAP (incl. wipe_test_data_test, setup_test_accounts_test, fare_admin_test, assign_rider_test, bans_test, number_history_test), widget tests, Playwright |
+| F-10: Admin and support web | M-34, M-45 for fares, M-47 for rider assign, M-63 for dark mode, M-87 to M-90 for bans, M-91 and M-92 for the use of a number, M-106 for the test data wipe, M-109 for test accounts | pgTAP (incl. wipe_test_data_test, setup_test_accounts_test, test_rider_cash_test, fare_admin_test, assign_rider_test, bans_test, number_history_test), widget tests, Playwright |
 | F-11: Chat and calls | M-35 for chat, M-93 for chat photos, M-52 for calls, M-68 for ringing while the app is closed, M-53 for the relay usage card | pgTAP (chat_test, calls_test, calls_ring_test), widget tests (chat_photo_test, calls_test, call_alerts_test, relay_usage_test), Deno (turn_test) |
 | F-12: Alerts and notifications | M-36 and M-43, need Firebase; M-46 for the in-app list; M-60 for the credit alert | pgTAP for the queue, the list and the progress notification (notification_list_test, order_progress_notification_test), Deno (fcm_test), pgTAP otp_guard_test for system alerts, widget tests (notifications_test) |
 | F-13: Large-order deposits and paying the store | M-37, M-55 | Order E2E, pgTAP (store_payment_test), unit tests (store_payment_test) |
@@ -94,7 +94,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 | M-45 | Executive: Delivery fares, change the Food base fee with a reason. Manager: open the same page. Customer: get a new quote, and open an older order | Executive saves version 2 and the audit log shows old and new values; the manager can only read; the new quote uses the new fee; the older order keeps its fee |
 | M-46 | Place an order, let the store accept it, then open Profile > Notifications (customer and rider apps) or Notifications (staff site) | Each alert shows once, unread ones have an orange dot that clears after viewing, tapping opens the order |
 | M-47 | As CSR, open Orders while a food order waits over 10 minutes with no rider; tap Assign rider, pick a free rider, write a reason | The order shows in the red late panel and the dashboard 'Late orders' tile; the rider gets the job alert and sees the order in Jobs; a picked-up order has no Assign button |
-| M-48 | As super admin, set Rider cash limit to ₱500; as a rider, deliver a cash order over ₱500; then as CSR record the cash on Rider cash | Rider's Jobs screen turns orange and shows only prepaid jobs; Take on a cash job is refused; after recording, the rider gets a 'Cash received' alert and cash jobs show again |
+| M-48 | Staging. As super admin open My account and tap Set up test accounts (one time), then Put test rider near the cash limit. As the test rider go Online and look at Cash to hand in on Jobs. Deliver one cash order. Place one more cash order. Then as CSR or super admin record ₱100 on Rider cash. Press the button again to repeat | Before: ₱1 under the limit, cash jobs show and can be taken. After the delivery (it adds only Byahe365's share, not the food price or the rider's pay): the card turns orange, the new cash job is hidden and cannot be taken. (Only a job with no cash to collect would still show, and today every delivery has at least the delivery fee in cash.) After the cash is recorded: 'Cash received' alert, the cash job shows again |
 | M-49 | With a live store, open the merchant site on a laptop (it opens in POS); then open it on a phone and tap POS, then Front of house; then One phone on a third device | The phone is told the laptop has POS and can move it (the laptop returns to the picker within a minute); Front of house shows only deposits and chats; One phone shows an orange bar for new orders on every page |
 | M-50 | As a rider, take a job of each service (Food, Express, Pasalubong) and open it before pick-up; tap Picked up; then ride about 500 m away from the green line | There is no Confirm route button; the card says Shortest route with the km, and it matches the km the customer saw at checkout; Picked up works at once; an orange warning appears within a minute and says the fee stays the same; the order's fee and cash due do not change |
 | M-51 | As a customer, open a delivered food order, tap 4 stars, write a note, send; open the order again; open the store page | The rating saves once (the form is gone on reopening); the store page shows the new average and count; the note is not shown publicly |
@@ -183,6 +183,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 
 ## Change log
 
+- **0.40.0** (2026-12-30, claude-code): M-48 with the near the cash limit button
 - **0.39.0** (2026-12-30, claude-code): M-111 terms and policies in the apps
 - **0.38.1** (2026-12-30, claude-code): M-109 order with the merchant number
 - **0.38.0** (2026-12-30, claude-code): M-110 WebP photos

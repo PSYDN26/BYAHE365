@@ -69,8 +69,8 @@ final wipeRepositoryProvider = Provider<WipeRepository>(
   (ref) => SupabaseWipeRepository(Supabase.instance.client),
 );
 
-/// Test tools on the super admin's My account page: set up test accounts and
-/// wipe. Staging builds only; the server refuses both everywhere else.
+/// Test tools on the super admin's My account page: set up test accounts, put
+/// the test rider near the cash limit, and wipe. Staging builds only; the server refuses them everywhere else.
 class TestToolsCard extends ConsumerWidget {
   const TestToolsCard({super.key});
 
@@ -108,6 +108,19 @@ class TestToolsCard extends ConsumerWidget {
                   context: context,
                   barrierDismissible: false,
                   builder: (_) => const SetUpTestDataDialog(),
+                );
+              },
+            ),
+            const SizedBox(height: BSpace.sm),
+            ActionButton(
+              key: const Key('rider-cash-open'),
+              label: 'Put test rider near the cash limit',
+              variant: ActionButtonVariant.outline,
+              onPressed: () async {
+                showDialog<void>(
+                  context: context,
+                  barrierDismissible: false,
+                  builder: (_) => const RiderCashTestDialog(),
                 );
               },
             ),

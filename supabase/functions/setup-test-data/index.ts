@@ -3,6 +3,8 @@
 // POST { action: "status" } -> { merchant, rider, has_password } (what was saved)
 // POST { action: "setup", merchant, rider, password } -> { store, items, open, merchant, rider }
 //   Empty fields use what was saved. Safe to press again.
+// POST { action: "rider_cash" } -> { rider, owed_centavos, limit_centavos }
+//   Puts the saved test rider PHP 1 under the cash limit (B365-094, QA M-48).
 // Never deployed to production (prod-db.yml); refused on any other project here
 // and again in core.setup_test_accounts. Never log numbers or the password.
 import { db } from "../_shared/db.ts";
@@ -14,6 +16,7 @@ const refusals: Record<string, string> = {
   staff_account: "One of these numbers belongs to a staff login. Use another number.",
   account_closed: "One of these accounts was deleted. Wipe the test data first, then set up again.",
   account_blocked: "One of these numbers is banned. Lift the ban first, then set up again.",
+  no_test_rider: "There is no approved test rider yet. Tap Set up test accounts first.",
 };
 
 Deno.serve(async (req) => {
@@ -27,6 +30,10 @@ Deno.serve(async (req) => {
     const saved = row.j;
     if (body.action === "status") {
       return json(200, { merchant: saved?.merchant ?? null, rider: saved?.rider ?? null, has_password: Boolean(saved?.password) });
+    }
+    if (body.action === "rider_cash") {
+      const [r] = await db()<{ j: Record<string, unknown> }[]>`select core.set_test_rider_cash(${userId}::uuid) as j`;
+      return json(200, r.j);
     }
     if (body.action !== "setup") return fail(400, "bad_action", "Unknown action.");
     const input = readAccounts(body, saved);

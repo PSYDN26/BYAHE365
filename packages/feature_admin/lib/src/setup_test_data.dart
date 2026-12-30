@@ -46,6 +46,26 @@ class QaResult {
   final String rider;
 }
 
+/// The test rider's cash after [QaAccountsRepository.nearCashLimit].
+@immutable
+class QaRiderCash {
+  const QaRiderCash({
+    required this.rider,
+    required this.owed,
+    required this.limit,
+  });
+
+  factory QaRiderCash.fromJson(Map<String, dynamic> j) => QaRiderCash(
+    rider: j['rider'] as String? ?? '',
+    owed: Money((j['owed_centavos'] as num).toInt()),
+    limit: Money((j['limit_centavos'] as num).toInt()),
+  );
+
+  final String rider;
+  final Money owed;
+  final Money limit;
+}
+
 abstract interface class QaAccountsRepository {
   Future<QaSaved> saved();
 
@@ -55,6 +75,9 @@ abstract interface class QaAccountsRepository {
     required String rider,
     required String password,
   });
+
+  /// Puts the test rider just under the cash limit (B365-094, QA M-48).
+  Future<QaRiderCash> nearCashLimit();
 }
 
 class SupabaseQaAccountsRepository implements QaAccountsRepository {
@@ -78,6 +101,10 @@ class SupabaseQaAccountsRepository implements QaAccountsRepository {
       'password': password,
     }),
   );
+
+  @override
+  Future<QaRiderCash> nearCashLimit() async =>
+      QaRiderCash.fromJson(await _call({'action': 'rider_cash'}));
 
   Future<Map<String, dynamic>> _call(Map<String, dynamic> body) =>
       callTestTool(_client, 'setup-test-data', body);
@@ -301,6 +328,95 @@ class _SetUpTestDataDialogState extends ConsumerState<SetUpTestDataDialog> {
             child: Text(_busy ? 'Setting up...' : 'Set up'),
           ),
       ],
+    );
+  }
+}
+
+/// Puts the test rider just under the cash limit, then says what to try.
+class RiderCashTestDialog extends ConsumerStatefulWidget {
+  const RiderCashTestDialog({super.key});
+
+  @override
+  ConsumerState<RiderCashTestDialog> createState() =>
+      _RiderCashTestDialogState();
+}
+
+class _RiderCashTestDialogState extends ConsumerState<RiderCashTestDialog> {
+  QaRiderCash? _done;
+  String? _error;
+  bool _busy = false;
+
+  Future<void> _go() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final d = await ref.read(qaAccountsRepositoryProvider).nearCashLimit();
+      if (mounted) setState(() => _done = d);
+    } on AppFailure catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final done = _done;
+    return AlertDialog(
+      title: Text(
+        done == null
+            ? 'Put the rider near the cash limit?'
+            : 'The rider is near the cash limit',
+      ),
+      content: SizedBox(
+        width: 420,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              done == null
+                  ? 'The test rider will hold ₱1 less than the limit, so you '
+                        'do not need many orders. Orders and remittances are '
+                        'not changed.'
+                  : '${done.rider} now holds ${done.owed.format()} of '
+                        '${done.limit.format()}.\n\n'
+                        'Deliver one cash order to reach the limit. New cash '
+                        'jobs then stop until staff record cash on the Rider '
+                        'cash page.',
+              key: Key(done == null ? 'rider-cash-ask' : 'rider-cash-done'),
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: BSpace.sm),
+              Text(
+                _error!,
+                key: const Key('rider-cash-error'),
+                style: context.bText(13, color: context.colors.danger),
+              ),
+            ],
+          ],
+        ),
+      ),
+      actions: done != null
+          ? [
+              FilledButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('OK'),
+              ),
+            ]
+          : [
+              TextButton(
+                onPressed: _busy ? null : () => Navigator.pop(context),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                key: const Key('rider-cash-go'),
+                onPressed: _busy ? null : _go,
+                child: Text(_busy ? 'Please wait...' : 'Continue'),
+              ),
+            ],
     );
   }
 }

@@ -1,0 +1,31 @@
+{
+  "id": "B365-094",
+  "title": "Button that puts the test rider near the cash limit on staging",
+  "type": "feature",
+  "feature": "F-10",
+  "priority": "P1",
+  "blocked": "",
+  "description": "Sherwin, 2026-12-30: test data for M-48, without about 50 completed orders. Shows what happens at the rider cash limit.",
+  "acceptance": [
+    "Only a super admin on staging, only the saved test rider",
+    "One real cash order reaches the limit, recorded cash frees the rider",
+    "Safe to press again"
+  ],
+  "phase": "build",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-30T08:58:26.957Z",
+      "note": ""
+    },
+    {
+      "phase": "build",
+      "harness": "claude-code",
+      "at": "2026-12-30T08:58:26.998Z",
+      "note": "Migration, Edge Function action, button, tests"
+    }
+  ],
+  "created": "2026-12-30T08:58:26.957Z",
+  "updated": "2026-12-30T08:58:26.998Z"
+}

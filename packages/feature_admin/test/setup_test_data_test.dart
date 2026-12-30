@@ -29,9 +29,23 @@ class _Repo implements QaAccountsRepository {
       rider: 'Juan',
     );
   }
+
+  @override
+  Future<QaRiderCash> nearCashLimit() async {
+    if (error case final e?) throw e;
+    return const QaRiderCash(
+      rider: 'Juan',
+      owed: Money(499900),
+      limit: Money(500000),
+    );
+  }
 }
 
-Future<void> _open(WidgetTester tester, _Repo repo) async {
+Future<void> _open(
+  WidgetTester tester,
+  _Repo repo, {
+  String button = 'Set up test accounts',
+}) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
@@ -60,7 +74,7 @@ Future<void> _open(WidgetTester tester, _Repo repo) async {
     ),
   );
   await tester.pumpAndSettle();
-  await tester.tap(find.text('Set up test accounts'));
+  await tester.tap(find.text(button));
   await tester.pumpAndSettle();
 }
 
@@ -119,5 +133,28 @@ void main() {
     await _go(tester);
     expect(find.text('Lift the ban first.'), findsOneWidget);
     expect(find.text('Test accounts are ready'), findsNothing);
+  });
+
+  testWidgets('puts the rider near the cash limit', (tester) async {
+    const button = 'Put test rider near the cash limit';
+    await _open(tester, _Repo(const QaSaved()), button: button);
+    await tester.tap(find.byKey(const Key('rider-cash-go')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('₱4,999 of ₱5,000'), findsOneWidget);
+  });
+
+  testWidgets('says when there is no test rider yet', (tester) async {
+    await _open(
+      tester,
+      _Repo(
+        const QaSaved(),
+        error: const RejectedFailure('Set up first.', code: 'no_test_rider'),
+      ),
+      button: 'Put test rider near the cash limit',
+    );
+    await tester.tap(find.byKey(const Key('rider-cash-go')));
+    await tester.pumpAndSettle();
+    expect(find.text('Set up first.'), findsOneWidget);
+    expect(find.byKey(const Key('rider-cash-done')), findsNothing);
   });
 }
