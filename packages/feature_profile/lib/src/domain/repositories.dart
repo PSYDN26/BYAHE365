@@ -30,7 +30,7 @@ abstract interface class AddressRepository {
 abstract interface class KycRepository {
   Future<List<KycDocument>> mine();
 
-  /// Uploads a WebP (or JPEG fallback) picture and records it for review.
+  /// Uploads a WebP picture and records it for review.
   /// Returns the new document id.
   Future<String> submit(
     KycDocType type,

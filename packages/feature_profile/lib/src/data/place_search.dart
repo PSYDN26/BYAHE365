@@ -181,8 +181,7 @@ class PlaceSuggestionRepository {
     try {
       String? path;
       if (photo != null) {
-        final ext = photo.mimeType == 'image/jpeg' ? 'jpg' : 'webp';
-        path = '$uid/place-${const Uuid().v4()}.$ext';
+        path = '$uid/place-${const Uuid().v4()}.webp';
         await _client.storage
             .from('place-photos')
             .uploadBinary(

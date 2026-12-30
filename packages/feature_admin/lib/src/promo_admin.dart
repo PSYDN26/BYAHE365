@@ -146,8 +146,7 @@ class PromoAdminRepository {
     var path = old?.photoPath;
     final photo = d.photo;
     if (photo != null) {
-      final ext = d.photoType == 'image/webp' ? 'webp' : 'jpg';
-      path = 'promo/${IdempotencyKey.generate().value}.$ext';
+      path = 'promo/${IdempotencyKey.generate().value}.webp';
       await _client.storage
           .from('media')
           .uploadBinary(
@@ -497,7 +496,7 @@ class _PromoEditorState extends State<PromoEditor> {
   bool get _hasPhoto => _photo != null || widget.old?.photoPath != null;
 
   Future<void> _pick() async {
-    final p = await pickWebp(PhotoUse.banner);
+    final p = await pickOrTell(context, () => pickWebp(PhotoUse.banner));
     if (p != null && mounted) setState(() => _photo = p);
   }
 

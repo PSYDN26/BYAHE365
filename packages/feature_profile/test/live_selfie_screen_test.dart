@@ -106,7 +106,7 @@ Future<LiveSelfieOutcome?> Function() _open(
 }
 
 Future<WebpPhoto> _encode(Uint8List b) async =>
-    WebpPhoto(bytes: b, mimeType: 'image/webp', originalBytes: b.length);
+    WebpPhoto(bytes: b, originalBytes: b.length);
 
 void main() {
   testWidgets('goes through all steps and returns one sheet', (tester) async {

@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:feature_profile/src/media/webp_photo.dart';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
@@ -35,8 +36,32 @@ Future<WebpPhoto?> recoverLostPhoto(
   return _toWebp(file, use, quality);
 }
 
-Future<WebpPhoto> _toWebp(XFile file, PhotoUse use, int quality) async =>
-    toWebp(await file.readAsBytes(), maxSide: use.maxSide, quality: quality);
+Future<WebpPhoto> _toWebp(XFile file, PhotoUse use, int quality) async {
+  final bytes = await file.readAsBytes();
+  // ID papers keep the larger size: the numbers on them must stay readable.
+  final paper = use == PhotoUse.document || use == PhotoUse.selfie;
+  return toWebp(
+    bytes,
+    maxSide: paper ? use.maxSide : await _shortSide(bytes, use.maxSide),
+    quality: quality,
+  );
+}
+
+/// The compressor cuts the SHORT side to the size it gets, so give it the
+/// short side that makes the long side [maxSide].
+Future<int> _shortSide(Uint8List bytes, int maxSide) async {
+  try {
+    final buffer = await ui.ImmutableBuffer.fromUint8List(bytes);
+    final d = await ui.ImageDescriptor.encoded(buffer);
+    final side = shortSideFor(d.width, d.height, maxSide);
+    d.dispose();
+    buffer.dispose();
+    return side;
+  } on Object {
+    // Flutter can't read this kind of file, but the compressor may.
+    return maxSide;
+  }
+}
 
 Future<WebpPhoto> toWebp(
   Uint8List bytes, {
@@ -52,7 +77,6 @@ Future<WebpPhoto> toWebp(
   );
   return WebpPhoto(
     bytes: webp,
-    mimeType: 'image/webp',
     originalBytes: bytes.length,
   );
 }

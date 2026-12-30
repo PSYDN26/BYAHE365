@@ -203,7 +203,10 @@ class _StoreSettingsState extends ConsumerState<StoreSettings> {
   }
 
   Future<void> _uploadImage({required bool logo}) async {
-    final p = await pickWebp(logo ? PhotoUse.logo : PhotoUse.banner);
+    final p = await pickOrTell(
+      context,
+      () => pickWebp(logo ? PhotoUse.logo : PhotoUse.banner),
+    );
     if (p == null) return;
     final repo = ref.read(storeRepositoryProvider);
     try {

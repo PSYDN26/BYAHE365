@@ -31,7 +31,10 @@ class HomeManager extends ConsumerWidget {
     WidgetRef ref,
     int count,
   ) async {
-    final photo = await pickWebp(PhotoUse.banner);
+    final photo = await pickOrTell(
+      context,
+      () => pickWebp(PhotoUse.banner),
+    );
     if (photo == null || !context.mounted) return;
     final title = TextEditingController();
     final sub = TextEditingController();

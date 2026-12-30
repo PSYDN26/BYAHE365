@@ -229,8 +229,7 @@ class HomeRepository {
     ServiceKind? service,
     int sort = 0,
   }) => _guard(() async {
-    final ext = contentType == 'image/webp' ? 'webp' : 'jpg';
-    final path = 'home/${IdempotencyKey.generate().value}.$ext';
+    final path = 'home/${IdempotencyKey.generate().value}.webp';
     await _client.storage
         .from('media')
         .uploadBinary(

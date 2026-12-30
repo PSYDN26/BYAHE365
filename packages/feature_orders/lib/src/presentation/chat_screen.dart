@@ -51,7 +51,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   }
 
   Future<void> _sendProof() async {
-    final p = await pickWebp(PhotoUse.proof);
+    final p = await pickOrTell(context, () => pickWebp(PhotoUse.proof));
     if (p == null) return;
     try {
       await ref

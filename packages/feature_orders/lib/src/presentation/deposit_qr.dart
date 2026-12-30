@@ -58,7 +58,7 @@ class _DepositQrSectionState extends ConsumerState<DepositQrSection> {
       );
       return;
     }
-    final photo = await widget.pickPhoto();
+    final photo = await pickOrTell(context, widget.pickPhoto);
     if (photo == null || !mounted) return;
     try {
       await ref

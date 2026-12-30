@@ -33,7 +33,7 @@ void main() {
             w is Image &&
             w.image is AssetImage &&
             (w.image as AssetImage).assetName.endsWith(
-              'byahe365-rider-logo-gradient.png',
+              'byahe365-rider-logo-gradient.webp',
             ),
       ),
       findsOneWidget,

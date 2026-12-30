@@ -1,8 +1,8 @@
 ---
 title: Project spec
-version: 0.21.0
+version: 0.21.1
 updated: 2026-12-30
-checksum: 2f18f279c2ae
+checksum: f6b37f92d6e5
 ---
 # Project spec
 
@@ -84,7 +84,7 @@ Acceptance:
 - A person sends an ID and a selfie one time, for all roles. Each role then adds only its own papers, by camera or upload.
 - Staff get one review per person, with all roles whose papers are complete.
 - The selfie is a guided live selfie without the ID in the hand: oval, turn the head, move closer, then the whole screen shines red, green and blue at full brightness. The colors are a must: without them the selfie goes back, and a person who can't do them (sensitive to light) asks for a video call with staff. The other steps can be skipped after a while; staff then look closer (D58).
-- The ID camera has a frame in the shape of a card or a passport. Only the frame is kept, upright and always 1600 dots wide. All photos are stored as WebP (JPEG only from browsers that can't make WebP).
+- The ID camera has a frame in the shape of a card or a passport. Only the frame is kept, upright and always 1600 dots wide. All photos are stored as WebP, from every browser too.
 - Everyone does this first (step 1). Our own server compares the ID face with the live face: a high score with all checks good passes, a middle score goes to staff, a low score is sent back with a reason, and after 3 of those in a day staff decide. A super admin can change the scores (D56).
 - A selfie from an old app version is sent back at once with "update the app". Staff do not see it.
 - When staff send an ID or selfie back they pick a reason. After a photo problem or a wrong paper the system checks the next one. After "suspicious" staff always check it (D57).
@@ -296,6 +296,7 @@ Claude's picks (change on Sherwin's word): a voucher code is 4 to 20 letters or 
 
 ## Change log
 
+- **0.21.1** (2026-12-30, claude-code): Photos are WebP from every browser
 - **0.21.0** (2026-12-30, claude-code): F-03 colors are a must, ID camera with a frame (D58)
 - **0.20.1** (2026-12-30, claude-code): F-03 selfie from an old app goes back
 - **0.20.0** (2026-12-30, claude-code): F-03 staff reason decides the next check (D57)

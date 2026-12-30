@@ -49,10 +49,10 @@ class LogoMark extends StatelessWidget {
             )
           : Image.asset(
               switch ((rider, white)) {
-                (true, true) => 'assets/brand/byahe365-rider-logo-white.png',
+                (true, true) => 'assets/brand/byahe365-rider-logo-white.webp',
                 (true, false) =>
-                  'assets/brand/byahe365-rider-logo-gradient.png',
-                _ => 'assets/brand/byahe365-logo-gradient.png',
+                  'assets/brand/byahe365-rider-logo-gradient.webp',
+                _ => 'assets/brand/byahe365-logo-gradient.webp',
               },
               package: kUiPackage,
               height: size,
@@ -70,7 +70,7 @@ class BrandWord extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
     child: Image.asset(
-      'assets/brand/byahe365-wordmark.png',
+      'assets/brand/byahe365-wordmark.webp',
       package: kUiPackage,
       height: height,
     ),

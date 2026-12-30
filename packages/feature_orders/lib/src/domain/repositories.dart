@@ -29,7 +29,7 @@ abstract interface class StoreRepository {
   Future<void> setItemAvailable(String id, {required bool available});
   Future<void> deleteItem(String id);
 
-  /// Uploads a WebP (or JPEG) photo to the public media bucket.
+  /// Uploads a WebP photo to the public media bucket.
   /// Returns the storage path.
   Future<String> uploadPhoto(
     String storeId,

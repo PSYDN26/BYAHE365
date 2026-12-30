@@ -209,7 +209,6 @@ Future<void> _openStep1(WidgetTester tester, _Step1 repo) async {
             type: KycDocType.governmentId,
             photo: WebpPhoto(
               bytes: Uint8List(4),
-              mimeType: 'image/webp',
               originalBytes: 4,
             ),
           ),
@@ -393,7 +392,6 @@ void main() {
               type: KycDocType.driversLicense,
               photo: WebpPhoto(
                 bytes: Uint8List(4),
-                mimeType: 'image/webp',
                 originalBytes: 4,
               ),
             ),

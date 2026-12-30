@@ -1,8 +1,8 @@
 ---
 title: QA spec
-version: 0.37.0
+version: 0.38.0
 updated: 2026-12-30
-checksum: c17ab6f2611e
+checksum: 93ceaafde7c4
 ---
 # QA spec
 
@@ -17,7 +17,7 @@ Add a row when a feature is added to the project spec, before anyone builds it. 
 | F-01: Project board | M-01, M-02 | `node --test pm/tests/pm.test.mjs` |
 | F-02: Accounts and roles | M-10 to M-13, M-64 to M-66, M-84, M-88, M-89 | pgTAP, widget tests, Playwright |
 | F-03: Identity checks | M-14, M-15, M-85, M-86, M-94 to M-105, M-107, M-108 | pgTAP (incl. verify_person_once_test, live_selfie_auto_pass_test, face_match_test, real_phone_test), Deno face and device tests, widget tests (kyc_review_test, live_selfie_screen_test, live_steps_test) |
-| F-04: Food and Pasalubong orders | M-20 to M-22, M-70 to M-72 for replacing missing items, M-77 and M-78 for preparation and arrival times, M-80 and M-81 for pick-up orders | Order E2E, pgTAP (incl. item_change_test, preparation_time_test, customer_pickup_test), widget tests (item_change_test, preparation_time_test, customer_pickup_test), Playwright |
+| F-04: Food and Pasalubong orders | M-20 to M-22, M-110 for WebP photos, M-70 to M-72 for replacing missing items, M-77 and M-78 for preparation and arrival times, M-80 and M-81 for pick-up orders | Order E2E, pgTAP (incl. item_change_test, preparation_time_test, customer_pickup_test), widget tests (item_change_test, preparation_time_test, customer_pickup_test), Playwright |
 | F-05: Express parcels | M-23, M-82, M-83 | Order E2E, pgTAP |
 | F-06: Maps, fees and service areas | M-24, M-25, M-75 and M-76 for the pin and address | pgTAP, Deno and widget tests; pin_address_sync_test, pinned_address_test |
 | F-07: Place search and community places | M-26 | pgTAP, widget tests |
@@ -156,6 +156,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 | M-109 | As super admin on staging open My account and tap Set up test accounts. Type two numbers and a password. Sign in to the web as the merchant and to the Rider app as the rider. Press the button again. Then wipe and press it once more | Both sign in with no SMS code and are approved. The store is open with 6 items. The second press adds nothing twice. After a wipe the numbers are still filled in |
 | M-107 | After the Google step in `supabase/DEPLOY.md`: do step 1 with the new Android app, and with the iPhone app. Then as staff open Identity reviews and look at the row Real phone, real app. Also try an Android emulator | Android phone: Yes (test build). Emulator: Not a normal phone. iPhone: Yes (test build), or a reason in brackets when the way of installing it does not allow the check. Nobody is stopped |
 | M-108 | On two numbers: (1) send a blurry ID photo, (2) turn the head too little in the live selfie | The photo goes back at once with what to do, and staff do not get it. After 3 failed tries in a day staff get it |
+| M-110 | On an iPhone open the merchant website in Safari and add a photo to a menu item. Add another one from the Android or iPhone app in the chat of an order. Open the store and the chat as the customer | Both photos show, upright and sharp. The logos look the same as before |
 
 ## Devices
 
@@ -181,6 +182,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 
 ## Change log
 
+- **0.38.0** (2026-12-30, claude-code): M-110 WebP photos
 - **0.37.0** (2026-12-30, claude-code): M-109 test accounts button
 - **0.36.0** (2026-12-30, claude-code): M-107 real phone check, M-108 photos that go back without staff
 - **0.35.0** (2026-12-30, claude-code): M-106 wipe test data

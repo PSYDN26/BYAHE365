@@ -137,7 +137,6 @@ void main() {
                       check: (_) async => KycHints(sharp: sharp, bright: true),
                       encode: (b) async => WebpPhoto(
                         bytes: Uint8List(3),
-                        mimeType: 'image/webp',
                         originalBytes: b.length,
                       ),
                     ),

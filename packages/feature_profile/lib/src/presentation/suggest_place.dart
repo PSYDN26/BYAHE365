@@ -63,7 +63,7 @@ class _SuggestPlaceScreenState extends ConsumerState<SuggestPlaceScreen> {
   }
 
   Future<void> _pickPhoto() async {
-    final p = await widget.pickPhoto();
+    final p = await pickOrTell(context, widget.pickPhoto);
     if (p != null && mounted) setState(() => _photo = p);
   }
 

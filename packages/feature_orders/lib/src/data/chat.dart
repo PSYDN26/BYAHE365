@@ -133,8 +133,7 @@ class SupabaseChatRepository implements ChatRepository {
     Uint8List bytes, {
     required String contentType,
   }) => _guard(() async {
-    final ext = contentType == 'image/webp' ? 'webp' : 'jpg';
-    final path = '$orderId/${IdempotencyKey.generate().value}.$ext';
+    final path = '$orderId/${IdempotencyKey.generate().value}.webp';
     await _client.storage
         .from('chat')
         .uploadBinary(

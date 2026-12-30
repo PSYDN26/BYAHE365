@@ -252,8 +252,7 @@ class SupabaseStoreRepository implements StoreRepository {
     List<int> bytes, {
     required String contentType,
   }) => _guard(() async {
-    final ext = contentType == 'image/webp' ? 'webp' : 'jpg';
-    final path = '$storeId/${IdempotencyKey.generate().value}.$ext';
+    final path = '$storeId/${IdempotencyKey.generate().value}.webp';
     await _client.storage
         .from('media')
         .uploadBinary(
@@ -281,8 +280,7 @@ class SupabaseStoreRepository implements StoreRepository {
     required String contentType,
     required String accountName,
   }) => _guard(() async {
-    final ext = contentType == 'image/webp' ? 'webp' : 'jpg';
-    final path = '$storeId/qr-${IdempotencyKey.generate().value}.$ext';
+    final path = '$storeId/qr-${IdempotencyKey.generate().value}.webp';
     await _client.storage
         .from('deposit-qr')
         .uploadBinary(

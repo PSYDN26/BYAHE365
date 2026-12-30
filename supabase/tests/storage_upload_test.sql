@@ -46,7 +46,7 @@ select throws_ok($$insert into storage.objects (bucket_id, name, owner_id)
 -- Customer sends KYC and a chat photo on their own order.
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000005a1","role":"authenticated"}';
 select lives_ok($$insert into storage.objects (bucket_id, name, owner_id)
-  values ('kyc', '00000000-0000-0000-0000-0000000005a1/government_id-1.jpg', '00000000-0000-0000-0000-0000000005a1')$$,
+  values ('kyc', '00000000-0000-0000-0000-0000000005a1/government_id-1.webp', '00000000-0000-0000-0000-0000000005a1')$$,
   'customer uploads a KYC file');
 select lives_ok($$insert into storage.objects (bucket_id, name, owner_id)
   values ('chat', '00000000-0000-0000-0000-0000000005f1/proof-1.webp', '00000000-0000-0000-0000-0000000005a1')$$,

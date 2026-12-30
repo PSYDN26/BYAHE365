@@ -208,8 +208,7 @@ class SupabaseKycRepository implements KycRepository {
   }) => _guard(() async {
     final uid = _db.auth.currentUser?.id;
     if (uid == null) throw const AuthFailure();
-    final ext = mimeType == 'image/webp' ? 'webp' : 'jpg';
-    final path = '$uid/${type.wire}-${const Uuid().v7()}.$ext';
+    final path = '$uid/${type.wire}-${const Uuid().v7()}.webp';
     await _db.storage
         .from('kyc')
         .uploadBinary(

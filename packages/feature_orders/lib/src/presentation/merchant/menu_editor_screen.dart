@@ -514,7 +514,10 @@ class _ItemDialogState extends ConsumerState<ItemDialog> {
                   const SizedBox(width: BSpace.md),
                   OutlinedButton.icon(
                     onPressed: () async {
-                      final p = await pickWebp(PhotoUse.item);
+                      final p = await pickOrTell(
+                        context,
+                        () => pickWebp(PhotoUse.item),
+                      );
                       if (p != null && mounted) setState(() => _newPhoto = p);
                     },
                     icon: const Icon(Icons.photo_camera_rounded),
