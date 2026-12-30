@@ -4,14 +4,14 @@
   "type": "feature",
   "feature": "F-10",
   "priority": "P1",
-  "blocked": "",
+  "blocked": "Sherwin to run M-109 on staging",
   "description": "Sherwin, 2026-12-30: a button that makes a merchant with a store and items and a rider, both KYC approved, for easy QA. He types the numbers and the password in the app.",
   "acceptance": [
     "Only a super admin on staging can use it",
     "Both can sign in, no SMS, store is open with items",
     "Safe to press again"
   ],
-  "phase": "build",
+  "phase": "test",
   "history": [
     {
       "phase": "backlog",
@@ -24,8 +24,14 @@
       "harness": "claude-code",
       "at": "2026-12-30T07:53:57.826Z",
       "note": "Migration, Edge Function, button, tests; ran end to end on a local stack"
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-30T07:58:44.261Z",
+      "note": "On staging: migration run 52707248901, functions run 52707351511. pgTAP 1,188 pass (20 new), Deno 2 new, widget tests 3 new. Ran end to end on a local stack: set up twice, both sign in, no SMS row, wipe with files, set up again from the saved values."
     }
   ],
   "created": "2026-12-30T07:53:57.560Z",
-  "updated": "2026-12-30T07:53:57.826Z"
+  "updated": "2026-12-30T07:58:44.299Z"
 }
