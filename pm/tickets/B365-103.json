@@ -4,7 +4,7 @@
   "type": "chore",
   "feature": "F-01",
   "priority": "P1",
-  "blocked": "Sherwin to add D1 Edit to the Cloudflare deploy token",
+  "blocked": "ChatGPT to connect the hosted tracker, with Sherwin's list of testers",
   "description": "Sherwin 2027-01-01: the ChatGPT tracker stays the only QA board. Its records move to one Cloudflare D1 (SQLite) database behind a small API with one key per tool, so Claude, Codex, ChatGPT and Antigravity read and update the same results. Records, notes and keys never go in this public repo.",
   "acceptance": [
     "An import of the tracker backup gives the same records back",
@@ -30,8 +30,14 @@
       "harness": "claude-code",
       "at": "2027-01-01T15:11:14.887Z",
       "note": "Database, API and pm/qa.mjs built; 8 API tests pass and the real backup comes back the same (59 results, 51 issues). Deploy run 53156562501 stopped: the Cloudflare token has no D1 permission."
+    },
+    {
+      "phase": "build",
+      "harness": "claude-code",
+      "at": "2027-01-01T17:17:36.350Z",
+      "note": "Live (deploy run 53171785303). Backup imported and identical on export: 2 runs, 59 results, 51 issues. Sync of the spec and board kept every result. Four tool keys made and tested. Left: the hosted tracker reads and saves through the API."
     }
   ],
   "created": "2027-01-01T15:04:53.316Z",
-  "updated": "2027-01-01T15:11:14.887Z"
+  "updated": "2027-01-01T17:17:36.350Z"
 }

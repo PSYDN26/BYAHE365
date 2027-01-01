@@ -26,7 +26,8 @@ const HELP = `QA tracker: one database for every tool. The repo is public: never
   add-key NAME --access write     Make a key for a tool and print it one time (owner key)
   revoke-key NAME                 Stop a key (owner key)
 
-Key: QA_TRACKER_KEY, or the file ~/.byahe365-qa-key. Only save a pass for a test that really ran.
+Key: add --harness codex (or claude-code, antigravity...) to read byahe365-qa-key-codex.txt
+in your home folder, or set QA_TRACKER_KEY. Use only your own key. Only save a pass for a test that really ran.
 `;
 
 const root = dirname(fileURLToPath(import.meta.url));
@@ -93,13 +94,15 @@ async function main() {
   const text = { type: 'string' };
   const { values: o, positionals: [cmd, a, b] } = parseArgs({
     allowPositionals: true,
-    options: { status: text, run: text, note: text, name: text, build: text, platform: text, since: text, label: text, access: text, activate: { type: 'boolean' }, help: { type: 'boolean' } },
+    options: { status: text, run: text, note: text, name: text, build: text, platform: text, since: text, label: text, access: text, harness: text, activate: { type: 'boolean' }, help: { type: 'boolean' } },
   });
   if (!cmd || o.help || cmd === 'help') return console.log(HELP);
 
   const base = process.env.QA_TRACKER_URL ?? 'https://qa-api.byahe365.com';
-  const keyFile = join(homedir(), '.byahe365-qa-key');
-  const key = process.env.QA_TRACKER_KEY ?? (existsSync(keyFile) ? readFileSync(keyFile, 'utf8').trim() : stop(`No key. Set QA_TRACKER_KEY or save it in ${keyFile}.`));
+  const keyFile = o.harness && join(homedir(), `byahe365-qa-key-${o.harness}.txt`);
+  const key = (keyFile && existsSync(keyFile) && readFileSync(keyFile, 'utf8').trim())
+    || process.env.QA_TRACKER_KEY
+    || stop(o.harness ? `No key. Save it in ${keyFile} or set QA_TRACKER_KEY.` : 'Say who you are, for example --harness codex, or set QA_TRACKER_KEY.');
   const api = async (method, path, send) => {
     let res;
     try {
@@ -179,7 +182,7 @@ async function main() {
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   // Node reads the proxy of a cloud container only when this is set at the start.
   if ((process.env.HTTPS_PROXY || process.env.https_proxy) && !process.env.NODE_USE_ENV_PROXY) {
-    process.exit(spawnSync(process.execPath, process.argv.slice(1), { stdio: 'inherit', env: { ...process.env, NODE_USE_ENV_PROXY: '1' } }).status ?? 1);
+    process.exit(spawnSync(process.execPath, process.argv.slice(1), { stdio: 'inherit', env: { ...process.env, NODE_USE_ENV_PROXY: '1', NODE_NO_WARNINGS: '1' } }).status ?? 1);
   }
   main().catch((e) => {
     if (!(e instanceof QaError) && !e.code?.startsWith?.('ERR_PARSE_ARGS')) throw e;

@@ -6,7 +6,7 @@ This repository is public. Never commit a key, a backup or a tester's note.
 
 ## For AI tools
 
-Use `node pm/qa.mjs` from the root of the repository. `node pm/qa.mjs help` lists the commands. It reads the key from `QA_TRACKER_KEY` or `~/.byahe365-qa-key`. Each tool has its own key, so the log shows who made each change.
+Use `node pm/qa.mjs` from the root of the repository. `node pm/qa.mjs help` lists the commands. Add `--harness codex` (your own name) to read the key from `byahe365-qa-key-codex.txt` in the home folder, or set `QA_TRACKER_KEY`. Each tool has its own key, so the log shows who made each change. Sherwin gives out the keys.
 
 - Save `pass` only for a test that really ran. A passed CI check is not a manual pass.
 - The test steps come from `pm/specs/qa-spec.md` and the tickets from `pm/tickets`. After you change either, run `node pm/qa.mjs sync`. It never touches results.
