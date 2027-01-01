@@ -53,12 +53,14 @@ Ignore the old React/Vite app at the root (`src/`, `index.html`, `package.json`,
 | `supabase/migrations` | SQL (schemas `core`, `food`); `supabase/tests` = pgTAP |
 | `supabase/functions` | Edge functions (Deno) |
 | `infra/routing` | OSRM (Mindoro, cheapest route) on Cloudflare Containers. DEPLOYED 2026-12-22 at https://routing.byahe365.com (token-protected; warm 6 AM-11 PM Manila, ~$10/mo total). |
+| `infra/qa-tracker` | QA tracker database (Cloudflare D1 = SQLite) and its API; use it with `node pm/qa.mjs` |
 | `.github/workflows` | `mvp-ci.yml` (every push), `staging-db.yml` (manual), `release-builds.yml` (manual) |
 
 Stack: Flutter 3.50 pub workspace, Riverpod 3, go_router 18, supabase_flutter 2.18, very_good_analysis, Supabase CLI 3.7.0.
 
 ## 4. Current status (update me)
 
+- **ONE QA DATABASE (B365-103, 2027-01-01, Claude):** the ChatGPT-hosted tracker is the only QA board for people; its records move to one D1 (SQLite) database, API `https://qa-api.byahe365.com`, code in `infra/qa-tracker`, one key per tool. Every AI tool reads and saves results with `node pm/qa.mjs` (`help`, `status`, `show M-14`, `set M-14:C pass --note "..."`). RULES: save a pass only for a test that really ran; run `node pm/qa.mjs sync` after you change the QA spec or a ticket; the repo is public, so never commit a key, a backup or a tester's note. NOT YET: first deploy (workflow `QA tracker deploy`), import of the backup, and the hosted tracker reading this API (ChatGPT). Until then the hosted tracker's own storage is the record.
 - **QA HANDOFF OF DEC 30 (ChatGPT) CHECKED (2027-01-01, Claude):** the old reports (uploads, fare quote, search, B365-015 to 018) stay fixed; what the check found is B365-099, 100 and 101 below. On staging (read only): uploads of Dec 30 arrived, an Express quote got a road distance, all 53 food orders have the fee of their quote. Migration applied in run 53117548557; the staging street search found J.P. Rizal Street for "45 rizal street" (1,685 mapped street pieces, 55 house numbers, so house numbers are mostly typed). The full export of the hosted QA tracker is still missing, so treat its notes as incomplete. The hosted tracker itself is ChatGPT's work (B365-052).
 - **FIND A TYPED ADDRESS (B365-101, D63, 2027-01-01, Claude):** migration 20270101010000, `core.find_address(text, barangay, landmark, lat, lng)`: house numbers, streets (one line for each barangay) and `core.search_places`, only inside the barangay (150 m) and the service area. It only SUGGESTS; the pin triggers of D48 did not change. App: `addressFinderProvider`; the button is in `PinnedAddressFields`, so every form with a pin has it, and the search field of the map (`placeSearchProvider`) uses the same function, so streets are found in Express too. RULE: apply the migration before you publish apps or web. `source = 'street'` cannot be reported.
 - **DISH SEARCH (B365-099, 2027-01-01, Claude):** `dishSearchProvider` (`StoreRepository.findDishes`, available items of live stores) joins the store names in the home search and in the Food and Pasalubong lists; the card says "Has ...". A service or menu search that does not load is told with Try again, never hidden. No migration.
@@ -189,6 +191,8 @@ Each need is also the "Blocked" text of its ticket. The tickets are the current 
 Cloudflare Turnstile site key + secret · staging Auth settings confirmation (Phone, access-token hook, TOTP, rate limits; publishable key already verified) · Apple ad hoc signing (cert + profile) for sideload · Google Play $25 · Firebase project · Sentry · Supabase Pro for production · Semaphore key into Supabase secrets + go for live SMS · company legal details + lawyer review of `docs/legal` · support phone/email · final app IDs OK.
 
 ## 8. Change log (newest first, one line each)
+
+- 2027-01-01 Claude: B365-103 QA database, its API, `pm/qa.mjs` and the deploy workflow; not deployed yet.
 - 2027-01-01 Claude: B365-080 done, Sherwin confirmed chat photo zoom.
 - 2027-01-01 Claude: worked through the ChatGPT QA handoff of Dec 30: B365-099 dish search, B365-100 failed uploads keep the photo, B365-101 find a typed address (D63, migration 20270101010000), B365-102 old steps in the QA and tech specs. `diagnose-quotes` also shows 14 days of quotes by service.
 - 2026-12-30 Claude: B365-098 the Terms and policies link is teal, never orange or red (Sherwin): `AuthSwitchLink(cool: true)`.

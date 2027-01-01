@@ -1,0 +1,66 @@
+# The QA tracker database (Cloudflare D1) and its API, infra/qa-tracker.
+# Started by hand. Needs repo secrets CLOUDFLARE_API_TOKEN (with D1 Edit) and
+# CLOUDFLARE_ACCOUNT_ID. It makes the database one time, applies new
+# migrations and deploys. It never reads or prints QA records: this repo and
+# its logs are public.
+name: QA tracker deploy
+
+on:
+  # Registers the manual workflow from this branch (one-branch rule); jobs skip on push.
+  push:
+    branches: [feat/free-kyc-cod]
+    paths: ['.github/workflows/qa-tracker-deploy.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qa-tracker-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: infra/qa-tracker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - name: Test on a local database
+        run: npm test
+      - name: Database, migrations and deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          name=byahe365-qa-tracker
+          find_id() { npx wrangler d1 list --json | jq -r --arg n "$name" '.[] | select(.name == $n) | .uuid'; }
+          id=$(find_id)
+          if [ -z "$id" ]; then
+            npx wrangler d1 create "$name" --location apac
+            id=$(find_id)
+          fi
+          test -n "$id"
+          sed -i "s/00000000-0000-0000-0000-000000000000/$id/" wrangler.jsonc
+          npx wrangler d1 migrations apply DB --remote
+          npx wrangler deploy
+      - name: Check that it answers and is closed without a key
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 20); do
+            if curl -fsS -m 10 https://qa-api.byahe365.com/v1/health; then
+              test "$(curl -s -o /dev/null -w '%{http_code}' https://qa-api.byahe365.com/v1/state)" = 401
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "::error::the API did not answer"; exit 1

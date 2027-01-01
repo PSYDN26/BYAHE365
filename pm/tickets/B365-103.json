@@ -1,0 +1,31 @@
+{
+  "id": "B365-103",
+  "title": "One SQLite database for the QA tracker that every AI tool can use",
+  "type": "chore",
+  "feature": "F-01",
+  "priority": "P1",
+  "blocked": "",
+  "description": "Sherwin 2027-01-01: the ChatGPT tracker stays the only QA board. Its records move to one Cloudflare D1 (SQLite) database behind a small API with one key per tool, so Claude, Codex, ChatGPT and Antigravity read and update the same results. Records, notes and keys never go in this public repo.",
+  "acceptance": [
+    "An import of the tracker backup gives the same records back",
+    "An old copy cannot overwrite a newer result, and every change is logged with who made it",
+    "The ChatGPT tracker reads and saves through the API"
+  ],
+  "phase": "build",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2027-01-01T15:04:53.316Z",
+      "note": ""
+    },
+    {
+      "phase": "build",
+      "harness": "claude-code",
+      "at": "2027-01-01T15:06:22.885Z",
+      "note": "Started"
+    }
+  ],
+  "created": "2027-01-01T15:04:53.316Z",
+  "updated": "2027-01-01T15:06:22.889Z"
+}
