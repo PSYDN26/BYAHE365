@@ -231,6 +231,7 @@ class CheckoutVoucherPicker extends ConsumerWidget {
     required this.selectedId,
     required this.onSelect,
     this.refusal,
+    this.applied = false,
     super.key,
   });
 
@@ -241,6 +242,9 @@ class CheckoutVoucherPicker extends ConsumerWidget {
   /// The server's reason when the chosen voucher did not apply.
   final String? refusal;
 
+  /// The server took the chosen voucher into the price.
+  final bool applied;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final mine = ref.watch(myVouchersProvider(storeId));
@@ -248,7 +252,24 @@ class CheckoutVoucherPicker extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (mine.isLoading && list.isEmpty) const LinearProgressIndicator(),
+        if (mine.isLoading && list.isEmpty)
+          const LinearProgressIndicator()
+        else if (mine.hasError && list.isEmpty)
+          TextButton.icon(
+            key: const Key('vouchers-retry'),
+            onPressed: () => ref.invalidate(myVouchersProvider(storeId)),
+            icon: const Icon(Icons.refresh_rounded, size: 16),
+            label: const Text('Could not load your vouchers. Try again'),
+          ),
+        if (selectedId == null && list.any((v) => v.usable))
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              'Tap a voucher to use it on this order.',
+              key: const Key('voucher-hint'),
+              style: bText(12, color: BColors.s600),
+            ),
+          ),
         for (final v in list)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
@@ -272,6 +293,19 @@ class CheckoutVoucherPicker extends ConsumerWidget {
               onTap: v.usable
                   ? () => onSelect(v.id == selectedId ? null : v.id)
                   : null,
+            ),
+          ),
+        if (applied && selectedId != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Text(
+              'Voucher used. The new price is in the total below.',
+              key: const Key('voucher-applied'),
+              style: bText(
+                12,
+                weight: FontWeight.w700,
+                color: BColors.okText,
+              ),
             ),
           ),
         if (refusal != null)

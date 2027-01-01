@@ -68,6 +68,8 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(find.byKey(const Key('deposit-qr-none')), findsOneWidget);
+    expect(find.text('How to pay the deposit'), findsOneWidget);
+    expect(find.byKey(const Key('deposit-ask-store')), findsOneWidget);
   });
 
   testWidgets('merchant uploads a QR and it waits for review', (tester) async {
@@ -83,6 +85,7 @@ void main() {
     );
     await tester.pump();
     await tester.pump();
+    expect(find.byKey(const Key('deposit-qr-missing')), findsOneWidget);
     // Name is required first.
     await tester.tap(find.byKey(const Key('deposit-qr-upload')));
     await tester.pump();

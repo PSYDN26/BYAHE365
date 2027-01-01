@@ -1,0 +1,47 @@
+{
+  "id": "B365-105",
+  "title": "Tapping a store alert does not open the order",
+  "type": "bug",
+  "feature": "F-12",
+  "priority": "P1",
+  "blocked": "Sherwin or the team to test on staging",
+  "description": "Team QA on M-36 (Dec 29): the merchant gets the alert when the page is closed, but tapping it does not open the app. Cause: the Firebase script stops every tap listener that is added after its own, and ours came after it.",
+  "acceptance": [
+    "A click on the browser alert opens that order, with the page closed and with the page open"
+  ],
+  "phase": "test",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2027-01-01T15:12:21.129Z",
+      "note": ""
+    },
+    {
+      "phase": "plan",
+      "harness": "claude-code",
+      "at": "2027-01-01T15:12:31.125Z",
+      "note": ""
+    },
+    {
+      "phase": "build",
+      "harness": "claude-code",
+      "at": "2027-01-01T15:12:31.182Z",
+      "note": ""
+    },
+    {
+      "phase": "review",
+      "harness": "claude-code",
+      "at": "2027-01-01T15:12:31.239Z",
+      "note": ""
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2027-01-01T15:12:31.296Z",
+      "note": "Automated tests pass; waits for Sherwin or the team on staging"
+    }
+  ],
+  "created": "2027-01-01T15:12:21.129Z",
+  "updated": "2027-01-01T15:12:31.373Z"
+}

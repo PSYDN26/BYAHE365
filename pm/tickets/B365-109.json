@@ -1,0 +1,47 @@
+{
+  "id": "B365-109",
+  "title": "Support tickets show no clear status",
+  "type": "bug",
+  "feature": "F-15",
+  "priority": "P2",
+  "blocked": "Sherwin or the team to test on staging",
+  "description": "Team QA on M-44 (Dec 30): no visible ticket status such as Open, In Progress or Resolved. Closed tickets could not be opened by the customer at all.",
+  "acceptance": [
+    "Customers and staff see Open, In progress or Resolved on the list and in the ticket, and customers can open resolved tickets"
+  ],
+  "phase": "test",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2027-01-01T15:12:21.407Z",
+      "note": ""
+    },
+    {
+      "phase": "plan",
+      "harness": "claude-code",
+      "at": "2027-01-01T15:12:32.304Z",
+      "note": ""
+    },
+    {
+      "phase": "build",
+      "harness": "claude-code",
+      "at": "2027-01-01T15:12:32.362Z",
+      "note": ""
+    },
+    {
+      "phase": "review",
+      "harness": "claude-code",
+      "at": "2027-01-01T15:12:32.432Z",
+      "note": ""
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2027-01-01T15:12:32.493Z",
+      "note": "Automated tests pass; waits for Sherwin or the team on staging"
+    }
+  ],
+  "created": "2027-01-01T15:12:21.407Z",
+  "updated": "2027-01-01T15:12:32.550Z"
+}

@@ -1,0 +1,47 @@
+{
+  "id": "B365-104",
+  "title": "Alerts do not pop up on the phone screen",
+  "type": "bug",
+  "feature": "F-12",
+  "priority": "P1",
+  "blocked": "Sherwin or the team to test on staging",
+  "description": "Team QA on M-36 (Dec 29): notifications only appear in the notification bar and do not pop up on the screen. Cause: the Android channel for order steps and chat was made with normal importance, which never pops up.",
+  "acceptance": [
+    "An order step or chat message pops up on an Android phone while another app is open"
+  ],
+  "phase": "test",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2027-01-01T15:12:21.061Z",
+      "note": ""
+    },
+    {
+      "phase": "plan",
+      "harness": "claude-code",
+      "at": "2027-01-01T15:12:30.853Z",
+      "note": ""
+    },
+    {
+      "phase": "build",
+      "harness": "claude-code",
+      "at": "2027-01-01T15:12:30.905Z",
+      "note": ""
+    },
+    {
+      "phase": "review",
+      "harness": "claude-code",
+      "at": "2027-01-01T15:12:30.957Z",
+      "note": ""
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2027-01-01T15:12:31.012Z",
+      "note": "Automated tests pass; waits for Sherwin or the team on staging"
+    }
+  ],
+  "created": "2027-01-01T15:12:21.061Z",
+  "updated": "2027-01-01T15:12:31.069Z"
+}

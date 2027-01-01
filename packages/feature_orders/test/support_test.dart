@@ -151,6 +151,27 @@ void main() {
     );
   });
 
+  testWidgets('customer sees each ticket status, also resolved ones', (
+    tester,
+  ) async {
+    final repo = _Support()..status = SupportStatus.answered;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [supportRepositoryProvider.overrideWithValue(repo)],
+        child: MaterialApp(
+          theme: buildByaheTheme(),
+          home: const MyTicketsScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('In progress'), findsOneWidget);
+    await tester.tap(find.text('Resolved'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('ticket-t9')), findsOneWidget);
+    expect(find.byType(TicketStatusTag), findsOneWidget);
+  });
+
   testWidgets('CSR answers, then closes the ticket', (tester) async {
     final repo = _Support();
     tester.view.physicalSize = const Size(1400, 900);
@@ -176,7 +197,7 @@ void main() {
     await tester.tap(find.byKey(const Key('ticket-send')));
     await tester.pumpAndSettle();
     expect(repo.replies.single, 'We are checking with the store.');
-    expect(find.text('Support answered'), findsWidgets);
+    expect(find.text('In progress'), findsWidgets);
     await tester.tap(find.byKey(const Key('ticket-close')));
     await tester.pumpAndSettle();
     expect(repo.closed.single, ('t1', null));

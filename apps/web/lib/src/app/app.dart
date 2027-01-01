@@ -39,6 +39,7 @@ class PartnersWebApp extends ConsumerWidget {
         child: AccountWatch(
           child: PushHandler(
             messengerKey: messengerKey,
+            onMessage: () => refreshNotifications(ref),
             onOpen: (m) {
               final id = m.orderId;
               if (id == null) return;

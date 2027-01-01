@@ -27,12 +27,10 @@ def render(env: dict) -> str | None:
     if not all(config.values()):
         return None
     return f"""// Made by tools/push/write_web_sw.py. Do not edit by hand.
-importScripts('https://www.gstatic.com/firebasejs/{FIREBASE_JS}/firebase-app-compat.js');
-importScripts('https://www.gstatic.com/firebasejs/{FIREBASE_JS}/firebase-messaging-compat.js');
-firebase.initializeApp({json.dumps(config, indent=2, sort_keys=True)});
-const messaging = firebase.messaging();
-// Notification messages are shown by the SDK. Tapping opens the order.
+// Tapping opens the order. This must stay ABOVE the SDK: its own listener stops
+// every listener added after it, so the tap did nothing (B365-105).
 self.addEventListener('notificationclick', (event) => {{
+  event.stopImmediatePropagation();
   event.notification.close();
   const data = (event.notification.data && event.notification.data.FCM_MSG &&
     event.notification.data.FCM_MSG.data) || {{}};
@@ -40,10 +38,20 @@ self.addEventListener('notificationclick', (event) => {{
   const call = data.type === 'call';
   const path = data.order_id && !call ? '/#/orders/' + encodeURIComponent(data.order_id) : '/';
   event.waitUntil(clients.matchAll({{ type: 'window', includeUncontrolled: true }}).then((list) => {{
-    for (const c of list) {{ if ('focus' in c) {{ if (!call) c.navigate(path); return c.focus(); }} }}
-    return clients.openWindow(path);
+    const c = list.find((w) => 'focus' in w);
+    if (!c) return clients.openWindow(path);
+    // This worker does not control the page, so it cannot navigate it: the page
+    // listens for this message (web/index.html) and opens the order itself.
+    if (!call && data.order_id) c.postMessage({{ byaheOpen: path }});
+    return c.focus();
   }}));
 }});
+
+importScripts('https://www.gstatic.com/firebasejs/{FIREBASE_JS}/firebase-app-compat.js');
+importScripts('https://www.gstatic.com/firebasejs/{FIREBASE_JS}/firebase-messaging-compat.js');
+firebase.initializeApp({json.dumps(config, indent=2, sort_keys=True)});
+// Notification messages are shown by the SDK.
+firebase.messaging();
 """
 
 

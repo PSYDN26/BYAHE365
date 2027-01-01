@@ -1,0 +1,47 @@
+{
+  "id": "B365-112",
+  "title": "No crop or edit for menu and store photos",
+  "type": "bug",
+  "feature": "F-09",
+  "priority": "P2",
+  "blocked": "Sherwin or the team to test on staging",
+  "description": "Team QA on M-33 (Dec 29): menu photo uploads have no crop or edit option.",
+  "acceptance": [
+    "The merchant can move, zoom and turn a menu photo, logo or cover before it is saved"
+  ],
+  "phase": "test",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2027-01-01T15:12:21.613Z",
+      "note": ""
+    },
+    {
+      "phase": "plan",
+      "harness": "claude-code",
+      "at": "2027-01-01T15:12:33.145Z",
+      "note": ""
+    },
+    {
+      "phase": "build",
+      "harness": "claude-code",
+      "at": "2027-01-01T15:12:33.212Z",
+      "note": ""
+    },
+    {
+      "phase": "review",
+      "harness": "claude-code",
+      "at": "2027-01-01T15:12:33.289Z",
+      "note": ""
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2027-01-01T15:12:33.361Z",
+      "note": "Automated tests pass; waits for Sherwin or the team on staging"
+    }
+  ],
+  "created": "2027-01-01T15:12:21.613Z",
+  "updated": "2027-01-01T15:12:33.419Z"
+}

@@ -516,7 +516,7 @@ class _ItemDialogState extends ConsumerState<ItemDialog> {
                     onPressed: () async {
                       final p = await pickOrTell(
                         context,
-                        () => pickWebp(PhotoUse.item),
+                        () => pickAndCrop(context, PhotoUse.item),
                       );
                       if (p != null && mounted) setState(() => _newPhoto = p);
                     },

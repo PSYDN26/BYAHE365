@@ -294,7 +294,8 @@ class _MenuState extends ConsumerState<_Menu> {
                       _Fact(
                         FontAwesomeIcons.solidStar,
                         '${rating.toStringAsFixed(1)} '
-                        '(${store.ratingCount} reviews)',
+                        '(${store.ratingCount} '
+                        '${store.ratingCount == 1 ? 'rating' : 'ratings'})',
                         color: BColors.orange,
                       ),
                     _Fact(

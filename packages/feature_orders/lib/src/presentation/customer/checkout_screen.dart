@@ -369,6 +369,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                       selectedId: _voucherId,
                       onSelect: _pickVoucher,
                       refusal: price?.voucherMessage,
+                      applied: price?.voucherApplied ?? false,
                     ),
                   ),
                   if (_pickup)

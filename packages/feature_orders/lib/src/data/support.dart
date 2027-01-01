@@ -22,12 +22,13 @@ enum SupportTopic {
 }
 
 enum SupportStatus {
-  open('Waiting for support'),
-  answered('Support answered'),
-  closed('Closed');
+  open('Open', 'Waiting for support to answer.'),
+  answered('In progress', 'Support answered. Reply if you need more help.'),
+  closed('Resolved', 'This ticket is closed.');
 
-  const SupportStatus(this.text);
+  const SupportStatus(this.text, this.hint);
   final String text;
+  final String hint;
 }
 
 @immutable
@@ -207,17 +208,20 @@ final supportRepositoryProvider = Provider<SupportRepository>(
 
 /// Tickets (customer: own; staff: all). Family key: closed or not.
 // ignore: specify_nonobvious_property_types, Riverpod 3 has no public family type name.
-final supportTicketsProvider = FutureProvider.family<List<SupportTicket>, bool>(
-  (ref, closed) => ref.watch(supportRepositoryProvider).list(closed: closed),
-);
+final supportTicketsProvider = FutureProvider.autoDispose
+    .family<List<SupportTicket>, bool>(
+      (ref, closed) =>
+          ref.watch(supportRepositoryProvider).list(closed: closed),
+    );
 
 // ignore: specify_nonobvious_property_types, Riverpod 3 has no public family type name.
-final supportTicketProvider = FutureProvider.family<SupportTicket, String>(
-  (ref, id) => ref.watch(supportRepositoryProvider).ticket(id),
-);
+final supportTicketProvider = FutureProvider.autoDispose
+    .family<SupportTicket, String>(
+      (ref, id) => ref.watch(supportRepositoryProvider).ticket(id),
+    );
 
 // ignore: specify_nonobvious_property_types, Riverpod 3 has no public family type name.
-final supportMessagesProvider =
-    FutureProvider.family<List<SupportMessage>, String>(
+final supportMessagesProvider = FutureProvider.autoDispose
+    .family<List<SupportMessage>, String>(
       (ref, id) => ref.watch(supportRepositoryProvider).messages(id),
     );

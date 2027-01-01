@@ -354,4 +354,40 @@ void main() {
     expect(repo.claims.last, ('LAUNCH20', null));
     expect(picked, 'v-LAUNCH20', reason: 'a new claimed voucher is chosen');
   });
+
+  testWidgets('checkout says when the voucher is used', (tester) async {
+    await _pump(
+      tester,
+      CheckoutVoucherPicker(
+        storeId: 's1',
+        selectedId: null,
+        onSelect: (_) {},
+      ),
+      _Promos(
+        vouchers: [
+          MyVoucher(
+            id: 'v1',
+            title: 'Launch',
+            percent: 20,
+            endsOn: _soon,
+            itemIds: const ['Adobo'],
+            usable: true,
+          ),
+        ],
+      ),
+    );
+    expect(find.byKey(const Key('voucher-hint')), findsOneWidget);
+    expect(find.byKey(const Key('voucher-applied')), findsNothing);
+    await _pump(
+      tester,
+      CheckoutVoucherPicker(
+        storeId: 's1',
+        selectedId: 'v1',
+        applied: true,
+        onSelect: (_) {},
+      ),
+      _Promos(),
+    );
+    expect(find.byKey(const Key('voucher-applied')), findsOneWidget);
+  });
 }

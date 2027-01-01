@@ -4,6 +4,7 @@ import 'package:byahe_core/byahe_core.dart';
 import 'package:byahe_ui/byahe_ui.dart';
 import 'package:feature_orders/src/data/order_providers.dart';
 import 'package:feature_orders/src/domain/models.dart';
+import 'package:feature_orders/src/presentation/chat_screen.dart';
 import 'package:feature_orders/src/presentation/widgets.dart';
 import 'package:feature_profile/feature_profile.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -100,6 +101,20 @@ class _DepositQrSectionState extends ConsumerState<DepositQrSection> {
               style: context.bText(12, color: context.colors.s500),
             ),
             const SizedBox(height: 8),
+            if (q?.status != QrStatus.approved)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(
+                  'Until a QR is approved, customers have to ask you in the '
+                  'chat how to pay the deposit.',
+                  key: const Key('deposit-qr-missing'),
+                  style: context.bText(
+                    12,
+                    weight: FontWeight.w700,
+                    color: context.colors.orangeText,
+                  ),
+                ),
+              ),
             if (q != null) ...[
               Row(
                 children: [
@@ -184,14 +199,51 @@ class DepositQrCard extends ConsumerWidget {
     final qr = ref.watch(depositQrForOrderProvider(orderId));
     return qr.when(
       loading: () => const SizedBox.shrink(),
-      error: (_, _) => const SizedBox.shrink(),
+      error: (e, _) => Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: ErrorView(
+          message: failureText(e, 'Could not load how to pay the deposit.'),
+          onRetry: () async => ref.invalidate(
+            depositQrForOrderProvider(orderId),
+          ),
+        ),
+      ),
       data: (q) => q == null
           ? Padding(
               padding: const EdgeInsets.only(bottom: 12),
-              child: Text(
-                'Ask the store in the chat where to send the deposit.',
+              child: BCard(
                 key: const Key('deposit-qr-none'),
-                style: context.bText(12, color: context.colors.s500),
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'How to pay the deposit',
+                      style: context.bText(14, weight: FontWeight.w800),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'This store has no QR in the app yet.\n'
+                      '1. Ask the store in the chat for its GCash, Maya or '
+                      'bank details.\n'
+                      '2. Pay in your e-wallet or bank app.\n'
+                      '3. Send a photo of the receipt in the chat.',
+                      style: context.bText(
+                        13,
+                        color: context.colors.s600,
+                        height: 1.5,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    ActionButton(
+                      key: const Key('deposit-ask-store'),
+                      label: 'Ask the store in the chat',
+                      icon: Icons.chat_bubble_outline_rounded,
+                      onPressed: () async =>
+                          openOrderChat(context, ref, orderId),
+                    ),
+                  ],
+                ),
               ),
             )
           : Padding(
@@ -224,6 +276,15 @@ class DepositQrCard extends ConsumerWidget {
                       'add your proof in the chat.',
                       textAlign: TextAlign.center,
                       style: context.bText(11, color: context.colors.s500),
+                    ),
+                    const SizedBox(height: 10),
+                    ActionButton(
+                      key: const Key('deposit-send-proof'),
+                      label: 'Send the proof in the chat',
+                      variant: ActionButtonVariant.outline,
+                      icon: Icons.receipt_long_rounded,
+                      onPressed: () async =>
+                          openOrderChat(context, ref, orderId),
                     ),
                   ],
                 ),

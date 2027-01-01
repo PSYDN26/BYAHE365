@@ -11,6 +11,7 @@ export 'src/kyc_checks/kyc_analyzer.dart';
 export 'src/kyc_checks/kyc_hints.dart';
 export 'src/live_selfie/live_selfie_screen.dart';
 export 'src/live_selfie/live_steps.dart';
+export 'src/media/crop_photo.dart';
 export 'src/media/webp_photo.dart';
 export 'src/presentation/address_screens.dart';
 export 'src/presentation/face_check_card.dart';

@@ -58,6 +58,17 @@ Widget _app(_Repo repo, {List<String>? opened}) {
 }
 
 void main() {
+  test('only the newest step of an order stays in the list', () {
+    final list = latestAlerts([
+      _n(5, data: {'collapse': 'order-A'}),
+      _n(4, data: {'type': 'chat'}),
+      _n(3, data: {'collapse': 'order-B'}),
+      _n(2, data: {'collapse': 'order-A'}),
+      _n(1, data: {'type': 'chat'}),
+    ]);
+    expect([for (final n in list) n.id], [5, 4, 3, 1]);
+  });
+
   test('row parses data as strings', () {
     final n = AppNotification.fromRow(const {
       'id': 5,

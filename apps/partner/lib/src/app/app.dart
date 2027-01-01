@@ -36,6 +36,7 @@ class PartnerApp extends ConsumerWidget {
           child: AccountWatch(
             child: PushHandler(
               messengerKey: messengerKey,
+              onMessage: () => refreshNotifications(ref),
               onOpen: (m) {
                 if (m.isNewJob) {
                   // A free job is taken on the Jobs tab (B365-054).

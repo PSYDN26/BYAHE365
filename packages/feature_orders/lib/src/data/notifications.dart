@@ -1,4 +1,5 @@
 import 'package:byahe_core/byahe_core.dart';
+import 'package:feature_orders/src/data/support.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:meta/meta.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -45,6 +46,16 @@ class AppNotification {
   bool get isNewJob => data['job'] == 'new';
 }
 
+/// Each step of an order replaces the one before it (the same `collapse` key):
+/// keep only the newest. [newestFirst] is in the server's order.
+List<AppNotification> latestAlerts(List<AppNotification> newestFirst) {
+  final seen = <String>{};
+  return [
+    for (final n in newestFirst)
+      if (n.data['collapse'] == null || seen.add(n.data['collapse']!)) n,
+  ];
+}
+
 abstract interface class NotificationRepository {
   /// Newest first, last 30 days.
   Future<List<AppNotification>> list();
@@ -86,7 +97,7 @@ class SupabaseNotificationRepository implements NotificationRepository {
       query = query.or('data->>to_app.is.null,data->>to_app.eq.${a.name}');
     }
     final rows = await query.order('id', ascending: false).limit(100);
-    return [for (final r in rows) AppNotification.fromRow(r)];
+    return latestAlerts([for (final r in rows) AppNotification.fromRow(r)]);
   });
 
   @override
@@ -110,9 +121,19 @@ final notificationRepositoryProvider = Provider<NotificationRepository>(
   ),
 );
 
-final notificationsProvider = FutureProvider<List<AppNotification>>(
+// ignore: specify_nonobvious_property_types, Riverpod 3 autoDispose type.
+final notificationsProvider = FutureProvider.autoDispose<List<AppNotification>>(
   (ref) => ref.watch(notificationRepositoryProvider).list(),
 );
+
+/// A new alert came in: the list and the unread count load again.
+void refreshNotifications(WidgetRef ref) => ref
+  ..invalidate(notificationsProvider)
+  ..invalidate(unreadNotificationsProvider)
+  // A support answer changes the ticket and its status.
+  ..invalidate(supportTicketsProvider)
+  ..invalidate(supportTicketProvider)
+  ..invalidate(supportMessagesProvider);
 
 /// Unread count for badges. Refreshes every minute while watched.
 final unreadNotificationsProvider = StreamProvider<int>((ref) async* {

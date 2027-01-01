@@ -1,10 +1,14 @@
+import 'dart:async';
+
 import 'package:byahe_core/byahe_core.dart';
 import 'package:byahe_ui/byahe_ui.dart';
 import 'package:feature_orders/src/data/order_providers.dart';
 import 'package:feature_orders/src/data/store_fees.dart';
 import 'package:feature_orders/src/domain/models.dart';
+import 'package:feature_orders/src/presentation/order_routes.dart';
 import 'package:feature_orders/src/presentation/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Merchant order history and earnings (Sherwin, Dec 23).
@@ -223,44 +227,69 @@ class _OrderLine extends StatelessWidget {
   Widget build(BuildContext context) {
     final done = o.status == OrderStatus.delivered;
     final t = o.placedAt.toLocal();
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(o.code, style: bText(13, weight: FontWeight.w700)),
-                Text(
-                  '${day(t)}, ${time(t)}',
-                  style: bText(11, color: BColors.s500),
-                ),
-              ],
-            ),
-          ),
-          Tag(
-            o.statusText(),
-            background: done ? BColors.okBg : BColors.s100,
-            foreground: done ? BColors.okText : BColors.s600,
-          ),
-          const SizedBox(width: BSpace.sm),
-          SizedBox(
-            width: 84,
-            child: Text(
-              o.itemsTotal.format(),
-              textAlign: TextAlign.right,
-              style:
-                  bText(
-                    13,
-                    weight: FontWeight.w800,
-                    color: done ? BColors.s900 : BColors.s400,
-                  ).copyWith(
-                    decoration: done ? null : TextDecoration.lineThrough,
+    final items = [
+      for (final i in o.availableItems) '${i.qty} × ${i.name}',
+    ].join(', ');
+    return InkWell(
+      key: Key('history-order-${o.id}'),
+      onTap: () => unawaited(context.push(OrderPaths.order(o.id))),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    [o.code, ?o.customerName].join(' · '),
+                    style: bText(13, weight: FontWeight.w700),
                   ),
+                  if (items.isNotEmpty)
+                    Text(
+                      items,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: bText(12, color: BColors.s600),
+                    ),
+                  Text(
+                    [
+                      '${day(t)}, ${time(t)}',
+                      if (o.isPickup) 'Customer pick-up',
+                    ].join(' · '),
+                    style: bText(11, color: BColors.s500),
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+            Tag(
+              o.statusText(),
+              background: done ? BColors.okBg : BColors.s100,
+              foreground: done ? BColors.okText : BColors.s600,
+            ),
+            const SizedBox(width: BSpace.sm),
+            SizedBox(
+              width: 84,
+              child: Text(
+                o.itemsTotal.format(),
+                textAlign: TextAlign.right,
+                style:
+                    bText(
+                      13,
+                      weight: FontWeight.w800,
+                      color: done ? BColors.s900 : BColors.s400,
+                    ).copyWith(
+                      decoration: done ? null : TextDecoration.lineThrough,
+                    ),
+              ),
+            ),
+            const Icon(
+              Icons.chevron_right_rounded,
+              size: 18,
+              color: BColors.s400,
+            ),
+          ],
+        ),
       ),
     );
   }

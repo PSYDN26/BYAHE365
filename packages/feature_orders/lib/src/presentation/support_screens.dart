@@ -139,13 +139,60 @@ class MyTicketsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(
     appBar: AppBar(title: const Text('Support')),
-    body: _TicketList(
-      closed: false,
-      emptyTitle: 'No open tickets',
-      emptyMessage: 'To ask for help, open an order and tap Get help.',
-      onOpen: (t) => unawaited(context.push(SupportPaths.ticket(t.id))),
-      showClosedLink: true,
-    ),
+    body: const _MyTickets(),
+  );
+}
+
+class _MyTickets extends StatefulWidget {
+  const _MyTickets();
+
+  @override
+  State<_MyTickets> createState() => _MyTicketsState();
+}
+
+class _MyTicketsState extends State<_MyTickets> {
+  int _tab = 0;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      ChipRow(
+        const ['Open', 'Resolved'],
+        _tab,
+        (i) => setState(() => _tab = i),
+      ),
+      Expanded(
+        child: _TicketList(
+          key: ValueKey(_tab),
+          closed: _tab == 1,
+          emptyTitle: _tab == 0 ? 'No open tickets' : 'No resolved tickets',
+          emptyMessage: 'To ask for help, open an order and tap Get help.',
+          onOpen: (t) => unawaited(context.push(SupportPaths.ticket(t.id))),
+        ),
+      ),
+    ],
+  );
+}
+
+/// Open, In progress or Resolved, the same words for customers and staff.
+class TicketStatusTag extends StatelessWidget {
+  const TicketStatusTag(this.status, {super.key});
+
+  final SupportStatus status;
+
+  @override
+  Widget build(BuildContext context) => Tag(
+    status.text,
+    background: switch (status) {
+      SupportStatus.open => context.colors.warmBg,
+      SupportStatus.answered => context.colors.mint,
+      SupportStatus.closed => context.colors.s100,
+    },
+    foreground: switch (status) {
+      SupportStatus.open => context.colors.orangeText,
+      SupportStatus.answered => context.colors.greenDark,
+      SupportStatus.closed => context.colors.s600,
+    },
   );
 }
 
@@ -155,14 +202,13 @@ class _TicketList extends ConsumerWidget {
     required this.emptyTitle,
     required this.emptyMessage,
     required this.onOpen,
-    this.showClosedLink = false,
+    super.key,
   });
 
   final bool closed;
   final String emptyTitle;
   final String emptyMessage;
   final ValueChanged<SupportTicket> onOpen;
-  final bool showClosedLink;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -195,13 +241,21 @@ class _TicketList extends ConsumerWidget {
                         key: Key('ticket-${t.id}'),
                         child: ListTile(
                           contentPadding: EdgeInsets.zero,
-                          title: Text(
-                            t.topic.text,
-                            style: context.bText(14, weight: FontWeight.w800),
+                          title: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  t.topic.text,
+                                  style: context.bText(
+                                    14,
+                                    weight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                              TicketStatusTag(t.status),
+                            ],
                           ),
-                          subtitle: Text(
-                            '${t.status.text} · ${_when(t.updatedAt)}',
-                          ),
+                          subtitle: Text('Updated ${_when(t.updatedAt)}'),
                           trailing: const Icon(Icons.chevron_right_rounded),
                           onTap: () => onOpen(t),
                         ),
@@ -303,14 +357,19 @@ class _TicketThreadState extends ConsumerState<TicketThread> {
         return Column(
           children: [
             ListTile(
-              title: Text(
-                t.topic.text,
-                style: context.bText(15, weight: FontWeight.w800),
+              title: Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    t.topic.text,
+                    style: context.bText(15, weight: FontWeight.w800),
+                  ),
+                  TicketStatusTag(t.status, key: const Key('ticket-status')),
+                ],
               ),
-              subtitle: Text(
-                t.status.text,
-                key: const Key('ticket-status'),
-              ),
+              subtitle: widget.staff ? null : Text(t.status.hint),
               trailing: t.orderId == null
                   ? null
                   : TextButton(
@@ -478,7 +537,7 @@ class _SupportQueueState extends ConsumerState<SupportQueue> {
     final list = Column(
       children: [
         ChipRow(
-          const ['Open', 'Closed'],
+          const ['Open', 'Resolved'],
           _tab,
           (i) => setState(() {
             _tab = i;
@@ -488,7 +547,7 @@ class _SupportQueueState extends ConsumerState<SupportQueue> {
         Expanded(
           child: _TicketList(
             closed: _tab == 1,
-            emptyTitle: _tab == 0 ? 'No open tickets' : 'No closed tickets',
+            emptyTitle: _tab == 0 ? 'No open tickets' : 'No resolved tickets',
             emptyMessage: 'Customer tickets show here.',
             onOpen: (t) => setState(() => _selected = t.id),
           ),

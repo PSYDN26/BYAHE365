@@ -1,0 +1,47 @@
+{
+  "id": "B365-106",
+  "title": "Old order alerts pile up and stay unread",
+  "type": "bug",
+  "feature": "F-12",
+  "priority": "P1",
+  "blocked": "Sherwin or the team to test on staging",
+  "description": "Team QA on M-43 and M-46 (Dec 30): bars with Open stay until each is tapped, also after delivery, and the list still shows 'preparing' as unread after Delivered.",
+  "acceptance": [
+    "Only the newest bar shows and it leaves by itself; the list and the count keep only the newest step of each order"
+  ],
+  "phase": "test",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2027-01-01T15:12:21.203Z",
+      "note": ""
+    },
+    {
+      "phase": "plan",
+      "harness": "claude-code",
+      "at": "2027-01-01T15:12:31.434Z",
+      "note": ""
+    },
+    {
+      "phase": "build",
+      "harness": "claude-code",
+      "at": "2027-01-01T15:12:31.494Z",
+      "note": ""
+    },
+    {
+      "phase": "review",
+      "harness": "claude-code",
+      "at": "2027-01-01T15:12:31.548Z",
+      "note": ""
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2027-01-01T15:12:31.601Z",
+      "note": "Automated tests pass; waits for Sherwin or the team on staging"
+    }
+  ],
+  "created": "2027-01-01T15:12:21.203Z",
+  "updated": "2027-01-01T15:12:31.660Z"
+}

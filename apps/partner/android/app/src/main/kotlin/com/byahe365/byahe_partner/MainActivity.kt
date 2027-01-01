@@ -15,7 +15,9 @@ class MainActivity : FlutterActivity() {
     }
 
     // Push channels used by notify-send: "byahe_alert" (loud: new job, new
-    // order, cancelled job) and "byahe_default" (order updates, chat).
+    // order, cancelled job) and "byahe_updates" (order updates, chat).
+    // Both pop up on the screen. Android never lets an app raise a channel
+    // later, so "byahe_default" (silent in the tray) was replaced (B365-104).
     private fun createChannels() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val manager = getSystemService(NotificationManager::class.java) ?: return
@@ -34,8 +36,9 @@ class MainActivity : FlutterActivity() {
             )
         }
         val normal = NotificationChannel(
-            "byahe_default", "Order updates", NotificationManager.IMPORTANCE_DEFAULT,
+            "byahe_updates", "Order updates", NotificationManager.IMPORTANCE_HIGH,
         ).apply { description = "Order status and chat messages" }
         manager.createNotificationChannels(listOf(alert, normal))
+        manager.deleteNotificationChannel("byahe_default")
     }
 }

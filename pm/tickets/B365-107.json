@@ -1,0 +1,47 @@
+{
+  "id": "B365-107",
+  "title": "A claimed voucher seems not to work at checkout",
+  "type": "bug",
+  "feature": "F-18",
+  "priority": "P2",
+  "blocked": "Sherwin or the team to test on staging",
+  "description": "Team QA on M-54 (Dec 29): claimed vouchers cannot be applied at checkout, only automatic ones. Found: when the store discount is the same or bigger, the app said the voucher does not cover the items. A failed load of the vouchers also showed nothing. The promotions of that test were wiped, so the exact case could not be read back.",
+  "acceptance": [
+    "Checkout says tap to use, says when it is used, and gives the true reason when it is not"
+  ],
+  "phase": "test",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2027-01-01T15:12:21.273Z",
+      "note": ""
+    },
+    {
+      "phase": "plan",
+      "harness": "claude-code",
+      "at": "2027-01-01T15:12:31.716Z",
+      "note": ""
+    },
+    {
+      "phase": "build",
+      "harness": "claude-code",
+      "at": "2027-01-01T15:12:31.775Z",
+      "note": ""
+    },
+    {
+      "phase": "review",
+      "harness": "claude-code",
+      "at": "2027-01-01T15:12:31.832Z",
+      "note": ""
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2027-01-01T15:12:31.892Z",
+      "note": "Automated tests pass; waits for Sherwin or the team on staging"
+    }
+  ],
+  "created": "2027-01-01T15:12:21.273Z",
+  "updated": "2027-01-01T15:12:31.952Z"
+}

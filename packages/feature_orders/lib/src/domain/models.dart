@@ -364,6 +364,7 @@ class Order {
     this.isPickup = false,
     this.bookingFee = Money.zero,
     this.convenienceFee = Money.zero,
+    this.customerName,
   });
 
   factory Order.fromRow(Map<String, dynamic> r) {
@@ -413,6 +414,7 @@ class Order {
       isPickup: r['fulfilment'] == 'pickup',
       bookingFee: Money(r['booking_fee_centavos'] as int? ?? 0),
       convenienceFee: Money(r['convenience_fee_centavos'] as int? ?? 0),
+      customerName: r['customer_name'] as String?,
       items: items is List
           ? [
               for (final i in items)
@@ -427,6 +429,9 @@ class Order {
   final ServiceKind service;
   final OrderStatus status;
   final String customerId;
+
+  /// First name and last initial, only on the store's order history (B365-111).
+  final String? customerName;
   final String? storeId;
   final String? riderId;
   final Money itemsTotal;
@@ -550,6 +555,7 @@ class Order {
     code: code,
     service: service,
     status: status,
+    customerName: customerName,
     customerId: customerId,
     storeId: storeId,
     riderId: riderId,

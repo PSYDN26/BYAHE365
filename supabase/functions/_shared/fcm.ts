@@ -133,7 +133,7 @@ export function buildMessage(p: Push) {
     android: {
       priority: "HIGH",
       notification: {
-        channel_id: newOrder ? "byahe_new_order" : p.alert ? "byahe_alert" : "byahe_default",
+        channel_id: newOrder ? "byahe_new_order" : p.alert ? "byahe_alert" : "byahe_updates",
         sound: newOrder ? "new_order" : p.alert ? "alert" : "default",
         ...(tag ? { tag } : {}),
       },

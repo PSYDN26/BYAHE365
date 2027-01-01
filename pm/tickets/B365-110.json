@@ -1,0 +1,47 @@
+{
+  "id": "B365-110",
+  "title": "No link to the store from a delivered order",
+  "type": "bug",
+  "feature": "F-15",
+  "priority": "P2",
+  "blocked": "Sherwin or the team to test on staging",
+  "description": "Team QA on M-51 (Dec 30): no link to the store page from the delivered order, and reviews cannot be read. The store page said reviews, but only star ratings are public.",
+  "acceptance": [
+    "View store opens the store page, and the page says ratings. Public written reviews wait for a decision from Sherwin"
+  ],
+  "phase": "test",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2027-01-01T15:12:21.474Z",
+      "note": ""
+    },
+    {
+      "phase": "plan",
+      "harness": "claude-code",
+      "at": "2027-01-01T15:12:32.605Z",
+      "note": ""
+    },
+    {
+      "phase": "build",
+      "harness": "claude-code",
+      "at": "2027-01-01T15:12:32.655Z",
+      "note": ""
+    },
+    {
+      "phase": "review",
+      "harness": "claude-code",
+      "at": "2027-01-01T15:12:32.706Z",
+      "note": ""
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2027-01-01T15:12:32.759Z",
+      "note": "Automated tests pass; waits for Sherwin or the team on staging"
+    }
+  ],
+  "created": "2027-01-01T15:12:21.474Z",
+  "updated": "2027-01-01T15:12:32.812Z"
+}

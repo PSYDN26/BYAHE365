@@ -27,6 +27,14 @@ class WriteSwTest(unittest.TestCase):
         self.assertIn("firebase-messaging-compat.js", text)
         self.assertIn("/#/orders/", text)
 
+    def test_tap_listener_comes_before_the_sdk(self):
+        # The SDK stops listeners added after its own, so a tap would do nothing.
+        text = write_web_sw.render(FULL)
+        self.assertLess(text.index("'notificationclick'"), text.index("importScripts("))
+        for app in ("customer", "web"):
+            page = pathlib.Path(__file__).parents[2] / "apps" / app / "web" / "index.html"
+            self.assertIn("byaheOpen", page.read_text())
+
     def test_main_writes_and_removes(self):
         with tempfile.TemporaryDirectory() as d:
             env = pathlib.Path(d, "env.json")

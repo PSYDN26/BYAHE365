@@ -396,13 +396,23 @@ class SupabaseOrderRepository implements OrderRepository {
 
   Future<List<Order>> _withItems(List<Order> orders) async {
     if (orders.isEmpty) return orders;
-    final rows = await _food
-        .from('order_items')
-        .select(
-          'id, order_id, menu_item_id, name, unit_price_centavos, qty, '
-          'is_available, list_price_centavos, discount_percent, added_later',
-        )
-        .inFilter('order_id', [for (final o in orders) o.id]);
+    // 100 orders at a time: the ids go in the web address, which has a limit.
+    final rows = [
+      for (final part in await Future.wait([
+        for (var i = 0; i < orders.length; i += 100)
+          _food
+              .from('order_items')
+              .select(
+                'id, order_id, menu_item_id, name, unit_price_centavos, qty, '
+                'is_available, list_price_centavos, discount_percent, '
+                'added_later',
+              )
+              .inFilter('order_id', [
+                for (final o in orders.skip(i).take(100)) o.id,
+              ]),
+      ]))
+        ...part,
+    ];
     final byOrder = <String, List<OrderItem>>{};
     for (final r in rows) {
       (byOrder[r['order_id'] as String] ??= []).add(OrderItem.fromRow(r));
@@ -449,6 +459,30 @@ class SupabaseOrderRepository implements OrderRepository {
         .order('placed_at', ascending: true),
   );
 
+  /// A name is a help, not a must: the history still opens without it.
+  Future<Map<String, String>> _customerNames(
+    String storeId,
+    DateTime from,
+    DateTime to,
+  ) async {
+    try {
+      final rows = await _food.rpc<List<dynamic>>(
+        'store_customer_names',
+        params: {
+          'p_store': storeId,
+          'p_from': from.toUtc().toIso8601String(),
+          'p_to': to.toUtc().toIso8601String(),
+        },
+      );
+      return {
+        for (final r in rows.cast<Map<String, dynamic>>())
+          r['order_id'] as String: r['customer_name'] as String,
+      };
+    } on Exception catch (_) {
+      return const {};
+    }
+  }
+
   @override
   Future<List<Order>> storeHistory(
     String storeId, {
@@ -456,6 +490,7 @@ class SupabaseOrderRepository implements OrderRepository {
     required DateTime to,
   }) async {
     try {
+      final names = _customerNames(storeId, from, to);
       final rows = await _food
           .from('orders')
           .select(_orderCols)
@@ -465,7 +500,11 @@ class SupabaseOrderRepository implements OrderRepository {
           .lt('placed_at', to.toUtc().toIso8601String())
           .order('placed_at', ascending: false)
           .limit(500);
-      return [for (final r in rows) Order.fromRow(r)];
+      final byId = await names;
+      return await _withItems([
+        for (final r in rows)
+          Order.fromRow({...r, 'customer_name': byId[r['id']]}),
+      ]);
     } on PostgrestException catch (_) {
       throw const UnexpectedFailure('Could not load past orders.');
     } on Exception catch (_) {

@@ -51,6 +51,8 @@ Deno.test("a missed call replaces the ringing alert", () => {
 Deno.test("a new order uses the voice channel, other alerts do not", () => {
   const m = buildMessage({ ...base, alert: true, data: { sound: "new_order" } });
   assertEquals(m.android.notification.channel_id, "byahe_new_order");
+  // Order steps and chat pop up on the screen too (B365-104).
+  assertEquals(buildMessage({ ...base }).android.notification.channel_id, "byahe_updates");
   assertEquals(m.android.notification.sound, "new_order");
   assertEquals(m.apns.payload.aps.sound, "alert.caf");
 });

@@ -1,0 +1,47 @@
+{
+  "id": "B365-111",
+  "title": "Order history has no customer or order details",
+  "type": "bug",
+  "feature": "F-09",
+  "priority": "P2",
+  "blocked": "Sherwin or the team to test on staging",
+  "description": "Team QA on M-33 (Dec 29): order history only shows the order number, without customer names or order details.",
+  "acceptance": [
+    "History shows the first name and last initial, the items, and opens the whole order"
+  ],
+  "phase": "test",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2027-01-01T15:12:21.544Z",
+      "note": ""
+    },
+    {
+      "phase": "plan",
+      "harness": "claude-code",
+      "at": "2027-01-01T15:12:32.864Z",
+      "note": ""
+    },
+    {
+      "phase": "build",
+      "harness": "claude-code",
+      "at": "2027-01-01T15:12:32.920Z",
+      "note": ""
+    },
+    {
+      "phase": "review",
+      "harness": "claude-code",
+      "at": "2027-01-01T15:12:32.976Z",
+      "note": ""
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2027-01-01T15:12:33.032Z",
+      "note": "Automated tests pass; waits for Sherwin or the team on staging"
+    }
+  ],
+  "created": "2027-01-01T15:12:21.544Z",
+  "updated": "2027-01-01T15:12:33.088Z"
+}

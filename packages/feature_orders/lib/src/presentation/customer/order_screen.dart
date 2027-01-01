@@ -13,6 +13,7 @@ import 'package:feature_orders/src/presentation/customer/item_change.dart';
 import 'package:feature_orders/src/presentation/customer/rate_store_card.dart';
 import 'package:feature_orders/src/presentation/deposit_qr.dart';
 import 'package:feature_orders/src/presentation/merchant/live_orders_screen.dart';
+import 'package:feature_orders/src/presentation/order_routes.dart';
 import 'package:feature_orders/src/presentation/order_times.dart';
 import 'package:feature_orders/src/presentation/rider/route_card.dart';
 import 'package:feature_orders/src/presentation/support_screens.dart';
@@ -174,10 +175,14 @@ class OrderDetail extends ConsumerWidget {
             iconColor: context.colors.orangeText,
             textColor: warmText,
             title: 'Large order: deposit ${o.deposit.format()}',
-            text:
-                'Pay the deposit to the store and add proof in the chat. '
-                'The store checks it, then starts your order. Without a '
-                'deposit the order is cancelled after 30 minutes.',
+            text: worker
+                ? 'The customer pays this to you first and sends the proof in '
+                      'the chat. No approved QR on your Store page? Send your '
+                      'payment details in the chat. Without a deposit the '
+                      'order is cancelled after 30 minutes.'
+                : 'Pay the deposit to the store and add proof in the chat. '
+                      'The store checks it, then starts your order. Without a '
+                      'deposit the order is cancelled after 30 minutes.',
           ),
         if (o.status == OrderStatus.awaitingDeposit && !worker)
           DepositQrCard(orderId: o.id),
@@ -228,6 +233,17 @@ class OrderDetail extends ConsumerWidget {
           ),
         ),
         if (!worker) RateStoreCard(order: o),
+        if (!worker && o.storeId != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: ActionButton(
+              key: const Key('order-view-store'),
+              label: 'View store',
+              icon: Icons.storefront_rounded,
+              variant: ActionButtonVariant.outline,
+              onPressed: () async => context.push(OrderPaths.store(o.storeId!)),
+            ),
+          ),
         if (!worker)
           Padding(
             padding: const EdgeInsets.only(bottom: 12),

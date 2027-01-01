@@ -92,7 +92,7 @@ Nothing is sent until these exist. Order and chat events still queue in
    web-deploy before the web builds) writes `web/firebase-messaging-sw.js`
    from those env values, and removes it while they are empty.
 7. Android: nothing more (the apps pass the Firebase values in code, so no
-   `google-services.json`). Channels `byahe_alert` / `byahe_default` exist.
+   `google-services.json`). Channels `byahe_alert` / `byahe_updates` exist.
 8. iOS (on the Mac, once): Xcode → Runner → Signing & Capabilities → add
    "Push Notifications" (writes `aps-environment` in Runner.entitlements).
    `remote-notification` background mode is already in Info.plist.
