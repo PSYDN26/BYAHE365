@@ -22,8 +22,14 @@
       "harness": "claude-code",
       "at": "2026-12-25T01:05:33.247Z",
       "note": "Recorded as ready for retest. Fixed and deployed to staging. Not yet confirmed on a phone."
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2027-01-01T09:13:07.054Z",
+      "note": "Checked 2027-01-01: All, Food and Pasalubong work in the browser run. The search did not find dishes by name, fixed in B365-099. M-20 is the test for both"
     }
   ],
   "created": "2026-12-25T01:05:33.247Z",
-  "updated": "2026-12-25T01:05:33.247Z"
+  "updated": "2027-01-01T09:13:07.054Z"
 }
