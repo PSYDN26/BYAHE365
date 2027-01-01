@@ -5,6 +5,7 @@ import 'package:byahe_ui/byahe_ui.dart';
 import 'package:feature_profile/feature_profile.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 const _east = '1705205051';
@@ -65,6 +66,17 @@ class _Gps implements LocationSource {
   @override
   Future<bool> openSettings(LocationProblemKind kind) async => true;
 }
+
+/// The person said no to the location question.
+class _NoGps implements LocationSource {
+  @override
+  Future<LocationResult> current() async =>
+      const LocationProblem(LocationProblemKind.denied);
+  @override
+  Future<bool> openSettings(LocationProblemKind kind) async => true;
+}
+
+late _Addresses _saved;
 
 /// Each way to set the pin, and the latitude it must end at.
 final Map<String, (double, Future<void> Function(WidgetTester))> _ways = {
@@ -330,4 +342,140 @@ void main() {
       expect(find.text('Enter the house number and street.'), findsNothing);
     });
   }
+
+  // B365-101: no phone location anywhere in these flows.
+  Future<List<(String, String?, String?)>> openFind(
+    WidgetTester tester,
+    Future<List<PlaceHit>> Function() answer, {
+    bool fill = true,
+  }) async {
+    tester.view.physicalSize = const Size(1080, 3600);
+    addTearDown(tester.view.reset);
+    final asked = <(String, String?, String?)>[];
+    final router = GoRouter(
+      initialLocation: '/new',
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, _) => const Text('START'),
+          routes: [
+            GoRoute(path: 'new', builder: (_, _) => const AddressFormScreen()),
+          ],
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          placeRepositoryProvider.overrideWithValue(_Places()),
+          addressRepositoryProvider.overrideWithValue(_saved = _Addresses()),
+          myAddressesProvider.overrideWith((ref) async => const []),
+          serviceAreaProvider.overrideWith((ref) => null),
+          pinLocationSourceProvider.overrideWithValue(_NoGps()),
+          barangayCenterProvider.overrideWithValue((code) async => _spot),
+          addressFinderProvider.overrideWithValue((
+            text, {
+            barangayCode,
+            landmark,
+            near,
+          }) {
+            asked.add((text, barangayCode, landmark));
+            return answer();
+          }),
+          pinAddressProvider.overrideWithValue((at) async => _at()),
+        ],
+        child: MaterialApp.router(
+          theme: buildByaheTheme(),
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    if (fill) {
+      await tester.tap(find.text('City / town'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('City of Calapan').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Barangay'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('San Vicente East').last);
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('address-street')),
+        '45 Rizal St.',
+      );
+    }
+    await tester.tap(find.byKey(const Key('find-address')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 600));
+    return asked;
+  }
+
+  const rizal = PlaceHit(
+    id: 'w1',
+    name: 'J.P. Rizal Street',
+    point: LatLng(13.4120, 121.1806),
+    source: 'street',
+  );
+
+  testWidgets('typed address: pick one, confirm the pin, save', (tester) async {
+    final asked = await openFind(
+      tester,
+      () async => const [
+        rizal,
+        PlaceHit(id: 'n9', name: 'Test Bakery', point: _spot),
+      ],
+    );
+    expect(asked, [('45 Rizal St.', _east, null)]);
+    await tester.tap(find.byKey(const Key('address-choice-w1')));
+    await tester.pumpAndSettle(const Duration(milliseconds: 600));
+    expect(find.textContaining('The pin is on J.P. Rizal'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('pin-use-spot')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('find-address')), findsNothing);
+    await tester.tap(find.text('Save address'));
+    await tester.pumpAndSettle();
+    expect(find.text('START'), findsOneWidget);
+    final saved = _saved.saved.single;
+    expect(saved.street, '45 Rizal St.', reason: 'typed text stays');
+    expect(saved.barangayCode, _east);
+    expect(saved.lat, closeTo(13.4120, 1e-4));
+  });
+
+  testWidgets('one match opens the map; leaving the map sets no pin', (
+    tester,
+  ) async {
+    await openFind(tester, () async => const [rizal]);
+    expect(find.byKey(const Key('pin-use-spot')), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Required'), findsOneWidget);
+  });
+
+  testWidgets('no match opens the map at the barangay and says so', (
+    tester,
+  ) async {
+    await openFind(tester, () async => const []);
+    expect(find.textContaining('could not find this address'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('pin-my-location')));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.byKey(const Key('pin-location-problem')), findsOneWidget);
+    expect(find.byKey(const Key('pin-use-spot')), findsOneWidget);
+  });
+
+  testWidgets('offline: a message, and no map', (
+    tester,
+  ) async {
+    await openFind(tester, () async => throw Exception('offline'));
+    expect(find.textContaining('could not search now'), findsOneWidget);
+    expect(find.byKey(const Key('pin-use-spot')), findsNothing);
+  });
+
+  testWidgets('nothing typed: says what to fill first', (tester) async {
+    final asked = await openFind(tester, () async => const [], fill: false);
+    expect(asked, isEmpty);
+    expect(find.byKey(const Key('find-address-problem')), findsOneWidget);
+  });
 }

@@ -295,6 +295,11 @@ jobs:
             curl -fsS -X POST "https://api.supabase.com/v1/projects/$PROJECT_REF/database/query" \
               -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" -d "$body" | jq -c '.[]'
           }
+          echo "== quotes and orders of the last 14 days by service (order_fee_differs must be 0)"
+          q "select f.service, f.parcel_size, count(*) as quotes, min(f.distance_m) as shortest_m, max(f.distance_m) as longest_m, max(f.created_at) as newest, count(o.id) as orders, count(*) filter (where o.delivery_fee_centavos <> f.fee_centavos) as order_fee_differs from core.fee_quotes f left join food.orders o on o.quote_id = f.id where f.created_at > now() - interval '14 days' group by 1, 2 order by 1, 2"
+          echo "== map data, and the time of a street search (B365-101)"
+          q "select (select count(*) from core.osm_streets) as streets, (select count(distinct lower(name)) from core.osm_streets) as street_names, (select count(*) from core.osm_house_numbers) as house_numbers, (select count(*) from core.osm_places) as places"
+          q "with t as materialized (select clock_timestamp() as a), r as materialized (select count(*) as n, string_agg(f.name || ' (' || f.subtitle || ')', '; ') as found from t, core.find_address('45 rizal street', '1705205051') f), w as materialized (select count(*) as n from r, core.find_address('rizal') f) select r.n, r.found, w.n as n_all, round(extract(epoch from clock_timestamp() - t.a) * 1000) as both_ms from t, r, w"
           echo "== quotes made in the last 6 h"
           q "select count(*) as quotes, count(distinct user_id) as users, max(created_at) as newest from core.fee_quotes where created_at > now() - interval '6 hours'"
           echo "== order-place answers in the last 6 h, by code and reason"

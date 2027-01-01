@@ -1,0 +1,36 @@
+{
+  "id": "B365-099",
+  "title": "Search does not find a dish by its name",
+  "type": "bug",
+  "feature": "F-04",
+  "priority": "P1",
+  "blocked": "Sherwin to run M-20 with the new Customer APK",
+  "description": "",
+  "acceptance": [
+    "Typing a dish or souvenir name shows the stores that have it (M-20)",
+    "When Food or Pasalubong does not load, the search says so and offers Try again"
+  ],
+  "phase": "test",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2027-01-01T08:56:52.417Z",
+      "note": ""
+    },
+    {
+      "phase": "build",
+      "harness": "claude-code",
+      "at": "2027-01-01T08:57:24.971Z",
+      "note": "Started from the Dec 30 QA handoff"
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2027-01-01T09:09:08.470Z",
+      "note": "Dish search and load problems. Checked: 5 search tests, all widget tests, browser run with made-up data, and the same menu query on staging"
+    }
+  ],
+  "created": "2027-01-01T08:56:52.417Z",
+  "updated": "2027-01-01T09:09:08.513Z"
+}

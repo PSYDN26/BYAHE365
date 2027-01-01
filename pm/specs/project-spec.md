@@ -1,8 +1,8 @@
 ---
 title: Project spec
-version: 0.24.0
-updated: 2026-12-30
-checksum: 236596333ef6
+version: 0.25.0
+updated: 2027-01-01
+checksum: 1e23a5d5e8ee
 ---
 # Project spec
 
@@ -105,6 +105,7 @@ Customers find a store, fill a cart and pay cash on delivery.
 Acceptance:
 
 - One search covers food and pasalubong.
+- The search also finds a store by the name of a dish or souvenir it has now.
 - An order moves from placed to delivered, and every side sees the same status.
 - When an item is missing, the total drops and the customer sees which item.
 - The customer can then replace it, add items or continue without it, one time per order, after a message to ask the store first. The store checks the new items, and that check accepts the order. Riders see only the final list.
@@ -131,6 +132,7 @@ Pins, road routes and service areas decide what can be delivered and for how muc
 Acceptance:
 
 - "Use my current location" puts a pin that the person still confirms.
+- Without the phone's location, a typed street and barangay (or a landmark) give spots to choose from, and the person confirms the pin on the map (D63). An order never goes without a pin.
 - The map shows the street, barangay and city under the pin while it moves, and the pin fills the address fields (D48). House numbers are typed.
 - A pin and a barangay that do not go together cannot be saved, in the app and on the server (150 m margin at barangay edges).
 - A point outside the service area is refused with a clear message.
@@ -301,6 +303,7 @@ Claude's picks (change on Sherwin's word): a voucher code is 4 to 20 letters or 
 
 ## Change log
 
+- **0.25.0** (2027-01-01, claude-code): F-04 dish search, F-06 find a typed address (D63)
 - **0.24.0** (2026-12-30, claude-code): D61 fixed delivery fees, no percentage
 - **0.23.0** (2026-12-30, claude-code): F-02 one login per app, F-09 windows over the POS (D60)
 - **0.22.0** (2026-12-30, claude-code): F-17 terms and policies open inside every app

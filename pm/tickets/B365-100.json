@@ -1,0 +1,36 @@
+{
+  "id": "B365-100",
+  "title": "A failed photo upload throws the photo away",
+  "type": "bug",
+  "feature": "F-03",
+  "priority": "P1",
+  "blocked": "Sherwin to run M-14 with the new APKs",
+  "description": "",
+  "acceptance": [
+    "After a failed upload, Try again sends the same photo, with no new ID photo or live selfie (M-14)",
+    "With no connection the person sees a message"
+  ],
+  "phase": "test",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2027-01-01T08:56:52.471Z",
+      "note": ""
+    },
+    {
+      "phase": "build",
+      "harness": "claude-code",
+      "at": "2027-01-01T08:57:25.017Z",
+      "note": "Started from the Dec 30 QA handoff"
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2027-01-01T09:09:08.556Z",
+      "note": "Photo kept after a failed upload, and a message when there is no connection. Checked: widget test (fail twice, then sent, same photo)"
+    }
+  ],
+  "created": "2027-01-01T08:56:52.471Z",
+  "updated": "2027-01-01T09:09:08.598Z"
+}

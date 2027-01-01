@@ -6,21 +6,32 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
 
-/// Place search for the pin picker (ENH-003): `core.search_places`, our own
-/// index from OpenStreetMap. No paid map API. Private saved addresses are
-/// never part of it.
-final placeSearchProvider = Provider<PlaceSearcher>((ref) {
+/// Finds spots for a typed address (`core.find_address`), best first. Throws
+/// on network errors.
+typedef AddressFinder = Future<List<PlaceHit>> Function(
+  String text, {
+  String? barangayCode,
+  String? landmark,
+  LatLng? near,
+});
+
+/// Streets, mapped house numbers and places from our own index of
+/// OpenStreetMap (B365-101). No paid map API, and the phone's location is not
+/// needed. Private saved addresses are never part of it.
+final addressFinderProvider = Provider<AddressFinder>((ref) {
   final client = ref.watch(supabaseClientProvider);
-  return (query, near) async {
+  return (text, {barangayCode, landmark, near}) async {
     try {
       final rows = await client
           .schema('core')
           .rpc<List<dynamic>>(
-            'search_places',
+            'find_address',
             params: {
-              'p_query': query,
-              'p_lat': near.latitude,
-              'p_lng': near.longitude,
+              'p_text': text,
+              'p_barangay': barangayCode,
+              'p_landmark': landmark,
+              'p_lat': near?.latitude,
+              'p_lng': near?.longitude,
               'p_limit': 8,
             },
           );
@@ -32,6 +43,12 @@ final placeSearchProvider = Provider<PlaceSearcher>((ref) {
       throw const NetworkFailure();
     }
   };
+});
+
+/// The search field of the pin picker (ENH-003): places and streets.
+final placeSearchProvider = Provider<PlaceSearcher>((ref) {
+  final find = ref.watch(addressFinderProvider);
+  return (query, near) => find(query, near: near);
 });
 
 /// Active delivery areas for early pin checks (ENH-002). Null when they cannot

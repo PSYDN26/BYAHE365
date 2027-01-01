@@ -1,8 +1,8 @@
 ---
 title: Tech spec
-version: 0.3.0
-updated: 2026-12-30
-checksum: 63e45d8d4472
+version: 0.3.1
+updated: 2027-01-01
+checksum: 786ff739db61
 ---
 # Tech spec
 
@@ -22,7 +22,7 @@ The stack and the rules for changing it. `AGENTS.md` holds the hard rules, the c
 | Routes and fees | OSRM on Cloudflare Containers | D22, D35 |
 | Web hosting | Cloudflare Pages | D35 |
 | Place search | Our own OpenStreetMap index in Supabase | 2026-12-22 |
-| Push | Firebase Cloud Messaging. The code is ready, and the project is not made yet | D7 |
+| Push | Firebase Cloud Messaging. On for staging (Android and web, project `byahe365`, B365-044). iPhone waits for the APNs key and CallKit (B365-067), which need the Apple team. Real phones still to be tested (M-36, M-40, M-43) | D7 |
 | Face match | YuNet (MIT) and SFace (Apache-2.0) from the OpenCV model zoo, run by our own small WebAssembly engine (`tools/face-engine`) in the Edge Function `kyc-face-check`. No paid service, no pictures to an AI company. `screen_brightness` (MIT) for the color step | Built, limits to be tuned |
 | In-app calls | WebRTC with Cloudflare TURN. Built (B365-033). Android rings while closed through our own native code in `byahe_notify`, no extra package; iPhone needs CallKit (B365-067) | Built |
 
@@ -61,6 +61,7 @@ The stack and the rules for changing it. `AGENTS.md` holds the hard rules, the c
 
 ## Change log
 
+- **0.3.1** (2027-01-01, claude-code): Firebase is on for staging; iPhone push waits
 - **0.3.0** (2026-12-30, claude-code): Face match engine
 - **0.2.1** (2026-12-29, claude-code): iPhone ringing is ticket B365-067
 - **0.2.0** (2026-12-29, claude-code): In-app calls are built; Android ringing is native

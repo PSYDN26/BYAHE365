@@ -118,6 +118,27 @@ class SupabaseStoreRepository implements StoreRepository {
   });
 
   @override
+  Future<Map<String, List<String>>> findDishes(String query) =>
+      _guard(() async {
+        // % and _ are search signs in ilike, and * means % to PostgREST.
+        final q = query.replaceAll(RegExp(r'[%_*\\]'), ' ').trim();
+        if (q.length < 2) return const {};
+        final rows = await _food
+            .from('menu_items')
+            .select('store_id, name, stores!inner(status)')
+            .eq('is_available', true)
+            .eq('stores.status', 'live')
+            .ilike('name', '%$q%')
+            .order('name', ascending: true)
+            .limit(300);
+        final found = <String, List<String>>{};
+        for (final r in rows) {
+          (found[r['store_id'] as String] ??= []).add(r['name'] as String);
+        }
+        return found;
+      });
+
+  @override
   Future<Store?> myStore() => _guard(() async {
     final uid = _client.auth.currentUser?.id;
     if (uid == null) throw const AuthFailure();

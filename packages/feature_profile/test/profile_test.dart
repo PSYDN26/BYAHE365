@@ -182,6 +182,23 @@ class _Step1 implements KycRepository {
   }
 }
 
+class _Offline extends _Step1 {
+  _Offline(super.result);
+  bool online = false;
+  final List<Uint8List> photos = [];
+
+  @override
+  Future<String> submit(
+    KycDocType type,
+    Uint8List bytes, {
+    required String mimeType,
+  }) {
+    photos.add(bytes);
+    if (!online) throw const NetworkFailure();
+    return super.submit(type, bytes, mimeType: mimeType);
+  }
+}
+
 Future<void> _openStep1(WidgetTester tester, _Step1 repo) async {
   tester.view.physicalSize = const Size(1080, 3600);
   tester.view.devicePixelRatio = 2.5;
@@ -250,7 +267,7 @@ void main() {
   });
 
   testWidgets('add address form needs a map pin before saving', (tester) async {
-    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.physicalSize = const Size(1080, 2800);
     addTearDown(tester.view.reset);
     final addresses = _Addresses();
     final router = GoRouter(
@@ -409,6 +426,27 @@ void main() {
     expect(kyc.hints.single.containsKey('idNumber'), isFalse);
     expect(kyc.hints.single.toString(), isNot(contains('N0123456789')));
     expect(kyc.numbers.single, 'N0123456789');
+  });
+
+  testWidgets('a photo that did not arrive is kept and sent again', (
+    tester,
+  ) async {
+    final repo = _Offline('pass');
+    await _openStep1(tester, repo);
+    expect(find.byKey(const Key('unsent-government_id')), findsOneWidget);
+    expect(repo.photos, hasLength(1));
+    // Still no connection: the photo stays.
+    final again = find.byKey(const Key('send-again-government_id'));
+    await tester.tap(again);
+    await tester.pumpAndSettle();
+    expect(again, findsOneWidget);
+    repo.online = true;
+    await tester.tap(again);
+    await tester.pumpAndSettle();
+    expect(again, findsNothing);
+    expect(repo.photos, hasLength(3));
+    expect(identical(repo.photos.first, repo.photos.last), isTrue);
+    expect(repo.calls, contains('faces'));
   });
 
   testWidgets('documents page shows an approval without a manual refresh', (

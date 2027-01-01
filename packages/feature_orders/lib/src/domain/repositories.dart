@@ -7,6 +7,10 @@ abstract interface class StoreRepository {
   Future<Store> store(String id);
   Future<Menu> menu(String storeId);
 
+  /// Available menu items whose name has [query] in it, by store id
+  /// (B365-099). Also of stores that are not live: match with [liveStores].
+  Future<Map<String, List<String>>> findDishes(String query);
+
   /// The signed-in merchant's store, or null if not set up yet.
   Future<Store?> myStore();
   Future<String> createMyStore({

@@ -1,0 +1,36 @@
+{
+  "id": "B365-101",
+  "title": "Find the typed address on the map, without GPS",
+  "type": "feature",
+  "feature": "F-06",
+  "priority": "P1",
+  "blocked": "Sherwin to run M-116 with the new Customer APK",
+  "description": "",
+  "acceptance": [
+    "With location refused, a typed street and barangay lead to a suggested spot the person confirms",
+    "The pin rules (D48) and the service area check do not change"
+  ],
+  "phase": "test",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2027-01-01T08:56:52.527Z",
+      "note": ""
+    },
+    {
+      "phase": "build",
+      "harness": "claude-code",
+      "at": "2027-01-01T08:57:25.062Z",
+      "note": "Started from the Dec 30 QA handoff"
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2027-01-01T09:09:08.644Z",
+      "note": "Typed address search. Checked: 19 pgTAP tests, 5 widget tests, browser run with made-up data"
+    }
+  ],
+  "created": "2027-01-01T08:56:52.527Z",
+  "updated": "2027-01-01T09:09:08.688Z"
+}

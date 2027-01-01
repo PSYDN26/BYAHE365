@@ -99,6 +99,10 @@ class _KycScreenState extends ConsumerState<KycScreen> {
   bool _faceRunning = false;
   bool _faceFailed = false;
 
+  /// Photos that did not arrive, with the way to send the same one again. A
+  /// live selfie or ID photo is not taken twice for a bad connection.
+  final Map<KycDocType, Future<void> Function()> _unsent = {};
+
   @override
   void initState() {
     super.initState();
@@ -149,6 +153,7 @@ class _KycScreenState extends ConsumerState<KycScreen> {
         mimeType: photo.mimeType,
       );
       _faceFailed = false;
+      if (mounted) setState(() => _unsent.remove(type));
       _reload();
       messenger.showSnackBar(
         SnackBar(
@@ -169,6 +174,18 @@ class _KycScreenState extends ConsumerState<KycScreen> {
         ),
       );
     } on AppFailure catch (f) {
+      if (mounted) {
+        setState(
+          () => _unsent[type] = () => _send(
+            messenger,
+            type,
+            photo,
+            live: live,
+            read: read,
+            askStaff: askStaff,
+          ),
+        );
+      }
       messenger.showSnackBar(SnackBar(content: Text(f.message)));
     }
   }
@@ -440,6 +457,7 @@ class _KycScreenState extends ConsumerState<KycScreen> {
                       latest: sent.where((d) => d.type == type).firstOrNull,
                       verified: identity?.done ?? false,
                       onUpload: () => _upload(type),
+                      onSendAgain: _unsent[type],
                     ),
                   if (needed.any((t) => !t.isIdentity)) ...[
                     const SizedBox(height: BSpace.sm),
@@ -461,6 +479,7 @@ class _KycScreenState extends ConsumerState<KycScreen> {
                       latest: sent.where((d) => d.type == type).firstOrNull,
                       locked: !papersOpen,
                       onUpload: () => _upload(type),
+                      onSendAgain: _unsent[type],
                     ),
                 ],
               ),
@@ -749,6 +768,7 @@ class _DocTile extends StatelessWidget {
     required this.type,
     required this.latest,
     required this.onUpload,
+    this.onSendAgain,
     this.verified = false,
     this.locked = false,
   });
@@ -762,6 +782,9 @@ class _DocTile extends StatelessWidget {
   /// Step 1 is not done, so the server refuses this paper.
   final bool locked;
   final Future<void> Function() onUpload;
+
+  /// The last photo did not arrive: sends the same photo again.
+  final Future<void> Function()? onSendAgain;
 
   @override
   Widget build(BuildContext context) {
@@ -806,39 +829,76 @@ class _DocTile extends StatelessWidget {
         border: status == KycStatus.rejected
             ? const Color(0xFFFECACA)
             : BColors.s100,
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            IconTile(icon, color: fg, background: bg, size: 40, iconSize: 16),
-            const SizedBox(width: BSpace.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(type.text, style: bText(14, weight: FontWeight.w800)),
-                  const SizedBox(height: 4),
-                  if (status == KycStatus.rejected)
-                    Text(
-                      text,
-                      style: bText(
-                        12,
-                        weight: FontWeight.w600,
-                        color: BColors.danger,
+            Row(
+              children: [
+                IconTile(
+                  icon,
+                  color: fg,
+                  background: bg,
+                  size: 40,
+                  iconSize: 16,
+                ),
+                const SizedBox(width: BSpace.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        type.text,
+                        style: bText(14, weight: FontWeight.w800),
                       ),
-                    )
-                  else
-                    Tag(text, background: bg, foreground: fg, size: 10),
+                      const SizedBox(height: 4),
+                      if (status == KycStatus.rejected)
+                        Text(
+                          text,
+                          style: bText(
+                            12,
+                            weight: FontWeight.w600,
+                            color: BColors.danger,
+                          ),
+                        )
+                      else
+                        Tag(text, background: bg, foreground: fg, size: 10),
+                    ],
+                  ),
+                ),
+                if (status != KycStatus.approved && !verified && !locked) ...[
+                  const SizedBox(width: BSpace.sm),
+                  ActionButton(
+                    label: status == null ? 'Upload' : 'Replace',
+                    expand: false,
+                    variant: status == null
+                        ? ActionButtonVariant.primary
+                        : ActionButtonVariant.outline,
+                    onPressed: onUpload,
+                  ),
                 ],
-              ),
+              ],
             ),
-            if (status != KycStatus.approved && !verified && !locked) ...[
-              const SizedBox(width: BSpace.sm),
+            if (onSendAgain != null && !locked && !verified) ...[
+              const SizedBox(height: BSpace.md),
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  'Your photo did not arrive. We kept it on this page, so you '
+                  'do not need to take it again.',
+                  key: Key('unsent-${type.wire}'),
+                  style: bText(
+                    12,
+                    weight: FontWeight.w700,
+                    color: BColors.danger,
+                    height: 1.4,
+                  ),
+                ),
+              ),
+              const SizedBox(height: BSpace.sm),
               ActionButton(
-                label: status == null ? 'Upload' : 'Replace',
-                expand: false,
-                variant: status == null
-                    ? ActionButtonVariant.primary
-                    : ActionButtonVariant.outline,
-                onPressed: onUpload,
+                key: Key('send-again-${type.wire}'),
+                label: 'Send the same photo again',
+                onPressed: onSendAgain,
               ),
             ],
           ],

@@ -63,6 +63,8 @@ class _StoreListState extends ConsumerState<StoreList> {
   }
 
   Widget _body(List<Store> all) {
+    final dishes = ref.watch(dishSearchProvider(_query));
+    final found = dishes.value ?? const <String, List<String>>{};
     final cats = [
       'All',
       ...{for (final s in all) ...s.categories},
@@ -70,7 +72,8 @@ class _StoreListState extends ConsumerState<StoreList> {
     final cat = _cat < cats.length ? _cat : 0;
     final list = [
       for (final s in all)
-        if ((cat == 0 || s.categories.contains(cats[cat])) && s.matches(_query))
+        if ((cat == 0 || s.categories.contains(cats[cat])) &&
+            (s.matches(_query) || found.containsKey(s.id)))
           s,
     ];
     return RefreshIndicator(
@@ -78,6 +81,12 @@ class _StoreListState extends ConsumerState<StoreList> {
       child: ListView(
         padding: EdgeInsets.zero,
         children: [
+          if (dishes.hasError)
+            _LoadProblem(
+              key: const Key('dish-search-problem'),
+              text: 'We could not search the menus. Store names still work.',
+              onRetry: () => ref.invalidate(dishSearchProvider(_query)),
+            ),
           if (cats.length > 1)
             ChipRow(
               cats,
@@ -89,7 +98,9 @@ class _StoreListState extends ConsumerState<StoreList> {
             const SizedBox(height: BSpace.lg),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: BSpace.lg),
-            child: list.isEmpty
+            child: list.isEmpty && dishes.isLoading
+                ? const _Searching()
+                : list.isEmpty
                 ? _NoStores(
                     icon: _kindIcon(widget.kind),
                     title: all.isEmpty
@@ -116,7 +127,11 @@ class _StoreListState extends ConsumerState<StoreList> {
                         padding: EdgeInsets.zero,
                         children: [
                           for (final s in list)
-                            _StoreCard(s, icon: _kindIcon(widget.kind)),
+                            _StoreCard(
+                              s,
+                              icon: _kindIcon(widget.kind),
+                              dishes: found[s.id],
+                            ),
                         ],
                       );
                     },
@@ -254,6 +269,45 @@ class _Header extends StatelessWidget {
   }
 }
 
+class _Searching extends StatelessWidget {
+  const _Searching();
+
+  @override
+  Widget build(BuildContext context) => const Padding(
+    padding: EdgeInsets.symmetric(vertical: 60),
+    child: Center(child: CircularProgressIndicator()),
+  );
+}
+
+/// A part of the results did not load: say so, never hide it.
+class _LoadProblem extends StatelessWidget {
+  const _LoadProblem({required this.text, required this.onRetry, super.key});
+
+  final String text;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 12, 8, 0),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(
+            text,
+            style: bText(
+              12,
+              weight: FontWeight.w700,
+              color: BColors.orangeText,
+              height: 1.4,
+            ),
+          ),
+        ),
+        TextButton(onPressed: onRetry, child: const Text('Try again')),
+      ],
+    ),
+  );
+}
+
 class _NoStores extends StatelessWidget {
   const _NoStores({
     required this.icon,
@@ -291,9 +345,12 @@ class _NoStores extends StatelessWidget {
 }
 
 class _StoreCard extends StatelessWidget {
-  const _StoreCard(this.store, {required this.icon});
+  const _StoreCard(this.store, {required this.icon, this.dishes});
 
   final Store store;
+
+  /// Menu items found by the search. Shown in place of the street.
+  final List<String>? dishes;
   final FaIconData icon;
 
   @override
@@ -308,6 +365,7 @@ class _StoreCard extends StatelessWidget {
       ),
     );
     final rating = store.ratingAvg;
+    final found = dishes;
     return Material(
       type: MaterialType.transparency,
       child: Ink(
@@ -386,18 +444,28 @@ class _StoreCard extends StatelessWidget {
                     const SizedBox(height: 4),
                     Row(
                       children: [
-                        const FaIcon(
-                          FontAwesomeIcons.locationDot,
+                        FaIcon(
+                          found == null
+                              ? FontAwesomeIcons.locationDot
+                              : FontAwesomeIcons.magnifyingGlass,
                           size: 10,
-                          color: BColors.s400,
+                          color: found == null ? BColors.s400 : BColors.green,
                         ),
                         const SizedBox(width: 4),
                         Expanded(
                           child: Text(
-                            store.street,
+                            found == null
+                                ? store.street
+                                : 'Has ${found.join(', ')}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: bText(11, color: BColors.s400),
+                            style: found == null
+                                ? bText(11, color: BColors.s400)
+                                : bText(
+                                    11,
+                                    weight: FontWeight.w700,
+                                    color: BColors.greenDark,
+                                  ),
                           ),
                         ),
                       ],
@@ -466,6 +534,9 @@ class _StoreSearchScreenState extends ConsumerState<StoreSearchScreen> {
     final food = ref.watch(liveStoresProvider(StoreKind.restaurant));
     final pasa = ref.watch(liveStoresProvider(StoreKind.pasalubong));
     final q = _text.text;
+    final dishes = ref.watch(dishSearchProvider(q.trim().toLowerCase()));
+    final found = dishes.value ?? const <String, List<String>>{};
+    bool hit(Store s) => s.matches(q) || found.containsKey(s.id);
     Widget body;
     if (food.hasError && pasa.hasError) {
       body = ErrorView(
@@ -481,23 +552,48 @@ class _StoreSearchScreenState extends ConsumerState<StoreSearchScreen> {
             'Food Delivery',
             FontAwesomeIcons.utensils,
             StoreKind.restaurant,
-            [...?food.value?.where((s) => s.matches(q))],
+            [...?food.value?.where(hit)],
           ),
         if (_filter != 1)
           (
             'Pasalubong',
             FontAwesomeIcons.gift,
             StoreKind.pasalubong,
-            [...?pasa.value?.where((s) => s.matches(q))],
+            [...?pasa.value?.where(hit)],
           ),
       ];
       final total = sections.fold<int>(0, (n, s) => n + s.$4.length);
+      // One service can fail or be slow while the other one shows.
+      final failed = [
+        if (_filter != 2 && food.hasError) 'Food',
+        if (_filter != 1 && pasa.hasError) 'Pasalubong',
+      ];
+      final waiting =
+          dishes.isLoading ||
+          (_filter != 2 && food.isLoading) ||
+          (_filter != 1 && pasa.isLoading);
       body = RefreshIndicator(
         onRefresh: _reload,
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 40),
           children: [
-            if (total == 0)
+            for (final name in failed)
+              _LoadProblem(
+                key: Key('search-problem-$name'),
+                text: '$name stores did not load.',
+                onRetry: () => unawaited(_reload().catchError((Object _) {})),
+              ),
+            if (dishes.hasError)
+              _LoadProblem(
+                key: const Key('dish-search-problem'),
+                text: 'We could not search the menus. Store names still work.',
+                onRetry: () => ref.invalidate(
+                  dishSearchProvider(q.trim().toLowerCase()),
+                ),
+              ),
+            if (total == 0 && waiting)
+              const _Searching()
+            else if (total == 0 && failed.isEmpty)
               _NoStores(
                 icon: FontAwesomeIcons.magnifyingGlass,
                 title: q.trim().isEmpty ? 'No stores yet' : 'Nothing found',
@@ -547,7 +643,8 @@ class _StoreSearchScreenState extends ConsumerState<StoreSearchScreen> {
                     childAspectRatio: 0.86,
                     padding: EdgeInsets.zero,
                     children: [
-                      for (final s in list) _StoreCard(s, icon: icon),
+                      for (final s in list)
+                        _StoreCard(s, icon: icon, dishes: found[s.id]),
                     ],
                   ),
                 ),

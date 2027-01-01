@@ -26,6 +26,20 @@ final menuProvider = FutureProvider.family<Menu, String>(
   (ref, storeId) => ref.watch(storeRepositoryProvider).menu(storeId),
 );
 
+/// Stores that have a dish or souvenir with this name (B365-099): store id to
+/// the names found. Waits until the person stops typing.
+// ignore: specify_nonobvious_property_types, Riverpod 3 has no public family type name.
+final dishSearchProvider = FutureProvider.autoDispose
+    .family<Map<String, List<String>>, String>((ref, query) async {
+      final q = query.trim();
+      if (q.length < 2) return const {};
+      var gone = false;
+      ref.onDispose(() => gone = true);
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      if (gone) return const {};
+      return ref.watch(storeRepositoryProvider).findDishes(q);
+    }, retry: (_, _) => null);
+
 /// Loads again when another person signs in, so one account never works with
 /// the store of the account before it in the same browser.
 final myStoreProvider = FutureProvider<Store?>((ref) {

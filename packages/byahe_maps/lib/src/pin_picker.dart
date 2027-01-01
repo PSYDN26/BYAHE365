@@ -25,8 +25,13 @@ class PinPickerScreen extends StatefulWidget {
     this.onReportPlace,
     this.addressAt,
     this.initialZoom,
+    this.startNote,
     super.key,
   });
+
+  /// Shown at the start in place of the general help, for example what the
+  /// pin was put on.
+  final String? startNote;
 
   /// Opens the "suggest a place" form at the current pin (ENH-004).
   final Future<void> Function(BuildContext context, LatLng at)? onSuggestPlace;
@@ -68,6 +73,7 @@ class PinPickerScreen extends StatefulWidget {
     Future<void> Function(BuildContext context, PlaceHit hit)? onReportPlace,
     PinAddressFinder? addressAt,
     double? initialZoom,
+    String? startNote,
   }) => Navigator.of(context).push<LatLng>(
     MaterialPageRoute(
       builder: (_) => PinPickerScreen(
@@ -81,6 +87,7 @@ class PinPickerScreen extends StatefulWidget {
         onReportPlace: onReportPlace,
         addressAt: addressAt,
         initialZoom: initialZoom,
+        startNote: startNote,
       ),
     ),
   );
@@ -221,7 +228,10 @@ class _PinPickerScreenState extends State<PinPickerScreen> {
         style: text,
       ),
       null => Text(
-        'Move the map so the pin is on your gate or door. Riders use this spot.',
+        widget.startNote ??
+            'Move the map so the pin is on your gate or door. Riders use this '
+                'spot.',
+        key: const Key('pin-help'),
         style: text,
       ),
     };

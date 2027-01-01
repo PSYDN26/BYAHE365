@@ -29,6 +29,11 @@ Future<T> _guard<T>(Future<T> Function() action) async {
     throw const UnexpectedFailure('Upload failed. Please try again.');
   } on AuthException {
     throw const AuthFailure();
+  } on AppFailure {
+    rethrow;
+  } on Exception {
+    // No connection or a timeout (B365-100: this was silent before).
+    throw const NetworkFailure();
   }
 }
 

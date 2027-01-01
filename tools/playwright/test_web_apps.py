@@ -534,6 +534,20 @@ class MockBackend:
             self.store_mode = None
             self._json(route, None)
             return
+        if name == "find_address":
+            self.address_searches = [*getattr(self, "address_searches", []), params]
+            self._json(
+                route,
+                [
+                    {"id": "w1", "name": "J.P. Rizal Street", "category": "street",
+                     "subtitle": "Street, Balite, City of Calapan",
+                     "lat": 13.412, "lng": 121.181, "distance_m": 120, "source": "street"},
+                    {"id": "n9", "name": "Test Bakery", "category": "bakery",
+                     "subtitle": "Bakery, Balite, City of Calapan",
+                     "lat": 13.4125, "lng": 121.1815, "distance_m": 160, "source": "osm"},
+                ],
+            )
+            return
         if name == "home_suggestions":
             self._json(
                 route,
@@ -1100,6 +1114,9 @@ class MockBackend:
             return
 
         if table == "psgc":
+            if "1705205000" in qs.get("parent_code", [""])[0]:
+                self._json(route, [{"code": "1705205002", "name": "Balite", "in_service": True}])
+                return
             self._json(
                 route,
                 [
@@ -1936,6 +1953,66 @@ class ByaheWebPlaywrightSuite(unittest.TestCase):
             page.wait_for_timeout(500)
             page.screenshot(path=str(SCREENSHOT_DIR / "17_merchant_pickup_order.png"))
             self._assert_clean(backend, cerrs, perrs)
+        finally:
+            ctx.close()
+
+    def test_11_customer_dish_search_and_typed_address(self) -> None:
+        """B365-099 a dish finds its store; B365-101 a typed address finds a spot, no GPS."""
+        ctx, page, backend, cerrs, perrs = self._open_page(
+            self.customer_server.url, viewport={"width": 390, "height": 1100}
+        )
+        try:
+            click_semantics(page, "Log in", exact=True)
+            wait_for_text(page, "Log in to your Byahe365 account")
+            fill_input_by_index(page, 0, "09171234567")
+            fill_input_by_index(page, 1, "TestPass123")
+            click_semantics(page, "Log in", exact=True)
+            wait_for_text(page, "Food. Local meals")
+            click_semantics(page, "Search food and pasalubong")
+            wait_for_text(page, "Mindoro Delights")
+            fill_input_by_index(page, 0, "inasal")
+            wait_for_text(page, "Has Chicken Inasal")
+            page.wait_for_timeout(500)
+            assert "Mindoro Delights" not in semantics_text(page), "a store without the dish shows"
+            page.screenshot(path=str(SCREENSHOT_DIR / "18_customer_dish_search.png"))
+
+            click_semantics(page, "Back", exact=True)
+            click_semantics(page, "Profile")
+            wait_for_text(page, "Addresses")
+            click_semantics(page, "Manage", exact=True)
+            wait_for_text(page, "Saved addresses")
+            click_semantics(page, "Add address")
+            wait_for_text(page, "Find this address on the map")
+            click_semantics(page, "City / town")
+            click_semantics(page, "City of Calapan")
+            click_semantics(page, "Barangay", exact=True)
+            click_semantics(page, "Balite", exact=True)
+            page.wait_for_timeout(300)
+            fill_input_by_index(page, 0, "45 Rizal St.")
+            page.screenshot(path=str(SCREENSHOT_DIR / "19_customer_typed_address.png"))
+            click_semantics(page, "Find this address on the map")
+            wait_for_text(page, "Which one is nearest to you?")
+            page.wait_for_timeout(400)
+            page.screenshot(path=str(SCREENSHOT_DIR / "20_customer_address_choices.png"))
+            click_semantics(page, "J.P. Rizal Street")
+            wait_for_text(page, "The pin is on J.P. Rizal Street")
+            page.wait_for_timeout(900)
+            shot = str(SCREENSHOT_DIR / "21_customer_address_map.png")
+            page.screenshot(path=shot)
+            click_semantics(page, "Use this spot", exact=True)
+            wait_for_text(page, "Pinned")
+            asked = backend.address_searches[-1]
+            assert asked["p_text"] == "45 Rizal St." and asked["p_barangay"] == "1705205002", asked
+            self._assert_clean(backend, cerrs, perrs)
+            self._record(
+                "customer_dish_search_and_typed_address",
+                "apps/customer",
+                passed=True,
+                console_errors=cerrs,
+                page_errors=perrs,
+                forbidden_calls=backend.forbidden_calls,
+                screenshot=shot,
+            )
         finally:
             ctx.close()
 

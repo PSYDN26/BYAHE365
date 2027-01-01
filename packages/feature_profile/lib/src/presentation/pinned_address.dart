@@ -25,6 +25,7 @@ Future<LatLng?> pickPinOnMap(
   WidgetRef ref, {
   LatLng? initial,
   double? initialZoom,
+  String? startNote,
   String title = 'Pin the exact spot',
   bool startWithMyLocation = false,
   LocationSource? locationSource,
@@ -35,6 +36,7 @@ Future<LatLng?> pickPinOnMap(
     context,
     initial: initial,
     initialZoom: initialZoom,
+    startNote: startNote,
     title: title,
     startWithMyLocation: startWithMyLocation,
     locationSource: locationSource ?? ref.read(pinLocationSourceProvider),
@@ -254,9 +256,111 @@ class _PinnedAddressFieldsState extends ConsumerState<PinnedAddressFields> {
     }
   }
 
+  bool _finding = false;
+  String? _findProblem;
+
+  /// Looks for the typed address in our own map data and opens the map there
+  /// (B365-101). It only suggests: the person moves the map and confirms.
+  Future<void> _find() async {
+    if (_finding) return;
+    final street = _c.street.text.trim();
+    final landmark = _c.landmark.text.trim();
+    if (_c.barangayCode == null || (street.length < 2 && landmark.length < 2)) {
+      setState(
+        () => _findProblem = 'Choose the barangay and type the street first.',
+      );
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _finding = true;
+      _findProblem = null;
+    });
+    List<PlaceHit>? hits;
+    try {
+      hits = await ref.read(addressFinderProvider)(
+        street,
+        barangayCode: _c.barangayCode,
+        landmark: landmark.isEmpty ? null : landmark,
+      );
+    } on Object {
+      // Told below. The map still works by hand.
+    }
+    if (!mounted) return;
+    setState(() {
+      _finding = false;
+      if (hits == null) {
+        _findProblem = 'We could not search now. Try again, or use Pin on map.';
+      }
+    });
+    if (hits == null) return;
+    if (hits.isEmpty) {
+      return _pick(
+        note:
+            'We could not find this address on the map. Search a landmark '
+            'near it, or move the map so the pin is on the gate or door.',
+      );
+    }
+    final hit = hits.length == 1 ? hits.single : await _choose(hits);
+    if (hit == null || !mounted) return;
+    await _openMap(
+      hit.point,
+      18,
+      'The pin is on ${hit.name}. Move the map so the pin is on the exact '
+      'gate or door, then tap "Use this spot".',
+    );
+  }
+
+  Future<PlaceHit?> _choose(List<PlaceHit> hits) =>
+      showModalBottomSheet<PlaceHit>(
+        context: context,
+        backgroundColor: Colors.white,
+        showDragHandle: true,
+        isScrollControlled: true,
+        builder: (sheet) => SafeArea(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(sheet).height * 0.7,
+            ),
+            child: ListView(
+              key: const Key('address-choices'),
+              shrinkWrap: true,
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              children: [
+                Text(
+                  'Which one is nearest to you?',
+                  style: bText(16, weight: FontWeight.w900),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'You check the exact spot on the map next.',
+                  style: bText(12, color: BColors.s500),
+                ),
+                for (final h in hits)
+                  ListTile(
+                    key: Key('address-choice-${h.id}'),
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(
+                      Icons.place_outlined,
+                      color: BColors.green,
+                    ),
+                    title: Text(h.name),
+                    subtitle: h.subtitle == null ? null : Text(h.subtitle!),
+                    onTap: () => Navigator.pop(sheet, h),
+                  ),
+                Text(
+                  'Place data © OpenStreetMap contributors and Byahe365 users',
+                  style: bText(10, color: BColors.s500),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
   /// Opens the map at the pin or, when the pin does not go with the chosen
   /// barangay (or there is no pin yet), at that barangay.
-  Future<void> _pick() async {
+  Future<void> _pick({String? note}) async {
     var start = _c.pin;
     double? zoom;
     final barangay = _c.barangayCode;
@@ -268,11 +372,16 @@ class _PinnedAddressFieldsState extends ConsumerState<PinnedAddressFields> {
       }
     }
     if (!mounted) return;
+    await _openMap(start, zoom, note);
+  }
+
+  Future<void> _openMap(LatLng? start, double? zoom, String? note) async {
     final at = await pickPinOnMap(
       context,
       ref,
       initial: start,
       initialZoom: zoom,
+      startNote: note,
       title: widget.pinTitle,
     );
     if (at != null && mounted) {
@@ -312,7 +421,8 @@ class _PinnedAddressFieldsState extends ConsumerState<PinnedAddressFields> {
       const SizedBox(height: BSpace.sm),
       if (pin == null)
         Text(
-          '${widget.pinHint} We fill in the address from the pin.',
+          '${widget.pinHint} We fill in the address from the pin. Or type the '
+          'address below and tap Find this address.',
           style: bText(12, color: BColors.s500),
         )
       else ...[
@@ -460,6 +570,29 @@ class _PinnedAddressFieldsState extends ConsumerState<PinnedAddressFields> {
             counterText: '',
           ),
         ),
+      ],
+      if (_c.pin == null || _c.barangayDiffers) ...[
+        const SizedBox(height: BSpace.md),
+        OutlinedButton.icon(
+          key: const Key('find-address'),
+          icon: _finding
+              ? const SizedBox.square(
+                  dimension: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const FaIcon(FA.magnifyingGlass, size: 15),
+          label: Text(_finding ? 'Looking…' : 'Find this address on the map'),
+          onPressed: _finding ? null : () => unawaited(_find()),
+        ),
+        if (_findProblem case final problem?)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              problem,
+              key: const Key('find-address-problem'),
+              style: bText(12, color: BColors.danger),
+            ),
+          ),
       ],
     ];
   }

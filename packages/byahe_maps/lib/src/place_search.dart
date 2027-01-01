@@ -31,8 +31,10 @@ class PlaceHit {
   final LatLng point;
   final int? distanceM;
 
-  /// `osm` (OpenStreetMap) or `community` (approved Byahe365 suggestion).
+  /// `osm` (OpenStreetMap), `community` (approved Byahe365 suggestion) or
+  /// `street` (a street or house number, which nobody can report).
   final String source;
+  bool get isStreet => source == 'street';
 
   String? get distanceText {
     final d = distanceM;
@@ -148,7 +150,7 @@ class _PlaceSearchBoxState extends State<PlaceSearchBox> {
             if (v.trim().length >= 2) unawaited(_run(v.trim()));
           },
           decoration: InputDecoration(
-            hintText: 'Search a landmark, store or barangay',
+            hintText: 'Search a street, landmark or store',
             prefixIcon: const Icon(Icons.search_rounded),
             suffixIcon: _phase == _Phase.loading
                 ? const Padding(
@@ -225,7 +227,7 @@ class _PlaceSearchBoxState extends State<PlaceSearchBox> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         if (h.distanceText case final d?) Text(d, style: small),
-                        if (widget.onReport case final report?)
+                        if (widget.onReport case final report? when !h.isStreet)
                           IconButton(
                             key: Key('place-report-${h.id}'),
                             tooltip: 'Report a problem',
