@@ -1970,6 +1970,8 @@ class ByaheWebPlaywrightSuite(unittest.TestCase):
             wait_for_text(page, "Food. Local meals")
             click_semantics(page, "Search food and pasalubong")
             wait_for_text(page, "Mindoro Delights")
+            # The home page also names this store: let the search page settle first.
+            page.wait_for_timeout(1000)
             fill_input_by_index(page, 0, "inasal")
             wait_for_text(page, "Has Chicken Inasal")
             page.wait_for_timeout(500)
