@@ -30,6 +30,8 @@ name: Staging database and functions
 #                   staff system alert repeated (B365-058). Counts and times only.
 #   diagnose-kyc    read only: ID and face checks of the last 2 days: results,
 #                   reasons and scores, no ids, names or pictures.
+#   diagnose-unanswered read only: orders that no store answered and were declined
+#                   automatically (B365-115). Order codes and minutes only.
 #   diagnose-promotions read only: state of promotions and of their stores and
 #                   owners. Prints no ids, titles, codes or names.
 #   reset-inventory read only: row and file counts before a QA reset (B365-053).
@@ -52,7 +54,7 @@ on:
         description: What to do
         required: true
         type: choice
-        options: [status, repair-history, dry-run, push, functions, functions-external, kyc-engine, staff-invite, diagnose-quotes, diagnose-riders, diagnose-alerts, diagnose-promotions, diagnose-kyc, push-cron, reset-inventory, reset-dry-run, reset-wipe, reset-rider-orders]
+        options: [status, repair-history, dry-run, push, functions, functions-external, kyc-engine, staff-invite, diagnose-quotes, diagnose-riders, diagnose-alerts, diagnose-promotions, diagnose-kyc, diagnose-unanswered, push-cron, reset-inventory, reset-dry-run, reset-wipe, reset-rider-orders]
       staff_email:
         description: staff-invite only - work email of the new staff member
         required: false
@@ -386,6 +388,22 @@ jobs:
           q "select count(*) as people from core.profiles where role in ('admin_manager', 'admin_executive', 'super_admin') and status = 'active'"
           echo "== ops-watch cron"
           q "select jobname, schedule, active from cron.job where jobname in ('ops-watch', 'notify-send') order by 1"
+
+      - name: Diagnose orders no store answered (read only)
+        if: inputs.step == 'diagnose-unanswered'
+        run: |
+          set -euo pipefail
+          q() {
+            body=$(jq -n --arg q "$1" '{query: $q}')
+            curl -fsS -X POST "https://api.supabase.com/v1/projects/$PROJECT_REF/database/query" \
+              -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" -d "$body" | jq -c '.[]'
+          }
+          echo "== store orders that wait for an answer now (minutes)"
+          q "select count(*) as waiting, max(round(extract(epoch from now() - placed_at) / 60)) as oldest_min, count(*) filter (where deposit_centavos > 0) as with_deposit from food.orders where flow = 'store' and status = 'placed'"
+          echo "== declined automatically (order, minutes waited, time)"
+          q "select o.code, round(extract(epoch from e.at - o.placed_at) / 60) as waited_min, e.at, o.status from food.order_events e join food.orders o on o.id = e.order_id where e.actor = 'system' and e.to_status = 'declined' order by e.at desc limit 20"
+          echo "== the job, last runs"
+          q "select j.active, d.status, d.start_time from cron.job j join cron.job_run_details d using (jobid) where j.jobname = 'decline-unanswered' order by d.start_time desc limit 3"
 
       - name: Diagnose promotions of deleted stores (read only)
         if: inputs.step == 'diagnose-promotions'
