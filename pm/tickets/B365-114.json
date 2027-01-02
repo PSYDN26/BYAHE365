@@ -1,0 +1,48 @@
+{
+  "id": "B365-114",
+  "title": "Take orders only in Calapan City again",
+  "type": "feature",
+  "feature": "F-06",
+  "priority": "P1",
+  "blocked": "Sherwin or the team to run M-117 on staging",
+  "description": "Sherwin, 2027-01-02: isolate to Calapan again. The other towns stay, switched off.",
+  "acceptance": [
+    "Only Calapan City is in the service area and the address forms",
+    "Staff can open a town with its switch in Service areas"
+  ],
+  "phase": "test",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2027-01-02T07:42:21.860Z",
+      "note": ""
+    },
+    {
+      "phase": "plan",
+      "harness": "claude-code",
+      "at": "2027-01-02T07:42:21.899Z",
+      "note": ""
+    },
+    {
+      "phase": "build",
+      "harness": "claude-code",
+      "at": "2027-01-02T07:42:21.936Z",
+      "note": ""
+    },
+    {
+      "phase": "review",
+      "harness": "claude-code",
+      "at": "2027-01-02T07:42:21.971Z",
+      "note": ""
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2027-01-02T07:43:22.457Z",
+      "note": "pgTAP 1317 pass (whole_province_test 27), map, orders and customer tests and analyze pass"
+    }
+  ],
+  "created": "2027-01-02T07:42:21.860Z",
+  "updated": "2027-01-02T07:43:22.504Z"
+}

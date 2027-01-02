@@ -4,7 +4,7 @@
   "type": "feature",
   "feature": "F-06",
   "priority": "P1",
-  "blocked": "Sherwin or the team to run M-117 on staging",
+  "blocked": "Sherwin: paused, only Calapan for now (D65)",
   "description": "Sherwin, 2027-01-02: expand the operations from Calapan to the whole province.",
   "acceptance": [
     "All 14 towns and Calapan City are in the service area",
@@ -46,5 +46,5 @@
     }
   ],
   "created": "2027-01-02T05:45:28.093Z",
-  "updated": "2027-01-02T05:45:53.329Z"
+  "updated": "2027-01-02T07:42:22.080Z"
 }

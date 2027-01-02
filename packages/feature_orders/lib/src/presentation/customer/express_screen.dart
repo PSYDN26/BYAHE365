@@ -380,7 +380,7 @@ class _ExpressScreenState extends ConsumerState<ExpressScreen> {
                           ),
                         ),
                         Text(
-                          'Send a parcel in Oriental Mindoro',
+                          'Send a parcel anywhere in Calapan',
                           style: bText(12, color: const Color(0xB3FFFFFF)),
                         ),
                       ],

@@ -1,8 +1,36 @@
--- pgTAP: B365-113, the whole of Oriental Mindoro is served, one area per town.
+-- pgTAP: one area per town of Oriental Mindoro (B365-113). Only Calapan City is
+-- on (B365-114); the others work as soon as staff switch them on.
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(18);
+select plan(27);
+
+-- Only Calapan
+select is((select string_agg(name, ', ') from core.service_areas where is_active), 'City of Calapan', 'only Calapan is on');
+select is((select count(*)::int from core.service_areas where town_code is not null), 15, 'every town keeps its area');
+select is((select string_agg(name, ', ') from core.psgc where parent_code = '1705200000' and in_service), 'City of Calapan', 'only Calapan can be chosen');
+select is(core.service_area_at(12.5870, 121.5190), null, 'Roxas is outside');
+select is((select count(*)::int from core.barangay_shapes b join core.psgc p using (code), core.service_areas a
+  where p.parent_code = '1705205000' and a.town_code = '1705205000' and not st_covers(a.area::geometry, b.area::geometry)), 0,
+  'all of Calapan is inside');
+select is(core.address_at(12.5870, 121.5190) ->> 'in_service', 'false', 'a pin in Roxas cannot be saved');
+
+-- Staff open one town.
+insert into auth.users (id, phone, raw_user_meta_data) values ('00000000-0000-0000-0000-0000000011b1', '639171130002', '{}');
+update core.profiles set role = 'admin_manager' where id = '00000000-0000-0000-0000-0000000011b1';
+create temp table roxas as select id from core.service_areas where name = 'Roxas';
+grant select on roxas to authenticated;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000011b1","role":"authenticated"}';
+select lives_ok($$select core.admin_set_service_area_active((select id from roxas), true)$$, 'staff switch Roxas on');
+reset role;
+select is((select count(*)::int from core.psgc b join core.psgc c on c.code = b.parent_code
+  where b.in_service and b.level = 'barangay' and c.name <> 'City of Calapan' and c.name <> 'Roxas'), 0, 'no other town opens with it');
+select is((select bool_and(in_service) from core.psgc where name = 'Roxas' and parent_code = '1705200000'
+  or parent_code = (select town_code from core.service_areas where name = 'Roxas')), true, 'Roxas and its barangays can be chosen');
+
+-- The rest checks the province with every town on.
+update core.service_areas set is_active = true where not is_active;
 
 -- Areas
 select is((select count(*)::int from core.service_areas where is_active), 15, '14 towns and Calapan City are active');

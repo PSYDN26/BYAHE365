@@ -27,7 +27,7 @@ select throws_ok($$select core.service_area_shapes()$$, '42501', null, 'guests c
 
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000005b1","role":"authenticated"}';
-select is((select count(*)::int from core.service_area_shapes()), 15, 'signed-in users get active shapes');
+select is((select count(*)::int from core.service_area_shapes()), 1, 'signed-in users get active shapes');
 select is((select geojson ->> 'type' from core.service_area_shapes() limit 1), 'MultiPolygon', 'shape is GeoJSON');
 select throws_ok($$select * from core.admin_service_areas()$$, '42501', 'not_allowed', 'customers cannot list admin areas');
 select throws_ok($$select core.admin_save_service_area(null, 'X', '{"type":"Polygon","coordinates":[[[121.1,13.3],[121.2,13.3],[121.2,13.4],[121.1,13.3]]]}', true)$$,
@@ -43,9 +43,6 @@ select throws_ok($$select core.admin_save_service_area(null, 'Bowtie', '{"type":
   '22023', 'bad_shape', 'self-crossing shape refused');
 select throws_ok($$select core.admin_save_service_area(null, 'Luzon', '{"type":"Polygon","coordinates":[[[119.5,13.0],[124.5,13.0],[124.5,18.5],[119.5,18.5],[119.5,13.0]]]}', true)$$,
   '22023', 'area_too_large', 'huge area refused');
-reset role;
-update core.service_areas set is_active = false where id <> 1;
-set local role authenticated;
 select throws_ok($$select core.admin_set_service_area_active(1::smallint, false)$$,
   '23514', 'last_active_area', 'the last active area stays on');
 select lives_ok($$select core.admin_save_service_area(null, 'Puerto Galera pier', '{"type":"Polygon","coordinates":[[[120.90,13.48],[121.00,13.48],[121.00,13.54],[120.90,13.54],[120.90,13.48]]]}', true)$$,

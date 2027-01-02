@@ -4,7 +4,7 @@ create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 select plan(13);
 
-select is((select count(*)::int from core.psgc where level = 'barangay' and in_service), 426, 'all barangays of Oriental Mindoro are in service');
+select is((select count(*)::int from core.psgc where level = 'barangay' and in_service), 62, 'Calapan barangays seeded and in service');
 
 -- Uses the seeded Oriental Mindoro PSGC rows.
 insert into auth.users (id, phone, raw_user_meta_data) values

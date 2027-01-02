@@ -3,6 +3,8 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 select plan(15);
+-- Some points are in other towns, so open all of them here.
+update core.service_areas set is_active = true where not is_active;
 
 insert into auth.users (id, phone, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000000007a1', '639177771101', '{}');
