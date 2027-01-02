@@ -421,6 +421,13 @@ jobs:
           echo "== steps of those orders"
           q "select o.code, e.at, e.from_status, e.to_status, e.actor from food.orders o join food.order_events e on e.order_id = o.id where o.rider_id is not null and food.is_tracking_status(o.status) order by o.placed_at, e.at"
 
+          echo "== location calls in the last 2 h (newest first: time, answer, path)"
+          curl -sS -G "https://api.supabase.com/v1/projects/$PROJECT_REF/analytics/endpoints/logs" \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            --data-urlencode "iso_timestamp_start=$(date -u -d '2 hours ago' +%FT%TZ)" --data-urlencode "iso_timestamp_end=$(date -u +%FT%TZ)" \
+            --data-urlencode "sql=select timestamp, event_message from edge_logs where event_message like '%rider_ping%' or event_message like '%rider_heartbeat%' order by timestamp desc limit 100" \
+            | sed -E 's/[0-9a-f]{8}-[0-9a-f-]{27}/<id>/g; s/([0-9]{1,3}\.){3}[0-9]{1,3}/<ip>/g' | jq -c '.result[]? // .' | cut -c1-200
+
       - name: Diagnose promotions of deleted stores (read only)
         if: inputs.step == 'diagnose-promotions'
         run: |
