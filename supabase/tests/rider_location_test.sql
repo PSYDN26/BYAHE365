@@ -4,7 +4,7 @@ begin;
 update core.dispatch_settings set pause_without_riders = false;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(15);
+select plan(18);
 
 insert into auth.users (id, phone, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000000006a1', '639173340001', '{}'),                                 -- customer
@@ -67,6 +67,23 @@ set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000006a1","role":"authenticated"}';
 select is((select round(extract(epoch from now() - rider_updated_at) / 60)::int from food.order_tracking('00000000-0000-0000-0000-0000000006f1')
   where rider_lat is not null), 40, 'the last position stays, with its time');
+
+-- The online signal moves the rider when the delivery updates are quiet.
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000006a4","role":"authenticated"}';
+select food.rider_heartbeat(13.4300, 121.1900);
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000006a1","role":"authenticated"}';
+select is((select round(rider_lat::numeric, 4) from food.order_tracking('00000000-0000-0000-0000-0000000006f1')), 13.4120,
+  'the online signal of another rider changes nothing');
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000006a3","role":"authenticated"}';
+select food.rider_heartbeat(13.4200, 121.1850);
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000006a1","role":"authenticated"}';
+select results_eq($$select round(rider_lat::numeric, 4), rider_updated_at = now() from food.order_tracking('00000000-0000-0000-0000-0000000006f1')$$,
+  $$values (13.4200, true)$$, 'the online signal of the assigned rider moves the icon');
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000006a3","role":"authenticated"}';
+select food.rider_heartbeat(13.4210, 121.1850);
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000006a1","role":"authenticated"}';
+select is((select round(rider_lat::numeric, 4) from food.order_tracking('00000000-0000-0000-0000-0000000006f1')), 13.4200,
+  'a fresh delivery update is not replaced');
 
 -- Order ends: the point is gone and the rider can no longer send.
 reset role;
