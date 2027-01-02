@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:byahe_core/byahe_core.dart';
 import 'package:feature_orders/src/data/supabase_order_repository.dart';
 import 'package:feature_orders/src/data/supabase_store_repository.dart';
 import 'package:feature_orders/src/domain/models.dart';
 import 'package:feature_orders/src/domain/repositories.dart';
 import 'package:feature_orders/src/domain/store_move.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 final storeRepositoryProvider = Provider<StoreRepository>(
@@ -208,21 +211,64 @@ final FutureProvider<PickupFees> pickupFeesProvider =
       (ref) => ref.watch(orderRepositoryProvider).pickupFees(),
     );
 
-/// Map data for an order, refreshed every 10 s while the screen is open.
+/// How often an open order map asks for the newest positions.
+const trackingEvery = Duration(seconds: 10);
+
+/// Map data for an order, refreshed every [trackingEvery] while the screen is
+/// open. It stops while the phone is locked or the app is hidden, and loads at
+/// once when the person comes back. A failed load never ends it: the last map
+/// stays and the next try follows (B365-117). Only "not your order" ends it.
 // ignore: specify_nonobvious_property_types, Riverpod 3 has no public family type name.
 final orderTrackingProvider = StreamProvider.autoDispose
-    .family<OrderTracking, String>((ref, orderId) async* {
+    .family<OrderTracking, String>((ref, orderId) {
       final repo = ref.watch(orderRepositoryProvider);
-      yield await repo.tracking(orderId);
-      while (true) {
-        await Future<void>.delayed(const Duration(seconds: 10));
+      final out = StreamController<OrderTracking>();
+      Timer? timer;
+      var hidden = false;
+      var ended = false;
+      // Goes up with each load, so a slow older answer never wins.
+      var turn = 0;
+
+      Future<void> load() async {
+        if (ended) return;
+        timer?.cancel();
+        final mine = ++turn;
         try {
-          yield await repo.tracking(orderId);
-        } on NetworkFailure {
-          // Keep the last map; try again on the next tick.
+          final t = await repo.tracking(orderId).timeout(trackingEvery);
+          if (ended || mine != turn) return;
+          out.add(t);
+        } on RejectedFailure catch (e) {
+          if (ended || mine != turn) return;
+          ended = true;
+          out.addError(e);
+          return;
+        } on Exception {
+          // Any other failure, also a connection that the locked phone closed.
+          if (ended || mine != turn) return;
+          out.addError(const NetworkFailure());
         }
+        if (!hidden) timer = Timer(trackingEvery, () => unawaited(load()));
       }
-    });
+
+      final life = AppLifecycleListener(
+        onHide: () {
+          hidden = true;
+          timer?.cancel();
+        },
+        onShow: () {
+          hidden = false;
+          unawaited(load());
+        },
+      );
+      ref.onDispose(() {
+        ended = true;
+        timer?.cancel();
+        life.dispose();
+        unawaited(out.close());
+      });
+      unawaited(load());
+      return out.stream;
+    }, retry: (_, _) => null);
 
 /// The approved deposit QR for an order waiting for a deposit (D27).
 // ignore: specify_nonobvious_property_types, Riverpod 3 has no public family type name.

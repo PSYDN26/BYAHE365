@@ -55,24 +55,28 @@ class OrderTrackingMap extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final tracking = ref.watch(orderTrackingProvider(orderId));
     // The suggested road route (B365-034). Optional: the map works without.
-    final route = storeOnly
-        ? null
-        : ref.watch(orderRouteProvider(orderId)).value?.polyline6;
+    final route = storeOnly ? null : ref.watch(orderRouteProvider(orderId));
+    if (!storeOnly) {
+      // The connection is back: get the route line that failed before.
+      ref.listen(orderTrackingProvider(orderId), (_, next) {
+        final r = ref.read(orderRouteProvider(orderId));
+        if (!next.hasError && r.hasError && !r.isLoading) {
+          ref.invalidate(orderRouteProvider(orderId));
+        }
+      });
+    }
+    final last = tracking.value;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: BCard(
         key: const Key('order-tracking-map'),
         padding: const EdgeInsets.all(10),
-        // Riverpod retries a failed load and stays "loading" meanwhile, so an
-        // error shows even while a retry is pending.
-        child: tracking.when(
-          skipError: false,
-          loading: () => tracking.hasError
-              ? _error(context)
-              : SizedBox(height: height, child: const LoadingView()),
-          error: (_, _) => _error(context),
-          data: (t) => _map(context, t, route),
-        ),
+        // A failed refresh keeps the last map; the line tells its age.
+        child: last != null && tracking.error is! RejectedFailure
+            ? _map(context, last, route?.value?.polyline6)
+            : tracking.hasError
+            ? _error(context)
+            : SizedBox(height: height, child: const LoadingView()),
       ),
     );
   }
@@ -80,7 +84,7 @@ class OrderTrackingMap extends ConsumerWidget {
   Widget _error(BuildContext context) => Padding(
     padding: const EdgeInsets.all(8),
     child: Text(
-      'The map is not available right now.',
+      'The map is not available right now. Trying again…',
       key: const Key('order-tracking-error'),
       style: context.bText(12, color: context.colors.s500),
     ),
@@ -93,12 +97,6 @@ class OrderTrackingMap extends ConsumerWidget {
     final rider = t.rider == null ? null : _ll(t.rider!);
     final pickup = _ll(t.pickup);
     final dropoff = _ll(t.dropoff);
-    final center =
-        rider ??
-        LatLng(
-          (pickup.latitude + dropoff.latitude) / 2,
-          (pickup.longitude + dropoff.longitude) / 2,
-        );
     final line = storeOnly ? null : riderStatusLine(t, DateTime.now());
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -107,11 +105,12 @@ class OrderTrackingMap extends ConsumerWidget {
           height: height,
           child: ClipRRect(
             borderRadius: BorderRadius.circular(BRadius.control),
-            child: ByaheMap(
-              // Re-centre when the rider first appears.
-              key: ValueKey(rider == null),
-              center: center,
-              zoom: 14,
+            child: _FollowMap(
+              middle: LatLng(
+                (pickup.latitude + dropoff.latitude) / 2,
+                (pickup.longitude + dropoff.longitude) / 2,
+              ),
+              rider: rider,
               children: [
                 if (path.length > 1) routeLayer(path),
                 pinsLayer([
@@ -149,6 +148,77 @@ class OrderTrackingMap extends ConsumerWidget {
       ],
     );
   }
+}
+
+/// Keeps the rider in view: centres on the first position, and again when the
+/// rider comes near the edge. Waits after the person moved the map.
+class _FollowMap extends StatefulWidget {
+  const _FollowMap({
+    required this.middle,
+    required this.rider,
+    required this.children,
+  });
+
+  final LatLng middle;
+  final LatLng? rider;
+  final List<Widget> children;
+
+  @override
+  State<_FollowMap> createState() => _FollowMapState();
+}
+
+class _FollowMapState extends State<_FollowMap> {
+  static const _handsOff = Duration(seconds: 30);
+
+  final MapController _map = MapController();
+  DateTime? _touched;
+
+  @override
+  void didUpdateWidget(_FollowMap old) {
+    super.didUpdateWidget(old);
+    final rider = widget.rider;
+    if (rider == null || rider == old.rider) return;
+    final first = old.rider == null;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final touched = _touched;
+      if (!first) {
+        if (touched != null && clock.now().difference(touched) < _handsOff) {
+          return;
+        }
+        if (_inView(rider)) return;
+      }
+      _map.move(rider, _map.camera.zoom);
+    });
+  }
+
+  /// Inside the map and not in the outer tenth, where the icon is cut off.
+  bool _inView(LatLng p) {
+    final b = _map.camera.visibleBounds;
+    final dLat = (b.north - b.south) / 10;
+    final dLng = (b.east - b.west) / 10;
+    return p.latitude < b.north - dLat &&
+        p.latitude > b.south + dLat &&
+        p.longitude < b.east - dLng &&
+        p.longitude > b.west + dLng;
+  }
+
+  @override
+  void dispose() {
+    _map.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ByaheMap(
+    controller: _map,
+    center: widget.rider ?? widget.middle,
+    zoom: 14,
+    onPositionChanged: (_, hasGesture) {
+      if (hasGesture) _touched = clock.now();
+    },
+    children: widget.children,
+  );
 }
 
 /// The rider's ongoing notification text for each step (B365-048).

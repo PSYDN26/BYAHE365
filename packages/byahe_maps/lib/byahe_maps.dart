@@ -1,6 +1,7 @@
 /// Byahe365 maps: map view, pin picker, route line.
 library;
 
+export 'package:flutter_map/flutter_map.dart' show MapController;
 export 'package:latlong2/latlong.dart' show LatLng;
 
 export 'src/byahe_map.dart';

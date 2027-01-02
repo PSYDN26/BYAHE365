@@ -1,0 +1,48 @@
+{
+  "id": "B365-119",
+  "title": "Order map fails after the phone is locked",
+  "type": "bug",
+  "feature": "F-08",
+  "priority": "P1",
+  "blocked": "Sherwin to run M-39 with the new customer and rider APKs",
+  "description": "Sherwin, 2027-01-02: when the phone is locked the map disappears or says failed to load; I must go back to the main screen and open the order again. Make sure the rider tracking is good for all users of the map view.",
+  "acceptance": [
+    "After unlock the map is still there and loads by itself, for customer, rider and store",
+    "The rider stays in view when the rider moves"
+  ],
+  "phase": "test",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2027-01-02T09:32:45.652Z",
+      "note": ""
+    },
+    {
+      "phase": "plan",
+      "harness": "claude-code",
+      "at": "2027-01-02T09:32:45.696Z",
+      "note": ""
+    },
+    {
+      "phase": "build",
+      "harness": "claude-code",
+      "at": "2027-01-02T09:32:45.734Z",
+      "note": ""
+    },
+    {
+      "phase": "review",
+      "harness": "claude-code",
+      "at": "2027-01-02T09:32:45.774Z",
+      "note": ""
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2027-01-02T09:32:45.811Z",
+      "note": "feature_orders 183, feature_admin 58, byahe_maps 22 tests pass; analyze clean"
+    }
+  ],
+  "created": "2027-01-02T09:32:45.652Z",
+  "updated": "2027-01-02T09:32:45.847Z"
+}

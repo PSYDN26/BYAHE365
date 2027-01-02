@@ -48,6 +48,28 @@ class _FakeSource implements DeliveryLocationSource {
   Future<bool> openSettings(LocationProblemKind kind) async => true;
 }
 
+class _MapRepo implements OrderRepository {
+  int reads = 0;
+  Exception? failWith;
+  ({double lat, double lng}) rider = (lat: 13.415, lng: 121.185);
+
+  @override
+  Future<OrderTracking> tracking(String orderId) async {
+    reads++;
+    if (failWith != null) throw failWith!;
+    return OrderTracking(
+      status: OrderStatus.pickedUp,
+      pickup: (lat: 13.41, lng: 121.18),
+      dropoff: (lat: 13.42, lng: 121.19),
+      rider: rider,
+      riderUpdatedAt: DateTime.now(),
+    );
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 class _FakeCurrent implements LocationSource {
   int reads = 0;
   LocationResult result = const LocationFix(
@@ -431,6 +453,98 @@ void main() {
     await tester.pump();
     expect(find.byKey(const Key('order-tracking-map')), findsOneWidget);
     expect(find.textContaining('Rider location updated'), findsOneWidget);
+  });
+
+  Future<_MapRepo> pumpMap(WidgetTester tester, _MapRepo repo) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          orderRepositoryProvider.overrideWithValue(repo),
+          orderRouteProvider.overrideWith((ref, id) => null),
+        ],
+        child: const MaterialApp(
+          home: Scaffold(body: OrderTrackingMap(orderId: 'o1')),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    return repo;
+  }
+
+  void lock(WidgetTester tester) => [
+    AppLifecycleState.inactive,
+    AppLifecycleState.hidden,
+    AppLifecycleState.paused,
+  ].forEach(tester.binding.handleAppLifecycleStateChanged);
+
+  void unlock(WidgetTester tester) => [
+    AppLifecycleState.hidden,
+    AppLifecycleState.inactive,
+    AppLifecycleState.resumed,
+  ].forEach(tester.binding.handleAppLifecycleStateChanged);
+
+  testWidgets('locked phone: the map stays and loads at once on unlock', (
+    tester,
+  ) async {
+    final repo = await pumpMap(tester, _MapRepo());
+    expect(find.byType(ByaheMap), findsOneWidget);
+    // The connection breaks with a raw error, not one of our failures.
+    repo.failWith = Exception('connection closed');
+    await tester.pump(const Duration(seconds: 11));
+    await tester.pump();
+    expect(find.byType(ByaheMap), findsOneWidget);
+    lock(tester);
+    final before = repo.reads;
+    await tester.pump(const Duration(minutes: 10));
+    expect(repo.reads, before, reason: 'no loads while locked');
+    repo.failWith = null;
+    unlock(tester);
+    await tester.pump();
+    await tester.pump();
+    expect(repo.reads, before + 1);
+    expect(find.byType(ByaheMap), findsOneWidget);
+    expect(find.byKey(const Key('order-tracking-error')), findsNothing);
+    await tester.pump(const Duration(seconds: 11));
+    expect(repo.reads, before + 2, reason: 'keeps refreshing');
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a first load that fails is tried again until it works', (
+    tester,
+  ) async {
+    final repo = await pumpMap(
+      tester,
+      _MapRepo()..failWith = Exception('offline'),
+    );
+    expect(find.byKey(const Key('order-tracking-error')), findsOneWidget);
+    await tester.pump(const Duration(minutes: 3));
+    repo.failWith = null;
+    await tester.pump(const Duration(seconds: 11));
+    await tester.pump();
+    expect(find.byType(ByaheMap), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the map follows a rider who leaves the view', (tester) async {
+    final repo = await pumpMap(tester, _MapRepo());
+    LatLng center() => tester
+        .widget<ByaheMap>(find.byType(ByaheMap))
+        .controller!
+        .camera
+        .center;
+    expect(center().latitude, closeTo(13.415, 0.0001));
+    repo.rider = (lat: 13.4152, lng: 121.185);
+    await tester.pump(const Duration(seconds: 11));
+    await tester.pump();
+    await tester.pump();
+    expect(center().latitude, closeTo(13.415, 0.0001), reason: 'still in view');
+    repo.rider = (lat: 13.45, lng: 121.185);
+    await tester.pump(const Duration(seconds: 11));
+    await tester.pump();
+    await tester.pump();
+    expect(center().latitude, closeTo(13.45, 0.0001));
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('order map fails quietly', (tester) async {

@@ -1,8 +1,8 @@
 ---
 title: QA spec
-version: 0.50.2
+version: 0.50.3
 updated: 2027-01-02
-checksum: e8719146bce3
+checksum: c19a409e7aed
 ---
 # QA spec
 
@@ -78,7 +78,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 | M-34 | Sign in as CSR, admin and super admin | Each sees only its own pages, and changes appear in the audit log |
 | M-35 | Chat before and after pick-up, then after delivery | The store hands over to the rider, and the chat ends read-only |
 | M-36 | Close the app fully and place an order. Then, as the customer, lock the phone or open another app while the store moves the order on. On the merchant website, close or hide the tab and click the alert of a new order | The phone rings for the merchant or rider, and each order step pops up on the screen of the customer. The click on the web alert opens that order |
-| M-39 | Start a delivery as a rider, then use another app and lock the phone | A notification shows the delivery step the whole time, the customer still sees the rider move, and it goes away when the order ends. Then let the rider's phone lie still for 15 minutes during a delivery: the rider icon stays on the customer's map and the line under it keeps saying that the location was just updated. Then ride 1 km with the phone locked: the icon follows. The notification shows the new step when the rider opens the app |
+| M-39 | Start a delivery as a rider, then use another app and lock the phone | A notification shows the delivery step the whole time, the customer still sees the rider move, and it goes away when the order ends. Then let the rider's phone lie still for 15 minutes during a delivery: the rider icon stays on the customer's map and the line under it keeps saying that the location was just updated. Then ride 1 km with the phone locked: the icon follows. The notification shows the new step when the rider opens the app. As customer, rider and store, open the order map, lock the phone (or hide the browser tab) for 5 minutes and unlock: the map is still there and updates within seconds, without leaving the page |
 | M-43 | As a customer, place an order and close the app. Then keep the app open during the whole order | One notification shows the order's progress and updates at each step until it ends. With the app open, only the newest alert shows, and it goes away after 6 seconds without a tap |
 | M-37 | Place an order above the store's deposit limit. Do it at a store without an approved QR too | The QR is shown, proof is confirmed, and the cash due is lower. Without a QR the order page says how to pay and has a button to ask the store in the chat; the Store page tells the merchant that the QR is missing |
 | M-38 | Change a homepage banner and add an ad | Customers see the banner, and waiting applicants see the ad |
@@ -192,6 +192,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 
 ## Change log
 
+- **0.50.3** (2027-01-02, claude-code): M-39 also checks the map after a locked phone
 - **0.50.2** (2027-01-02, claude-code): M-39 also checks a rider who stands still and one who rides with a locked phone
 - **0.50.1** (2027-01-02, claude-code): M-39 also checks a rider who stands still
 - **0.50.0** (2027-01-02, claude-code): M-120 Auto accept
