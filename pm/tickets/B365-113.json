@@ -1,0 +1,50 @@
+{
+  "id": "B365-113",
+  "title": "Serve the whole of Oriental Mindoro, not only Calapan",
+  "type": "feature",
+  "feature": "F-06",
+  "priority": "P1",
+  "blocked": "Sherwin or the team to run M-117 on staging",
+  "description": "Sherwin, 2027-01-02: expand the operations from Calapan to the whole province.",
+  "acceptance": [
+    "All 14 towns and Calapan City are in the service area",
+    "Every barangay can be chosen in an address",
+    "Staff can set services and hours for each town or turn it off",
+    "A town with no rider online says so"
+  ],
+  "phase": "test",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2027-01-02T05:45:28.093Z",
+      "note": ""
+    },
+    {
+      "phase": "plan",
+      "harness": "claude-code",
+      "at": "2027-01-02T05:45:28.134Z",
+      "note": ""
+    },
+    {
+      "phase": "build",
+      "harness": "claude-code",
+      "at": "2027-01-02T05:45:28.172Z",
+      "note": ""
+    },
+    {
+      "phase": "review",
+      "harness": "claude-code",
+      "at": "2027-01-02T05:45:28.209Z",
+      "note": ""
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2027-01-02T05:45:53.287Z",
+      "note": "pgTAP 1308 pass (whole_province_test 18), all Flutter tests and analyze pass"
+    }
+  ],
+  "created": "2027-01-02T05:45:28.093Z",
+  "updated": "2027-01-02T05:45:53.329Z"
+}

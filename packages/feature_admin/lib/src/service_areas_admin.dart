@@ -112,8 +112,8 @@ class ServiceAreasAdmin extends ConsumerWidget {
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(BRadius.control),
                     child: ByaheMap(
-                      center: kCalapanCenter,
-                      zoom: 8.5,
+                      center: kProvinceCenter,
+                      zoom: 8,
                       children: [
                         PolygonLayer(
                           polygons: [

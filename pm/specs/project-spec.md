@@ -1,8 +1,8 @@
 ---
 title: Project spec
-version: 0.25.0
-updated: 2027-01-01
-checksum: 1e23a5d5e8ee
+version: 0.26.0
+updated: 2027-01-02
+checksum: 5586876dd85d
 ---
 # Project spec
 
@@ -135,6 +135,8 @@ Acceptance:
 - Without the phone's location, a typed street and barangay (or a landmark) give spots to choose from, and the person confirms the pin on the map (D63). An order never goes without a pin.
 - The map shows the street, barangay and city under the pin while it moves, and the pin fills the address fields (D48). House numbers are typed.
 - A pin and a barangay that do not go together cannot be saved, in the app and on the server (150 m margin at barangay edges).
+- The service area is the whole of Oriental Mindoro: 14 towns and Calapan City, one area each, so staff can set services and hours for a town or turn it off (D64).
+- A town takes delivery orders when a rider is online in that town or close to the pick-up.
 - A point outside the service area is refused with a clear message.
 - Admins can draw areas and set their services and hours.
 - Stores set how far they deliver.
@@ -303,6 +305,7 @@ Claude's picks (change on Sherwin's word): a voucher code is 4 to 20 letters or 
 
 ## Change log
 
+- **0.26.0** (2027-01-02, claude-code): F-06: whole of Oriental Mindoro (D64)
 - **0.25.0** (2027-01-01, claude-code): F-04 dish search, F-06 find a typed address (D63)
 - **0.24.0** (2026-12-30, claude-code): D61 fixed delivery fees, no percentage
 - **0.23.0** (2026-12-30, claude-code): F-02 one login per app, F-09 windows over the POS (D60)

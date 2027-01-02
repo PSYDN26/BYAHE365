@@ -160,7 +160,10 @@ class _PinAddressBarState extends State<PinAddressBar> {
     final a = _address;
     final (title, detail) = switch (_look) {
       _Look.loading => ('Finding the address…', null),
-      _Look.nothing => ('No address found here', 'Move the pin onto land.'),
+      _Look.nothing => (
+        'No address found here',
+        'Move the pin to land, near a barangay.',
+      ),
       _Look.error => (
         'Could not check the address',
         'Check your connection. You can still use this spot.',

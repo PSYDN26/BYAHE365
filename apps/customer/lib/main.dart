@@ -20,7 +20,7 @@ Future<void> main() async {
         authConfigProvider.overrideWithValue(
           const AuthConfig(
             app: ByaheApp.customer,
-            tagline: 'Food, parcels and pasalubong around Calapan.',
+            tagline: 'Food, parcels and pasalubong around Oriental Mindoro.',
           ),
         ),
       ],

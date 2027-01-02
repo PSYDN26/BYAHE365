@@ -200,7 +200,7 @@ class PinnedAddressController extends ChangeNotifier {
   String? get problem {
     if (pin == null) return 'Please pin the spot on the map.';
     if (_nothingThere) {
-      return 'We found no barangay at this pin. Move the pin onto land.';
+      return 'We found no barangay at this pin. Move it to land, near a barangay.';
     }
     final a = found;
     if (a != null && !a.inService) {

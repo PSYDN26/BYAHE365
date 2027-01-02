@@ -1,8 +1,8 @@
 ---
 title: QA spec
-version: 0.45.0
-updated: 2027-01-01
-checksum: 6e00a4544429
+version: 0.46.0
+updated: 2027-01-02
+checksum: 038f26fc3d4f
 ---
 # QA spec
 
@@ -19,7 +19,7 @@ Add a row when a feature is added to the project spec, before anyone builds it. 
 | F-03: Identity checks | M-14, M-15, M-85, M-86, M-94 to M-105, M-107, M-108 | pgTAP (incl. verify_person_once_test, live_selfie_auto_pass_test, face_match_test, real_phone_test), Deno face and device tests, widget tests (kyc_review_test, live_selfie_screen_test, live_steps_test) |
 | F-04: Food and Pasalubong orders | M-20 to M-22, M-110 for WebP photos, M-70 to M-72 for replacing missing items, M-77 and M-78 for preparation and arrival times, M-80 and M-81 for pick-up orders | Order E2E, pgTAP (incl. item_change_test, preparation_time_test, customer_pickup_test), widget tests (search_test, item_change_test, preparation_time_test, customer_pickup_test), Playwright |
 | F-05: Express parcels | M-23, M-82, M-83 | Order E2E, pgTAP |
-| F-06: Maps, fees and service areas | M-24, M-25, M-75 and M-76 for the pin and address, M-116 for a typed address without location | pgTAP, Deno and widget tests; pin_address_sync_test, find_address_test, pinned_address_test; Playwright |
+| F-06: Maps, fees and service areas | M-24, M-25, M-75 and M-76 for the pin and address, M-116 for a typed address without location, M-117 for the whole province | pgTAP, Deno and widget tests; pin_address_sync_test, find_address_test, whole_province_test, pinned_address_test; Playwright |
 | F-07: Place search and community places | M-26 | pgTAP, widget tests |
 | F-08: Rider app | M-30, M-31, M-39, M-48 for the cash limit, M-50 for the route, M-56, M-57, M-67 and M-69 for jobs, job alerts and online status | Order E2E, pgTAP (incl. rider_cash_test, delivery_route_test, alerts_per_app_test), widget tests (rider_cash_test, rider_online_test, job_alert_test) |
 | F-09: Merchant web | M-32, M-33, M-49 and M-62 for modes, M-73 and M-74 for moving the store, M-79 for the new order voice | Order E2E, pgTAP (merchant_modes_test, store_moves_test), widget tests (store_modes_test, store_move_test), Playwright |
@@ -163,6 +163,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 | M-114 | New Customer and Rider apps, on staging. As an executive or super admin open Delivery fares: look at the amounts, then change the convenience fee to ₱7 with a reason. Order food, order from a pasalubong store and book a parcel. Deliver all three as the rider and look at Earnings and Cash to hand in | There is no percentage and no rider share box. Checkout shows Delivery fee, Booking fee ₱5, Convenience fee ₱7 and the total. The rider earns the whole delivery fee, collects the total, and Cash to hand in goes up by ₱12 for each delivery. An order or a shown fee from before the change keeps its amounts. Put the convenience fee back to the approved amount at the end |
 | M-115 | New Customer and Rider apps, and both websites in a wide window. Look at the start, log-in, sign-up and forgot password pages. Turn a phone sideways. Open the keyboard on a small, older Android phone and scroll | Photo, glass and outlined logo as in the pictures (helmet logo in the Rider app). Every text is easy to read, every button can be reached, and scrolling is smooth |
 | M-116 | Customer app, with location refused or switched off: add an address. Choose the city and barangay, type a house number and street, and tap Find this address on the map. Pick one, move the map to the gate, tap Use this spot and save. Do it again with a street that does not exist, and with only a landmark. Then, in Express, pin a pick-up with the search on the map, typing a street | The app never needs the location. It shows streets and places in that barangay only, and you confirm the spot on the map. The typed house number stays. With no match the map opens at the barangay and says so. The saved address gives a delivery fee. A spot in another barangay or outside the service area is still refused |
+| M-117 | As staff open Service areas. As a customer add an address in another town, for example Roxas or Pinamalayan, and ask for an Express fee inside that town with no rider there, then with a rider online there. Try a pin in Occidental Mindoro | The map shows 15 areas that cover the province. Every town and barangay can be chosen. Without a rider the app says no riders are online near you; with a rider the order goes through. The pin in Occidental Mindoro is refused |
 
 ## Devices
 
@@ -188,6 +189,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 
 ## Change log
 
+- **0.46.0** (2027-01-02, claude-code): M-117 whole province
 - **0.45.0** (2027-01-01, claude-code): M-33, M-36, M-37, M-43, M-44, M-46, M-51, M-54 extended from the team QA notes (B365-104 to B365-112)
 - **0.44.0** (2027-01-01, claude-code): M-14, M-15, M-20, M-22, M-24, M-42, M-48, M-52, M-114 corrected to D46-D61; new M-116
 - **0.43.0** (2026-12-30, claude-code): Look of the log-in pages
