@@ -29,9 +29,3 @@ class AuthConfig {
 final authConfigProvider = Provider<AuthConfig>(
   (ref) => throw UnimplementedError('Override authConfigProvider in main()'),
 );
-
-/// Public links shown on sign-up. The website serves docs/legal.
-abstract final class LegalLinks {
-  static final Uri terms = Uri.parse('https://byahe365.com/legal/terms');
-  static final Uri privacy = Uri.parse('https://byahe365.com/legal/privacy');
-}

@@ -6,15 +6,33 @@ const tealPalette = bool.fromEnvironment('TEAL');
 
 /// Byahe365 color tokens.
 class BColors {
-  static const logo = tealPalette ? Color(0xFF02C8AD) : Color(0xFF03564B); // logo fill
-  static const green = tealPalette ? Color(0xFF007D6C) : Color(0xFF03564B); // primary buttons, headers, active nav (white text 5.1:1 in teal)
-  static const greenDark = tealPalette ? Color(0xFF005A50) : Color(0xFF04473C); // wordmark, footer, dark surfaces
-  static const greenLight = tealPalette ? Color(0xFF02C8AD) : Color(0xFF00786C); // gradient end, accents
-  static const orange = tealPalette ? Color(0xFFFF7A1A) : Color(0xFFF57C00); // big CTA (Search / Book / Grab)
+  static const logo = tealPalette
+      ? Color(0xFF02C8AD)
+      : Color(0xFF03564B); // logo fill
+  static const green = tealPalette
+      ? Color(0xFF007D6C)
+      : Color(
+          0xFF03564B,
+        ); // primary buttons, headers, active nav (white text 5.1:1 in teal)
+  static const greenDark = tealPalette
+      ? Color(0xFF005A50)
+      : Color(0xFF04473C); // wordmark, footer, dark surfaces
+  static const greenLight = tealPalette
+      ? Color(0xFF02C8AD)
+      : Color(0xFF00786C); // gradient end, accents
+  static const orange = tealPalette
+      ? Color(0xFFFF7A1A)
+      : Color(0xFFF57C00); // big CTA (Search / Book / Grab)
   static const orangeDeep = tealPalette ? Color(0xFFE8650A) : Color(0xFFE65100);
-  static const orangeText = Color(0xFFC2410C); // small orange text such as prices
-  static const cream = tealPalette ? Color(0xFFFFF2E8) : Color(0xFFFFF1DF); // chips, promo cards
-  static const mint = tealPalette ? Color(0xFFE3FAF6) : Color(0xFFE8F6F2); // soft green tint
+  static const orangeText = Color(
+    0xFFC2410C,
+  ); // small orange text such as prices
+  static const cream = tealPalette
+      ? Color(0xFFFFF2E8)
+      : Color(0xFFFFF1DF); // chips, promo cards
+  static const mint = tealPalette
+      ? Color(0xFFE3FAF6)
+      : Color(0xFFE8F6F2); // soft green tint
   static const ink = Color(0xFF061A20); // body text
   static const muted = Color(0xFF5B6B69); // secondary text
   static const bg = Color(0xFFFBFCFB);
@@ -34,7 +52,9 @@ class BColors {
   static const s50 = Color(0xFFF8FAFC);
   static const tile = Color(0xFFF4F6F5);
   static const tileLine = Color(0xFFE7EBE9);
-  static const sidebarEnd = tealPalette ? Color(0xFF003B34) : Color(0xFF022B25); // desktop sidebar gradient end
+  static const sidebarEnd = tealPalette
+      ? Color(0xFF003B34)
+      : Color(0xFF022B25); // desktop sidebar gradient end
   static const red = Color(0xFFEF4444);
   static const blue = Color(0xFF2563EB);
   static const amber = Color(0xFFF59E0B);
@@ -43,7 +63,11 @@ class BColors {
   static const okText = Color(0xFF166534);
 
   /// Same as the React `linear-gradient(135deg, GREEN, #1a7a67)`.
-  static const grad = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [green, greenLight]);
+  static const grad = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [green, greenLight],
+  );
 }
 
 ThemeData buildTheme() {
@@ -61,7 +85,11 @@ ThemeData buildTheme() {
     fontFamily: font,
     scaffoldBackgroundColor: BColors.bg,
     textTheme: const TextTheme(
-      headlineMedium: TextStyle(fontWeight: FontWeight.w800, color: BColors.ink, height: 1.1),
+      headlineMedium: TextStyle(
+        fontWeight: FontWeight.w800,
+        color: BColors.ink,
+        height: 1.1,
+      ),
       titleLarge: TextStyle(fontWeight: FontWeight.w700, color: BColors.ink),
       titleMedium: TextStyle(fontWeight: FontWeight.w700, color: BColors.ink),
       bodyMedium: TextStyle(color: BColors.ink),
@@ -73,7 +101,12 @@ ThemeData buildTheme() {
       elevation: 0,
       scrolledUnderElevation: 0.5,
       centerTitle: false,
-      titleTextStyle: TextStyle(fontFamily: font, fontWeight: FontWeight.w700, fontSize: 18, color: BColors.ink),
+      titleTextStyle: TextStyle(
+        fontFamily: font,
+        fontWeight: FontWeight.w700,
+        fontSize: 18,
+        color: BColors.ink,
+      ),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
@@ -81,7 +114,11 @@ ThemeData buildTheme() {
         foregroundColor: Colors.white,
         minimumSize: const Size(48, 50),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        textStyle: const TextStyle(fontFamily: font, fontWeight: FontWeight.w700, fontSize: 15),
+        textStyle: const TextStyle(
+          fontFamily: font,
+          fontWeight: FontWeight.w700,
+          fontSize: 15,
+        ),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -90,7 +127,11 @@ ThemeData buildTheme() {
         minimumSize: const Size(48, 50),
         side: const BorderSide(color: BColors.line, width: 1.5),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        textStyle: const TextStyle(fontFamily: font, fontWeight: FontWeight.w700, fontSize: 15),
+        textStyle: const TextStyle(
+          fontFamily: font,
+          fontWeight: FontWeight.w700,
+          fontSize: 15,
+        ),
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(
@@ -122,7 +163,11 @@ ThemeData buildTheme() {
     chipTheme: const ChipThemeData(
       backgroundColor: BColors.cream,
       side: BorderSide.none,
-      labelStyle: TextStyle(fontFamily: font, fontWeight: FontWeight.w600, color: BColors.greenDark),
+      labelStyle: TextStyle(
+        fontFamily: font,
+        fontWeight: FontWeight.w600,
+        color: BColors.greenDark,
+      ),
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: Colors.white,
@@ -131,18 +176,33 @@ ThemeData buildTheme() {
         (s) => TextStyle(
           fontFamily: font,
           fontSize: 12,
-          fontWeight: s.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,
-          color: s.contains(WidgetState.selected) ? BColors.green : BColors.muted,
+          fontWeight: s.contains(WidgetState.selected)
+              ? FontWeight.w700
+              : FontWeight.w500,
+          color: s.contains(WidgetState.selected)
+              ? BColors.green
+              : BColors.muted,
         ),
       ),
-      iconTheme: WidgetStateProperty.resolveWith((s) => IconThemeData(color: s.contains(WidgetState.selected) ? BColors.green : BColors.muted)),
+      iconTheme: WidgetStateProperty.resolveWith(
+        (s) => IconThemeData(
+          color: s.contains(WidgetState.selected)
+              ? BColors.green
+              : BColors.muted,
+        ),
+      ),
     ),
     dividerTheme: const DividerThemeData(color: BColors.line, space: 1),
   );
 }
 
 String peso(num v) {
-  final whole = v.truncate().abs().toString().replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+$)'), (m) => '${m[1]},');
-  final cents = v % 1 == 0 ? '' : '.${((v.abs() % 1) * 100).round().toString().padLeft(2, '0')}';
+  final whole = v.truncate().abs().toString().replaceAllMapped(
+    RegExp(r'(\d)(?=(\d{3})+$)'),
+    (m) => '${m[1]},',
+  );
+  final cents = v % 1 == 0
+      ? ''
+      : '.${((v.abs() % 1) * 100).round().toString().padLeft(2, '0')}';
   return '${v < 0 ? '-' : ''}₱$whole$cents';
 }

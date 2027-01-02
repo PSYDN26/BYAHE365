@@ -1,0 +1,38 @@
+{
+  "id": "B365-079",
+  "title": "Record how often a number makes and deletes accounts",
+  "type": "feature",
+  "feature": "F-10",
+  "priority": "P2",
+  "blocked": "Sherwin tests M-91 and M-92 on staging",
+  "description": "Staff see how many times a mobile number made and deleted an account, with the days. The record is a keyed hash and stays 2 years after the account is erased.",
+  "acceptance": [
+    "The count goes up when a number is confirmed, and when the person deletes the account",
+    "Staff see the counts and days on the person, in Identity reviews and in Ban a number",
+    "The counts stay after the account is erased, with no link from the erased account to the number",
+    "The privacy drafts and the delete page say it"
+  ],
+  "phase": "test",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-29T11:41:27.117Z",
+      "note": ""
+    },
+    {
+      "phase": "build",
+      "harness": "claude-code",
+      "at": "2026-12-29T11:42:08.251Z",
+      "note": "Started"
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-29T11:44:04.231Z",
+      "note": "984 pgTAP checks, feature_profile, feature_admin and feature_auth tests, the staff screens in Playwright, and a real Auth delete and new sign-up on a local stack pass"
+    }
+  ],
+  "created": "2026-12-29T11:41:27.117Z",
+  "updated": "2026-12-29T11:44:04.278Z"
+}

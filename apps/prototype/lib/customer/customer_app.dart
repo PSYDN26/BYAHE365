@@ -29,15 +29,23 @@ final customerNav = <NavDef>[
 ];
 
 /// Wraps a customer page in the shared shell.
-Widget cShell(BuildContext context, {required int active, required Widget child, bool hideNav = false}) => ListenableBuilder(
+Widget cShell(
+  BuildContext context, {
+  required int active,
+  required Widget child,
+  bool hideNav = false,
+}) => ListenableBuilder(
   listenable: inbox,
   builder: (context, _) => AppShell(
     nav: customerNav,
     active: active,
     hideNav: hideNav,
     unread: inbox.unread,
-    onBell: () => Navigator.of(context).push(instant(const NotificationsPage())),
-    onAvatar: () => Navigator.of(context).pushAndRemoveUntil(instant(const ProfilePage()), (r) => false),
+    onBell: () =>
+        Navigator.of(context).push(instant(const NotificationsPage())),
+    onAvatar: () =>
+        Navigator.of(context)
+            .pushAndRemoveUntil(instant(const ProfilePage()), (r) => false),
     child: child,
   ),
 );

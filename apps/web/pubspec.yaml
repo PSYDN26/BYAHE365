@@ -11,10 +11,16 @@ environment:
 dependencies:
   byahe_core:
     path: ../../packages/byahe_core
+  byahe_notify:
+    path: ../../packages/byahe_notify
   byahe_ui:
     path: ../../packages/byahe_ui
+  feature_admin:
+    path: ../../packages/feature_admin
   feature_auth:
     path: ../../packages/feature_auth
+  feature_orders:
+    path: ../../packages/feature_orders
   feature_profile:
     path: ../../packages/feature_profile
   flutter:
@@ -22,6 +28,7 @@ dependencies:
   flutter_riverpod: ^3.5.0
   go_router: ^18.2.1
   material_ui: ^1.14.0
+  shared_preferences: ^2.5.0
 
 dev_dependencies:
   flutter_test:

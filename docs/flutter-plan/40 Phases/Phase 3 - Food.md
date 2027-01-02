@@ -10,7 +10,7 @@ updated: 2026-12-19
 2. Express booking (cheapest route, size add-on, payer).
 3. Merchant: POS / FOH / One-phone modes, live order list, accept/decline, item not available, menu and store pages ([[Merchant portal]]).
 4. Deposits: settings, QR approval, chat card, proof upload, confirm, 5-min reminders and 30-min auto-cancel as **server jobs** ([[Merchant POS, FOH, deposit and chat hand-off]]).
-5. Rider: pool, grab, route confirm, hex tracking, cash due, remit ([[Rider app]]).
+5. Rider: pool, grab, shortest route on the map, hex tracking, cash due, remit ([[Rider app]]).
 6. Chat with hand-off, report, block; WebRTC calls ([[Realtime and calls]]).
 7. Support tickets for cancel-after-deposit (D29).
 

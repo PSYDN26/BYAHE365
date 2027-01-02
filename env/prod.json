@@ -2,5 +2,6 @@
   "STAGE": "prod",
   "SUPABASE_URL": "",
   "SUPABASE_PUBLISHABLE_KEY": "",
-  "MAP_TILE_URL": ""
+  "MAP_TILE_URL": "",
+  "TURNSTILE_SITE_KEY": ""
 }

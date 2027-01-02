@@ -1,0 +1,23 @@
+{
+  "id": "B365-022",
+  "title": "Test identity checks from upload to approval",
+  "type": "test",
+  "feature": "F-03",
+  "priority": "P1",
+  "blocked": "Sherwin to test on staging with real phones",
+  "description": "Run the cases in the QA spec on the newest staging build. Add a bug ticket for each failure.",
+  "acceptance": [
+    "M-14 and M-15 pass"
+  ],
+  "phase": "backlog",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-25T01:05:33.249Z",
+      "note": "Added from AGENTS.md when the board was set up."
+    }
+  ],
+  "created": "2026-12-25T01:05:33.249Z",
+  "updated": "2026-12-25T01:05:33.249Z"
+}

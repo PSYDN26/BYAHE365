@@ -1,0 +1,36 @@
+{
+  "id": "B365-074",
+  "title": "Parcel payer says Sender (me) but the booker can be the recipient",
+  "type": "bug",
+  "feature": "F-05",
+  "priority": "P2",
+  "blocked": "Sherwin to run M-82 with the new Customer APK",
+  "description": "Sherwin, 2026-12-29: the booker can be the recipient, for example when a grandmother only hands over the parcel. Remove (me) from Sender.",
+  "acceptance": [
+    "The payer choices are Sender and Recipient, without (me)",
+    "No text on the parcel form calls the booker the sender"
+  ],
+  "phase": "test",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-29T10:15:36.330Z",
+      "note": ""
+    },
+    {
+      "phase": "build",
+      "harness": "claude-code",
+      "at": "2026-12-29T10:15:36.378Z",
+      "note": "Label and parcel question changed. Found: the order has no name or number for the person at the pick-up"
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-29T10:15:36.431Z",
+      "note": "feature_orders: 150 tests and analyze pass locally"
+    }
+  ],
+  "created": "2026-12-29T10:15:36.330Z",
+  "updated": "2026-12-29T10:15:36.474Z"
+}

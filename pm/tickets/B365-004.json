@@ -1,0 +1,30 @@
+{
+  "id": "B365-004",
+  "title": "Build Food and Pasalubong ordering",
+  "type": "feature",
+  "feature": "F-04",
+  "priority": "P2",
+  "blocked": "",
+  "description": "Stores, search, cart, checkout with cash, missing items and cancellation.",
+  "acceptance": [
+    "Live on staging",
+    "Its automated tests pass in CI"
+  ],
+  "phase": "done",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-25T01:05:33.238Z",
+      "note": "Built before this board existed. Recorded from the AGENTS.md change log. Phone checks are in a separate ticket."
+    },
+    {
+      "phase": "done",
+      "harness": "claude-code",
+      "at": "2026-12-25T01:05:33.238Z",
+      "note": "Recorded, not redone. MVP CI passed on bf8abf1 (run 51523083854)."
+    }
+  ],
+  "created": "2026-12-25T01:05:33.238Z",
+  "updated": "2026-12-25T01:05:33.238Z"
+}

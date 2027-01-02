@@ -1,0 +1,23 @@
+{
+  "id": "B365-024",
+  "title": "Test the rider app on two phones",
+  "type": "test",
+  "feature": "F-08",
+  "priority": "P1",
+  "blocked": "Sherwin to test on staging with real phones",
+  "description": "Run the cases in the QA spec on the newest staging build. Add a bug ticket for each failure.",
+  "acceptance": [
+    "M-30 and M-31 pass"
+  ],
+  "phase": "backlog",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-25T01:05:33.250Z",
+      "note": "Added from AGENTS.md when the board was set up."
+    }
+  ],
+  "created": "2026-12-25T01:05:33.250Z",
+  "updated": "2026-12-25T01:05:33.250Z"
+}

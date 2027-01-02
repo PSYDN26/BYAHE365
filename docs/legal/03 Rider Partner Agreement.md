@@ -34,7 +34,7 @@ The Rider must:
 4.4 Missing cash is a debt of the Rider and may lead to suspension.
 
 ## 5. Pay
-5.1 The app shows the rider pay for each delivery before the Rider accepts.
+5.1 The Rider gets the **whole delivery fee**. Byahe365 takes no percentage of it. The app shows the amount before the Rider accepts. The customer also pays a fixed booking fee and a fixed convenience fee in the same cash; these belong to Byahe365 and the Rider remits them (4.2).
 5.2 Byahe365 publishes the pay formula in the app and gives [15] days' notice before changing it.
 5.3 Pay is settled [daily/weekly] as shown in the app.
 

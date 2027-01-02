@@ -43,6 +43,15 @@
 
   <title>Byahe365 Partners</title>
   <link rel="manifest" href="manifest.json">
+  <!-- Cloudflare Turnstile (SMS code abuse check on web). Explicit render from Flutter. -->
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
+  <!-- A tapped notification (firebase-messaging-sw.js) asks the open page to show the order. -->
+  <script>
+    navigator.serviceWorker?.addEventListener('message', (e) => {
+      const path = e.data && e.data.byaheOpen;
+      if (typeof path === 'string' && path.startsWith('/#/orders/')) location.hash = path.slice(2);
+    });
+  </script>
 </head>
 <body>
   <!--

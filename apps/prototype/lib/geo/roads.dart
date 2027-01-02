@@ -25,14 +25,22 @@ class RoadNet {
       for (var i = 0; i < cols; i++) {
         final jx = math.sin(i * 1.7 + j * 2.3) * 60;
         final jy = math.cos(i * 2.1 + j * 1.3) * 60;
-        nodes.add(Proj.toLatLng((i - cols / 2) * spacing + jx, (j - rows / 2) * spacing + jy));
+        nodes.add(
+          Proj.toLatLng(
+            (i - cols / 2) * spacing + jx,
+            (j - rows / 2) * spacing + jy,
+          ),
+        );
       }
     }
-    bool removed(int i, int j, bool horiz) => ((i * 7 + j * 5 + (horiz ? 1 : 3)) % 6 == 0) && i > 0 && j > 0;
+    bool removed(int i, int j, bool horiz) =>
+        ((i * 7 + j * 5 + (horiz ? 1 : 3)) % 6 == 0) && i > 0 && j > 0;
     for (var j = 0; j < rows; j++) {
       for (var i = 0; i < cols; i++) {
-        if (i < cols - 1 && !removed(i, j, true)) _link(id(i, j), id(i + 1, j), main: j == 3);
-        if (j < rows - 1 && !removed(i, j, false)) _link(id(i, j), id(i, j + 1), main: i == 4);
+        if (i < cols - 1 && !removed(i, j, true))
+          _link(id(i, j), id(i + 1, j), main: j == 3);
+        if (j < rows - 1 && !removed(i, j, false))
+          _link(id(i, j), id(i, j + 1), main: i == 4);
       }
     }
     // Diagonal national road.
@@ -99,7 +107,10 @@ class RoadNet {
   /// road route). Callers can use `.first` or [cheapest].
   List<RouteOption> routes(LatLng from, LatLng to) {
     final out = _options(from, to)..sort((x, y) => x.km.compareTo(y.km));
-    return [for (var i = 0; i < out.length; i++) RouteOption(i == 0 ? 'Cheapest route' : 'Other road', out[i].points)];
+    return [
+      for (var i = 0; i < out.length; i++)
+        RouteOption(i == 0 ? 'Cheapest route' : 'Other road', out[i].points),
+    ];
   }
 
   /// The route every fee is based on.
@@ -127,7 +138,9 @@ class RouteOption {
   RouteOption(this.label, this.points);
   double get meters => pathMeters(points);
   double get km => meters / 1000;
-  int get minutes => (meters / 1000 / 22 * 60).ceil() + 3; // 22 km/h motorbike in town + pickup buffer
+  int get minutes =>
+      (meters / 1000 / 22 * 60).ceil() +
+      3; // 22 km/h motorbike in town + pickup buffer
 }
 
 /// Fare and fee rules live in ONE place, so the real formula can replace this.

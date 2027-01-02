@@ -1,0 +1,31 @@
+{
+  "id": "B365-095",
+  "title": "One login per account in each app",
+  "type": "feature",
+  "feature": "F-02",
+  "priority": "P1",
+  "blocked": "Sherwin to run M-112 with the new apps",
+  "description": "Sherwin, 2026-12-30: one account must not be open on two phones in the same app. One customer, one rider and one merchant login at a time (D60).",
+  "acceptance": [
+    "A new sign-in logs the other phone out of the same app",
+    "The old phone says why and gets no more alerts",
+    "The Customer app and the Rider app still work together with one number"
+  ],
+  "phase": "test",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-30T09:07:30.550Z",
+      "note": ""
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-30T09:07:30.661Z",
+      "note": "pgTAP (one_login_test 26), order E2E with real Auth and PostgREST, widget tests pass. Two browsers against the local stack: the first is logged out with the message, for customer and merchant. Not on real phones yet"
+    }
+  ],
+  "created": "2026-12-30T09:07:30.550Z",
+  "updated": "2026-12-30T09:07:30.759Z"
+}

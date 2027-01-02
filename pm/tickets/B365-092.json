@@ -1,0 +1,32 @@
+{
+  "id": "B365-092",
+  "title": "Use WebP for every picture in the apps",
+  "type": "feature",
+  "feature": "F-04",
+  "priority": "P1",
+  "blocked": "Sherwin to run M-110 with the new apps",
+  "description": "Sherwin, 2026-12-30: use WebP for all pictures in the apps, food and others too, so that they load faster.",
+  "acceptance": [
+    "Photos sent from Safari are WebP too",
+    "The logos in the apps are WebP",
+    "The server refuses photos that are not WebP",
+    "Food, banner and chat photos from a phone are not larger than the size rule"
+  ],
+  "phase": "test",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-30T07:56:08.869Z",
+      "note": ""
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-30T07:58:11.886Z",
+      "note": "1190 pgTAP and all widget tests pass. Browser test with Safari's limit copied: 1.6 MB photo becomes 79 KB WebP. Not on a real iPhone yet"
+    }
+  ],
+  "created": "2026-12-30T07:56:08.869Z",
+  "updated": "2026-12-30T07:58:11.886Z"
+}

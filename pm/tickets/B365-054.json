@@ -1,0 +1,41 @@
+{
+  "id": "B365-054",
+  "title": "Accepted job disappears from the rider app",
+  "type": "bug",
+  "feature": "F-08",
+  "priority": "P1",
+  "blocked": "Sherwin to run M-56 with the new Rider APK",
+  "description": "",
+  "acceptance": [
+    "An accepted job stays on the rider's Jobs tab until it is delivered or cancelled, also after a tab change or app restart"
+  ],
+  "phase": "test",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-28T07:41:56.758Z",
+      "note": ""
+    },
+    {
+      "phase": "build",
+      "harness": "claude-code",
+      "at": "2026-12-28T07:42:00.600Z",
+      "note": "Started: finding the cause"
+    },
+    {
+      "phase": "review",
+      "harness": "claude-code",
+      "at": "2026-12-28T07:51:25.002Z",
+      "note": "Fixed; format, analyze and Flutter tests pass, database tests run in CI"
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-28T07:56:40.901Z",
+      "note": "All Flutter and 550 database tests pass in MVP CI run 52251370088; migration 20261228001000 and web are on staging. Not yet tried on a phone"
+    }
+  ],
+  "created": "2026-12-28T07:41:56.758Z",
+  "updated": "2026-12-28T07:56:40.991Z"
+}

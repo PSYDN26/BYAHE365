@@ -1,0 +1,44 @@
+{
+  "id": "B365-072",
+  "title": "Food preparation time, arrival time and the new order voice",
+  "type": "feature",
+  "feature": "F-04",
+  "priority": "P1",
+  "blocked": "Sherwin to listen to the voice and run M-77 to M-79",
+  "description": "Sherwin, 2026-12-29: the restaurant confirms with a preparation time, the customer sees the arrival time, riders see the order at 10 minutes left or when ready, and the store hears a New order voice.",
+  "acceptance": [
+    "A restaurant cannot accept a Food order without a preparation time (5, 10, 15, 20, 25 or custom) and confirms it in a message",
+    "The customer gets a confirmation, and the order timeline shows the estimated arrival",
+    "Riders see the order when 10 minutes of preparation are left, or when the restaurant marks it ready",
+    "The store hears Beep, New order, New order, Beep"
+  ],
+  "phase": "test",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-29T08:56:24.294Z",
+      "note": ""
+    },
+    {
+      "phase": "build",
+      "harness": "claude-code",
+      "at": "2026-12-29T08:56:24.356Z",
+      "note": "Server times, prep time form, arrival card, rider timing, voice"
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-29T08:56:24.411Z",
+      "note": "pgTAP 796, order end-to-end, Flutter tests, analyze and the merchant browser test pass locally"
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-29T09:22:42.113Z",
+      "note": "On staging: migration 20261229030000, order-move, web deploy. MVP CI 52486145874 green on bd16230 (pgTAP, Flutter, Playwright, both APKs published)."
+    }
+  ],
+  "created": "2026-12-29T08:56:24.294Z",
+  "updated": "2026-12-29T09:22:42.117Z"
+}

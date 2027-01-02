@@ -1,0 +1,35 @@
+{
+  "id": "B365-068",
+  "title": "Job alert opens a page that loads forever",
+  "type": "bug",
+  "feature": "F-08",
+  "priority": "P1",
+  "blocked": "Sherwin to run M-69 with the new Rider APK",
+  "description": "",
+  "acceptance": [
+    "A tapped New job alert leads to the job, or says why it is not there; no endless loading"
+  ],
+  "phase": "test",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-29T07:01:05.414Z",
+      "note": ""
+    },
+    {
+      "phase": "build",
+      "harness": "claude-code",
+      "at": "2026-12-29T07:01:20.968Z",
+      "note": "Cause: Riverpod retries a refused load and says loading meanwhile"
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-29T07:03:53.617Z",
+      "note": "Old code reproduced the endless spinner in a widget test; analyze and all Flutter tests pass. Not yet tried on a phone"
+    }
+  ],
+  "created": "2026-12-29T07:01:05.414Z",
+  "updated": "2026-12-29T07:03:53.686Z"
+}

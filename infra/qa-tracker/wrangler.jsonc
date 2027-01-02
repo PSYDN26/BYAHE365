@@ -1,0 +1,22 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "byahe365-qa-tracker",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "qa-api.byahe365.com", "custom_domain": true }],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "byahe365-qa-tracker",
+      // qa-tracker-deploy.yml makes the database one time and puts its id here.
+      "database_id": "00000000-0000-0000-0000-000000000000"
+    }
+  ],
+  "vars": {
+    // SHA-256 of the owner key (256 random bits, so the hash gives nothing away).
+    "OWNER_KEY_SHA256": "4450afc3c4f1282d15195a9aa1826dd11afff7c783a65a10e7c513c506ade479"
+  },
+  "observability": { "enabled": true }
+}

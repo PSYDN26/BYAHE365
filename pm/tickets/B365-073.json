@@ -1,0 +1,38 @@
+{
+  "id": "B365-073",
+  "title": "Customer pick-up orders with no rider",
+  "type": "feature",
+  "feature": "F-04",
+  "priority": "P1",
+  "blocked": "Sherwin to run M-80 and M-81",
+  "description": "Sherwin, 2026-12-29: add pick-up only, no rider. The fee is 10 pesos: 5 booking and 5 convenience. The store collects it in cash and owes it to BYAHE365 for now.",
+  "acceptance": [
+    "The customer can choose Pick-up at checkout, with no address and no delivery fee",
+    "The fee is 5 pesos booking and 5 pesos convenience",
+    "No rider sees or gets a pick-up order",
+    "The store hands the order over, and the app keeps what the store owes BYAHE365"
+  ],
+  "phase": "test",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-29T09:15:22.700Z",
+      "note": ""
+    },
+    {
+      "phase": "build",
+      "harness": "claude-code",
+      "at": "2026-12-29T09:15:22.803Z",
+      "note": "Pick-up choice, store hand-over, store fee ledger"
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-29T09:20:00.493Z",
+      "note": "pgTAP 856, order end-to-end 66, Flutter tests, analyze and 10 browser tests pass locally"
+    }
+  ],
+  "created": "2026-12-29T09:15:22.700Z",
+  "updated": "2026-12-29T09:20:00.556Z"
+}

@@ -1,0 +1,478 @@
+name: Staging database and functions
+
+# Manual only. Works on the staging project byahe365-staging and nothing else.
+# Secrets (GitHub → Settings → Secrets and variables → Actions):
+#   SUPABASE_ACCESS_TOKEN  personal access token (supabase.com → Account → Access tokens)
+#   SUPABASE_DB_PASSWORD   staging database password
+# Steps, run one at a time and read the log between them:
+#   status          migration list (read only)
+#   repair-history  marks the nine bootstrap migrations with their repository
+#                   versions (supabase/README.md table). History rows only; no SQL runs.
+#   dry-run         db push --dry-run: shows what would be applied
+#   push            db push: applies the pending migrations
+#   functions       deploys the Edge Functions that call no outside service
+#   staff-invite    one-time staff set-up code (24 h, single use) for staff_email.
+#                   The log shows the code ONLY encrypted with code_public_key,
+#                   so whoever holds the private key reads it. Later staff are
+#                   added by a super admin in User management instead.
+#   functions-external  sms-send (Semaphore), notify-send (FCM), ops-watch
+#                   (Semaphore credit). Only after Sherwin says go: sms-send
+#                   makes real OTP texts once the Auth Send SMS hook uses it.
+#   kyc-engine      puts the face match model files (OpenCV Zoo, checked by hash)
+#                   in the private bucket kyc-engine, deploys kyc-face-check and
+#                   tries it with made-up pictures (B365-082).
+#   diagnose-quotes read only: counts and ages for recent fee quotes and
+#                   quote errors. Prints no ids, phones or names (logs are public).
+#   diagnose-riders read only: status steps and ages of recent orders that have a
+#                   rider, and what the rider's own app may read (B365-054).
+#                   Prints no ids, codes, addresses, phones or names.
+#   diagnose-alerts read only: how many SMS codes went out and how often each
+#                   staff system alert repeated (B365-058). Counts and times only.
+#   diagnose-kyc    read only: ID and face checks of the last 2 days: results,
+#                   reasons and scores, no ids, names or pictures.
+#   diagnose-unanswered read only: orders that no store answered and were declined
+#                   automatically (B365-115). Order codes and minutes only.
+#   diagnose-tracking read only: how old the rider's shared location is for each
+#                   order with a rider (B365-117). Order codes and ages only.
+#   diagnose-promotions read only: state of promotions and of their stores and
+#                   owners. Prints no ids, titles, codes or names.
+#   reset-inventory read only: row and file counts before a QA reset (B365-053).
+#   reset-dry-run   runs the reset in one transaction and rolls it back.
+#   reset-wipe      CANNOT BE UNDONE. Removes every login except super admins and
+#                   everything people made; keeps set-up. Only after Sherwin says so
+#                   each time, with reset_confirm = WIPE STAGING.
+#   reset-rider-orders adds completed orders for the test rider, to just under the
+#                   cash limit (B365-094). Removes nothing.
+
+on:
+  # The push trigger only registers this workflow on the branch (the job is
+  # skipped); only a manual run does anything.
+  push:
+    branches: [feat/free-kyc-cod]
+    paths: ['.github/workflows/staging-db.yml']
+  workflow_dispatch:
+    inputs:
+      step:
+        description: What to do
+        required: true
+        type: choice
+        options: [status, repair-history, dry-run, push, functions, functions-external, kyc-engine, staff-invite, diagnose-quotes, diagnose-riders, diagnose-alerts, diagnose-promotions, diagnose-kyc, diagnose-unanswered, diagnose-tracking, push-cron, reset-inventory, reset-dry-run, reset-wipe, reset-rider-orders]
+      staff_email:
+        description: staff-invite only - work email of the new staff member
+        required: false
+        type: string
+      staff_role:
+        description: staff-invite only - role
+        required: false
+        default: super_admin
+        type: choice
+        options: [super_admin, admin_manager, admin_executive, csr]
+      code_public_key:
+        description: staff-invite only - base64 RSA public key (PEM); the code is printed only encrypted with it
+        required: false
+        type: string
+      reset_confirm:
+        description: reset-wipe only - type WIPE STAGING
+        required: false
+        type: string
+
+concurrency:
+  group: staging-db
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  PROJECT_REF: jpvzoqzzxdulxlvomofe
+  SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+  SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+
+jobs:
+  staging:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.7.0
+      - name: Check secrets
+        run: |
+          test -n "$SUPABASE_ACCESS_TOKEN" || { echo "::error::SUPABASE_ACCESS_TOKEN is not set"; exit 1; }
+          test -n "$SUPABASE_DB_PASSWORD" || { echo "::error::SUPABASE_DB_PASSWORD is not set"; exit 1; }
+      - name: Link staging
+        run: supabase link --project-ref "$PROJECT_REF" --log-level info
+
+      - name: Migration status
+        run: supabase migration list --remote --password="$SUPABASE_DB_PASSWORD" --output-format json
+
+      - name: Data API exposed schemas (needs core and food)
+        run: |
+          curl -fsS -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            "https://api.supabase.com/v1/projects/$PROJECT_REF/postgrest" | jq '{db_schema, db_extra_search_path, max_rows}'
+
+      - name: Auth settings (selected, no secrets)
+        run: |
+          curl -fsS -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            "https://api.supabase.com/v1/projects/$PROJECT_REF/config/auth" | jq '{
+              site_url, uri_allow_list, disable_signup,
+              external_phone_enabled, sms_autoconfirm, sms_otp_exp, sms_otp_length, sms_provider,
+              sms_max_frequency, rate_limit_sms_sent, rate_limit_otp, rate_limit_verify,
+              hook_custom_access_token_enabled, hook_custom_access_token_uri,
+              hook_send_sms_enabled, hook_send_sms_uri,
+              mfa_totp_enroll_enabled, mfa_totp_verify_enabled, mfa_max_enrolled_factors,
+              external_email_enabled, mailer_autoconfirm,
+              password_min_length, password_required_characters, password_hibp_enabled,
+              jwt_exp, refresh_token_rotation_enabled, security_refresh_token_reuse_interval,
+              sessions_timebox, sessions_inactivity_timeout}'
+
+      - name: Deployed Edge Functions
+        run: |
+          curl -fsS -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            "https://api.supabase.com/v1/projects/$PROJECT_REF/functions" | jq -r '.[] | "\(.slug) v\(.version) \(.status) verify_jwt=\(.verify_jwt)"'
+
+      - name: Is the deployed sms-send the repository version?
+        run: |
+          mkdir -p /tmp/dl && cd /tmp/dl && cp -r "$GITHUB_WORKSPACE/supabase" . && rm -rf supabase/functions/sms-send
+          supabase functions download sms-send --remote="$PROJECT_REF" --use-api --yes >/dev/null 2>&1 || true
+          if [ -f supabase/functions/sms-send/index.ts ]; then
+            if diff -q supabase/functions/sms-send/index.ts "$GITHUB_WORKSPACE/supabase/functions/sms-send/index.ts" >/dev/null; then
+              echo "sms-send: deployed = repository"
+            else
+              echo "sms-send: deployed DIFFERS from repository"; diff "$GITHUB_WORKSPACE/supabase/functions/sms-send/index.ts" supabase/functions/sms-send/index.ts | head -40 || true
+            fi
+          else
+            echo "sms-send: could not download"; ls -R supabase/functions | head -20
+          fi
+
+      - name: Edge Function secret names (values never shown)
+        run: supabase secrets list --remote="$PROJECT_REF" --output-format json | jq -r '.. | .name? // empty' | sort
+
+      - name: Repair bootstrap history
+        if: inputs.step == 'repair-history'
+        run: |
+          set -euo pipefail
+          # remote version -> repository version (supabase/README.md, Staging bootstrap)
+          pairs="20261220110417:20261219000100 20261220110424:20261219000200 20261220110428:20261219000300
+                 20261220110433:20261219000400 20261220110437:20261219000500 20261220110441:20261219000600
+                 20261220110447:20261219000610 20261220110452:20261219000700 20261220110458:20261219000800"
+          for p in $pairs; do
+            remote="${p%%:*}"; repo="${p##*:}"
+            supabase migration repair --status reverted "$remote" --remote --yes --password="$SUPABASE_DB_PASSWORD" --log-level info
+            supabase migration repair --status applied "$repo" --remote --yes --password="$SUPABASE_DB_PASSWORD" --log-level info
+          done
+          supabase migration list --remote --password="$SUPABASE_DB_PASSWORD" --output-format json
+
+      - name: Dry run
+        if: inputs.step == 'dry-run' || inputs.step == 'push'
+        run: supabase db push --dry-run --remote --password="$SUPABASE_DB_PASSWORD" --log-level info
+
+      - name: Push migrations
+        if: inputs.step == 'push'
+        run: |
+          supabase db push --remote --yes --password="$SUPABASE_DB_PASSWORD" --log-level info
+          supabase migration list --remote --password="$SUPABASE_DB_PASSWORD" --output-format json
+
+      - name: Deploy Edge Functions
+        if: inputs.step == 'functions'
+        run: |
+          set -euo pipefail
+          for f in account-delete staff-mfa-prepare quote-create order-place order-move rider-grab order-items-unavailable call-ice turn-usage kyc-face-check wipe-test-data setup-test-data; do
+            supabase functions deploy "$f" --remote="$PROJECT_REF" --use-api --yes --log-level info
+          done
+          supabase functions deploy otp-ticket --remote="$PROJECT_REF" --use-api --yes --log-level info --no-verify-jwt
+          supabase functions deploy staff-setup --remote="$PROJECT_REF" --use-api --yes --log-level info --no-verify-jwt
+          supabase functions deploy data-retention --remote="$PROJECT_REF" --use-api --yes --log-level info --no-verify-jwt
+
+      - name: Deploy Edge Functions that call outside services
+        if: inputs.step == 'functions-external'
+        run: |
+          set -euo pipefail
+          for f in sms-send notify-send ops-watch; do
+            supabase functions deploy "$f" --remote="$PROJECT_REF" --use-api --yes --log-level info --no-verify-jwt
+          done
+
+      - name: Face match (model files, function, trial run)
+        if: inputs.step == 'kyc-engine'
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/zoo /tmp/engine
+          zoo=https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models
+          curl -fsSL -o /tmp/zoo/face_detection_yunet_2023mar.onnx $zoo/face_detection_yunet/face_detection_yunet_2023mar.onnx
+          curl -fsSL -o /tmp/zoo/face_recognition_sface_2021dec.onnx $zoo/face_recognition_sface/face_recognition_sface_2021dec.onnx
+          python3 -m venv /tmp/py && /tmp/py/bin/pip install -q onnx==1.24.0 numpy==2.5.3
+          /tmp/py/bin/python tools/face-engine/export.py /tmp/zoo /tmp/engine
+          for f in yunet.bin sface.bin; do
+            grep -q "$(sha256sum /tmp/engine/$f | cut -d' ' -f1)" supabase/functions/_shared/face/engine.ts \
+              || { echo "::error::$f is not the file that engine.ts expects"; exit 1; }
+          done
+          key=$(curl -fsS -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            "https://api.supabase.com/v1/projects/$PROJECT_REF/api-keys?reveal=true" | jq -r '.[] | select(.name == "service_role") | .api_key')
+          echo "::add-mask::$key"
+          test -n "$key"
+          for f in yunet.bin sface.bin; do
+            curl -fsS -X POST "https://$PROJECT_REF.supabase.co/storage/v1/object/kyc-engine/$f" -H "Authorization: Bearer $key" \
+              -H "apikey: $key" -H "x-upsert: true" -H "Content-Type: application/octet-stream" --data-binary "@/tmp/engine/$f" > /dev/null
+          done
+          supabase functions deploy kyc-face-check --remote="$PROJECT_REF" --use-api --yes --log-level info
+          sleep 5
+          for i in 1 2 3; do
+            code=$(curl -sS -o /tmp/probe.json -w '%{http_code}' -X POST "https://$PROJECT_REF.supabase.co/functions/v1/kyc-face-check" \
+              -H "Authorization: Bearer $key" -H "apikey: $key")
+            echo "$code $(cat /tmp/probe.json)"
+            [ "$code" = 200 ] && jq -e '.self > 0.99' /tmp/probe.json > /dev/null || { echo "::error::the trial run failed"; exit 1; }
+          done
+          echo "== the newest checks measured again (no ids)"
+          for k in 0 1 2 3 4 5; do
+            curl -sS -X POST "https://$PROJECT_REF.supabase.co/functions/v1/kyc-face-check?again=$k" -H "Authorization: Bearer $key" -H "apikey: $key"; echo
+          done
+
+      - name: Make a staff set-up code (printed encrypted only)
+        if: inputs.step == 'staff-invite'
+        env:
+          STAFF_EMAIL: ${{ inputs.staff_email }}
+          STAFF_ROLE: ${{ inputs.staff_role }}
+          CODE_PUBLIC_KEY: ${{ inputs.code_public_key }}
+        run: |
+          set -euo pipefail
+          email=$(printf '%s' "$STAFF_EMAIL" | tr '[:upper:]' '[:lower:]' | tr -d '[:space:]')
+          [[ "$email" =~ ^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$ ]] || { echo "::error::bad staff_email"; exit 1; }
+          [[ "$STAFF_ROLE" =~ ^(super_admin|admin_manager|admin_executive|csr)$ ]] || { echo "::error::bad staff_role"; exit 1; }
+          printf '%s' "$CODE_PUBLIC_KEY" | base64 -d > pub.pem
+          openssl pkey -pubin -in pub.pem -noout || { echo "::error::bad code_public_key"; exit 1; }
+          body=$(jq -n --arg q "select core.create_staff_invite('$email', '$STAFF_ROLE') as code" '{query: $q}')
+          out=$(curl -fsS -X POST "https://api.supabase.com/v1/projects/$PROJECT_REF/database/query" \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" -d "$body")
+          code=$(printf '%s' "$out" | jq -r '.[0].code')
+          echo "::add-mask::$code"
+          [[ "$code" =~ ^[A-Z0-9]{5}-[A-Z0-9]{5}$ ]] || { echo "::error::no code returned"; exit 1; }
+          echo "Encrypted set-up code ($STAFF_ROLE):"
+          printf '%s' "$code" | openssl pkeyutl -encrypt -pubin -inkey pub.pem -pkeyopt rsa_padding_mode:oaep | base64 -w0
+          echo
+
+      - name: Switch on the notification sender crons (new CRON_SECRET, never printed)
+        if: inputs.step == 'push-cron'
+        run: |
+          set -euo pipefail
+          q() {
+            body=$(jq -n --arg q "$1" '{query: $q}')
+            curl -fsS -X POST "https://api.supabase.com/v1/projects/$PROJECT_REF/database/query" \
+              -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" -d "$body" > /dev/null
+          }
+          secret=$(openssl rand -hex 32)
+          echo "::add-mask::$secret"
+          # Same value in Edge Function secrets and in Vault (the cron sends it as x-cron-secret).
+          supabase secrets set --remote="$PROJECT_REF" --yes "CRON_SECRET=$secret" > /dev/null
+          q "create extension if not exists pg_net"
+          q "do \$v\$ declare i uuid; begin
+               select id into i from vault.secrets where name = 'project_url';
+               if i is null then perform vault.create_secret('https://$PROJECT_REF.supabase.co', 'project_url');
+               else perform vault.update_secret(i, 'https://$PROJECT_REF.supabase.co'); end if;
+               select id into i from vault.secrets where name = 'cron_secret';
+               if i is null then perform vault.create_secret('$secret', 'cron_secret');
+               else perform vault.update_secret(i, '$secret'); end if;
+             end \$v\$"
+          job() {
+            q "select cron.schedule('$1', '$2', \$j\$ select net.http_post(
+                 url := (select decrypted_secret from vault.decrypted_secrets where name = 'project_url') || '/functions/v1/$1',
+                 headers := jsonb_build_object('Content-Type', 'application/json',
+                   'x-cron-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'cron_secret')),
+                 body := '{}'::jsonb, timeout_milliseconds := 20000) \$j\$)"
+          }
+          job notify-send '* * * * *'
+          job ops-watch '7 * * * *'
+          job data-retention '20 19 * * *'
+          body=$(jq -n '{query: "select jobname, schedule, active from cron.job where jobname in ('"'"'notify-send'"'"','"'"'ops-watch'"'"','"'"'data-retention'"'"') order by 1"}')
+          curl -fsS -X POST "https://api.supabase.com/v1/projects/$PROJECT_REF/database/query" \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" -d "$body" | jq -c '.[]'
+          echo "CRON_SECRET set (masked); crons above are on."
+
+      - name: Diagnose fee quotes (read only, counts only)
+        if: inputs.step == 'diagnose-quotes'
+        run: |
+          set -euo pipefail
+          q() {
+            body=$(jq -n --arg q "$1" '{query: $q}')
+            curl -fsS -X POST "https://api.supabase.com/v1/projects/$PROJECT_REF/database/query" \
+              -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" -d "$body" | jq -c '.[]'
+          }
+          echo "== quotes and orders of the last 14 days by service (order_fee_differs must be 0)"
+          q "select f.service, f.parcel_size, count(*) as quotes, min(f.distance_m) as shortest_m, max(f.distance_m) as longest_m, max(f.created_at) as newest, count(o.id) as orders, count(*) filter (where o.delivery_fee_centavos <> f.fee_centavos) as order_fee_differs from core.fee_quotes f left join food.orders o on o.quote_id = f.id where f.created_at > now() - interval '14 days' group by 1, 2 order by 1, 2"
+          echo "== map data, and the time of a street search (B365-101)"
+          q "select (select count(*) from core.osm_streets) as streets, (select count(distinct lower(name)) from core.osm_streets) as street_names, (select count(*) from core.osm_house_numbers) as house_numbers, (select count(*) from core.osm_places) as places"
+          q "with t as materialized (select clock_timestamp() as a), r as materialized (select count(*) as n, string_agg(f.name || ' (' || f.subtitle || ')', '; ') as found from t, core.find_address('45 rizal street', '1705205051') f), w as materialized (select count(*) as n from r, core.find_address('rizal') f) select r.n, r.found, w.n as n_all, round(extract(epoch from clock_timestamp() - t.a) * 1000) as both_ms from t, r, w"
+          echo "== quotes made in the last 6 h"
+          q "select count(*) as quotes, count(distinct user_id) as users, max(created_at) as newest from core.fee_quotes where created_at > now() - interval '6 hours'"
+          echo "== order-place answers in the last 6 h, by code and reason"
+          q "select response->>'code' as code, response->>'reason' as reason, http_status, count(*) from core.idempotency_keys where endpoint like '%order%' and created_at > now() - interval '6 hours' group by 1,2,3 order by 4 desc"
+          echo "== for each quote_not_found: quotes the SAME user made in the 15 min before it (any age), and seconds since their newest"
+          q "select k.created_at as failed_at, (select count(*) from core.fee_quotes f where f.user_id = k.user_id and f.created_at between k.created_at - interval '15 minutes' and k.created_at) as quotes_before, (select extract(epoch from k.created_at - max(f.created_at))::int from core.fee_quotes f where f.user_id = k.user_id and f.created_at <= k.created_at) as secs_since_newest, (select count(*) from core.fee_quotes f where f.created_at between k.created_at - interval '15 minutes' and k.created_at) as quotes_all_users from core.idempotency_keys k where k.response->>'reason' = 'quote_not_found' order by k.created_at desc limit 10"
+          echo "== create_fee_quote overloads, triggers and rules on fee_quotes"
+          q "select p.oid::regprocedure::text as fn, position('insert into core.fee_quotes' in p.prosrc) > 0 as inserts from pg_proc p where p.proname = 'create_fee_quote'"
+          q "select tgname from pg_trigger where tgrelid = 'core.fee_quotes'::regclass and not tgisinternal"
+          q "select rulename from pg_rules where schemaname = 'core' and tablename = 'fee_quotes'"
+          echo "== endpoints stored for idempotency rows (names only)"
+          q "select endpoint, count(*) from core.idempotency_keys where created_at > now() - interval '6 hours' group by 1"
+          echo "== who owns fee_quotes, row security, roles"
+          q "select current_user, c.relowner::regrole::text as owner, c.relrowsecurity as rls, c.relforcerowsecurity as forced from pg_class c where c.oid = 'core.fee_quotes'::regclass"
+          q "select rolname, rolsuper, rolbypassrls from pg_roles where rolname in ('postgres','supabase_admin','service_role','authenticator')"
+          q "select policyname, cmd, roles::text from pg_policies where schemaname = 'core' and tablename = 'fee_quotes'"
+          q "select p.oid::regprocedure::text as fn, p.prosecdef as definer, p.proowner::regrole::text as owner from pg_proc p where p.proname in ('place_order','create_fee_quote')"
+          q "select has_table_privilege('postgres','core.fee_quotes','UPDATE') as pg_update, has_table_privilege('postgres','core.fee_quotes','SELECT') as pg_select"
+
+      - name: Diagnose rider orders (read only, no ids)
+        if: inputs.step == 'diagnose-riders'
+        run: |
+          set -euo pipefail
+          q() {
+            body=$(jq -n --arg q "$1" '{query: $q}')
+            curl -fsS -X POST "https://api.supabase.com/v1/projects/$PROJECT_REF/database/query" \
+              -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" -d "$body" | jq -c '.[]'
+          }
+          redact() { sed -E 's/[0-9a-f]{8}-[0-9a-f-]{27}/<id>/g; s/[0-9]{9,14}/<number>/g'; }
+          recent="with recent as (select o.*, dense_rank() over (order by o.placed_at) as n, dense_rank() over (order by o.rider_id) as rider_n from food.orders o where o.placed_at > now() - interval '24 hours')"
+          echo "== orders in the last 24 h (n = nth order, rider_n = nth rider)"
+          q "$recent select n, code, service, flow, status, case when rider_id is null then null else rider_n end as rider_n, placed_at, version, rider_id = customer_id as rider_is_customer from recent order by n"
+          echo "== steps of those orders"
+          q "$recent select r.n, e.at, e.from_status, e.to_status, e.actor, e.note = 'rider assigned' as rider_assigned from recent r join food.order_events e on e.order_id = r.id order by r.n, e.at"
+          echo "== grab answers in the last 24 h"
+          q "select created_at, http_status, response->>'code' as code, response->>'status' as status from core.idempotency_keys where endpoint = 'orders.grab' and created_at > now() - interval '24 hours' order by 1"
+          echo "== rider presence"
+          q "select online, seen_at, round(extract(epoch from now() - seen_at)) as age_s, (select rider_fresh_minutes from core.dispatch_settings) as fresh_min from food.rider_presence order by seen_at desc limit 10"
+          echo "== what the newest rider's own app can read (row security on)"
+          q "select set_config('request.jwt.claims', json_build_object('sub', (select rider_id from food.orders where rider_id is not null order by placed_at desc limit 1), 'role', 'authenticated')::text, true); set local role authenticated; select o.status, o.rider_id = (select auth.uid()) as mine, (select count(*) from food.order_items i where i.order_id = o.id) as items from food.orders o order by o.placed_at desc limit 10"
+          echo "== try to take the oldest open order as the newest online rider (always rolled back)"
+          body=$(jq -n --arg q "do \$d\$ declare r jsonb; begin select food.rider_grab((select rider_id from food.rider_presence order by seen_at desc limit 1), gen_random_uuid(), (select id from food.orders where rider_id is null and status in ('accepted','preparing','ready') order by placed_at limit 1)) into r; raise exception 'ROLLED BACK, answer: % % %', r->>'status', r->'body'->>'code', r->'body'->>'status'; end \$d\$" '{query: $q}')
+          curl -sS -X POST "https://api.supabase.com/v1/projects/$PROJECT_REF/database/query" \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" -d "$body" | redact
+          echo
+          echo "== jobs that rider sees now, and why others are hidden"
+          q "select o.status, round(extensions.st_distance(o.pickup, r.position)) as rider_to_pickup_m, ds.rider_job_radius_m, r.online, r.seen_at > now() - make_interval(mins => ds.rider_fresh_minutes) as fresh, core.has_role(r.rider_id, 'delivery_rider') as is_rider, food.rider_over_cash_limit(r.rider_id) as over_cash_limit, o.customer_id = r.rider_id as own_order, exists (select 1 from food.stores s where s.id = o.store_id and s.owner_id = r.rider_id) as own_store, exists (select 1 from core.fee_quotes q where q.id = o.quote_id) as has_quote from food.orders o cross join (select * from food.rider_presence order by seen_at desc limit 1) r cross join core.dispatch_settings ds where o.rider_id is null order by o.placed_at"
+          echo "== rider-grab calls in the last 24 h (time and HTTP status)"
+          logs() {
+            curl -sS -G "https://api.supabase.com/v1/projects/$PROJECT_REF/analytics/endpoints/logs.all" \
+              -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+              --data-urlencode "iso_timestamp_start=$(date -u -d '24 hours ago' +%FT%TZ)" --data-urlencode "iso_timestamp_end=$(date -u +%FT%TZ)" \
+              --data-urlencode "sql=$1" | redact
+            echo
+          }
+          logs "select timestamp, response.status_code, request.method from function_edge_logs cross join unnest(metadata) as m cross join unnest(m.request) as request cross join unnest(m.response) as response where request.pathname like '%rider-grab%' order by timestamp desc limit 20"
+          echo "== database errors in the last 24 h (ids hidden)"
+          logs "select timestamp, event_message from postgres_logs cross join unnest(metadata) as m cross join unnest(m.parsed) as parsed where parsed.error_severity in ('ERROR','FATAL') order by timestamp desc limit 25"
+          echo "== accounts (A, B, ... = order of sign-up): roles, apps signed in, store, orders, rider switch"
+          q "with a as (select id, created_at, chr(64 + row_number() over (order by created_at)::int) as acct from auth.users) select a.acct, a.created_at, (select string_agg(r.role::text || ':' || r.status::text || ' ' || to_char(r.created_at, 'HH24:MI'), ', ') from core.account_roles r where r.user_id = a.id) as roles, (select string_agg(t.app || ' ' || t.platform || ' ' || to_char(t.updated_at, 'HH24:MI'), ', ') from core.device_tokens t where t.user_id = a.id) as apps, (select count(*) from food.stores s where s.owner_id = a.id) as stores, (select count(*) from food.orders o where o.customer_id = a.id) as ordered, (select count(*) from food.orders o where o.rider_id = a.id) as jobs, (select online || ' ' || to_char(seen_at, 'HH24:MI') from food.rider_presence p where p.rider_id = a.id) as rider_seen from a order by 1"
+          echo "== who ordered, who owns the store, who delivers"
+          q "with a as (select id, chr(64 + row_number() over (order by created_at)::int) as acct from auth.users) select o.placed_at, o.status, (select acct from a where id = o.customer_id) as customer, (select acct from a join food.stores s on s.owner_id = a.id where s.id = o.store_id) as store_owner, (select acct from a where id = o.rider_id) as rider from food.orders o order by 1"
+          echo "== realtime tables"
+          q "select schemaname, tablename from pg_publication_tables where pubname = 'supabase_realtime' order by 1, 2"
+
+      - name: Diagnose SMS codes and staff alerts (read only, counts only)
+        if: inputs.step == 'diagnose-alerts'
+        run: |
+          set -euo pipefail
+          q() {
+            body=$(jq -n --arg q "$1" '{query: $q}')
+            curl -fsS -X POST "https://api.supabase.com/v1/projects/$PROJECT_REF/database/query" \
+              -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" -d "$body" | jq -c '.[]'
+          }
+          echo "== SMS codes per day (Manila), last 30 days"
+          q "select (sent_at at time zone 'Asia/Manila')::date as day, count(*) as codes, count(*) filter (where ok) as sent_ok, count(distinct phone) as numbers from core.otp_sends group by 1 order by 1"
+          echo "== staff system alerts by kind"
+          q "select kind, count(*) as raised, count(*) filter (where resolved_at is null) as still_open, min(created_at) as first, max(created_at) as last, min((detail->>'balance')::numeric) as lowest_balance, max((detail->>'balance')::numeric) as highest_balance from core.ops_alerts group by 1 order by 1"
+          echo "== staff system alerts per day (Manila)"
+          q "select (created_at at time zone 'Asia/Manila')::date as day, kind, count(*) as raised from core.ops_alerts group by 1, 2 order by 1, 2"
+          echo "== phone notifications by type, last 7 days"
+          q "select coalesce(data->>'type', '-') as type, channel, count(*) as made, count(distinct user_id) as people from core.notification_outbox where created_at > now() - interval '7 days' group by 1, 2 order by 3 desc"
+          echo "== active staff who get system alerts"
+          q "select count(*) as people from core.profiles where role in ('admin_manager', 'admin_executive', 'super_admin') and status = 'active'"
+          echo "== ops-watch cron"
+          q "select jobname, schedule, active from cron.job where jobname in ('ops-watch', 'notify-send') order by 1"
+
+      - name: Diagnose orders no store answered (read only)
+        if: inputs.step == 'diagnose-unanswered'
+        run: |
+          set -euo pipefail
+          q() {
+            body=$(jq -n --arg q "$1" '{query: $q}')
+            curl -fsS -X POST "https://api.supabase.com/v1/projects/$PROJECT_REF/database/query" \
+              -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" -d "$body" | jq -c '.[]'
+          }
+          echo "== store orders that wait for an answer now (minutes)"
+          q "select count(*) as waiting, max(round(extract(epoch from now() - placed_at) / 60)) as oldest_min, count(*) filter (where deposit_centavos > 0) as with_deposit from food.orders where flow = 'store' and status = 'placed'"
+          echo "== declined automatically (order, minutes waited, time)"
+          q "select o.code, round(extract(epoch from e.at - o.placed_at) / 60) as waited_min, e.at, o.status from food.order_events e join food.orders o on o.id = e.order_id where e.actor = 'system' and e.to_status = 'declined' order by e.at desc limit 20"
+          echo "== the job, last runs"
+          q "select j.active, d.status, d.start_time from cron.job j join cron.job_run_details d using (jobid) where j.jobname = 'decline-unanswered' order by d.start_time desc limit 3"
+
+      - name: Diagnose the rider on the order map (read only, no places)
+        if: inputs.step == 'diagnose-tracking'
+        run: |
+          set -euo pipefail
+          q() {
+            body=$(jq -n --arg q "$1" '{query: $q}')
+            curl -fsS -X POST "https://api.supabase.com/v1/projects/$PROJECT_REF/database/query" \
+              -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" -d "$body" | jq -c '.[]'
+          }
+          echo "== active orders with a rider: age of the shared location (null = none), jobs of that rider, last online signal"
+          q "select now() as now, o.code, o.service, o.status, round(extract(epoch from now() - l.updated_at)) as location_age_s, l.rider_id = o.rider_id as same_rider, round(l.accuracy_m) as accuracy_m, (select count(*) from food.orders x where x.rider_id = o.rider_id and food.is_tracking_status(x.status)) as rider_jobs, p.online, round(extract(epoch from now() - p.seen_at)) as online_age_s from food.orders o left join food.rider_locations l on l.order_id = o.id left join food.rider_presence p on p.rider_id = o.rider_id where o.rider_id is not null and food.is_tracking_status(o.status) order by o.placed_at"
+          echo "== steps of those orders"
+          q "select o.code, e.at, e.from_status, e.to_status, e.actor from food.orders o join food.order_events e on e.order_id = o.id where o.rider_id is not null and food.is_tracking_status(o.status) order by o.placed_at, e.at"
+
+          echo "== phones of those riders"
+          q "select o.code, t.app, t.platform, t.updated_at from food.orders o join core.device_tokens t on t.user_id = o.rider_id where food.is_tracking_status(o.status) order by 1, 4"
+          echo "== location calls in the last 2 h (newest first: time, answer, path)"
+          curl -sS -G "https://api.supabase.com/v1/projects/$PROJECT_REF/analytics/endpoints/logs" \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            --data-urlencode "iso_timestamp_start=$(date -u -d '2 hours ago' +%FT%TZ)" --data-urlencode "iso_timestamp_end=$(date -u +%FT%TZ)" \
+            --data-urlencode "sql=select timestamp, toInt32OrZero(log_attributes['response.status_code']) as status, log_attributes['request.path'] as path from logs where source = 'edge_logs' and (log_attributes['request.path'] ilike '%rider_ping%' or log_attributes['request.path'] ilike '%rider_heartbeat%') order by timestamp desc limit 200" \
+            | sed -E 's/[0-9a-f]{8}-[0-9a-f-]{27}/<id>/g; s/([0-9]{1,3}\.){3}[0-9]{1,3}/<ip>/g' | jq -c '.result[]? // .' | cut -c1-200
+
+      - name: Diagnose promotions of deleted stores (read only)
+        if: inputs.step == 'diagnose-promotions'
+        run: |
+          set -euo pipefail
+          q() {
+            body=$(jq -n --arg q "$1" '{query: $q}')
+            curl -fsS -X POST "https://api.supabase.com/v1/projects/$PROJECT_REF/database/query" \
+              -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" -d "$body" | jq -c '.[]'
+          }
+          echo "== promotions with the state of their store and owner"
+          q "select p.kind, p.status, p.starts_on, p.ends_on, food.promotion_live(p) as live, p.created_at, s.status as store, pr.status as owner, (select max(l.at) from core.audit_log l where l.action = 'account.delete' and l.target_id = s.owner_id::text) as owner_deleted_at, (select count(*) from food.order_items i where i.promotion_id = p.id) as order_items from food.promotions p join food.stores s on s.id = p.store_id left join core.profiles pr on pr.id = s.owner_id order by p.created_at"
+          echo "== stores by status and owner status"
+          q "select s.status as store, pr.status as owner, count(*) from food.stores s left join core.profiles pr on pr.id = s.owner_id group by 1, 2 order by 1, 2"
+
+      - name: Diagnose identity checks (read only, no ids)
+        if: inputs.step == 'diagnose-kyc'
+        run: |
+          set -euo pipefail
+          q() {
+            body=$(jq -n --arg q "$1" '{query: $q}')
+            curl -fsS -X POST "https://api.supabase.com/v1/projects/$PROJECT_REF/database/query" \
+              -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" -d "$body" | jq -c '.[]'
+          }
+          echo "== papers of the last 2 days"
+          q "select date_trunc('minute', d.created_at) as at, d.doc_type, d.status, d.notice_version, d.reviewer_id is not null as by_staff, exists (select 1 from kyc_private.doc_checks c where c.doc_id = d.id) as phone_checks, exists (select 1 from storage.objects o where o.bucket_id = 'kyc' and o.name = d.storage_path) as file from core.kyc_documents d where d.created_at > now() - interval '2 days' order by d.created_at"
+          echo "== people with papers waiting: every paper they ever sent, newest version of each (no ids)"
+          q "select dense_rank() over (order by d.user_id) as person, (select string_agg(r.role || ':' || r.status || ':' || date_trunc('minute', r.created_at)::text, ', ') from core.account_roles r where r.user_id = d.user_id) as roles, d.doc_type, d.status, d.notice_version, date_trunc('minute', d.created_at) as at, d.reviewer_id is not null as by_staff, right(d.storage_path, 4) as file, (select c.hints from kyc_private.doc_checks c where c.doc_id = d.id) as phone, (select string_agg(x::text, ',') from kyc_private.ready_roles(d.user_id) x) as in_review_as, (select string_agg(l.doc_type || '=' || l.status, ',') from kyc_private.latest_evidence(d.user_id, 'merchant') l) as counted from core.kyc_documents d where d.user_id in (select k.user_id from core.kyc_documents k where k.status = 'submitted') order by 1, d.created_at"
+          echo "== face checks with who (numbered, no ids), the ID number and tries"
+          q "select dense_rank() over (order by c.user_id) as person, (select string_agg(r.role || ':' || r.status, ',') from core.account_roles r where r.user_id = c.user_id) as roles, date_trunc('second', c.created_at) as at, c.result, c.reasons, round(c.score::numeric, 3) as score, dense_rank() over (order by c.id_doc) as id_photo, dense_rank() over (order by c.selfie_doc) as selfie_photo, k.id_hash is not null as id_number_read, (select count(distinct o.user_id) from kyc_private.doc_checks o where o.id_hash = k.id_hash and o.user_id <> c.user_id) as other_accounts_with_number, case when k.id_hash is not null then dense_rank() over (order by k.id_hash) end as same_number_group, k.hints as id_hints from kyc_private.face_checks c left join kyc_private.doc_checks k on k.doc_id = c.id_doc order by c.created_at"
+          echo "== files without a paper (upload cut off or refused)"
+          q "select date_trunc('minute', o.created_at) as at, split_part(split_part(o.name, '/', 2), '-', 1) as type from storage.objects o where o.bucket_id = 'kyc' and o.created_at > now() - interval '2 days' and not exists (select 1 from core.kyc_documents d where d.storage_path = o.name) order by 1"
+          echo "== face checks"
+          q "select date_trunc('minute', c.created_at) as at, c.result, c.reasons, round(c.score::numeric, 3) as score, c.detail - 'engine' - 'score' as detail from kyc_private.face_checks c where c.created_at > now() - interval '2 days' order by c.created_at"
+          echo "== settings"
+          q "select enabled, hold_repeat_numbers, face_pass, face_reject, max_face_tries, need_eyes, need_phone from core.kyc_auto_settings"
+
+      - name: QA reset (B365-053)
+        if: startsWith(inputs.step, 'reset-')
+        env:
+          STEP: ${{ inputs.step }}
+          CONFIRM: ${{ inputs.reset_confirm }}
+        run: |
+          if [ "$STEP" = reset-wipe ] && [ "$CONFIRM" != 'WIPE STAGING' ]; then
+            echo "::error::reset-wipe needs reset_confirm = WIPE STAGING"; exit 1
+          fi
+          tools/staging-reset/reset.sh "${STEP#reset-}"

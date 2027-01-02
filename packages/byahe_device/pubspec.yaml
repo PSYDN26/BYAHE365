@@ -1,0 +1,26 @@
+name: byahe_device
+description: Byahe365 real phone check. Asks Google Play Integrity or Apple App Attest.
+publish_to: none
+version: 0.1.0
+
+resolution: workspace
+
+environment:
+  sdk: ^3.14.3
+
+dependencies:
+  crypto: ^3.0.6
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  plugin:
+    platforms:
+      # iPhone: ByaheDevice in ios/Runner/AppDelegate.swift of both apps.
+      android:
+        package: com.byahe365.device
+        pluginClass: ByaheDevicePlugin

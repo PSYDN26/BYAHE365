@@ -1,0 +1,42 @@
+{
+  "id": "B365-118",
+  "title": "Add an Auto accept switch to Live orders",
+  "type": "feature",
+  "feature": "F-09",
+  "priority": "P1",
+  "blocked": "Sherwin or the team to run M-120 on staging",
+  "description": "",
+  "acceptance": [
+    "The switch is between Live orders and All accepted",
+    "While it is on, a new order is accepted without a tap"
+  ],
+  "phase": "test",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2027-01-02T08:59:07.630Z",
+      "note": ""
+    },
+    {
+      "phase": "build",
+      "harness": "claude-code",
+      "at": "2027-01-02T08:59:07.675Z",
+      "note": ""
+    },
+    {
+      "phase": "review",
+      "harness": "claude-code",
+      "at": "2027-01-02T08:59:07.718Z",
+      "note": ""
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2027-01-02T08:59:07.761Z",
+      "note": "pgTAP: auto_accept_test 23 pass, other 61 files pass; feature_orders 176 widget tests and analyze pass; switch tried in the web build with a mocked backend"
+    }
+  ],
+  "created": "2027-01-02T08:59:07.630Z",
+  "updated": "2027-01-02T08:59:07.801Z"
+}

@@ -1,0 +1,30 @@
+{
+  "id": "B365-037",
+  "title": "Delete partner documents after one year",
+  "type": "chore",
+  "feature": "F-17",
+  "priority": "P4",
+  "blocked": "",
+  "description": "Follow-up from the account deletion fix. Kept documents have an end date, but nothing deletes them yet. The schedule needs the cron secret (see the push ticket).",
+  "acceptance": [
+    "Files and rows past their date are deleted on a schedule",
+    "A test covers it"
+  ],
+  "phase": "test",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-25T01:05:33.255Z",
+      "note": "Added from AGENTS.md when the board was set up."
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-29T06:45:24.578Z",
+      "note": "Built in B365-063: files and rows past their date are erased daily; pgTAP and end-to-end test cover it"
+    }
+  ],
+  "created": "2026-12-25T01:05:33.255Z",
+  "updated": "2026-12-29T06:45:24.578Z"
+}

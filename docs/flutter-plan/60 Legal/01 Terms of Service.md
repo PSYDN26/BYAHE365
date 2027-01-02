@@ -23,7 +23,7 @@ By creating an account or using the Service, you agree to these Terms, our [[02 
 2.3 Give true, current information. Verify your mobile number by one-time code (OTP).
 2.4 Keep your password and codes secret. Never share an OTP, even with someone who says they are from Byahe365. You are responsible for activity on your account.
 2.5 Tell us right away at [SUPPORT EMAIL] if you think someone used your account.
-2.6 You can delete your account at any time in **Profile → Delete account**. Some records stay as the law requires (see the Privacy Policy).
+2.6 You can delete your account, or only your rider or merchant role, at any time in **Profile → Delete account**. It closes at once, and you can undo it for 30 days. Some records stay for a set time (see the Privacy Policy, section 5).
 
 ## 3. Orders
 3.1 The app shows the price of items, the delivery fee, any deposit, and the total before you place an order.

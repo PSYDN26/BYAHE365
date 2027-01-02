@@ -1,0 +1,36 @@
+{
+  "id": "B365-030",
+  "title": "Let staff assign a rider to an order",
+  "type": "feature",
+  "feature": "F-10",
+  "priority": "P2",
+  "blocked": "Sherwin to run M-47 on staging",
+  "description": "The scope lists manual assignment and alerts for late orders. Listed in the MVP scope. A search of the code on 2026-12-25 found that it is not built.",
+  "acceptance": [
+    "Staff can assign or change the rider of an active order",
+    "Late orders stand out on the dashboard"
+  ],
+  "phase": "test",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-25T01:05:33.252Z",
+      "note": "Added from AGENTS.md when the board was set up."
+    },
+    {
+      "phase": "build",
+      "harness": "claude-code",
+      "at": "2026-12-25T01:38:21.895Z",
+      "note": "Started: admin_assign_rider, late-order rules, dashboard and support list"
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-25T01:42:47.174Z",
+      "note": "Built: admin_assign_rider, admin_late_orders, rider choices, late panel and dashboard tiles. pgTAP 424/424 pass (assign_rider_test 12), feature_admin widget 29 pass, analyze clean. Waiting on Sherwin's M-47."
+    }
+  ],
+  "created": "2026-12-25T01:05:33.252Z",
+  "updated": "2026-12-25T01:42:47.226Z"
+}

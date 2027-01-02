@@ -13,6 +13,10 @@ class Profile {
   });
 
   final String publicId;
+
+  /// The first role of the number, NOT the role of the open app (one number,
+  /// several roles). Screens use the session's role, and `myRoles` for
+  /// the others.
   final AppRole role;
   final AccountStatus status;
   final String? displayName;
@@ -80,6 +84,11 @@ class SavedAddress {
   String get oneLine => '$street, $barangayName, $cityName';
 }
 
+/// The server refused a pin that is not in the chosen barangay.
+const pinMismatchMessage =
+    'The pin is not in the barangay you chose. Move the pin or change the '
+    'barangay.';
+
 /// Draft used by the add/edit form.
 @immutable
 class AddressDraft {
@@ -102,10 +111,55 @@ class AddressDraft {
   final double? lng;
 }
 
-/// Partner document types. Same names as `core.kyc_doc_type`.
+/// Limits on cash orders while only the automatic check passed. Set by staff.
+@immutable
+class CodLimits {
+  const CodLimits({
+    required this.maxOrderCentavos,
+    required this.maxOpenOrders,
+  });
+
+  final int maxOrderCentavos;
+  final int maxOpenOrders;
+
+  String get text =>
+      'Until our staff check your ID: up to '
+      '${Money(maxOrderCentavos).format()} per order, '
+      '$maxOpenOrders open order${maxOpenOrders == 1 ? '' : 's'} at a time.';
+}
+
+/// Consent text version saved with each KYC upload (kycConsentText in
+/// kyc_screen.dart). kyc-v2 added the free photo checks, kyc-v3 the live
+/// selfie and the automatic pass, kyc-v4 the face match (B365-082),
+/// kyc-v5 the phone check (B365-089).
+const kycNoticeVersion = 'kyc-v5';
+
+/// Where a person is in step 1 (ID and live selfie). Same names as the
+/// `state` of `core.my_identity`.
+enum IdentityState {
+  /// Send the ID or the selfie, for the first time or again.
+  todo,
+
+  /// Both are sent; the face check did not run yet.
+  checking,
+
+  /// Our staff look at it.
+  staff,
+
+  /// The automatic check is enough to go on.
+  passed,
+
+  /// Staff approved it.
+  approved;
+
+  /// Step 1 is done: the papers of a rider or store open.
+  bool get done => this == passed || this == approved;
+}
+
+/// Identity and partner document types. Same names as `core.kyc_doc_type`.
 enum KycDocType {
   governmentId('government_id', 'Valid government ID'),
-  selfie('selfie', 'Selfie holding the ID'),
+  selfie('selfie', 'Live selfie'),
   driversLicense('drivers_license', "Driver's license"),
   vehicleOrCr('vehicle_or_cr', 'Vehicle OR/CR'),
   nbiClearance('nbi_clearance', 'NBI clearance'),
@@ -125,8 +179,13 @@ enum KycDocType {
     return null;
   }
 
-  /// Documents each partner role must send.
+  /// Step 1, for every person. The other papers are step 2.
+  bool get isIdentity => this == governmentId || this == selfie;
+
+  /// Papers each role needs. ID and selfie are the same for every role: the
+  /// person is verified once (D52), then a role adds only its own papers.
   static List<KycDocType> requiredFor(AppRole role) => switch (role) {
+    AppRole.customer => const [governmentId, selfie],
     AppRole.deliveryRider => const [
       governmentId,
       selfie,
@@ -136,10 +195,10 @@ enum KycDocType {
     ],
     AppRole.merchant => const [
       governmentId,
+      selfie,
       businessPermit,
       dtiOrSec,
       bir2303,
-      storefrontPhoto,
     ],
     _ => const [],
   };

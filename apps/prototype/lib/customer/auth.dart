@@ -10,7 +10,12 @@ import 'home.dart';
 class SplashPage extends StatelessWidget {
   final VoidCallback? onLogin;
   final String title, email;
-  const SplashPage({super.key, this.onLogin, this.title = 'Your daily journey partner', this.email = 'juan@example.com'});
+  const SplashPage({
+    super.key,
+    this.onLogin,
+    this.title = 'Your daily journey partner',
+    this.email = 'juan@example.com',
+  });
   @override
   Widget build(BuildContext context) {
     if (tealPalette) {
@@ -28,9 +33,21 @@ class SplashPage extends StatelessWidget {
         ),
         child: Stack(
           children: [
-            Positioned(top: -80, right: -60, child: _circle(300, const Color(0x0AFFFFFF))),
-            Positioned(top: 60, right: -110, child: _circle(180, const Color(0x08FFFFFF))),
-            Positioned(bottom: 180, left: -60, child: _circle(220, BColors.orange.withValues(alpha: 0.08))),
+            Positioned(
+              top: -80,
+              right: -60,
+              child: _circle(300, const Color(0x0AFFFFFF)),
+            ),
+            Positioned(
+              top: 60,
+              right: -110,
+              child: _circle(180, const Color(0x08FFFFFF)),
+            ),
+            Positioned(
+              bottom: 180,
+              left: -60,
+              child: _circle(220, BColors.orange.withValues(alpha: 0.08)),
+            ),
             SafeArea(
               child: Padding(
                 padding: const EdgeInsets.all(24),
@@ -72,13 +89,22 @@ class SplashPage extends StatelessWidget {
                       runSpacing: 8,
                       alignment: WrapAlignment.center,
                       children: [
-                        for (final c in const [(FA.utensils, 'Food'), (FA.boxOpen, 'Express'), (FA.gift, 'Pasalubong')])
+                        for (final c in const [
+                          (FA.utensils, 'Food'),
+                          (FA.boxOpen, 'Express'),
+                          (FA.gift, 'Pasalubong'),
+                        ])
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 8,
+                            ),
                             decoration: BoxDecoration(
                               color: const Color(0x1AFFFFFF),
                               borderRadius: BorderRadius.circular(999),
-                              border: Border.all(color: const Color(0x26FFFFFF)),
+                              border: Border.all(
+                                color: const Color(0x26FFFFFF),
+                              ),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
@@ -87,7 +113,11 @@ class SplashPage extends StatelessWidget {
                                 const SizedBox(width: 6),
                                 Text(
                                   c.$2,
-                                  style: ts(12, w: w7, color: const Color(0xD9FFFFFF)),
+                                  style: ts(
+                                    12,
+                                    w: w7,
+                                    color: const Color(0xD9FFFFFF),
+                                  ),
                                 ),
                               ],
                             ),
@@ -123,17 +153,26 @@ class SplashPage extends StatelessWidget {
                                 'Create Account',
                                 height: 56,
                                 gradient: orangeGrad,
-                                onTap: () => Navigator.of(context).push(instant(RegisterPage(onDone: onLogin))),
+                                onTap: () => Navigator.of(
+                                  context,
+                                ).push(instant(RegisterPage(onDone: onLogin))),
                               ),
                               const SizedBox(height: 12),
                               GestureDetector(
-                                onTap: () => Navigator.of(context).push(instant(LoginPage(onDone: onLogin, email: email))),
+                                onTap: () => Navigator.of(context).push(
+                                  instant(
+                                    LoginPage(onDone: onLogin, email: email),
+                                  ),
+                                ),
                                 child: Container(
                                   height: 56,
                                   alignment: Alignment.center,
                                   decoration: BoxDecoration(
                                     borderRadius: BorderRadius.circular(14),
-                                    border: Border.all(color: const Color(0x40FFFFFF), width: 1.5),
+                                    border: Border.all(
+                                      color: const Color(0x40FFFFFF),
+                                      width: 1.5,
+                                    ),
                                   ),
                                   child: Text(
                                     'Sign In',
@@ -172,7 +211,13 @@ class _AuthCard extends StatelessWidget {
           backgroundColor: Colors.white,
           body: Stack(
             children: [
-              const Positioned(top: 0, left: 0, right: 0, height: 300, child: LocalSpots(background: true)),
+              const Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                height: 300,
+                child: LocalSpots(background: true),
+              ),
               SafeArea(
                 bottom: false,
                 child: SingleChildScrollView(
@@ -181,7 +226,10 @@ class _AuthCard extends StatelessWidget {
                     children: [
                       const Padding(
                         padding: EdgeInsets.fromLTRB(20, 12, 20, 0),
-                        child: Align(alignment: Alignment.centerRight, child: BackBtn()),
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: BackBtn(),
+                        ),
                       ),
                       const SizedBox(height: 120),
                       WhitePanel(
@@ -191,7 +239,10 @@ class _AuthCard extends StatelessWidget {
                             constraints: const BoxConstraints(maxWidth: 420),
                             child: Padding(
                               padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
-                              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: children,
+                              ),
                             ),
                           ),
                         ),
@@ -206,7 +257,11 @@ class _AuthCard extends StatelessWidget {
       : Scaffold(
           body: Container(
             decoration: const BoxDecoration(
-              gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFF8FAFC), Color(0xFFEEF2F1)]),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFFF8FAFC), Color(0xFFEEF2F1)],
+              ),
             ),
             child: Center(
               child: SingleChildScrollView(
@@ -217,9 +272,19 @@ class _AuthCard extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(24),
-                    boxShadow: const [BoxShadow(color: Color(0x14000000), blurRadius: 40, offset: Offset(0, 8))],
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x14000000),
+                        blurRadius: 40,
+                        offset: Offset(0, 8),
+                      ),
+                    ],
                   ),
-                  child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: children,
+                  ),
                 ),
               ),
             ),
@@ -257,7 +322,11 @@ Widget _switch(String q, String link, VoidCallback onTap) => Padding(
           children: [
             TextSpan(
               text: link,
-              style: ts(13, w: w8, color: tealPalette ? BColors.orangeText : BColors.green),
+              style: ts(
+                13,
+                w: w8,
+                color: tealPalette ? BColors.orangeText : BColors.green,
+              ),
             ),
           ],
         ),
@@ -278,10 +347,21 @@ class LoginPage extends StatelessWidget {
       _head('Welcome back', 'Sign in to your Byahe365 account'),
       Field(label: 'Email', hint: 'your@email.com', initial: email),
       const SizedBox(height: 16),
-      const Field(label: 'Password', hint: 'Enter your password', obscure: true, initial: 'password'),
+      const Field(
+        label: 'Password',
+        hint: 'Enter your password',
+        obscure: true,
+        initial: 'password',
+      ),
       const SizedBox(height: 24),
       GreenButton('Sign In', onTap: () => _enter(context, onDone)),
-      _switch("Don't have an account?", 'Create one', () => Navigator.of(context).pushReplacement(instant(RegisterPage(onDone: onDone)))),
+      _switch(
+        "Don't have an account?",
+        'Create one',
+        () =>
+            Navigator.of(context)
+                .pushReplacement(instant(RegisterPage(onDone: onDone))),
+      ),
     ],
   );
 }
@@ -292,7 +372,10 @@ class RegisterPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _AuthCard(
     children: [
-      _head('Create your account', 'Join Byahe365 — your daily journey partner'),
+      _head(
+        'Create your account',
+        'Join Byahe365 — your daily journey partner',
+      ),
       const Field(label: 'Full Name', hint: 'Juan dela Cruz'),
       const SizedBox(height: 14),
       const Field(label: 'Email', hint: 'your@email.com'),
@@ -301,17 +384,28 @@ class RegisterPage extends StatelessWidget {
       const SizedBox(height: 14),
       const Field(label: 'Password', hint: 'Min 6 characters', obscure: true),
       const SizedBox(height: 14),
-      const Field(label: 'Confirm Password', hint: 'Re-enter password', obscure: true),
+      const Field(
+        label: 'Confirm Password',
+        hint: 'Re-enter password',
+        obscure: true,
+      ),
       const SizedBox(height: 24),
       GreenButton('Create Account', onTap: () => _enter(context, onDone)),
-      _switch('Already have an account?', 'Sign in', () => Navigator.of(context).pushReplacement(instant(LoginPage(onDone: onDone)))),
+      _switch(
+        'Already have an account?',
+        'Sign in',
+        () =>
+            Navigator.of(context)
+                .pushReplacement(instant(LoginPage(onDone: onDone))),
+      ),
     ],
   );
 }
 
 void _enter(BuildContext context, VoidCallback? onDone) {
   if (onDone != null) return onDone();
-  Navigator.of(context).pushAndRemoveUntil(instant(const HomePage()), (r) => false);
+  Navigator.of(context)
+      .pushAndRemoveUntil(instant(const HomePage()), (r) => false);
 }
 
 // ---------------------------------------------------------------------------
@@ -322,7 +416,11 @@ void _enter(BuildContext context, VoidCallback? onDone) {
 const localSpots = {
   'Calapan City': [
     ('assets/photos/hero_beach.jpg', 'Calapan Bay', 'Sunset by the bay'),
-    ('assets/photos/hero_mountain.jpg', 'Mt. Halcon', 'Highest peak of Mindoro'),
+    (
+      'assets/photos/hero_mountain.jpg',
+      'Mt. Halcon',
+      'Highest peak of Mindoro',
+    ),
     ('assets/photos/hero_food.jpg', 'Local food', 'Taste of Oriental Mindoro'),
   ],
 };
@@ -334,14 +432,21 @@ class LocalSpots extends StatefulWidget {
 
   /// Full-screen background: photo on top, fades to white so the form stays readable.
   final bool background;
-  const LocalSpots({super.key, this.height = 300, this.compact = false, this.city = 'Calapan City', this.background = false});
+  const LocalSpots({
+    super.key,
+    this.height = 300,
+    this.compact = false,
+    this.city = 'Calapan City',
+    this.background = false,
+  });
   @override
   State<LocalSpots> createState() => _LocalSpotsState();
 }
 
 class _LocalSpotsState extends State<LocalSpots> {
   int i = 0;
-  late final _t = Stream.periodic(const Duration(milliseconds: 4500)).listen((_) => setState(() => i++));
+  late final _t = Stream.periodic(const Duration(milliseconds: 4500))
+      .listen((_) => setState(() => i++));
   @override
   void initState() {
     super.initState();
@@ -378,7 +483,11 @@ class _LocalSpotsState extends State<LocalSpots> {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [Color(0x00000000), Color(0x00000000), Color(0x99000000)],
+                  colors: [
+                    Color(0x00000000),
+                    Color(0x00000000),
+                    Color(0x99000000),
+                  ],
                   stops: [0, 0.45, 1],
                 ),
               ),
@@ -387,8 +496,14 @@ class _LocalSpotsState extends State<LocalSpots> {
               top: 12,
               left: 12,
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(999)),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(999),
+                ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -416,9 +531,17 @@ class _LocalSpotsState extends State<LocalSpots> {
                       children: [
                         Text(
                           s.$2,
-                          style: ts(widget.compact ? 15 : 20, w: w9, color: Colors.white),
+                          style: ts(
+                            widget.compact ? 15 : 20,
+                            w: w9,
+                            color: Colors.white,
+                          ),
                         ),
-                        if (!widget.compact) Text(s.$3, style: ts(12, color: const Color(0xD9FFFFFF))),
+                        if (!widget.compact)
+                          Text(
+                            s.$3,
+                            style: ts(12, color: const Color(0xD9FFFFFF)),
+                          ),
                       ],
                     ),
                   ),
@@ -429,7 +552,9 @@ class _LocalSpotsState extends State<LocalSpots> {
                       width: k == i % spots.length ? 16 : 6,
                       height: 6,
                       decoration: BoxDecoration(
-                        color: k == i % spots.length ? BColors.orange : const Color(0x99FFFFFF),
+                        color: k == i % spots.length
+                            ? BColors.orange
+                            : const Color(0x99FFFFFF),
                         borderRadius: BorderRadius.circular(3),
                       ),
                     ),
@@ -459,7 +584,12 @@ extension on _LocalSpotsState {
         // Dark shade at the top only, for the chip and spot name.
         const DecoratedBox(
           decoration: BoxDecoration(
-            gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x66000000), Color(0x00000000)], stops: [0, 0.4]),
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0x66000000), Color(0x00000000)],
+              stops: [0, 0.4],
+            ),
           ),
         ),
         SafeArea(
@@ -472,8 +602,14 @@ extension on _LocalSpotsState {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(999)),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -489,11 +625,19 @@ extension on _LocalSpotsState {
                     const SizedBox(height: 10),
                     Text(
                       s.$2,
-                      style: ts(22, w: w9, color: Colors.white).copyWith(shadows: const [Shadow(color: Color(0x80000000), blurRadius: 8)]),
+                      style: ts(22, w: w9, color: Colors.white).copyWith(
+                        shadows: const [
+                          Shadow(color: Color(0x80000000), blurRadius: 8),
+                        ],
+                      ),
                     ),
                     Text(
                       s.$3,
-                      style: ts(12, w: w6, color: Colors.white).copyWith(shadows: const [Shadow(color: Color(0x80000000), blurRadius: 6)]),
+                      style: ts(12, w: w6, color: Colors.white).copyWith(
+                        shadows: const [
+                          Shadow(color: Color(0x80000000), blurRadius: 6),
+                        ],
+                      ),
                     ),
                     const SizedBox(height: 8),
                     Row(
@@ -504,7 +648,12 @@ extension on _LocalSpotsState {
                             margin: const EdgeInsets.only(right: 4),
                             width: k == cur ? 16 : 6,
                             height: 6,
-                            decoration: BoxDecoration(color: k == cur ? BColors.orange : const Color(0xCCFFFFFF), borderRadius: BorderRadius.circular(3)),
+                            decoration: BoxDecoration(
+                              color: k == cur
+                                  ? BColors.orange
+                                  : const Color(0xCCFFFFFF),
+                              borderRadius: BorderRadius.circular(3),
+                            ),
                           ),
                       ],
                     ),
@@ -569,7 +718,11 @@ class _WhiteSplash extends StatelessWidget {
                 Container(
                   height: 56,
                   decoration: const BoxDecoration(
-                    gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x00FFFFFF), Color(0xC7FFFFFF)]),
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Color(0x00FFFFFF), Color(0xC7FFFFFF)],
+                    ),
                   ),
                 ),
                 Container(
@@ -591,7 +744,11 @@ class _WhiteSplash extends StatelessWidget {
                 Container(
                   height: 28,
                   decoration: const BoxDecoration(
-                    gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xC7FFFFFF), Colors.white]),
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Color(0xC7FFFFFF), Colors.white],
+                    ),
                   ),
                 ),
                 ColoredBox(
@@ -611,18 +768,38 @@ class _WhiteSplash extends StatelessWidget {
                                 runSpacing: 8,
                                 alignment: WrapAlignment.center,
                                 children: [
-                                  for (final c in const [(FA.utensils, 'Food'), (FA.boxOpen, 'Express'), (FA.gift, 'Pasalubong')])
+                                  for (final c in const [
+                                    (FA.utensils, 'Food'),
+                                    (FA.boxOpen, 'Express'),
+                                    (FA.gift, 'Pasalubong'),
+                                  ])
                                     Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                                      decoration: BoxDecoration(color: BColors.mint, borderRadius: BorderRadius.circular(999)),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 14,
+                                        vertical: 8,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: BColors.mint,
+                                        borderRadius: BorderRadius.circular(
+                                          999,
+                                        ),
+                                      ),
                                       child: Row(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
-                                          fa(c.$1, size: 12, color: BColors.green),
+                                          fa(
+                                            c.$1,
+                                            size: 12,
+                                            color: BColors.green,
+                                          ),
                                           const SizedBox(width: 6),
                                           Text(
                                             c.$2,
-                                            style: ts(12, w: w7, color: BColors.greenDark),
+                                            style: ts(
+                                              12,
+                                              w: w7,
+                                              color: BColors.greenDark,
+                                            ),
                                           ),
                                         ],
                                       ),
@@ -634,18 +811,27 @@ class _WhiteSplash extends StatelessWidget {
                                 'Create Account',
                                 height: 54,
                                 gradient: orangeGrad,
-                                onTap: () => Navigator.of(context).push(instant(RegisterPage(onDone: onLogin))),
+                                onTap: () => Navigator.of(
+                                  context,
+                                ).push(instant(RegisterPage(onDone: onLogin))),
                               ),
                               const SizedBox(height: 10),
                               GestureDetector(
-                                onTap: () => Navigator.of(context).push(instant(LoginPage(onDone: onLogin, email: email))),
+                                onTap: () => Navigator.of(context).push(
+                                  instant(
+                                    LoginPage(onDone: onLogin, email: email),
+                                  ),
+                                ),
                                 child: Container(
                                   height: 54,
                                   alignment: Alignment.center,
                                   decoration: BoxDecoration(
                                     color: Colors.white,
                                     borderRadius: BorderRadius.circular(14),
-                                    border: Border.all(color: BColors.green, width: 1.5),
+                                    border: Border.all(
+                                      color: BColors.green,
+                                      width: 1.5,
+                                    ),
                                   ),
                                   child: Text(
                                     'Sign In',

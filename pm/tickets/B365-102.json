@@ -1,0 +1,41 @@
+{
+  "id": "B365-102",
+  "title": "Correct old steps in the QA and tech specs",
+  "type": "feature",
+  "feature": "F-01",
+  "priority": "P2",
+  "blocked": "",
+  "description": "",
+  "acceptance": [
+    "The manual cases agree with decisions D46 to D61"
+  ],
+  "phase": "done",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2027-01-01T08:56:52.583Z",
+      "note": ""
+    },
+    {
+      "phase": "build",
+      "harness": "claude-code",
+      "at": "2027-01-01T08:57:25.107Z",
+      "note": "Started from the Dec 30 QA handoff"
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2027-01-01T09:09:08.732Z",
+      "note": "QA spec 0.44.0 and tech spec corrected; pm validate passes"
+    },
+    {
+      "phase": "done",
+      "harness": "claude-code",
+      "at": "2027-01-01T09:09:08.776Z",
+      "note": "Specs agree with D46 to D63, validate passes"
+    }
+  ],
+  "created": "2027-01-01T08:56:52.583Z",
+  "updated": "2027-01-01T09:09:08.776Z"
+}

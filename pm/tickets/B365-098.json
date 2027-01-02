@@ -1,0 +1,32 @@
+{
+  "id": "B365-098",
+  "title": "Match the log-in pages to the new design",
+  "type": "feature",
+  "feature": "F-02",
+  "priority": "P2",
+  "blocked": "Sherwin to look at the new pages on a phone and on the website",
+  "description": "",
+  "acceptance": [
+    "Phone: photo, glass sheet and outlined logo as in Sherwin's picture",
+    "Web landscape: see-through card on the right with the same opacity and blur",
+    "Rider app shows the helmet mark with the outline",
+    "The Terms and policies link is teal on every page"
+  ],
+  "phase": "test",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-30T09:45:31.907Z",
+      "note": ""
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-30T09:45:32.051Z",
+      "note": "Widget tests of all apps pass; colors and blur compared with the pictures in a browser. Not tried on a real phone"
+    }
+  ],
+  "created": "2026-12-30T09:45:31.907Z",
+  "updated": "2026-12-30T10:13:58.316Z"
+}

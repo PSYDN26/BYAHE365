@@ -1,0 +1,43 @@
+{
+  "id": "B365-080",
+  "title": "Chat photos can't be opened or zoomed",
+  "type": "bug",
+  "feature": "F-11",
+  "priority": "P1",
+  "blocked": "",
+  "description": "",
+  "acceptance": [
+    "A tap on a chat photo opens it on the full screen in every app and on the web",
+    "Pinch, double-tap, mouse wheel and buttons zoom the photo",
+    "A photo that fails to load can be tried again"
+  ],
+  "phase": "done",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-29T11:45:48.304Z",
+      "note": ""
+    },
+    {
+      "phase": "build",
+      "harness": "claude-code",
+      "at": "2026-12-29T11:46:01.002Z",
+      "note": "One shared chat screen, so one viewer in byahe_ui"
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-29T11:47:10.691Z",
+      "note": "7 new widget tests (4 roles, pinch, long-press, retry); orders, ui, profile and app suites and analyze pass; viewer checked in Chromium at phone and desktop size"
+    },
+    {
+      "phase": "done",
+      "harness": "claude-code",
+      "at": "2027-01-01T11:57:57.585Z",
+      "note": "Sherwin confirmed on 2027-01-01 that chat photos zoom in and out"
+    }
+  ],
+  "created": "2026-12-29T11:45:48.304Z",
+  "updated": "2027-01-01T11:57:57.585Z"
+}

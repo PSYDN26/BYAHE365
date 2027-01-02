@@ -1,0 +1,31 @@
+{
+  "id": "B365-089",
+  "title": "Real phone check with Google and Apple",
+  "type": "feature",
+  "feature": "F-03",
+  "priority": "P1",
+  "blocked": "Sherwin to run M-107 on Android. iPhone waits for the Apple team ID (DUNS)",
+  "description": "Sherwin, 2026-12-30: do the real phone check now, so that automatic passes can be trusted more.",
+  "acceptance": [
+    "Google or Apple signs that this selfie came from a real phone with our app",
+    "Staff see the result; nobody is stopped until the super admin turns the switch on",
+    "Works for an APK that is not from Google Play"
+  ],
+  "phase": "test",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-30T07:52:40.160Z",
+      "note": ""
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-30T07:52:40.293Z",
+      "note": "Local pgTAP, Deno and widget tests pass. Not on a real phone yet"
+    }
+  ],
+  "created": "2026-12-30T07:52:40.160Z",
+  "updated": "2026-12-30T08:04:21.746Z"
+}

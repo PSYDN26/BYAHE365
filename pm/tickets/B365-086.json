@@ -1,0 +1,31 @@
+{
+  "id": "B365-086",
+  "title": "Color test is mandatory",
+  "type": "feature",
+  "feature": "F-03",
+  "priority": "P1",
+  "blocked": "Sherwin to run M-105 with the new apps",
+  "description": "Sherwin, 2026-12-30: make the color test a must, because it is the strongest check against virtual cameras and live deep fakes. A person who can not do it gets a video call with staff.",
+  "acceptance": [
+    "No off switch and no skip that leads to a pass",
+    "A selfie without the colors goes back; staff need a video call to approve one",
+    "A light-sensitive person can ask for a video call"
+  ],
+  "phase": "test",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-30T07:25:29.928Z",
+      "note": ""
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-30T07:26:54.457Z",
+      "note": "1122 pgTAP and 65 profile widget tests pass locally. Not on a real phone yet"
+    }
+  ],
+  "created": "2026-12-30T07:25:29.928Z",
+  "updated": "2026-12-30T07:26:54.459Z"
+}

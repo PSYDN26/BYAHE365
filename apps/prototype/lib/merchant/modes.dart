@@ -11,15 +11,19 @@ extension MerchantModeX on MerchantMode {
   };
 }
 
-final merchantMode = ValueNotifier<MerchantMode?>(switch (Uri.base.queryParameters['mode']) {
-  'pos' => MerchantMode.pos,
-  'foh' => MerchantMode.foh,
-  'solo' => MerchantMode.solo,
-  _ => null,
-});
+final merchantMode = ValueNotifier<MerchantMode?>(
+  switch (Uri.base.queryParameters['mode']) {
+    'pos' => MerchantMode.pos,
+    'foh' => MerchantMode.foh,
+    'solo' => MerchantMode.solo,
+    _ => null,
+  },
+);
 
 /// FOH and one-phone modes are phone screens.
-bool get merchantPhone => merchantMode.value == MerchantMode.foh || merchantMode.value == MerchantMode.solo;
+bool get merchantPhone =>
+    merchantMode.value == MerchantMode.foh ||
+    merchantMode.value == MerchantMode.solo;
 bool get posMode => merchantMode.value == MerchantMode.pos;
 
 /// Only FOH makes and gets calls (one-phone mode is FOH too). POS reads chats and confirms deposits.
@@ -34,7 +38,12 @@ final fohNav = <NavDef>[
 final soloNav = <NavDef>[
   NavDef(FA.bagShopping, 'Orders', () => const MerchantOrdersPage()),
   NavDef(FA.solidComments, 'Chats', () => const FohChatsPage()),
-  NavDef(FA.gaugeHigh, 'Dashboard', () => const MerchantDashboard(), center: true),
+  NavDef(
+    FA.gaugeHigh,
+    'Dashboard',
+    () => const MerchantDashboard(),
+    center: true,
+  ),
   NavDef(FA.utensils, 'Menu', () => const MerchantMenuPage()),
   NavDef(FA.solidUser, 'Profile', () => const MerchantProfilePage()),
 ];
@@ -48,7 +57,12 @@ List<NavDef> get navNow => switch (merchantMode.value) {
 void setMerchantMode(MerchantMode? m) {
   merchantMode.value = m;
   // The app frame changes (phone or full screen), so start again from home.
-  Future.microtask(() => merchantNavKey.currentState?.pushAndRemoveUntil(instant(const MerchantHome()), (r) => false));
+  Future.microtask(
+    () => merchantNavKey.currentState?.pushAndRemoveUntil(
+      instant(const MerchantHome()),
+      (r) => false,
+    ),
+  );
 }
 
 /// Log out: the device leaves its mode, so another device can take it.
@@ -87,7 +101,10 @@ class MerchantSignedOutPage extends StatelessWidget {
                 color: BColors.green,
                 onTap: () {
                   merchantSignedOut = false;
-                  merchantNavKey.currentState?.pushAndRemoveUntil(instant(const MerchantHome()), (r) => false);
+                  merchantNavKey.currentState?.pushAndRemoveUntil(
+                    instant(const MerchantHome()),
+                    (r) => false,
+                  );
                 },
               ),
             ],
@@ -104,10 +121,15 @@ final posSelected = ValueNotifier<String?>(null);
 /// Shared blink for orders that nobody accepted yet.
 final _blink = ValueNotifier(false);
 Timer? _blinkTimer;
-void _startBlink() => _blinkTimer ??= Timer.periodic(const Duration(milliseconds: 650), (_) => _blink.value = !_blink.value);
+void _startBlink() => _blinkTimer ??= Timer.periodic(
+  const Duration(milliseconds: 650),
+  (_) => _blink.value = !_blink.value,
+);
 
-List<Order> get _pending => _mine.where((o) => o.status == OrderStatus.pending).toList();
-List<Order> get _proofs => _mine.where((o) => o.proofWaiting && o.active).toList();
+List<Order> get _pending =>
+    _mine.where((o) => o.status == OrderStatus.pending).toList();
+List<Order> get _proofs =>
+    _mine.where((o) => o.proofWaiting && o.active).toList();
 
 class MerchantHome extends StatelessWidget {
   const MerchantHome({super.key});
@@ -124,7 +146,13 @@ class MerchantHome extends StatelessWidget {
 class MerchantModePage extends StatelessWidget {
   const MerchantModePage({super.key});
 
-  Widget _card(BuildContext context, MerchantMode m, FaIconData icon, String device, String body) => Padding(
+  Widget _card(
+    BuildContext context,
+    MerchantMode m,
+    FaIconData icon,
+    String device,
+    String body,
+  ) => Padding(
     padding: const EdgeInsets.only(bottom: 12),
     child: Box(
       onTap: () => setMerchantMode(m),
@@ -132,7 +160,13 @@ class MerchantModePage extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          IconTile(icon, color: BColors.green, size: 48, iconSize: 20, radius: 14),
+          IconTile(
+            icon,
+            color: BColors.green,
+            size: 48,
+            iconSize: 20,
+            radius: 14,
+          ),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
@@ -142,7 +176,13 @@ class MerchantModePage extends StatelessWidget {
                   children: [
                     Text(m.label, style: ts(16, w: w9)),
                     const SizedBox(width: 8),
-                    Chip2(device, bg: BColors.mint, fg: BColors.greenDark, size: 10, radius: 6),
+                    Chip2(
+                      device,
+                      bg: BColors.mint,
+                      fg: BColors.greenDark,
+                      size: 10,
+                      radius: 6,
+                    ),
                   ],
                 ),
                 const SizedBox(height: 4),
@@ -233,7 +273,12 @@ class MerchantFrame extends StatelessWidget {
   Widget build(BuildContext context) {
     _startBlink();
     return ListenableBuilder(
-      listenable: Listenable.merge([merchantFeed, chatHub, _blink, posSelected]),
+      listenable: Listenable.merge([
+        merchantFeed,
+        chatHub,
+        _blink,
+        posSelected,
+      ]),
       builder: (context, _) {
         final m = merchantMode.value;
         if (m == null) return child;
@@ -254,7 +299,11 @@ class MerchantFrame extends StatelessWidget {
           children: [
             bar,
             Expanded(
-              child: MediaQuery.removePadding(context: context, removeTop: true, child: child),
+              child: MediaQuery.removePadding(
+                context: context,
+                removeTop: true,
+                child: child,
+              ),
             ),
           ],
         );
@@ -281,7 +330,16 @@ class OrderMonitor extends StatelessWidget {
 
   Widget _list() {
     final newOnes = _pending;
-    final working = _mine.where((o) => [OrderStatus.accepted, OrderStatus.preparing, OrderStatus.ready, OrderStatus.assigned].contains(o.status)).toList();
+    final working = _mine
+        .where(
+          (o) => [
+            OrderStatus.accepted,
+            OrderStatus.preparing,
+            OrderStatus.ready,
+            OrderStatus.assigned,
+          ].contains(o.status),
+        )
+        .toList();
     return Material(
       color: Colors.white,
       child: Column(
@@ -302,7 +360,13 @@ class OrderMonitor extends StatelessWidget {
                 if (newOnes.isNotEmpty)
                   Row(
                     children: [
-                      fa(FA.volumeHigh, size: 12, color: _blink.value ? BColors.orange : BColors.orangeText),
+                      fa(
+                        FA.volumeHigh,
+                        size: 12,
+                        color: _blink.value
+                            ? BColors.orange
+                            : BColors.orangeText,
+                      ),
                       const SizedBox(width: 4),
                       Text(
                         'Ringing',
@@ -337,7 +401,10 @@ class OrderMonitor extends StatelessWidget {
             decoration: const BoxDecoration(
               border: Border(top: BorderSide(color: BColors.s100)),
             ),
-            child: Text('POS mode · calls and chat replies are on the FOH phone', style: ts(10, color: BColors.s400)),
+            child: Text(
+              'POS mode · calls and chat replies are on the FOH phone',
+              style: ts(10, color: BColors.s400),
+            ),
           ),
         ],
       ),
@@ -384,9 +451,16 @@ class _OrderTile extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 8),
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: isNew ? (on ? const Color(0xFFFED7AA) : const Color(0xFFFFEDD5)) : Colors.white,
+          color: isNew
+              ? (on ? const Color(0xFFFED7AA) : const Color(0xFFFFEDD5))
+              : Colors.white,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: sel ? BColors.green : (isNew ? BColors.orange : BColors.s200), width: sel ? 2 : 1.5),
+          border: Border.all(
+            color: sel
+                ? BColors.green
+                : (isNew ? BColors.orange : BColors.s200),
+            width: sel ? 2 : 1.5,
+          ),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -397,7 +471,10 @@ class _OrderTile extends StatelessWidget {
                   Container(
                     width: 8,
                     height: 8,
-                    decoration: BoxDecoration(color: on ? BColors.orange : BColors.orangeText, shape: BoxShape.circle),
+                    decoration: BoxDecoration(
+                      color: on ? BColors.orange : BColors.orangeText,
+                      shape: BoxShape.circle,
+                    ),
                   ),
                   const SizedBox(width: 6),
                 ],
@@ -408,7 +485,10 @@ class _OrderTile extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 4),
-            Text('${o.customer} · ${o.ageMin} min ago', style: ts(11, color: BColors.s500)),
+            Text(
+              '${o.customer} · ${o.ageMin} min ago',
+              style: ts(11, color: BColors.s500),
+            ),
             const SizedBox(height: 4),
             Text(
               o.itemsText,
@@ -421,16 +501,33 @@ class _OrderTile extends StatelessWidget {
               spacing: 6,
               runSpacing: 4,
               children: [
-                Chip2(peso(o.total), bg: BColors.mint, fg: BColors.greenDark, size: 10, radius: 6),
+                Chip2(
+                  peso(o.total),
+                  bg: BColors.mint,
+                  fg: BColors.greenDark,
+                  size: 10,
+                  radius: 6,
+                ),
                 if (o.deposit > 0)
                   Chip2(
-                    o.depositOk ? 'Deposit OK' : (o.proofWaiting ? 'Proof to check' : 'Deposit ${peso(o.deposit)} · waiting'),
+                    o.depositOk
+                        ? 'Deposit OK'
+                        : (o.proofWaiting
+                              ? 'Proof to check'
+                              : 'Deposit ${peso(o.deposit)} · waiting'),
                     bg: o.depositOk ? BColors.okBg : const Color(0xFFFEF3C7),
                     fg: o.depositOk ? BColors.okText : const Color(0xFF92400E),
                     size: 10,
                     radius: 6,
                   ),
-                if (o.ifMissing == IfMissing.call) const Chip2('Call me if missing', bg: Color(0xFFEFF6FF), fg: BColors.blue, size: 10, radius: 6),
+                if (o.ifMissing == IfMissing.call)
+                  const Chip2(
+                    'Call me if missing',
+                    bg: Color(0xFFEFF6FF),
+                    fg: BColors.blue,
+                    size: 10,
+                    radius: 6,
+                  ),
               ],
             ),
           ],
@@ -451,17 +548,29 @@ class _NewOrderBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final n = _new.length, p = _proofs.length;
-    final parts = [if (n > 0) '$n new order${n > 1 ? 's' : ''}', if (p > 0) '$p deposit proof${p > 1 ? 's' : ''} to check'];
+    final parts = [
+      if (n > 0) '$n new order${n > 1 ? 's' : ''}',
+      if (p > 0) '$p deposit proof${p > 1 ? 's' : ''} to check',
+    ];
     final on = _blink.value;
     return Material(
       color: on ? BColors.orange : BColors.orangeDeep,
       child: InkWell(
         onTap: () => _sheet(),
         child: Padding(
-          padding: EdgeInsets.fromLTRB(14, MediaQuery.of(context).padding.top + 8, 14, 8),
+          padding: EdgeInsets.fromLTRB(
+            14,
+            MediaQuery.of(context).padding.top + 8,
+            14,
+            8,
+          ),
           child: Row(
             children: [
-              fa(n > 0 ? FA.bellConcierge : FA.moneyBillWave, size: 14, color: Colors.white),
+              fa(
+                n > 0 ? FA.bellConcierge : FA.moneyBillWave,
+                size: 14,
+                color: Colors.white,
+              ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -489,7 +598,9 @@ class _NewOrderBar extends StatelessWidget {
     showModalBottomSheet(
       context: ctx,
       backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
       builder: (c) => ListenableBuilder(
         listenable: Listenable.merge([merchantFeed, chatHub, _blink]),
         builder: (c, _) => Padding(
@@ -500,7 +611,10 @@ class _NewOrderBar extends StatelessWidget {
             children: [
               Text('Needs you now', style: ts(17, w: w9)),
               const SizedBox(height: 2),
-              Text('The bar stays until each order is accepted and each proof is checked.', style: ts(12, color: BColors.s500)),
+              Text(
+                'The bar stays until each order is accepted and each proof is checked.',
+                style: ts(12, color: BColors.s500),
+              ),
               const SizedBox(height: 12),
               for (final o in list)
                 GestureDetector(
@@ -529,14 +643,21 @@ class FohChatsPage extends StatelessWidget {
       listenable: Listenable.merge([merchantFeed, chatHub]),
       builder: (context, _) {
         final open = _mine.where((o) => o.active && !o.handedOff).toList();
-        final past = _mine.where((o) => !(o.active && !o.handedOff)).take(6).toList();
+        final past = _mine
+            .where((o) => !(o.active && !o.handedOff))
+            .take(6)
+            .toList();
         return ListView(
           padding: const EdgeInsets.all(16),
           children: [
             Text('Customer chats', style: ts(18, w: w8)),
-            Text('Open until the rider picks up. Then read only.', style: ts(12, color: BColors.s500)),
+            Text(
+              'Open until the rider picks up. Then read only.',
+              style: ts(12, color: BColors.s500),
+            ),
             const SizedBox(height: 14),
-            if (open.isEmpty) Text('No open chats', style: ts(13, color: BColors.s400)),
+            if (open.isEmpty)
+              Text('No open chats', style: ts(13, color: BColors.s400)),
             for (final o in open) _chatRow(context, o, true),
             const SizedBox(height: 12),
             const Eyebrow('Handed off or finished (read only)'),
@@ -550,15 +671,23 @@ class FohChatsPage extends StatelessWidget {
   );
 
   Widget _chatRow(BuildContext context, Order o, bool open) {
-    final msgs = chatHub.visible(o, ChatSide.merchant).where((m) => m.from != null).toList();
+    final msgs = chatHub
+        .visible(o, ChatSide.merchant)
+        .where((m) => m.from != null)
+        .toList();
     final last = msgs.isEmpty ? 'No messages yet' : msgs.last.text;
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Box(
-        onTap: () => openChat(context, o, ChatSide.merchant, readOnly: !merchantCanTalk),
+        onTap: () =>
+            openChat(context, o, ChatSide.merchant, readOnly: !merchantCanTalk),
         child: Row(
           children: [
-            Initials(o.customer.split(' ').map((e) => e[0]).take(2).join(), size: 42, color: open ? BColors.green : BColors.s400),
+            Initials(
+              o.customer.split(' ').map((e) => e[0]).take(2).join(),
+              size: 42,
+              color: open ? BColors.green : BColors.s400,
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -582,9 +711,15 @@ class FohChatsPage extends StatelessWidget {
                   if (o.deposit > 0 && o.active) ...[
                     const SizedBox(height: 4),
                     Chip2(
-                      o.depositOk ? 'Deposit OK' : (o.proofWaiting ? 'Proof to check' : 'Waiting for deposit'),
+                      o.depositOk
+                          ? 'Deposit OK'
+                          : (o.proofWaiting
+                                ? 'Proof to check'
+                                : 'Waiting for deposit'),
                       bg: o.depositOk ? BColors.okBg : const Color(0xFFFEF3C7),
-                      fg: o.depositOk ? BColors.okText : const Color(0xFF92400E),
+                      fg: o.depositOk
+                          ? BColors.okText
+                          : const Color(0xFF92400E),
                       size: 10,
                       radius: 6,
                     ),
@@ -596,7 +731,13 @@ class FohChatsPage extends StatelessWidget {
               const SizedBox(width: 8),
               GestureDetector(
                 onTap: () => startCall(context, o, ChatSide.merchant),
-                child: IconTile(FA.phone, size: 38, iconSize: 14, radius: 12, bg: BColors.mint),
+                child: IconTile(
+                  FA.phone,
+                  size: 38,
+                  iconSize: 14,
+                  radius: 12,
+                  bg: BColors.mint,
+                ),
               ),
             ],
           ],
@@ -616,15 +757,27 @@ class FohDepositsPage extends StatelessWidget {
     child: ListenableBuilder(
       listenable: Listenable.merge([merchantFeed, chatHub]),
       builder: (context, _) {
-        final list = _mine.where((o) => o.deposit > 0).toList()..sort((a, b) => (b.proofWaiting ? 1 : 0) - (a.proofWaiting ? 1 : 0));
+        final list = _mine.where((o) => o.deposit > 0).toList()
+          ..sort((a, b) => (b.proofWaiting ? 1 : 0) - (a.proofWaiting ? 1 : 0));
         return ListView(
           padding: const EdgeInsets.all(16),
           children: [
             Text('Large order deposits', style: ts(18, w: w8)),
-            Text('Rule: ${_rest.depositRuleText} on orders from ${peso(_rest.depositMin)}', style: ts(12, color: BColors.s500)),
+            Text(
+              'Rule: ${_rest.depositRuleText} on orders from ${peso(_rest.depositMin)}',
+              style: ts(12, color: BColors.s500),
+            ),
             const SizedBox(height: 14),
-            if (list.isEmpty) Text('No large orders yet. One arrives in the demo after about 45 seconds.', style: ts(13, color: BColors.s400)),
-            for (final o in list) Padding(padding: const EdgeInsets.only(bottom: 12), child: DepositPanel(o)),
+            if (list.isEmpty)
+              Text(
+                'No large orders yet. One arrives in the demo after about 45 seconds.',
+                style: ts(13, color: BColors.s400),
+              ),
+            for (final o in list)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: DepositPanel(o),
+              ),
             navGap,
           ],
         );
@@ -638,14 +791,18 @@ class DepositPanel extends StatelessWidget {
   final Order o;
   const DepositPanel(this.o, {super.key});
 
-  String _mmss(Duration d) => '${d.inMinutes.toString().padLeft(2, '0')}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
+  String _mmss(Duration d) =>
+      '${d.inMinutes.toString().padLeft(2, '0')}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: chatHub,
     builder: (context, _) {
       final ok = o.depositOk;
-      final proofMsg = chatHub.thread(o).where((m) => m.kind == MsgKind.proof).lastOrNull;
+      final proofMsg = chatHub
+          .thread(o)
+          .where((m) => m.kind == MsgKind.proof)
+          .lastOrNull;
       return Box(
         padding: const EdgeInsets.all(14),
         child: Column(
@@ -653,10 +810,17 @@ class DepositPanel extends StatelessWidget {
           children: [
             Row(
               children: [
-                fa(ok ? FA.solidCircleCheck : FA.moneyBillWave, size: 14, color: ok ? BColors.green : BColors.orangeText),
+                fa(
+                  ok ? FA.solidCircleCheck : FA.moneyBillWave,
+                  size: 14,
+                  color: ok ? BColors.green : BColors.orangeText,
+                ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text('#${o.code} · ${o.customer}', style: ts(14, w: w8)),
+                  child: Text(
+                    '#${o.code} · ${o.customer}',
+                    style: ts(14, w: w8),
+                  ),
                 ),
                 Text(
                   peso(o.deposit),
@@ -670,16 +834,28 @@ class DepositPanel extends StatelessWidget {
                   ? 'Order ${o.status.label.toLowerCase()}.'
                   : ok
                   ? 'Deposit confirmed. Rider collects ${peso(o.cashDue)} cash.'
-                  : (o.proofWaiting ? 'Proof uploaded. Check your account, then confirm.' : 'Waiting for proof · auto-cancel in ${_mmss(chatHub.left(o))}'),
+                  : (o.proofWaiting
+                        ? 'Proof uploaded. Check your account, then confirm.'
+                        : 'Waiting for proof · auto-cancel in ${_mmss(chatHub.left(o))}'),
               style: ts(12, color: BColors.s600),
             ),
-            if (proofMsg != null && (proofMsg.image?.isNotEmpty == true || proofMsg.imageAsset != null)) ...[
+            if (proofMsg != null &&
+                (proofMsg.image?.isNotEmpty == true ||
+                    proofMsg.imageAsset != null)) ...[
               const SizedBox(height: 10),
               ClipRRect(
                 borderRadius: BorderRadius.circular(10),
                 child: proofMsg.image?.isNotEmpty == true
-                    ? Image.memory(proofMsg.image!, height: 160, fit: BoxFit.cover)
-                    : Image.asset(proofMsg.imageAsset!, height: 160, fit: BoxFit.contain),
+                    ? Image.memory(
+                        proofMsg.image!,
+                        height: 160,
+                        fit: BoxFit.cover,
+                      )
+                    : Image.asset(
+                        proofMsg.imageAsset!,
+                        height: 160,
+                        fit: BoxFit.contain,
+                      ),
               ),
             ],
             if (o.active && !ok) ...[
@@ -703,7 +879,12 @@ class DepositPanel extends StatelessWidget {
                         icon: FA.solidCommentDots,
                         height: 42,
                         color: BColors.s700,
-                        onTap: () => openChat(context, o, ChatSide.merchant, readOnly: !merchantCanTalk),
+                        onTap: () => openChat(
+                          context,
+                          o,
+                          ChatSide.merchant,
+                          readOnly: !merchantCanTalk,
+                        ),
                       ),
                     ),
                   const SizedBox(width: 8),
@@ -712,7 +893,10 @@ class DepositPanel extends StatelessWidget {
                       'Cancel order',
                       height: 42,
                       color: const Color(0xFFDC2626),
-                      onTap: () => chatHub.cancel(o, '${o.restaurant.name} cancelled: no proof of deposit.'),
+                      onTap: () => chatHub.cancel(
+                        o,
+                        '${o.restaurant.name} cancelled: no proof of deposit.',
+                      ),
                     ),
                   ),
                 ],

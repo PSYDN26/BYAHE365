@@ -1,0 +1,38 @@
+{
+  "id": "B365-076",
+  "title": "Account info shows the wrong role in the Customer app",
+  "type": "bug",
+  "feature": "F-02",
+  "priority": "P1",
+  "blocked": "Sherwin to run M-84 with the new Customer and Rider APKs",
+  "description": "Sherwin, 2026-12-29: a number that was first a rider still shows Delivery rider in Account Info of the Customer app. It must show Customer, and also the other roles of the number with their status.",
+  "acceptance": [
+    "Account Info shows the role of the app that is open",
+    "The other roles of the number are listed with a status",
+    "A rider who is also a customer sees the customer ID check in the Customer app",
+    "Staff roles shows every role of a number"
+  ],
+  "phase": "test",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-29T11:16:04.866Z",
+      "note": ""
+    },
+    {
+      "phase": "build",
+      "harness": "claude-code",
+      "at": "2026-12-29T11:16:14.846Z",
+      "note": "Profile read the number's first role instead of the open app's role"
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-29T11:16:14.898Z",
+      "note": "4 new widget tests; core, auth, profile, admin and the three app test suites and analyze pass locally"
+    }
+  ],
+  "created": "2026-12-29T11:16:04.866Z",
+  "updated": "2026-12-29T11:16:14.952Z"
+}

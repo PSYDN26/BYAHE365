@@ -1,10 +1,25 @@
 import 'dart:async';
 
+import 'package:byahe_ui/src/kit.dart';
+import 'package:byahe_ui/src/palette.dart';
 import 'package:byahe_ui/src/tokens.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Look of an [ActionButton].
-enum ActionButtonVariant { primary, accent, outline }
+enum ActionButtonVariant {
+  primary,
+  accent,
+  outline,
+
+  /// Cancel / decline: light red fill with a red border (prototype).
+  danger,
+
+  /// Main button of the sign-in pages: teal to orange pill.
+  brand,
+
+  /// Second button of the sign-in pages: see-through white pill.
+  glass,
+}
 
 /// The only button for actions that change data (layer 1 of "No double actions").
 ///
@@ -63,9 +78,12 @@ class _ActionButtonState extends State<ActionButton> {
   @override
   Widget build(BuildContext context) {
     final enabled = widget.onPressed != null && !_busy;
-    final fg = widget.variant == ActionButtonVariant.outline
-        ? BColors.green
-        : Colors.white;
+    final fg = switch (widget.variant) {
+      ActionButtonVariant.outline => context.colors.green,
+      ActionButtonVariant.glass => BColors.greenDark,
+      ActionButtonVariant.danger => context.colors.dangerText,
+      _ => Colors.white,
+    };
     final child = _busy
         ? SizedBox.square(
             dimension: 20,
@@ -84,21 +102,110 @@ class _ActionButtonState extends State<ActionButton> {
             ],
           );
     final onPressed = enabled ? () => unawaited(_run()) : null;
-    final button = switch (widget.variant) {
-      ActionButtonVariant.primary => FilledButton(
+    // Approved prototype look: teal or orange gradient with a soft shadow,
+    // outline = white with a teal border. Height 50, radius 14, bold text.
+    final brand = widget.variant == ActionButtonVariant.brand;
+    final radius = BorderRadius.circular(
+      brand ? BRadius.pill : BRadius.control,
+    );
+    final Widget button;
+    if (widget.variant == ActionButtonVariant.danger) {
+      button = OutlinedButton(
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size(kMinTouchTarget, 50),
+          backgroundColor: context.colors.dangerSoft,
+          foregroundColor: context.colors.dangerText,
+          side: BorderSide(
+            color: enabled ? context.colors.dangerLine : context.colors.s300,
+            width: 1.5,
+          ),
+          textStyle: context.bText(14, weight: FontWeight.w700),
+        ),
         onPressed: onPressed,
         child: child,
-      ),
-      ActionButtonVariant.accent => FilledButton(
-        style: FilledButton.styleFrom(backgroundColor: BColors.orange),
+      );
+    } else if (widget.variant == ActionButtonVariant.glass) {
+      button = OutlinedButton(
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size(kMinTouchTarget, 52),
+          backgroundColor: const Color(0x80FFFFFF),
+          foregroundColor: fg,
+          side: BorderSide(
+            color: enabled ? BColors.green : context.colors.s400,
+            width: 1.5,
+          ),
+          shape: const StadiumBorder(),
+          textStyle: context.bText(16, weight: FontWeight.w700),
+        ),
         onPressed: onPressed,
         child: child,
-      ),
-      ActionButtonVariant.outline => OutlinedButton(
+      );
+    } else if (widget.variant == ActionButtonVariant.outline) {
+      button = OutlinedButton(
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size(kMinTouchTarget, 50),
+          foregroundColor: context.colors.green,
+          side: BorderSide(
+            color: enabled ? context.colors.green : context.colors.s300,
+            width: 1.5,
+          ),
+          textStyle: context.bText(15, weight: FontWeight.w800),
+        ),
         onPressed: onPressed,
         child: child,
-      ),
-    };
+      );
+    } else {
+      final gradient = switch (widget.variant) {
+        ActionButtonVariant.accent => kOrangeGradient,
+        ActionButtonVariant.brand => BColors.gradBrand,
+        _ => BColors.grad,
+      };
+      final glow = widget.variant == ActionButtonVariant.accent
+          ? BColors.orange
+          : BColors.green;
+      button = DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: enabled || _busy ? gradient : null,
+          color: enabled || _busy ? null : context.colors.s300,
+          borderRadius: radius,
+          border: brand
+              ? Border.all(color: const Color(0x4DFFFFFF), width: 2)
+              : null,
+          boxShadow: enabled
+              ? [
+                  BoxShadow(
+                    color: glow.withValues(alpha: 0.3),
+                    blurRadius: 16,
+                    offset: const Offset(0, 4),
+                  ),
+                ]
+              : null,
+        ),
+        child: FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: Colors.transparent,
+            disabledBackgroundColor: Colors.transparent,
+            foregroundColor: Colors.white,
+            disabledForegroundColor: Colors.white,
+            shadowColor: Colors.transparent,
+            minimumSize: Size(kMinTouchTarget, brand ? 52 : 50),
+            shape: RoundedRectangleBorder(borderRadius: radius),
+            textStyle: brand
+                ? context
+                      .bText(17, weight: FontWeight.w700)
+                      .copyWith(
+                        // White on the light middle needs a soft edge.
+                        shadows: const [
+                          Shadow(color: Color(0x66000000), blurRadius: 4),
+                        ],
+                      )
+                : context.bText(15, weight: FontWeight.w800),
+          ),
+          onPressed: onPressed,
+          child: child,
+        ),
+      );
+    }
     return Semantics(
       button: true,
       enabled: enabled,

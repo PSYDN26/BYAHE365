@@ -20,7 +20,9 @@ class PrototypeApp extends StatefulWidget {
 
 class _PrototypeAppState extends State<PrototypeApp> {
   // Optional deep link: ?app=customer|rider|merchant|admin
-  Proto? open = Proto.values.where((p) => p.name == Uri.base.queryParameters['app']).firstOrNull;
+  Proto? open = Proto.values
+      .where((p) => p.name == Uri.base.queryParameters['app'])
+      .firstOrNull;
 
   @override
   Widget build(BuildContext context) {
@@ -28,7 +30,9 @@ class _PrototypeAppState extends State<PrototypeApp> {
       title: 'Byahe365 prototype',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
-      home: open == null ? Launcher(onOpen: (p) => setState(() => open = p)) : _Stage(proto: open!, onBack: () => setState(() => open = null)),
+      home: open == null
+          ? Launcher(onOpen: (p) => setState(() => open = p))
+          : _Stage(proto: open!, onBack: () => setState(() => open = null)),
     );
   }
 }
@@ -83,7 +87,12 @@ class Launcher extends StatelessWidget {
                 const SizedBox(height: 24),
                 const Text(
                   'MVP prototype',
-                  style: TextStyle(color: Colors.white, fontSize: 40, fontWeight: FontWeight.w800, height: 1.05),
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 40,
+                    fontWeight: FontWeight.w800,
+                    height: 1.05,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 const Text(
@@ -111,33 +120,65 @@ class Launcher extends StatelessWidget {
                                 child: Padding(
                                   padding: const EdgeInsets.all(22),
                                   child: Row(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Container(
                                         width: 56,
                                         height: 56,
                                         decoration: BoxDecoration(
-                                          color: card.$1 == Proto.rider ? BColors.cream : BColors.mint,
-                                          borderRadius: BorderRadius.circular(16),
+                                          color: card.$1 == Proto.rider
+                                              ? BColors.cream
+                                              : BColors.mint,
+                                          borderRadius: BorderRadius.circular(
+                                            16,
+                                          ),
                                         ),
-                                        child: Icon(card.$5, color: card.$1 == Proto.rider ? BColors.orangeText : BColors.green, size: 28),
+                                        child: Icon(
+                                          card.$5,
+                                          color: card.$1 == Proto.rider
+                                              ? BColors.orangeText
+                                              : BColors.green,
+                                          size: 28,
+                                        ),
                                       ),
                                       const SizedBox(width: 16),
                                       Expanded(
                                         child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
                                           children: [
-                                            Text(card.$2, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+                                            Text(
+                                              card.$2,
+                                              style: const TextStyle(
+                                                fontSize: 20,
+                                                fontWeight: FontWeight.w800,
+                                              ),
+                                            ),
                                             Text(
                                               card.$3,
-                                              style: const TextStyle(color: BColors.greenLight, fontWeight: FontWeight.w700, fontSize: 13),
+                                              style: const TextStyle(
+                                                color: BColors.greenLight,
+                                                fontWeight: FontWeight.w700,
+                                                fontSize: 13,
+                                              ),
                                             ),
                                             const SizedBox(height: 8),
-                                            Text(card.$4, style: const TextStyle(color: BColors.muted, fontSize: 14, height: 1.4)),
+                                            Text(
+                                              card.$4,
+                                              style: const TextStyle(
+                                                color: BColors.muted,
+                                                fontSize: 14,
+                                                height: 1.4,
+                                              ),
+                                            ),
                                           ],
                                         ),
                                       ),
-                                      const Icon(Icons.arrow_forward, color: BColors.green),
+                                      const Icon(
+                                        Icons.arrow_forward,
+                                        color: BColors.green,
+                                      ),
                                     ],
                                   ),
                                 ),
@@ -153,7 +194,11 @@ class Launcher extends StatelessWidget {
                   'Try this: Customer → Sign In → Express → Book Express (see the road-route fee). Or Pasalubong → a shop → add → Place Order. '
                   'Admin → Homepage → hide a photo or move a weight slider, then open Customer to see Home change. '
                   'Then Partner → Sign In → Continue → turn Online → Accept Order → pick a route → Confirm Route → Picked Up → simulate a wrong turn.',
-                  style: TextStyle(color: Colors.white, fontSize: 14, height: 1.5),
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 14,
+                    height: 1.5,
+                  ),
                 ),
                 const SizedBox(height: 12),
                 const Text(
@@ -177,15 +222,23 @@ class _Stage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => proto == Proto.merchant
       // Merchant: FOH mode and one-phone mode show in a phone frame; POS mode uses the full screen.
-      ? ValueListenableBuilder(valueListenable: merchantMode, builder: (context, _, _) => _build(context))
+      ? ValueListenableBuilder(
+          valueListenable: merchantMode,
+          builder: (context, _, _) => _build(context),
+        )
       : _build(context);
 
   Widget _build(BuildContext context) {
-    final mobile = proto == Proto.customer || proto == Proto.rider || (proto == Proto.merchant && merchantPhone);
+    final mobile =
+        proto == Proto.customer ||
+        proto == Proto.rider ||
+        (proto == Proto.merchant && merchantPhone);
     final app = MaterialApp(
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
-      builder: proto == Proto.merchant ? (context, child) => MerchantFrame(child: child!) : null,
+      builder: proto == Proto.merchant
+          ? (context, child) => MerchantFrame(child: child!)
+          : null,
       navigatorKey: switch (proto) {
         Proto.customer => customerNavKey,
         Proto.rider => riderNavKey,
@@ -214,12 +267,21 @@ class _Stage extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: BColors.ink,
                   borderRadius: BorderRadius.circular(48),
-                  boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 30, offset: Offset(0, 12))],
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x33000000),
+                      blurRadius: 30,
+                      offset: Offset(0, 12),
+                    ),
+                  ],
                 ),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(38),
                   child: MediaQuery(
-                    data: MediaQuery.of(context).copyWith(size: const Size(380, 840), padding: const EdgeInsets.only(top: 24)),
+                    data: MediaQuery.of(context).copyWith(
+                      size: const Size(380, 840),
+                      padding: const EdgeInsets.only(top: 24),
+                    ),
                     child: app,
                   ),
                 ),
@@ -238,7 +300,10 @@ class _Stage extends StatelessWidget {
                 borderRadius: BorderRadius.circular(99),
                 onTap: onBack,
                 child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: frame ? 12 : 7, vertical: frame ? 6 : 7),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: frame ? 12 : 7,
+                    vertical: frame ? 6 : 7,
+                  ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -247,7 +312,11 @@ class _Stage extends StatelessWidget {
                         const SizedBox(width: 6),
                         const Text(
                           'All prototypes',
-                          style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700),
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ],
                     ],

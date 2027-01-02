@@ -1,6 +1,6 @@
 ---
 tags: [legal, public]
-updated: 2026-12-19
+updated: 2026-12-30
 status: DRAFT — for lawyer review. Not yet in force.
 ---
 # Cancellation, Refund and Deposit Policy
@@ -12,7 +12,7 @@ Payment is **cash on delivery**. For large orders, a **deposit** may be paid dir
 |---|---|---|
 | Before the store accepts | Yes, free | None |
 | After accept, before cooking starts | Ask in chat; store decides | None if store agrees |
-| After the store starts preparing | No | If a deposit was paid, the store may keep up to the cost of prepared items [lawyer to set rule]; the rest is refunded |
+| After the store starts preparing | No | If a deposit was paid, the store may keep up to the cost of prepared items [limit to be confirmed]; the rest is refunded |
 | Express parcel before rider pick-up | Yes, free | None |
 | Express parcel after pick-up | No | Full delivery fee |
 
@@ -29,13 +29,14 @@ Repeated cancellations or refusing delivery may limit your account.
 ## 4. Item not available
 - If you chose **Remove the item**, the store removes it, the total goes down, and you see it crossed out.
 - If you chose **Call me**, the store calls you in the app before accepting.
+- If the store marks an item as missing, you can replace it or add other items **one time**. The store checks again, then the order is final.
 - If all items are out, the store declines the order.
 
 ## 5. Wrong, missing or damaged items
 1. Report it in the order page within **24 hours** with a photo.
 2. CSR reviews it within [2] business days.
 3. Possible outcomes: refund of the item amount from the store, re-delivery, or credit, depending on the case.
-Because payment is cash, refunds for cash amounts are paid by the store [by GCash/bank transfer/at the store] as agreed in the ticket. [Lawyer/Sherwin to confirm refund channels.]
+Because payment is cash, refunds for cash amounts are paid by the store [by GCash/bank transfer/at the store] as agreed in the ticket. [Refund channels to be confirmed.]
 
 ## 6. Deposits — summary
 | Fact | Rule |

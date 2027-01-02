@@ -19,26 +19,55 @@ class FeeQuote {
     required this.durationSeconds,
     required this.expiresAt,
     required this.polyline6,
-  });
+    this.bookingFee = Money.zero,
+    this.convenienceFee = Money.zero,
+    DateTime? receivedAt,
+  }) : _receivedAt = receivedAt; // ignore: prefer_initializing_formals, a private named parameter is not allowed.
 
-  factory FeeQuote.fromJson(Map<String, dynamic> j) => FeeQuote(
-    id: j['quote_id'] as String,
-    fee: Money(j['fee_centavos'] as int),
-    distanceMeters: j['distance_m'] as int,
-    durationSeconds: j['duration_s'] as int,
-    expiresAt: DateTime.parse(j['expires_at'] as String),
-    polyline6: j['polyline6'] as String,
-  );
+  /// [receivedAt] is the phone's time when the answer came (default now).
+  factory FeeQuote.fromJson(Map<String, dynamic> j, {DateTime? receivedAt}) =>
+      FeeQuote(
+        id: j['quote_id'] as String,
+        fee: Money(j['fee_centavos'] as int),
+        distanceMeters: j['distance_m'] as int,
+        durationSeconds: j['duration_s'] as int,
+        expiresAt: DateTime.parse(j['expires_at'] as String),
+        polyline6: j['polyline6'] as String,
+        bookingFee: Money(j['booking_fee_centavos'] as int? ?? 0),
+        convenienceFee: Money(j['convenience_fee_centavos'] as int? ?? 0),
+        receivedAt: receivedAt ?? DateTime.now(),
+      );
 
   final String id;
+
+  /// The delivery fee. All of it goes to the rider.
   final Money fee;
+
+  /// Byahe365's two fixed fees on every delivery (B365-097).
+  final Money bookingFee;
+  final Money convenienceFee;
+
+  /// Everything the customer pays for the trip.
+  Money get total => fee + bookingFee + convenienceFee;
   final int distanceMeters;
   final int durationSeconds;
   final DateTime expiresAt;
   final String polyline6;
+  final DateTime? _receivedAt;
+
+  /// Quotes last 10 minutes on the server. The phone keeps a quote for 9
+  /// minutes from when it ARRIVED, so a phone clock that is wrong cannot
+  /// make every quote look expired (Sherwin, Dec 22: checkout kept saying
+  /// the fee changed). The server still has the last word.
+  static const localLife = Duration(minutes: 9);
 
   double get km => distanceMeters / 1000;
-  bool isExpired(DateTime now) => !now.isBefore(expiresAt);
+  bool isExpired(DateTime now) {
+    final got = _receivedAt;
+    return got == null
+        ? !now.isBefore(expiresAt)
+        : !now.isBefore(got.add(localLife));
+  }
 }
 
 abstract interface class QuoteRepository {
@@ -78,7 +107,10 @@ class SupabaseQuoteRepository implements QuoteRepository {
       final error = details is Map ? details['error'] : null;
       final message = error is Map ? error['message'] : null;
       final code = error is Map ? error['code'] : null;
-      if (message is String && e.status < 500) {
+      if (message is String &&
+          (e.status < 500 || code == 'routing_not_configured')) {
+        // routing_not_configured: road maps (OSRM) are not live yet. Say so
+        // plainly; never guess a fare from straight-line distance.
         throw RejectedFailure(message, code: code is String ? code : null);
       }
       throw const NetworkFailure(

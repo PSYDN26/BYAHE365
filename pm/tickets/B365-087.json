@@ -1,0 +1,31 @@
+{
+  "id": "B365-087",
+  "title": "ID camera with a frame and one standard photo size",
+  "type": "feature",
+  "feature": "F-03",
+  "priority": "P1",
+  "blocked": "Sherwin to run M-104 with the new apps",
+  "description": "Sherwin, 2026-12-30: the ID capture must have an outline to standardize the size, and photos are stored as WebP to save space.",
+  "acceptance": [
+    "A frame in the shape of a card or passport",
+    "Every ID photo is upright and 1600 dots wide, only the ID",
+    "WebP does not lower the face score or the number reading"
+  ],
+  "phase": "test",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-30T07:25:29.992Z",
+      "note": ""
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-30T07:26:54.530Z",
+      "note": "1122 pgTAP and 65 profile widget tests pass locally. Not on a real phone yet"
+    }
+  ],
+  "created": "2026-12-30T07:25:29.992Z",
+  "updated": "2026-12-30T07:26:54.531Z"
+}

@@ -1,4 +1,5 @@
 import 'package:byahe_ui/src/action_button.dart';
+import 'package:byahe_ui/src/palette.dart';
 import 'package:byahe_ui/src/tokens.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -13,7 +14,7 @@ class LoadingView extends StatelessWidget {
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const CircularProgressIndicator(color: BColors.green),
+        CircularProgressIndicator(color: context.colors.green),
         if (message != null) ...[
           const SizedBox(height: BSpace.md),
           Text(message!, style: Theme.of(context).textTheme.bodySmall),
@@ -51,11 +52,11 @@ class EmptyView extends StatelessWidget {
           children: [
             Container(
               padding: const EdgeInsets.all(BSpace.lg),
-              decoration: const BoxDecoration(
-                color: BColors.mint,
+              decoration: BoxDecoration(
+                color: context.colors.mint,
                 shape: BoxShape.circle,
               ),
-              child: Icon(icon, size: 36, color: BColors.green),
+              child: Icon(icon, size: 36, color: context.colors.green),
             ),
             const SizedBox(height: BSpace.lg),
             Text(title, style: text.titleMedium, textAlign: TextAlign.center),

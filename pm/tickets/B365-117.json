@@ -1,0 +1,49 @@
+{
+  "id": "B365-117",
+  "title": "Rider icon is lost from the order map",
+  "type": "bug",
+  "feature": "F-08",
+  "priority": "P1",
+  "blocked": "Sherwin to run M-39 with the new rider APK",
+  "description": "Sherwin, 2027-01-02: I have active order 000098, the icon of the rider on the map is lost.",
+  "acceptance": [
+    "The rider stays on the map while standing still",
+    "The icon follows a moving rider, also with the phone locked",
+    "An old position stays on the map with its age until the job ends"
+  ],
+  "phase": "test",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2027-01-02T08:59:14.855Z",
+      "note": ""
+    },
+    {
+      "phase": "plan",
+      "harness": "claude-code",
+      "at": "2027-01-02T09:02:30.307Z",
+      "note": ""
+    },
+    {
+      "phase": "build",
+      "harness": "claude-code",
+      "at": "2027-01-02T09:02:30.346Z",
+      "note": ""
+    },
+    {
+      "phase": "review",
+      "harness": "claude-code",
+      "at": "2027-01-02T09:02:30.388Z",
+      "note": ""
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2027-01-02T09:13:59.933Z",
+      "note": "pgTAP 1366 pass; feature_orders 180, byahe_maps 21, partner 4 tests pass; analyze clean"
+    }
+  ],
+  "created": "2027-01-02T08:59:14.855Z",
+  "updated": "2027-01-02T09:13:59.933Z"
+}

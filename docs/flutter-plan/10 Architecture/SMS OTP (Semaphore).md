@@ -48,6 +48,18 @@ Source: Semaphore API docs, https://semaphore.co/docs (read 2026-12-19).
 | Web | Cloudflare Turnstile (free) before sending |
 | Number format | `09XXXXXXXXX` or `639XXXXXXXXX` only |
 
+## Built (Dec 21, 2026)
+| Item | Where |
+|---|---|
+| Per-number limits | `core.otp_try_reserve` (1/60 s, 5/h, 10/day) |
+| Per-IP and per-device limit (10/h each) | `otp-ticket` Edge Function + `core.otp_ticket_issue`. The Auth hook has no IP, so the app gets a ticket first; the hook sends only with an unused ticket |
+| Turnstile on web | `otp-ticket` checks the token when `TURNSTILE_SECRET_KEY` is set; Flutter web shows the box when built with `TURNSTILE_SITE_KEY` |
+| Whole-app alert / stop | Alert at 500 per hour, hard stop at 1500 per hour (`core.ops_alerts`, push to managers) |
+| Credit check | `ops-watch` Edge Function, hourly cron, alert below `SEMAPHORE_LOW_CREDIT` (default 1000) |
+| Admin view | Web admin dashboard shows open alerts with Resolve |
+
+Tests use mocks only (pgTAP `otp_guard_test.sql`, Deno `_shared/otp_guard_test.ts`). No live SMS.
+
 ## Jobs
 - Hourly: `GET /account`. If `credit_balance` < 1,000, alert Sherwin to top up.
 - After 60 s: `GET /messages/{id}`. If Failed, let the user tap "Resend" (counts in limits).

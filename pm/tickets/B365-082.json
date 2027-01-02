@@ -1,0 +1,56 @@
+{
+  "id": "B365-082",
+  "title": "KYC first for everyone, with a face match score",
+  "type": "feature",
+  "feature": "F-03",
+  "priority": "P1",
+  "blocked": "Sherwin to run M-94 to M-101 on staging; lawyer: SFace training photos and privacy impact assessment before launch",
+  "description": "Sherwin, 2026-12-30: every user first sends an ID and a live selfie. AI gives a score for ID face against live face: high passes, middle goes to staff, low is sent back. The color test must fill the whole screen at full brightness and look for the color on face and eyes. After that riders and stores send their other papers, checked by people only.",
+  "acceptance": [
+    "Score on our own server decides pass, staff or send back, with scores a super admin can change",
+    "Color test covers the whole screen at full brightness",
+    "Papers of riders and stores open only after step 1 and are checked by people",
+    "Nobody is locked out: after 3 tries in a day staff decide"
+  ],
+  "phase": "test",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-30T04:15:06.083Z",
+      "note": ""
+    },
+    {
+      "phase": "build",
+      "harness": "claude-code",
+      "at": "2026-12-30T04:15:06.137Z",
+      "note": "Server, apps, staff page, notices"
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-30T04:17:13.146Z",
+      "note": "Full pgTAP (1081), app tests, analyze and Deno face tests pass locally. Not on staging or real phones yet"
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-30T04:45:44.795Z",
+      "note": "On staging: database, face check (trial run 200, about 0.5 s) and websites bd3a158. Android and iPhone builds running. Not on real phones yet"
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-30T05:20:23.088Z",
+      "note": "On staging: database, face check, websites, Android APKs cc6e21e; iPhone build bd3a158. Sherwin starts testing pass, reject and staff"
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-30T05:38:52.555Z",
+      "note": "On staging Dec 30 (database and websites)"
+    }
+  ],
+  "created": "2026-12-30T04:15:06.083Z",
+  "updated": "2026-12-30T05:38:52.558Z"
+}

@@ -30,28 +30,32 @@ void main() {
     await tester.pumpWidget(_app(auth));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Get started'));
+    await tester.tap(find.byKey(const Key('welcome-log-in')));
     await tester.pumpAndSettle();
     expect(find.text('Forgot password?'), findsOneWidget);
 
     await tester.enterText(find.byType(TextFormField).at(0), '0917 123 4567');
     await tester.enterText(find.byType(TextFormField).at(1), 'secret123');
+    await tester.ensureVisible(find.widgetWithText(FilledButton, 'Log in'));
+    await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Log in'));
     await tester.pumpAndSettle();
 
     expect(auth.calls, contains('signIn:+639171234567'));
-    expect(find.text('Welcome to Byahe365'), findsOneWidget);
+    expect(find.text('Search food and pasalubong…'), findsOneWidget);
   });
 
   testWidgets('bad number is caught before any request', (tester) async {
     final auth = FakeAuthRepository();
     await tester.pumpWidget(_app(auth));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Get started'));
+    await tester.tap(find.byKey(const Key('welcome-log-in')));
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byType(TextFormField).at(0), '12345');
     await tester.enterText(find.byType(TextFormField).at(1), 'secret123');
+    await tester.ensureVisible(find.widgetWithText(FilledButton, 'Log in'));
+    await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Log in'));
     await tester.pumpAndSettle();
 
@@ -63,14 +67,17 @@ void main() {
     final auth = FakeAuthRepository(roleOnSignIn: AppRole.deliveryRider);
     await tester.pumpWidget(_app(auth));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Get started'));
+    await tester.tap(find.byKey(const Key('welcome-log-in')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).at(0), '09171234567');
     await tester.enterText(find.byType(TextFormField).at(1), 'secret123');
+    await tester.ensureVisible(find.widgetWithText(FilledButton, 'Log in'));
+    await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Log in'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Use the other app'), findsOneWidget);
-    expect(find.textContaining('Byahe365 Partner app'), findsOneWidget);
+    // One number, several roles: offer to add the customer role.
+    expect(find.text('Use this number as a customer?'), findsOneWidget);
+    expect(find.byKey(const Key('add-role')), findsOneWidget);
   });
 }

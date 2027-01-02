@@ -1,0 +1,35 @@
+{
+  "id": "B365-050",
+  "title": "Add merchant promotions (auto and voucher)",
+  "type": "feature",
+  "feature": "F-18",
+  "priority": "P1",
+  "blocked": "Sherwin to run M-54 on staging",
+  "description": "Sherwin, 2026-12-26: merchant adds a promotion with type (auto or voucher), voucher code, start and end date, discount %, items affected. D39 holds Claude's defaults (store pays, no stacking, server prices).",
+  "acceptance": [
+    "A merchant adds, pauses and ends an auto or voucher promotion for chosen items with a percentage and dates"
+  ],
+  "phase": "test",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-26T09:29:46.925Z",
+      "note": ""
+    },
+    {
+      "phase": "build",
+      "harness": "claude-code",
+      "at": "2026-12-26T10:14:58.545Z",
+      "note": "Sherwin's rules 2026-12-26: merchant absorbs, no stacking, 1-90%, claim then use with custom voucher rules, P1 launch highlight"
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-26T10:35:39.015Z",
+      "note": "Built: migration 20261226003000 (promotions, vouchers, claims, uses; discount pricing in place_order; no stacking; merchant absorbs), merchant + staff Promotions pages, store sale prices, voucher claim/code, checkout voucher with server price, order discount line. pgTAP promotions_test 31 (full 35 files/523 PASS), widget promotions_test 8, all Flutter suites + analyze pass. Waiting on Sherwin's M-54."
+    }
+  ],
+  "created": "2026-12-26T09:29:46.925Z",
+  "updated": "2026-12-26T10:35:39.058Z"
+}

@@ -1,0 +1,38 @@
+{
+  "id": "B365-088",
+  "title": "Wipe test data button for the super admin on staging",
+  "type": "feature",
+  "feature": "F-10",
+  "priority": "P1",
+  "blocked": "Sherwin to run M-106 on staging",
+  "description": "Sherwin, 2026-12-30: a wipe button on the super admin's My account page for data testing. The super admin is not in the wipe.",
+  "acceptance": [
+    "Only a super admin on staging sees and can use it",
+    "Impossible on production, checked by the server",
+    "Needs the typed words WIPE STAGING",
+    "Super admins and set-up stay, everything people made goes"
+  ],
+  "phase": "test",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-30T07:33:07.938Z",
+      "note": ""
+    },
+    {
+      "phase": "build",
+      "harness": "claude-code",
+      "at": "2026-12-30T07:33:07.983Z",
+      "note": "Migration, Edge Function, button and tests"
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-30T07:39:11.632Z",
+      "note": "On staging: migration run 52704203349, functions run 52704302844, rolled-back dry run 52704424437. pgTAP 1,141 (19 new), Deno 2 new, widget tests 4 new pass. A call without a login is refused. The button itself was not run on staging, because Sherwin is testing."
+    }
+  ],
+  "created": "2026-12-30T07:33:07.938Z",
+  "updated": "2026-12-30T07:39:11.681Z"
+}

@@ -1,0 +1,48 @@
+{
+  "id": "B365-115",
+  "title": "Decline orders the store never answers",
+  "type": "bug",
+  "feature": "F-04",
+  "priority": "P1",
+  "blocked": "Sherwin or the team to run M-118 on staging",
+  "description": "Sherwin, 2027-01-02: this order is 4113 minutes already, it must have been auto rejected because the store failed to recognize the order.",
+  "acceptance": [
+    "An order the store does not answer in 10 minutes is declined, and the customer and store are told",
+    "Staff can change the minutes"
+  ],
+  "phase": "test",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2027-01-02T08:41:16.804Z",
+      "note": ""
+    },
+    {
+      "phase": "plan",
+      "harness": "claude-code",
+      "at": "2027-01-02T08:41:16.842Z",
+      "note": ""
+    },
+    {
+      "phase": "build",
+      "harness": "claude-code",
+      "at": "2027-01-02T08:41:16.881Z",
+      "note": ""
+    },
+    {
+      "phase": "review",
+      "harness": "claude-code",
+      "at": "2027-01-02T08:41:46.933Z",
+      "note": ""
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2027-01-02T08:41:46.973Z",
+      "note": "pgTAP: store_answer_test 22 pass, other 60 files pass; feature_admin 58 widget tests and analyze pass"
+    }
+  ],
+  "created": "2027-01-02T08:41:16.804Z",
+  "updated": "2027-01-02T08:41:47.012Z"
+}

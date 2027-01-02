@@ -68,7 +68,8 @@ class AppShell extends StatelessWidget {
 
   void _go(BuildContext context, int i) {
     if (i == active) return;
-    Navigator.of(context).pushAndRemoveUntil(instant(nav[i].page()), (r) => false);
+    Navigator.of(context)
+        .pushAndRemoveUntil(instant(nav[i].page()), (r) => false);
   }
 
   @override
@@ -80,7 +81,13 @@ class AppShell extends StatelessWidget {
   Widget _rail(BuildContext context) {
     final light = tealPalette;
     final fg = light ? BColors.s500 : const Color(0x99FFFFFF);
-    Widget icon(FaIconData ic, String tip, VoidCallback onTap, {bool on = false, bool dot = false}) => Tooltip(
+    Widget icon(
+      FaIconData ic,
+      String tip,
+      VoidCallback onTap, {
+      bool on = false,
+      bool dot = false,
+    }) => Tooltip(
       message: tip,
       preferBelow: false,
       child: InkWell(
@@ -91,7 +98,10 @@ class AppShell extends StatelessWidget {
           height: 48,
           margin: const EdgeInsets.only(bottom: 6),
           alignment: Alignment.center,
-          decoration: BoxDecoration(color: on ? BColors.green : Colors.transparent, borderRadius: BorderRadius.circular(12)),
+          decoration: BoxDecoration(
+            color: on ? BColors.green : Colors.transparent,
+            borderRadius: BorderRadius.circular(12),
+          ),
           child: Stack(
             clipBehavior: Clip.none,
             children: [
@@ -103,7 +113,10 @@ class AppShell extends StatelessWidget {
                   child: Container(
                     width: 8,
                     height: 8,
-                    decoration: const BoxDecoration(color: BColors.orange, shape: BoxShape.circle),
+                    decoration: const BoxDecoration(
+                      color: BColors.orange,
+                      shape: BoxShape.circle,
+                    ),
                   ),
                 ),
             ],
@@ -115,8 +128,16 @@ class AppShell extends StatelessWidget {
       width: 72,
       decoration: BoxDecoration(
         color: light ? Colors.white : null,
-        border: light ? const Border(right: BorderSide(color: BColors.s200)) : null,
-        gradient: light ? null : const LinearGradient(begin: Alignment(-0.1, -1), end: Alignment(0.1, 1), colors: [BColors.green, BColors.sidebarEnd]),
+        border: light
+            ? const Border(right: BorderSide(color: BColors.s200))
+            : null,
+        gradient: light
+            ? null
+            : const LinearGradient(
+                begin: Alignment(-0.1, -1),
+                end: Alignment(0.1, 1),
+                colors: [BColors.green, BColors.sidebarEnd],
+              ),
       ),
       child: Column(
         children: [
@@ -130,7 +151,14 @@ class AppShell extends StatelessWidget {
             ),
           ],
           const SizedBox(height: 18),
-          for (var i = 0; i < nav.length; i++) icon(nav[i].icon, nav[i].label, () => _go(context, i), on: i == active, dot: i == active),
+          for (var i = 0; i < nav.length; i++)
+            icon(
+              nav[i].icon,
+              nav[i].label,
+              () => _go(context, i),
+              on: i == active,
+              dot: i == active,
+            ),
           const Spacer(),
           for (final a in actions) icon(a.icon, a.label, a.onTap),
           const SizedBox(height: 6),
@@ -162,8 +190,16 @@ class AppShell extends StatelessWidget {
                 width: 256,
                 decoration: const BoxDecoration(
                   color: _lightSide ? Colors.white : null,
-                  border: _lightSide ? Border(right: BorderSide(color: BColors.s200)) : null,
-                  gradient: _lightSide ? null : LinearGradient(begin: Alignment(-0.1, -1), end: Alignment(0.1, 1), colors: [BColors.green, BColors.sidebarEnd]),
+                  border: _lightSide
+                      ? Border(right: BorderSide(color: BColors.s200))
+                      : null,
+                  gradient: _lightSide
+                      ? null
+                      : LinearGradient(
+                          begin: Alignment(-0.1, -1),
+                          end: Alignment(0.1, 1),
+                          colors: [BColors.green, BColors.sidebarEnd],
+                        ),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -172,19 +208,34 @@ class AppShell extends StatelessWidget {
                       width: double.infinity,
                       padding: const EdgeInsets.fromLTRB(20, 28, 20, 20),
                       decoration: const BoxDecoration(
-                        border: Border(bottom: BorderSide(color: _lightSide ? BColors.s100 : Color(0x1AFFFFFF))),
+                        border: Border(
+                          bottom: BorderSide(
+                            color: _lightSide
+                                ? BColors.s100
+                                : Color(0x1AFFFFFF),
+                          ),
+                        ),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Wordmark(logo: 36, text: 20, color: _lightSide ? BColors.s900 : Colors.white),
+                          const Wordmark(
+                            logo: 36,
+                            text: 20,
+                            color: _lightSide ? BColors.s900 : Colors.white,
+                          ),
                           if (badge != null) ...[
                             const SizedBox(height: 10),
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 3,
+                              ),
                               decoration: BoxDecoration(
                                 color: badge!.color.withValues(alpha: 0.15),
-                                border: Border.all(color: badge!.color.withValues(alpha: 0.31)),
+                                border: Border.all(
+                                  color: badge!.color.withValues(alpha: 0.31),
+                                ),
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Row(
@@ -193,12 +244,20 @@ class AppShell extends StatelessWidget {
                                   Container(
                                     width: 6,
                                     height: 6,
-                                    decoration: BoxDecoration(color: badge!.color, shape: BoxShape.circle),
+                                    decoration: BoxDecoration(
+                                      color: badge!.color,
+                                      shape: BoxShape.circle,
+                                    ),
                                   ),
                                   const SizedBox(width: 5),
                                   Text(
                                     '${badge!.label.toUpperCase()} MODE',
-                                    style: ts(11, w: w7, color: badge!.color, ls: 0.5),
+                                    style: ts(
+                                      11,
+                                      w: w7,
+                                      color: badge!.color,
+                                      ls: 0.5,
+                                    ),
                                   ),
                                 ],
                               ),
@@ -215,17 +274,31 @@ class AppShell extends StatelessWidget {
                             padding: const EdgeInsets.fromLTRB(8, 0, 8, 10),
                             child: Text(
                               (badge?.label ?? 'Menu').toUpperCase(),
-                              style: ts(10, w: w7, color: _lightSide ? BColors.s400 : const Color(0x4DFFFFFF), ls: 1.2),
+                              style: ts(
+                                10,
+                                w: w7,
+                                color: _lightSide
+                                    ? BColors.s400
+                                    : const Color(0x4DFFFFFF),
+                                ls: 1.2,
+                              ),
                             ),
                           ),
-                          for (var i = 0; i < nav.length; i++) _sideItem(context, i),
+                          for (var i = 0; i < nav.length; i++)
+                            _sideItem(context, i),
                         ],
                       ),
                     ),
                     Container(
                       padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
                       decoration: const BoxDecoration(
-                        border: Border(top: BorderSide(color: _lightSide ? BColors.s100 : Color(0x1AFFFFFF))),
+                        border: Border(
+                          top: BorderSide(
+                            color: _lightSide
+                                ? BColors.s100
+                                : Color(0x1AFFFFFF),
+                          ),
+                        ),
                       ),
                       child: Row(
                         children: [
@@ -237,9 +310,23 @@ class AppShell extends StatelessWidget {
                               children: [
                                 Text(
                                   name,
-                                  style: ts(13, w: w8, color: _lightSide ? BColors.s900 : Colors.white),
+                                  style: ts(
+                                    13,
+                                    w: w8,
+                                    color: _lightSide
+                                        ? BColors.s900
+                                        : Colors.white,
+                                  ),
                                 ),
-                                Text(byaheId, style: ts(11, color: _lightSide ? BColors.s500 : const Color(0x80FFFFFF))),
+                                Text(
+                                  byaheId,
+                                  style: ts(
+                                    11,
+                                    color: _lightSide
+                                        ? BColors.s500
+                                        : const Color(0x80FFFFFF),
+                                  ),
+                                ),
                               ],
                             ),
                           ),
@@ -248,7 +335,13 @@ class AppShell extends StatelessWidget {
                               message: a.label,
                               child: IconButton(
                                 onPressed: a.onTap,
-                                icon: fa(a.icon, size: 14, color: _lightSide ? BColors.s500 : const Color(0x99FFFFFF)),
+                                icon: fa(
+                                  a.icon,
+                                  size: 14,
+                                  color: _lightSide
+                                      ? BColors.s500
+                                      : const Color(0x99FFFFFF),
+                                ),
                               ),
                             ),
                         ],
@@ -267,7 +360,9 @@ class AppShell extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
       child: Material(
-        color: on ? (_lightSide ? BColors.mint : const Color(0x2EFFFFFF)) : Colors.transparent,
+        color: on
+            ? (_lightSide ? BColors.mint : const Color(0x2EFFFFFF))
+            : Colors.transparent,
         borderRadius: BorderRadius.circular(12),
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
@@ -281,10 +376,18 @@ class AppShell extends StatelessWidget {
                   height: 34,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: on ? (_lightSide ? BColors.green : const Color(0x38FFFFFF)) : Colors.transparent,
+                    color: on
+                        ? (_lightSide ? BColors.green : const Color(0x38FFFFFF))
+                        : Colors.transparent,
                     borderRadius: BorderRadius.circular(9),
                   ),
-                  child: fa(nav[i].icon, size: 15, color: on ? Colors.white : (_lightSide ? BColors.s500 : const Color(0x99FFFFFF))),
+                  child: fa(
+                    nav[i].icon,
+                    size: 15,
+                    color: on
+                        ? Colors.white
+                        : (_lightSide ? BColors.s500 : const Color(0x99FFFFFF)),
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -293,7 +396,11 @@ class AppShell extends StatelessWidget {
                     style: ts(
                       13,
                       w: on ? w7 : w5,
-                      color: on ? (_lightSide ? BColors.greenDark : Colors.white) : (_lightSide ? BColors.s700 : const Color(0xA6FFFFFF)),
+                      color: on
+                          ? (_lightSide ? BColors.greenDark : Colors.white)
+                          : (_lightSide
+                                ? BColors.s700
+                                : const Color(0xA6FFFFFF)),
                     ),
                   ),
                 ),
@@ -301,7 +408,10 @@ class AppShell extends StatelessWidget {
                   Container(
                     width: 6,
                     height: 6,
-                    decoration: const BoxDecoration(color: BColors.orange, shape: BoxShape.circle),
+                    decoration: const BoxDecoration(
+                      color: BColors.orange,
+                      shape: BoxShape.circle,
+                    ),
                   ),
               ],
             ),
@@ -326,7 +436,9 @@ class AppShell extends StatelessWidget {
                     padding: EdgeInsets.only(top: top),
                     decoration: const BoxDecoration(
                       color: Color(0xEBFFFFFF),
-                      border: Border(bottom: BorderSide(color: Color(0xB3E2E8F0))),
+                      border: Border(
+                        bottom: BorderSide(color: Color(0xB3E2E8F0)),
+                      ),
                     ),
                     child: SizedBox(
                       height: 56,
@@ -335,7 +447,10 @@ class AppShell extends StatelessWidget {
                         child: Row(
                           children: [
                             const Wordmark(),
-                            if (badge != null) ...[const SizedBox(width: 8), _mBadge()],
+                            if (badge != null) ...[
+                              const SizedBox(width: 8),
+                              _mBadge(),
+                            ],
                             const Spacer(),
                             _bell(),
                             const SizedBox(width: 8),
@@ -344,7 +459,15 @@ class AppShell extends StatelessWidget {
                               child: Container(
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
-                                  boxShadow: [BoxShadow(color: BColors.green.withValues(alpha: 0.31), blurRadius: 10, offset: const Offset(0, 4))],
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: BColors.green.withValues(
+                                        alpha: 0.31,
+                                      ),
+                                      blurRadius: 10,
+                                      offset: const Offset(0, 4),
+                                    ),
+                                  ],
                                 ),
                                 child: Initials(initials),
                               ),
@@ -365,7 +488,13 @@ class AppShell extends StatelessWidget {
               ),
             ],
           ),
-          if (!hideNav) Positioned(left: 0, right: 0, bottom: 32, child: Center(child: _pill(context))),
+          if (!hideNav)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 32,
+              child: Center(child: _pill(context)),
+            ),
         ],
       ),
     );
@@ -384,7 +513,10 @@ class AppShell extends StatelessWidget {
         Container(
           width: 5,
           height: 5,
-          decoration: BoxDecoration(color: badge!.color, shape: BoxShape.circle),
+          decoration: BoxDecoration(
+            color: badge!.color,
+            shape: BoxShape.circle,
+          ),
         ),
         const SizedBox(width: 4),
         Text(
@@ -409,7 +541,10 @@ class AppShell extends StatelessWidget {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: BColors.green.withValues(alpha: 0.03),
-              border: Border.all(color: BColors.green.withValues(alpha: 0.15), width: 1.5),
+              border: Border.all(
+                color: BColors.green.withValues(alpha: 0.15),
+                width: 1.5,
+              ),
             ),
             child: fa(FA.bell, size: 15, color: BColors.green),
           ),
@@ -441,8 +576,16 @@ class AppShell extends StatelessWidget {
     decoration: BoxDecoration(
       borderRadius: BorderRadius.circular(999),
       boxShadow: const [
-        BoxShadow(color: Color(0x1F0F172A), blurRadius: 60, offset: Offset(0, 20)),
-        BoxShadow(color: Color(0x140F172A), blurRadius: 16, offset: Offset(0, 4)),
+        BoxShadow(
+          color: Color(0x1F0F172A),
+          blurRadius: 60,
+          offset: Offset(0, 20),
+        ),
+        BoxShadow(
+          color: Color(0x140F172A),
+          blurRadius: 16,
+          offset: Offset(0, 4),
+        ),
       ],
     ),
     child: ClipRRect(
@@ -477,10 +620,22 @@ class AppShell extends StatelessWidget {
                             shape: BoxShape.circle,
                             gradient: i == active ? BColors.grad : null,
                             boxShadow: i == active
-                                ? [BoxShadow(color: BColors.green.withValues(alpha: 0.33), blurRadius: 14, offset: const Offset(0, 4))]
+                                ? [
+                                    BoxShadow(
+                                      color: BColors.green.withValues(
+                                        alpha: 0.33,
+                                      ),
+                                      blurRadius: 14,
+                                      offset: const Offset(0, 4),
+                                    ),
+                                  ]
                                 : null,
                           ),
-                          child: fa(nav[i].icon, size: nav[i].center ? 20 : 16, color: i == active ? Colors.white : BColors.s500),
+                          child: fa(
+                            nav[i].icon,
+                            size: nav[i].center ? 20 : 16,
+                            color: i == active ? Colors.white : BColors.s500,
+                          ),
                         ),
                       ),
                     ),

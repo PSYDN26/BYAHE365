@@ -1,0 +1,30 @@
+{
+  "id": "B365-090",
+  "title": "Staff see only what matters in identity checks",
+  "type": "feature",
+  "feature": "F-03",
+  "priority": "P1",
+  "blocked": "Sherwin to run M-108 with the new apps",
+  "description": "Sherwin, 2026-12-30: only critical things shall be checked by an admin.",
+  "acceptance": [
+    "A blurry ID photo, an expired ID or a missed live step goes back to the person at once",
+    "Critical cases and 3 failed tries still go to staff"
+  ],
+  "phase": "test",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-30T07:52:40.230Z",
+      "note": ""
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-30T07:52:40.362Z",
+      "note": "Local pgTAP, Deno and widget tests pass. Not on a real phone yet"
+    }
+  ],
+  "created": "2026-12-30T07:52:40.230Z",
+  "updated": "2026-12-30T07:52:40.362Z"
+}

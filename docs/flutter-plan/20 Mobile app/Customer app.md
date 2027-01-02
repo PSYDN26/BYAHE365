@@ -25,8 +25,8 @@ Activity · Food · **Home** (center) · Express · Profile
 | Inbox | All notifications | `NotificationsPage` |
 | Profile | Name, addresses, privacy (export/delete), Help & Support, log out | `ProfilePage` |
 
-## Removed (D20, D4)
-Persona switch, "Your roles", Feed, QR, Coupons, Wallet, Tickets, Car, Mart, Dine Out, Bills, hotel promos.
+## Removed (D20)
+Persona switch and "Your roles" (under D38 the app opened decides the role, so no switch is needed), Feed, QR, Coupons, Wallet, Tickets, Car, Mart, Dine Out, Bills, hotel promos.
 
 ## Alerts
 [[Alerts and notifications]]. Ask for push permission after the first order.

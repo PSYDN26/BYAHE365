@@ -1,0 +1,38 @@
+{
+  "id": "B365-066",
+  "title": "Ring calls when the app is closed",
+  "type": "bug",
+  "feature": "F-11",
+  "priority": "P1",
+  "blocked": "Sherwin to run M-68 on two Android phones with the new APKs",
+  "description": "A rider calls the customer; the customer's app is closed or in the background: no ring screen, no ringtone, no vibration (Sherwin, 2026-12-29).",
+  "acceptance": [
+    "With the app closed and the phone locked, a call shows a ring screen with ringtone and vibration within seconds",
+    "Answer opens the call; Decline works without opening the app",
+    "The ringing stops when the caller hangs up, and a missed call shows",
+    "The app says which phone permission is off"
+  ],
+  "phase": "test",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-29T06:59:58.170Z",
+      "note": ""
+    },
+    {
+      "phase": "build",
+      "harness": "claude-code",
+      "at": "2026-12-29T06:59:58.311Z",
+      "note": "Cause: alerts sent once a minute, no ring code in the apps"
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-29T08:45:59.178Z",
+      "note": "On staging: migration 20261229005000, notify-send, web deploy. MVP CI 52475989285 green on 2089a32 (pgTAP incl. calls_ring_test, Flutter, Playwright, both APKs published). Not yet tried on a real phone."
+    }
+  ],
+  "created": "2026-12-29T06:59:58.170Z",
+  "updated": "2026-12-29T08:45:59.240Z"
+}

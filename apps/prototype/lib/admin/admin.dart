@@ -23,21 +23,58 @@ final _groups = <(String, List<_Item>)>[
     'Navigation',
     [
       _Item(FA.gauge, 'Dashboard', () => const AdminDashboard()),
-      _Item(FA.fileCircleCheck, 'Applications', () => const AdminApplicationsPage()),
+      _Item(
+        FA.fileCircleCheck,
+        'Applications',
+        () => const AdminApplicationsPage(),
+      ),
       _Item(FA.users, 'Users', () => const AdminUsersPage()),
       _Item(FA.scroll, 'Audit Log', () => const AdminAuditPage()),
       _Item(FA.shieldHalved, 'Permissions', () => const AdminPermissionsPage()),
     ],
   ),
-  ('Content', [_Item(FA.houseUser, 'Homepage', () => const AdminHomepagePage())]),
-  ('Merchants', [_Item(FA.tags, 'Store Categories', () => const AdminStoreCategoriesPage()), _Item(FA.qrcode, 'Deposit QR', () => const AdminDepositQrPage())]),
+  (
+    'Content',
+    [_Item(FA.houseUser, 'Homepage', () => const AdminHomepagePage())],
+  ),
+  (
+    'Merchants',
+    [
+      _Item(
+        FA.tags,
+        'Store Categories',
+        () => const AdminStoreCategoriesPage(),
+      ),
+      _Item(FA.qrcode, 'Deposit QR', () => const AdminDepositQrPage()),
+    ],
+  ),
   (
     'Delivery Ops',
     [
-      _Item(FA.solidCircleDot, 'Live Orders', () => const AdminLiveOrdersPage(), ops: true),
-      _Item(FA.personBiking, 'Riders', () => const AdminRidersPage(), ops: true),
-      _Item(FA.solidFlag, 'Chat Reports', () => const AdminReportsPage(), ops: true),
-      _Item(FA.ticket, 'Support Tickets', () => const AdminTicketsPage(), ops: true),
+      _Item(
+        FA.solidCircleDot,
+        'Live Orders',
+        () => const AdminLiveOrdersPage(),
+        ops: true,
+      ),
+      _Item(
+        FA.personBiking,
+        'Riders',
+        () => const AdminRidersPage(),
+        ops: true,
+      ),
+      _Item(
+        FA.solidFlag,
+        'Chat Reports',
+        () => const AdminReportsPage(),
+        ops: true,
+      ),
+      _Item(
+        FA.ticket,
+        'Support Tickets',
+        () => const AdminTicketsPage(),
+        ops: true,
+      ),
     ],
   ),
 ];
@@ -47,7 +84,13 @@ class AdminShell extends StatelessWidget {
   final String active, title;
   final Widget child;
   final VoidCallback? onExit;
-  const AdminShell({super.key, required this.active, required this.title, required this.child, this.onExit});
+  const AdminShell({
+    super.key,
+    required this.active,
+    required this.title,
+    required this.child,
+    this.onExit,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -55,7 +98,9 @@ class AdminShell extends StatelessWidget {
     final side = _side(context, narrow);
     return Scaffold(
       backgroundColor: BColors.s50,
-      drawer: narrow ? Drawer(backgroundColor: _sidebar, width: 240, child: side) : null,
+      drawer: narrow
+          ? Drawer(backgroundColor: _sidebar, width: 240, child: side)
+          : null,
       body: Row(
         children: [
           if (!narrow) side,
@@ -84,12 +129,18 @@ class AdminShell extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(title, style: ts(15, w: w8)),
-                            Text('BYAHE-A0001', style: ts(11, color: BColors.s400)),
+                            Text(
+                              'BYAHE-A0001',
+                              style: ts(11, color: BColors.s400),
+                            ),
                           ],
                         ),
                       ),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
                         decoration: BoxDecoration(
                           color: BColors.s100,
                           borderRadius: BorderRadius.circular(8),
@@ -133,7 +184,10 @@ class AdminShell extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   if (tealPalette)
-                    const Padding(padding: EdgeInsets.only(bottom: 3), child: BrandWord(16))
+                    const Padding(
+                      padding: EdgeInsets.only(bottom: 3),
+                      child: BrandWord(16),
+                    )
                   else
                     Text.rich(
                       const TextSpan(
@@ -149,7 +203,12 @@ class AdminShell extends StatelessWidget {
                     ),
                   Text(
                     'ADMIN PANEL',
-                    style: ts(9, w: w8, color: const Color(0x66FFFFFF), ls: 1.2),
+                    style: ts(
+                      9,
+                      w: w8,
+                      color: const Color(0x66FFFFFF),
+                      ls: 1.2,
+                    ),
                   ),
                 ],
               ),
@@ -165,7 +224,12 @@ class AdminShell extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(8, 12, 8, 8),
                   child: Text(
                     g.$1.toUpperCase(),
-                    style: ts(9, w: w8, color: const Color(0x59FFFFFF), ls: 1.4),
+                    style: ts(
+                      9,
+                      w: w8,
+                      color: const Color(0x59FFFFFF),
+                      ls: 1.4,
+                    ),
                   ),
                 ),
                 for (final it in g.$2) _item(context, it),
@@ -178,8 +242,15 @@ class AdminShell extends StatelessWidget {
                 ListTile(
                   dense: true,
                   onTap: onExit,
-                  leading: fa(FA.arrowLeft, size: 12, color: const Color(0x66FFFFFF)),
-                  title: Text('Back to App', style: ts(12, color: const Color(0x66FFFFFF))),
+                  leading: fa(
+                    FA.arrowLeft,
+                    size: 12,
+                    color: const Color(0x66FFFFFF),
+                  ),
+                  title: Text(
+                    'Back to App',
+                    style: ts(12, color: const Color(0x66FFFFFF)),
+                  ),
                 ),
             ],
           ),
@@ -218,8 +289,14 @@ class AdminShell extends StatelessWidget {
 
   Widget _item(BuildContext context, _Item it) {
     final on = it.label == active;
-    final bg = on ? (it.ops ? BColors.orange.withValues(alpha: 0.18) : BColors.green.withValues(alpha: 0.8)) : Colors.transparent;
-    final ic = on ? (it.ops ? BColors.orange : Colors.white) : const Color(0x66FFFFFF);
+    final bg = on
+        ? (it.ops
+              ? BColors.orange.withValues(alpha: 0.18)
+              : BColors.green.withValues(alpha: 0.8))
+        : Colors.transparent;
+    final ic = on
+        ? (it.ops ? BColors.orange : Colors.white)
+        : const Color(0x66FFFFFF);
     return Padding(
       padding: const EdgeInsets.only(bottom: 2),
       child: Material(
@@ -228,8 +305,10 @@ class AdminShell extends StatelessWidget {
         child: InkWell(
           borderRadius: BorderRadius.circular(10),
           onTap: () {
-            if (Scaffold.maybeOf(context)?.isDrawerOpen ?? false) Navigator.pop(context);
-            Navigator.of(context).pushAndRemoveUntil(instant(it.page()), (r) => false);
+            if (Scaffold.maybeOf(context)?.isDrawerOpen ?? false)
+              Navigator.pop(context);
+            Navigator.of(context)
+                .pushAndRemoveUntil(instant(it.page()), (r) => false);
           },
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -239,7 +318,13 @@ class AdminShell extends StatelessWidget {
                 const SizedBox(width: 10),
                 Text(
                   it.label,
-                  style: ts(13, w: on ? w8 : w5, color: on ? (it.ops ? BColors.orange : Colors.white) : const Color(0x99FFFFFF)),
+                  style: ts(
+                    13,
+                    w: on ? w8 : w5,
+                    color: on
+                        ? (it.ops ? BColors.orange : Colors.white)
+                        : const Color(0x99FFFFFF),
+                  ),
                 ),
               ],
             ),
@@ -250,7 +335,12 @@ class AdminShell extends StatelessWidget {
   }
 }
 
-Widget _page(List<Widget> children, {String? title, String? sub, Widget? action}) => ListView(
+Widget _page(
+  List<Widget> children, {
+  String? title,
+  String? sub,
+  Widget? action,
+}) => ListView(
   padding: const EdgeInsets.all(28),
   children: [
     if (title != null) ...[
@@ -262,7 +352,10 @@ Widget _page(List<Widget> children, {String? title, String? sub, Widget? action}
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(title, style: ts(20, w: w8)),
-                if (sub != null) ...[const SizedBox(height: 4), Text(sub, style: ts(13, color: BColors.s500))],
+                if (sub != null) ...[
+                  const SizedBox(height: 4),
+                  Text(sub, style: ts(13, color: BColors.s500)),
+                ],
               ],
             ),
           ),
@@ -275,7 +368,13 @@ Widget _page(List<Widget> children, {String? title, String? sub, Widget? action}
   ],
 );
 
-Widget _statCard(FaIconData icon, Color c, String v, String l, {String? note}) => Box(
+Widget _statCard(
+  FaIconData icon,
+  Color c,
+  String v,
+  String l, {
+  String? note,
+}) => Box(
   radius: 16,
   border: BColors.s200,
   shadow: const [],
@@ -374,14 +473,23 @@ class _Table extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
             decoration: BoxDecoration(
-              border: Border(bottom: BorderSide(color: r == rows.length - 1 ? Colors.transparent : BColors.s100)),
+              border: Border(
+                bottom: BorderSide(
+                  color: r == rows.length - 1
+                      ? Colors.transparent
+                      : BColors.s100,
+                ),
+              ),
             ),
             child: Row(
               children: [
                 for (var i = 0; i < rows[r].length; i++)
                   Expanded(
                     flex: flex[i],
-                    child: Align(alignment: Alignment.centerLeft, child: rows[r][i]),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: rows[r][i],
+                    ),
                   ),
               ],
             ),
@@ -399,27 +507,35 @@ Widget _two(String a, String b) => Column(
   ],
 );
 
-Widget _tag(String t) => Chip2(t, bg: BColors.s100, fg: BColors.s700, radius: 6);
-Widget _pending(String t) => Chip2(t.toUpperCase(), bg: const Color(0xFFFEF3C7), fg: const Color(0xFF92400E), size: 10, radius: 6);
-
-Widget _btn(String t, VoidCallback onTap, {bool dark = true}) => GestureDetector(
-  onTap: onTap,
-  child: MouseRegion(
-    cursor: SystemMouseCursors.click,
-    child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      decoration: BoxDecoration(
-        color: dark ? BColors.green : BColors.s50,
-        borderRadius: BorderRadius.circular(8),
-        border: dark ? null : Border.all(color: BColors.s300),
-      ),
-      child: Text(
-        t,
-        style: ts(12, w: w8, color: dark ? Colors.white : BColors.green),
-      ),
-    ),
-  ),
+Widget _tag(String t) =>
+    Chip2(t, bg: BColors.s100, fg: BColors.s700, radius: 6);
+Widget _pending(String t) => Chip2(
+  t.toUpperCase(),
+  bg: const Color(0xFFFEF3C7),
+  fg: const Color(0xFF92400E),
+  size: 10,
+  radius: 6,
 );
+
+Widget _btn(String t, VoidCallback onTap, {bool dark = true}) =>
+    GestureDetector(
+      onTap: onTap,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: BoxDecoration(
+            color: dark ? BColors.green : BColors.s50,
+            borderRadius: BorderRadius.circular(8),
+            border: dark ? null : Border.all(color: BColors.s300),
+          ),
+          child: Text(
+            t,
+            style: ts(12, w: w8, color: dark ? Colors.white : BColors.green),
+          ),
+        ),
+      ),
+    );
 
 String _role(String t) => switch (t) {
   'Delivery rider' => 'Delivery Rider',
@@ -439,9 +555,20 @@ class AdminDashboard extends StatelessWidget {
       builder: (context, setState) => _page([
         _wrapRow([
           _statCard(FA.users, BColors.blue, '1,284', 'Total Users'),
-          _statCard(FA.solidClock, BColors.orange, '${applications.where((a) => a.status == 'pending').length}', 'Pending Applications'),
+          _statCard(
+            FA.solidClock,
+            BColors.orange,
+            '${applications.where((a) => a.status == 'pending').length}',
+            'Pending Applications',
+          ),
           _statCard(FA.solidHandshake, BColors.green, '42', 'Active Partners'),
-          _statCard(FA.solidCalendar, BColors.purple, '7', 'Applications This Week', note: '7 days'),
+          _statCard(
+            FA.solidCalendar,
+            BColors.purple,
+            '7',
+            'Applications This Week',
+            note: '7 days',
+          ),
         ]),
         const SizedBox(height: 28),
         _Table(
@@ -454,15 +581,30 @@ class AdminDashboard extends StatelessWidget {
                 _tag(_role(a.type)),
                 _pending(a.status),
                 Text(a.submitted, style: ts(13, color: BColors.s600)),
-                _btn('Review', () => _review(context, a, () => setState(() {}))),
+                _btn(
+                  'Review',
+                  () => _review(context, a, () => setState(() {})),
+                ),
               ],
           ],
           header: Padding(
             padding: const EdgeInsets.all(22),
             child: Row(
               children: [
-                Expanded(child: _two('Recent Applications', 'Latest partner applications across all roles')),
-                _btn('View all', () => Navigator.of(context).pushAndRemoveUntil(instant(const AdminApplicationsPage()), (r) => false), dark: false),
+                Expanded(
+                  child: _two(
+                    'Recent Applications',
+                    'Latest partner applications across all roles',
+                  ),
+                ),
+                _btn(
+                  'View all',
+                  () => Navigator.of(context).pushAndRemoveUntil(
+                    instant(const AdminApplicationsPage()),
+                    (r) => false,
+                  ),
+                  dark: false,
+                ),
               ],
             ),
           ),
@@ -472,7 +614,11 @@ class AdminDashboard extends StatelessWidget {
   );
 }
 
-Future<void> _review(BuildContext context, Application a, VoidCallback done) async {
+Future<void> _review(
+  BuildContext context,
+  Application a,
+  VoidCallback done,
+) async {
   final r = await showDialog<String>(
     context: context,
     builder: (c) => AlertDialog(
@@ -488,13 +634,20 @@ Future<void> _review(BuildContext context, Application a, VoidCallback done) asy
             const SizedBox(height: 14),
             Row(
               children: [
-                for (final d in ['ID photo', 'Selfie', a.type == 'Merchant' ? 'Business permit' : "Driver's license"])
+                for (final d in [
+                  'ID photo',
+                  'Selfie',
+                  a.type == 'Merchant' ? 'Business permit' : "Driver's license",
+                ])
                   Expanded(
                     child: Container(
                       height: 80,
                       margin: const EdgeInsets.only(right: 8),
                       alignment: Alignment.center,
-                      decoration: BoxDecoration(color: BColors.s100, borderRadius: BorderRadius.circular(10)),
+                      decoration: BoxDecoration(
+                        color: BColors.s100,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -540,7 +693,9 @@ class _AdminApplicationsPageState extends State<AdminApplicationsPage> {
   static const tabs = ['All', 'Pending', 'Approved', 'Rejected'];
   @override
   Widget build(BuildContext context) {
-    final list = applications.where((a) => tab == 0 || a.status == tabs[tab].toLowerCase()).toList();
+    final list = applications
+        .where((a) => tab == 0 || a.status == tabs[tab].toLowerCase())
+        .toList();
     return AdminShell(
       active: 'Applications',
       title: 'Applications',
@@ -550,7 +705,10 @@ class _AdminApplicationsPageState extends State<AdminApplicationsPage> {
             alignment: Alignment.centerLeft,
             child: Container(
               padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(color: BColors.s100, borderRadius: BorderRadius.circular(12)),
+              decoration: BoxDecoration(
+                color: BColors.s100,
+                borderRadius: BorderRadius.circular(12),
+              ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -558,15 +716,29 @@ class _AdminApplicationsPageState extends State<AdminApplicationsPage> {
                     GestureDetector(
                       onTap: () => setState(() => tab = i),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 8,
+                        ),
                         decoration: BoxDecoration(
                           color: i == tab ? Colors.white : Colors.transparent,
                           borderRadius: BorderRadius.circular(9),
-                          boxShadow: i == tab ? const [BoxShadow(color: Color(0x14000000), blurRadius: 4)] : null,
+                          boxShadow: i == tab
+                              ? const [
+                                  BoxShadow(
+                                    color: Color(0x14000000),
+                                    blurRadius: 4,
+                                  ),
+                                ]
+                              : null,
                         ),
                         child: Text(
                           tabs[i],
-                          style: ts(12, w: w8, color: i == tab ? BColors.s900 : BColors.s400),
+                          style: ts(
+                            12,
+                            w: w8,
+                            color: i == tab ? BColors.s900 : BColors.s400,
+                          ),
                         ),
                       ),
                     ),
@@ -575,24 +747,37 @@ class _AdminApplicationsPageState extends State<AdminApplicationsPage> {
             ),
           ),
           const SizedBox(height: 18),
-          _Table(const ['Applicant', 'Role', 'Status', 'Submitted', 'Action'], const [3, 2, 2, 2, 1], [
-            for (final a in list)
-              [
-                _two(a.name, a.detail),
-                _tag(_role(a.type)),
-                a.status == 'pending'
-                    ? _pending(a.status)
-                    : Chip2(
-                        a.status.toUpperCase(),
-                        bg: a.status == 'approved' ? BColors.okBg : const Color(0xFFFEE2E2),
-                        fg: a.status == 'approved' ? BColors.okText : const Color(0xFF991B1B),
-                        size: 10,
-                        radius: 6,
-                      ),
-                Text(a.submitted, style: ts(13, color: BColors.s600)),
-                a.status == 'pending' ? _btn('Review', () => _review(context, a, () => setState(() {}))) : const SizedBox(),
-              ],
-          ]),
+          _Table(
+            const ['Applicant', 'Role', 'Status', 'Submitted', 'Action'],
+            const [3, 2, 2, 2, 1],
+            [
+              for (final a in list)
+                [
+                  _two(a.name, a.detail),
+                  _tag(_role(a.type)),
+                  a.status == 'pending'
+                      ? _pending(a.status)
+                      : Chip2(
+                          a.status.toUpperCase(),
+                          bg: a.status == 'approved'
+                              ? BColors.okBg
+                              : const Color(0xFFFEE2E2),
+                          fg: a.status == 'approved'
+                              ? BColors.okText
+                              : const Color(0xFF991B1B),
+                          size: 10,
+                          radius: 6,
+                        ),
+                  Text(a.submitted, style: ts(13, color: BColors.s600)),
+                  a.status == 'pending'
+                      ? _btn(
+                          'Review',
+                          () => _review(context, a, () => setState(() {})),
+                        )
+                      : const SizedBox(),
+                ],
+            ],
+          ),
         ],
         title: 'Partner Applications',
         sub: 'Review and manage all incoming partner role applications',
@@ -615,36 +800,57 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
     title: 'Users',
     child: _page(
       [
-        _Table(const ['User', 'Role', 'ID type', 'KYC', 'Submitted', ''], const [3, 2, 2, 2, 2, 2], [
-          for (final k in kycQueue)
-            [
-              _two(k.name, '${k.name.split(' ').first.toLowerCase()}@example.com'),
-              _tag(k.role == 'delivery_rider' ? 'Delivery Rider' : 'Customer'),
-              Text(k.idType, style: ts(12, color: BColors.s600)),
-              k.status == 'pending'
-                  ? _pending('pending')
-                  : Chip2(
-                      k.status.toUpperCase(),
-                      bg: k.status == 'approved' ? BColors.okBg : const Color(0xFFFEE2E2),
-                      fg: k.status == 'approved' ? BColors.okText : const Color(0xFF991B1B),
-                      size: 10,
-                      radius: 6,
-                    ),
-              Text(k.submitted, style: ts(12, color: BColors.s600)),
-              k.status == 'pending'
-                  ? Row(
-                      children: [
-                        _btn('Approve', () => setState(() => k.status = 'approved')),
-                        const SizedBox(width: 6),
-                        _btn('Reject', () => setState(() => k.status = 'rejected'), dark: false),
-                      ],
-                    )
-                  : const SizedBox(),
-            ],
-        ]),
+        _Table(
+          const ['User', 'Role', 'ID type', 'KYC', 'Submitted', ''],
+          const [3, 2, 2, 2, 2, 2],
+          [
+            for (final k in kycQueue)
+              [
+                _two(
+                  k.name,
+                  '${k.name.split(' ').first.toLowerCase()}@example.com',
+                ),
+                _tag(
+                  k.role == 'delivery_rider' ? 'Delivery Rider' : 'Customer',
+                ),
+                Text(k.idType, style: ts(12, color: BColors.s600)),
+                k.status == 'pending'
+                    ? _pending('pending')
+                    : Chip2(
+                        k.status.toUpperCase(),
+                        bg: k.status == 'approved'
+                            ? BColors.okBg
+                            : const Color(0xFFFEE2E2),
+                        fg: k.status == 'approved'
+                            ? BColors.okText
+                            : const Color(0xFF991B1B),
+                        size: 10,
+                        radius: 6,
+                      ),
+                Text(k.submitted, style: ts(12, color: BColors.s600)),
+                k.status == 'pending'
+                    ? Row(
+                        children: [
+                          _btn(
+                            'Approve',
+                            () => setState(() => k.status = 'approved'),
+                          ),
+                          const SizedBox(width: 6),
+                          _btn(
+                            'Reject',
+                            () => setState(() => k.status = 'rejected'),
+                            dark: false,
+                          ),
+                        ],
+                      )
+                    : const SizedBox(),
+              ],
+          ],
+        ),
       ],
       title: 'User Management',
-      sub: '1,284 users · ${kycQueue.where((k) => k.status == 'pending').length} KYC to review',
+      sub:
+          '1,284 users · ${kycQueue.where((k) => k.status == 'pending').length} KYC to review',
     ),
   );
 }
@@ -660,27 +866,63 @@ class _AdminLiveOrdersPageState extends State<AdminLiveOrdersPage> {
   int f = 0;
   @override
   Widget build(BuildContext context) {
-    final active = liveOrders.where((o) => o.status != OrderStatus.delivered && o.status != OrderStatus.cancelled).toList();
+    final active = liveOrders
+        .where(
+          (o) =>
+              o.status != OrderStatus.delivered &&
+              o.status != OrderStatus.cancelled,
+        )
+        .toList();
     final late = active.where((o) => o.late).toList();
     final offRoute = active.where((o) => o.rider == 'Jun P.').toList();
     final list = switch (f) {
-      1 => active.where((o) => o.rider == null && o.status == OrderStatus.ready).toList(),
+      1 =>
+        active
+            .where((o) => o.rider == null && o.status == OrderStatus.ready)
+            .toList(),
       2 => offRoute,
       3 => late,
       _ => active,
     };
-    final onWay = active.where((o) => o.status == OrderStatus.pickedUp).toList();
+    final onWay = active
+        .where((o) => o.status == OrderStatus.pickedUp)
+        .toList();
     return AdminShell(
       active: 'Live Orders',
       title: 'Live Orders',
       child: _page(
         [
           _wrapRow([
-            _miniStat(FA.list, BColors.blue, '${active.length}', 'Active Orders'),
-            _miniStat(FA.triangleExclamation, const Color(0xFFDC2626), '${late.length}', 'SLA Breached'),
-            _miniStat(FA.solidClock, BColors.orange, '${offRoute.length}', 'Off Route'),
-            _miniStat(FA.solidCircleCheck, const Color(0xFF16A34A), '${active.length - late.length}', 'On Track'),
-            _miniStat(FA.motorcycle, BColors.purple, '${active.where((o) => o.rider == null && o.status == OrderStatus.ready).length}', 'Stuck (No Rider)'),
+            _miniStat(
+              FA.list,
+              BColors.blue,
+              '${active.length}',
+              'Active Orders',
+            ),
+            _miniStat(
+              FA.triangleExclamation,
+              const Color(0xFFDC2626),
+              '${late.length}',
+              'SLA Breached',
+            ),
+            _miniStat(
+              FA.solidClock,
+              BColors.orange,
+              '${offRoute.length}',
+              'Off Route',
+            ),
+            _miniStat(
+              FA.solidCircleCheck,
+              const Color(0xFF16A34A),
+              '${active.length - late.length}',
+              'On Track',
+            ),
+            _miniStat(
+              FA.motorcycle,
+              BColors.purple,
+              '${active.where((o) => o.rider == null && o.status == OrderStatus.ready).length}',
+              'Stuck (No Rider)',
+            ),
           ], min: 170),
           const SizedBox(height: 18),
           Box(
@@ -694,7 +936,12 @@ class _AdminLiveOrdersPageState extends State<AdminLiveOrdersPage> {
                   padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
                   child: Row(
                     children: [
-                      Expanded(child: _two('Live Map', 'Confirmed routes as hex corridors. Red hexes = rider left the corridor.')),
+                      Expanded(
+                        child: _two(
+                          'Live Map',
+                          'Confirmed routes as hex corridors. Red hexes = rider left the corridor.',
+                        ),
+                      ),
                       Text(
                         'Hex = H3 res 9',
                         style: ts(11, w: w7, color: BColors.s500),
@@ -709,19 +956,35 @@ class _AdminLiveOrdersPageState extends State<AdminLiveOrdersPage> {
                     routes: [for (final o in onWay) o.route],
                     hexes: [
                       for (final o in onWay)
-                        HexLayerData(hexGrid.cellsAlong(o.route.points), BColors.green.withValues(alpha: 0.12), BColors.green.withValues(alpha: 0.45)),
+                        HexLayerData(
+                          hexGrid.cellsAlong(o.route.points),
+                          BColors.green.withValues(alpha: 0.12),
+                          BColors.green.withValues(alpha: 0.45),
+                        ),
                       for (final o in offRoute)
                         HexLayerData(
-                          [for (final h in hexGrid.cellsAlong(o.route.points).take(3)) Hex(h.q, h.r + 3)],
+                          [
+                            for (final h
+                                in hexGrid.cellsAlong(o.route.points).take(3))
+                              Hex(h.q, h.r + 3),
+                          ],
                           BColors.danger.withValues(alpha: 0.3),
                           BColors.danger,
                         ),
                     ],
                     pins: [
-                      for (final o in active) MapPin(o.restaurant.location, Icons.storefront, BColors.orangeDeep),
+                      for (final o in active)
+                        MapPin(
+                          o.restaurant.location,
+                          Icons.storefront,
+                          BColors.orangeDeep,
+                        ),
                       for (final o in onWay)
                         MapPin(
-                          pointAlong(o.route.points, o.rider == 'Jun P.' ? 0.3 : 0.6),
+                          pointAlong(
+                            o.route.points,
+                            o.rider == 'Jun P.' ? 0.3 : 0.6,
+                          ),
                           Icons.two_wheeler,
                           o.rider == 'Jun P.' ? BColors.danger : BColors.s900,
                         ),
@@ -731,19 +994,34 @@ class _AdminLiveOrdersPageState extends State<AdminLiveOrdersPage> {
                 if (offRoute.isNotEmpty)
                   Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 12,
+                    ),
                     color: const Color(0xFFFEF2F2),
                     child: Row(
                       children: [
-                        fa(FA.triangleExclamation, size: 13, color: const Color(0xFFDC2626)),
+                        fa(
+                          FA.triangleExclamation,
+                          size: 13,
+                          color: const Color(0xFFDC2626),
+                        ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             '${offRoute.first.code}: rider ${offRoute.first.rider} is 3 hexes off the confirmed route.',
-                            style: ts(12, w: w7, color: const Color(0xFF991B1B)),
+                            style: ts(
+                              12,
+                              w: w7,
+                              color: const Color(0xFF991B1B),
+                            ),
                           ),
                         ),
-                        _btn('Call rider', () => snack(context, 'Calls ${offRoute.first.rider}'), dark: false),
+                        _btn(
+                          'Call rider',
+                          () => snack(context, 'Calls ${offRoute.first.rider}'),
+                          dark: false,
+                        ),
                       ],
                     ),
                   ),
@@ -751,30 +1029,54 @@ class _AdminLiveOrdersPageState extends State<AdminLiveOrdersPage> {
             ),
           ),
           const SizedBox(height: 18),
-          ChipRow(const ['All Active', 'Stuck', 'Off Route', 'Breached'], f, (i) => setState(() => f = i), padding: EdgeInsets.zero),
+          ChipRow(
+            const ['All Active', 'Stuck', 'Off Route', 'Breached'],
+            f,
+            (i) => setState(() => f = i),
+            padding: EdgeInsets.zero,
+          ),
           const SizedBox(height: 14),
-          _Table(const ['Health', 'Order ID', 'Restaurant', 'Status', 'Route', 'Rider', 'Created'], const [1, 2, 3, 2, 2, 2, 1], [
-            for (final o in list)
-              [
-                Container(
-                  width: 10,
-                  height: 10,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: o.late ? const Color(0xFFDC2626) : (offRoute.contains(o) ? BColors.orange : const Color(0xFF16A34A)),
+          _Table(
+            const [
+              'Health',
+              'Order ID',
+              'Restaurant',
+              'Status',
+              'Route',
+              'Rider',
+              'Created',
+            ],
+            const [1, 2, 3, 2, 2, 2, 1],
+            [
+              for (final o in list)
+                [
+                  Container(
+                    width: 10,
+                    height: 10,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: o.late
+                          ? const Color(0xFFDC2626)
+                          : (offRoute.contains(o)
+                                ? BColors.orange
+                                : const Color(0xFF16A34A)),
+                    ),
                   ),
-                ),
-                Text(
-                  '#${o.code}',
-                  style: ts(12, w: w7, color: BColors.s600),
-                ),
-                Text(o.title, style: ts(13, w: w8)),
-                _statusChip(o.status),
-                Text('${o.route.km.toStringAsFixed(1)} km', style: ts(12, color: BColors.s600)),
-                Text(o.rider ?? '—', style: ts(12, color: BColors.s600)),
-                Text('${o.ageMin}m ago', style: ts(12, color: BColors.s500)),
-              ],
-          ]),
+                  Text(
+                    '#${o.code}',
+                    style: ts(12, w: w7, color: BColors.s600),
+                  ),
+                  Text(o.title, style: ts(13, w: w8)),
+                  _statusChip(o.status),
+                  Text(
+                    '${o.route.km.toStringAsFixed(1)} km',
+                    style: ts(12, color: BColors.s600),
+                  ),
+                  Text(o.rider ?? '—', style: ts(12, color: BColors.s600)),
+                  Text('${o.ageMin}m ago', style: ts(12, color: BColors.s500)),
+                ],
+            ],
+          ),
         ],
         title: 'Live Orders',
         sub: '${active.length} active orders · refreshes every 15s',
@@ -786,7 +1088,10 @@ class _AdminLiveOrdersPageState extends State<AdminLiveOrdersPage> {
   Widget _statusChip(OrderStatus s) {
     final c = switch (s) {
       OrderStatus.pending => (BColors.orangeText, const Color(0xFFFFF7ED)),
-      OrderStatus.preparing => (const Color(0xFFB45309), const Color(0xFFFFFBEB)),
+      OrderStatus.preparing => (
+        const Color(0xFFB45309),
+        const Color(0xFFFFFBEB),
+      ),
       OrderStatus.ready => (BColors.purple, const Color(0xFFF5F3FF)),
       OrderStatus.pickedUp => (BColors.green, BColors.mint),
       _ => (BColors.s600, BColors.s100),
@@ -820,44 +1125,83 @@ class _AdminRidersPageState extends State<AdminRidersPage> {
       child: _page(
         [
           _wrapRow([
-            _miniStat(FA.users, BColors.blue, '${riders.length}', 'Total Riders'),
-            _miniStat(FA.solidCircleDot, const Color(0xFF16A34A), '${riders.where((r) => st(r) == 'online').length}', 'Online'),
-            _miniStat(FA.truckFast, BColors.orange, '${riders.where((r) => st(r) == 'busy').length}', 'Busy'),
-            _miniStat(FA.solidMoon, BColors.s400, '${riders.where((r) => st(r) == 'offline').length}', 'Offline'),
+            _miniStat(
+              FA.users,
+              BColors.blue,
+              '${riders.length}',
+              'Total Riders',
+            ),
+            _miniStat(
+              FA.solidCircleDot,
+              const Color(0xFF16A34A),
+              '${riders.where((r) => st(r) == 'online').length}',
+              'Online',
+            ),
+            _miniStat(
+              FA.truckFast,
+              BColors.orange,
+              '${riders.where((r) => st(r) == 'busy').length}',
+              'Busy',
+            ),
+            _miniStat(
+              FA.solidMoon,
+              BColors.s400,
+              '${riders.where((r) => st(r) == 'offline').length}',
+              'Offline',
+            ),
           ]),
           const SizedBox(height: 18),
-          ChipRow(const ['All', 'Online', 'Busy', 'Offline'], f, (i) => setState(() => f = i), padding: EdgeInsets.zero),
+          ChipRow(
+            const ['All', 'Online', 'Busy', 'Offline'],
+            f,
+            (i) => setState(() => f = i),
+            padding: EdgeInsets.zero,
+          ),
           const SizedBox(height: 14),
-          _Table(const ['Rider', 'Status', 'Plate', 'Today', 'Last seen', 'Actions'], const [3, 2, 2, 2, 2, 2], [
-            for (final r in list)
-              [
-                Row(
-                  children: [
-                    Initials(r.name[0], size: 34, color: BColors.orange),
-                    const SizedBox(width: 10),
-                    _two(r.name, r.city),
-                  ],
-                ),
-                Row(
-                  children: [
-                    Container(
-                      width: 7,
-                      height: 7,
-                      decoration: BoxDecoration(color: sc(st(r)), shape: BoxShape.circle),
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      st(r)[0].toUpperCase() + st(r).substring(1),
-                      style: ts(12, w: w7, color: sc(st(r))),
-                    ),
-                  ],
-                ),
-                Text(r.plate, style: ts(12, color: BColors.s600)),
-                Text('${r.today} deliveries', style: ts(12, color: BColors.s600)),
-                Text('1m ago', style: ts(12, color: BColors.s500)),
-                _btn('Assign Order', () => snack(context, 'Pick an order for ${r.name}'), dark: false),
-              ],
-          ]),
+          _Table(
+            const ['Rider', 'Status', 'Plate', 'Today', 'Last seen', 'Actions'],
+            const [3, 2, 2, 2, 2, 2],
+            [
+              for (final r in list)
+                [
+                  Row(
+                    children: [
+                      Initials(r.name[0], size: 34, color: BColors.orange),
+                      const SizedBox(width: 10),
+                      _two(r.name, r.city),
+                    ],
+                  ),
+                  Row(
+                    children: [
+                      Container(
+                        width: 7,
+                        height: 7,
+                        decoration: BoxDecoration(
+                          color: sc(st(r)),
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        st(r)[0].toUpperCase() + st(r).substring(1),
+                        style: ts(12, w: w7, color: sc(st(r))),
+                      ),
+                    ],
+                  ),
+                  Text(r.plate, style: ts(12, color: BColors.s600)),
+                  Text(
+                    '${r.today} deliveries',
+                    style: ts(12, color: BColors.s600),
+                  ),
+                  Text('1m ago', style: ts(12, color: BColors.s500)),
+                  _btn(
+                    'Assign Order',
+                    () => snack(context, 'Pick an order for ${r.name}'),
+                    dark: false,
+                  ),
+                ],
+            ],
+          ),
         ],
         title: 'Rider Management',
         sub: '${riders.length} riders registered',
@@ -870,7 +1214,13 @@ class AdminPermissionsPage extends StatelessWidget {
   const AdminPermissionsPage({super.key});
   @override
   Widget build(BuildContext context) {
-    const perms = ['users.view', 'kyc.review', 'applications.review', 'orders.live', 'riders.assign'];
+    const perms = [
+      'users.view',
+      'kyc.review',
+      'applications.review',
+      'orders.live',
+      'riders.assign',
+    ];
     const roles = {
       'super_admin': [1, 1, 1, 1, 1],
       'admin_manager': [1, 1, 0, 1, 1],
@@ -885,7 +1235,12 @@ class AdminPermissionsPage extends StatelessWidget {
             for (var i = 0; i < perms.length; i++)
               [
                 Text(perms[i], style: ts(13, w: w7)),
-                for (final r in roles.values) fa(r[i] == 1 ? FA.solidCircleCheck : FA.circle, size: 14, color: r[i] == 1 ? BColors.green : BColors.s300),
+                for (final r in roles.values)
+                  fa(
+                    r[i] == 1 ? FA.solidCircleCheck : FA.circle,
+                    size: 14,
+                    color: r[i] == 1 ? BColors.green : BColors.s300,
+                  ),
               ],
           ]),
         ],
@@ -908,7 +1263,12 @@ class AdminAuditPage extends StatelessWidget {
           for (final e in const [
             ('2m ago', 'Admin Dela Cruz', 'kyc.approve', 'Jose Reyes'),
             ('14m ago', 'System', 'order.sla_breach', 'BYH-24078'),
-            ('1h ago', 'Admin Dela Cruz', 'application.approve', 'Carlo Bautista (rider)'),
+            (
+              '1h ago',
+              'Admin Dela Cruz',
+              'application.approve',
+              'Carlo Bautista (rider)',
+            ),
             ('3h ago', 'Ops Manager', 'rider.assign', 'BYH-24070 → Jun P.'),
           ])
             [
@@ -916,7 +1276,11 @@ class AdminAuditPage extends StatelessWidget {
               Text(e.$2, style: ts(13, w: w7)),
               Text(
                 e.$3,
-                style: const TextStyle(fontFamily: 'monospace', fontSize: 12, color: BColors.s700),
+                style: const TextStyle(
+                  fontFamily: 'monospace',
+                  fontSize: 12,
+                  color: BColors.s700,
+                ),
               ),
               Text(e.$4, style: ts(12, color: BColors.s600)),
             ],
@@ -938,7 +1302,11 @@ const _photoLibrary = [
   ('assets/photos/food_inasal.jpg', 'Grilled chicken'),
 ];
 
-const _serviceNames = {'food': 'Food', 'express': 'Express', 'pasalubong': 'Pasalubong'};
+const _serviceNames = {
+  'food': 'Food',
+  'express': 'Express',
+  'pasalubong': 'Pasalubong',
+};
 
 /// Admin: manage the customer Home (hero photos, deals, featured food).
 /// Featured food is MANUAL (admin picks) or AUTOMATIC (score, see HomeContent.ranked).
@@ -966,7 +1334,11 @@ class _AdminHomepagePageState extends State<AdminHomepagePage> {
           'Hero photos',
           'Big photos at the top of the customer Home. They change every 4.5 s, in this order.',
           action: _btn('+ Add photo', () => _pickPhoto(null)),
-          child: Wrap(spacing: 14, runSpacing: 14, children: [for (var i = 0; i < hc.heroes.length; i++) _heroCard(i)]),
+          child: Wrap(
+            spacing: 14,
+            runSpacing: 14,
+            children: [for (var i = 0; i < hc.heroes.length; i++) _heroCard(i)],
+          ),
         ),
         const SizedBox(height: 20),
         _section(
@@ -990,7 +1362,13 @@ class _AdminHomepagePageState extends State<AdminHomepagePage> {
     ),
   );
 
-  Widget _section(FaIconData icon, String title, String sub, {Widget? action, required Widget child}) => Box(
+  Widget _section(
+    FaIconData icon,
+    String title,
+    String sub, {
+    Widget? action,
+    required Widget child,
+  }) => Box(
     radius: 16,
     border: BColors.s200,
     shadow: const [],
@@ -1028,17 +1406,32 @@ class _AdminHomepagePageState extends State<AdminHomepagePage> {
         children: [
           Stack(
             children: [
-              Opacity(opacity: h.on ? 1 : 0.35, child: heroImage(h, height: 120, width: 230)),
+              Opacity(
+                opacity: h.on ? 1 : 0.35,
+                child: heroImage(h, height: 120, width: 230),
+              ),
               Positioned(
                 top: 8,
                 left: 8,
-                child: Chip2('#${i + 1}', bg: const Color(0xCC0F172A), fg: Colors.white, size: 10, radius: 6),
+                child: Chip2(
+                  '#${i + 1}',
+                  bg: const Color(0xCC0F172A),
+                  fg: Colors.white,
+                  size: 10,
+                  radius: 6,
+                ),
               ),
               if (!h.on)
                 const Positioned(
                   top: 8,
                   right: 8,
-                  child: Chip2('HIDDEN', bg: BColors.s100, fg: BColors.s600, size: 10, radius: 6),
+                  child: Chip2(
+                    'HIDDEN',
+                    bg: BColors.s100,
+                    fg: BColors.s600,
+                    size: 10,
+                    radius: 6,
+                  ),
                 ),
             ],
           ),
@@ -1062,11 +1455,37 @@ class _AdminHomepagePageState extends State<AdminHomepagePage> {
                 const SizedBox(height: 8),
                 Row(
                   children: [
-                    _iconBtn(FA.arrowLeft, i == 0 ? null : () => _save(() => hc.heroes.insert(i - 1, hc.heroes.removeAt(i)))),
-                    _iconBtn(FA.arrowRight, i == hc.heroes.length - 1 ? null : () => _save(() => hc.heroes.insert(i + 1, hc.heroes.removeAt(i)))),
+                    _iconBtn(
+                      FA.arrowLeft,
+                      i == 0
+                          ? null
+                          : () => _save(
+                              () => hc.heroes.insert(
+                                i - 1,
+                                hc.heroes.removeAt(i),
+                              ),
+                            ),
+                    ),
+                    _iconBtn(
+                      FA.arrowRight,
+                      i == hc.heroes.length - 1
+                          ? null
+                          : () => _save(
+                              () => hc.heroes.insert(
+                                i + 1,
+                                hc.heroes.removeAt(i),
+                              ),
+                            ),
+                    ),
                     const Spacer(),
                     _iconBtn(FA.solidImage, () => _pickPhoto(i)),
-                    _iconBtn(FA.solidTrashCan, hc.heroes.length <= 1 ? null : () => _save(() => hc.heroes.removeAt(i)), danger: true),
+                    _iconBtn(
+                      FA.solidTrashCan,
+                      hc.heroes.length <= 1
+                          ? null
+                          : () => _save(() => hc.heroes.removeAt(i)),
+                      danger: true,
+                    ),
                   ],
                 ),
               ],
@@ -1077,7 +1496,11 @@ class _AdminHomepagePageState extends State<AdminHomepagePage> {
     );
   }
 
-  Widget _iconBtn(FaIconData icon, VoidCallback? onTap, {bool danger = false}) => Padding(
+  Widget _iconBtn(
+    FaIconData icon,
+    VoidCallback? onTap, {
+    bool danger = false,
+  }) => Padding(
     padding: const EdgeInsets.only(right: 6),
     child: InkWell(
       onTap: onTap,
@@ -1091,7 +1514,13 @@ class _AdminHomepagePageState extends State<AdminHomepagePage> {
           borderRadius: BorderRadius.circular(8),
           border: Border.all(color: BColors.s200),
         ),
-        child: fa(icon, size: 12, color: onTap == null ? BColors.s300 : (danger ? BColors.red : BColors.s600)),
+        child: fa(
+          icon,
+          size: 12,
+          color: onTap == null
+              ? BColors.s300
+              : (danger ? BColors.red : BColors.s600),
+        ),
       ),
     ),
   );
@@ -1101,7 +1530,10 @@ class _AdminHomepagePageState extends State<AdminHomepagePage> {
       context: context,
       builder: (c) => AlertDialog(
         backgroundColor: Colors.white,
-        title: Text(replace == null ? 'Add hero photo' : 'Replace photo', style: ts(16, w: w9)),
+        title: Text(
+          replace == null ? 'Add hero photo' : 'Replace photo',
+          style: ts(16, w: w9),
+        ),
         content: SizedBox(
           width: 520,
           child: Wrap(
@@ -1116,7 +1548,12 @@ class _AdminHomepagePageState extends State<AdminHomepagePage> {
                     children: [
                       ClipRRect(
                         borderRadius: BorderRadius.circular(10),
-                        child: Image.asset(p.$1, width: 160, height: 90, fit: BoxFit.cover),
+                        child: Image.asset(
+                          p.$1,
+                          width: 160,
+                          height: 90,
+                          fit: BoxFit.cover,
+                        ),
                       ),
                       const SizedBox(height: 4),
                       Text(p.$2, style: ts(12, w: w7)),
@@ -1159,14 +1596,20 @@ class _AdminHomepagePageState extends State<AdminHomepagePage> {
     if (pick == null) return;
     final label = pick.$3 == null ? pick.$2 : 'Uploaded photo';
     _save(() {
-      final slide = HeroSlide(pick.$1, label, on: replace == null ? true : hc.heroes[replace].on, bytes: pick.$3?.bytes);
+      final slide = HeroSlide(
+        pick.$1,
+        label,
+        on: replace == null ? true : hc.heroes[replace].on,
+        bytes: pick.$3?.bytes,
+      );
       if (replace == null) {
         hc.heroes.add(slide);
       } else {
         hc.heroes[replace] = slide;
       }
     });
-    if (pick.$3 != null && mounted) snack(context, 'Hero photo saved as WebP: ${pick.$3!.sizeText}');
+    if (pick.$3 != null && mounted)
+      snack(context, 'Hero photo saved as WebP: ${pick.$3!.sizeText}');
   }
 
   // ---- Deals
@@ -1209,12 +1652,22 @@ class _AdminHomepagePageState extends State<AdminHomepagePage> {
         ),
         const SizedBox(width: 14),
         Expanded(child: _two(d.title, d.sub)),
-        Chip2(_serviceNames[d.service]!, bg: BColors.mint, fg: BColors.green, size: 11, radius: 6),
+        Chip2(
+          _serviceNames[d.service]!,
+          bg: BColors.mint,
+          fg: BColors.green,
+          size: 11,
+          radius: 6,
+        ),
         const SizedBox(width: 14),
         Toggle(d.on, (v) => _save(() => d.on = v), w: 38, h: 22),
         const SizedBox(width: 10),
         _iconBtn(FA.solidPenToSquare, () => _editDeal(d)),
-        _iconBtn(FA.solidTrashCan, () => _save(() => hc.deals.remove(d)), danger: true),
+        _iconBtn(
+          FA.solidTrashCan,
+          () => _save(() => hc.deals.remove(d)),
+          danger: true,
+        ),
       ],
     ),
   );
@@ -1229,18 +1682,33 @@ class _AdminHomepagePageState extends State<AdminHomepagePage> {
       builder: (c) => StatefulBuilder(
         builder: (c, set) => AlertDialog(
           backgroundColor: Colors.white,
-          title: Text(d == null ? 'Add deal' : 'Edit deal', style: ts(16, w: w9)),
+          title: Text(
+            d == null ? 'Add deal' : 'Edit deal',
+            style: ts(16, w: w9),
+          ),
           content: SizedBox(
             width: 420,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Field(label: 'Small label', hint: 'e.g. FOOD DEALS', controller: tag),
+                Field(
+                  label: 'Small label',
+                  hint: 'e.g. FOOD DEALS',
+                  controller: tag,
+                ),
                 const SizedBox(height: 10),
-                Field(label: 'Title', hint: 'e.g. Free Delivery Today', controller: title),
+                Field(
+                  label: 'Title',
+                  hint: 'e.g. Free Delivery Today',
+                  controller: title,
+                ),
                 const SizedBox(height: 10),
-                Field(label: 'Details', hint: 'e.g. On orders above P350', controller: sub),
+                Field(
+                  label: 'Details',
+                  hint: 'e.g. On orders above P350',
+                  controller: sub,
+                ),
                 const SizedBox(height: 12),
                 Text(
                   'Opens',
@@ -1257,7 +1725,10 @@ class _AdminHomepagePageState extends State<AdminHomepagePage> {
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+            TextButton(
+              onPressed: () => Navigator.pop(c, false),
+              child: const Text('Cancel'),
+            ),
             _btn('Save', () => Navigator.pop(c, true)),
           ],
         ),
@@ -1271,7 +1742,15 @@ class _AdminHomepagePageState extends State<AdminHomepagePage> {
           'pasalubong' => const [BColors.greenDark, Color(0xFFB45309)],
           _ => const [Color(0xFFB45309), BColors.orange],
         };
-        hc.deals.add(Deal(tag.text.trim().toUpperCase(), title.text.trim(), sub.text.trim(), service, colors));
+        hc.deals.add(
+          Deal(
+            tag.text.trim().toUpperCase(),
+            title.text.trim(),
+            sub.text.trim(),
+            service,
+            colors,
+          ),
+        );
       } else {
         d
           ..tag = tag.text.trim().toUpperCase()
@@ -1284,7 +1763,10 @@ class _AdminHomepagePageState extends State<AdminHomepagePage> {
   // ---- Featured food
   Widget _modeSwitch() => Container(
     padding: const EdgeInsets.all(3),
-    decoration: BoxDecoration(color: BColors.s100, borderRadius: BorderRadius.circular(10)),
+    decoration: BoxDecoration(
+      color: BColors.s100,
+      borderRadius: BorderRadius.circular(10),
+    ),
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -1293,14 +1775,27 @@ class _AdminHomepagePageState extends State<AdminHomepagePage> {
             onTap: () => _save(() => hc.mode = m),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-              decoration: BoxDecoration(color: hc.mode == m ? Colors.white : Colors.transparent, borderRadius: BorderRadius.circular(8)),
+              decoration: BoxDecoration(
+                color: hc.mode == m ? Colors.white : Colors.transparent,
+                borderRadius: BorderRadius.circular(8),
+              ),
               child: Row(
                 children: [
-                  fa(m == FeaturedMode.auto ? FA.wandMagicSparkles : FA.thumbtack, size: 11, color: hc.mode == m ? BColors.green : BColors.s500),
+                  fa(
+                    m == FeaturedMode.auto
+                        ? FA.wandMagicSparkles
+                        : FA.thumbtack,
+                    size: 11,
+                    color: hc.mode == m ? BColors.green : BColors.s500,
+                  ),
                   const SizedBox(width: 6),
                   Text(
                     m == FeaturedMode.auto ? 'Automatic' : 'Manual',
-                    style: ts(12, w: w8, color: hc.mode == m ? BColors.green : BColors.s500),
+                    style: ts(
+                      12,
+                      w: w8,
+                      color: hc.mode == m ? BColors.green : BColors.s500,
+                    ),
                   ),
                 ],
               ),
@@ -1346,26 +1841,61 @@ class _AdminHomepagePageState extends State<AdminHomepagePage> {
           ],
         ),
         const SizedBox(height: 16),
-        _Table(const ['#', 'Restaurant', 'Orders', 'Recommend', 'Distance', 'Reviews', 'Score', 'Why (shown to customer)'], const [1, 4, 2, 2, 2, 2, 2, 4], [
-          for (var i = 0; i < ranked.length; i++)
-            [
-              Text(
-                '${i + 1}',
-                style: ts(13, w: w9, color: i < hc.maxFeatured ? BColors.green : BColors.s400),
-              ),
-              _two(ranked[i].r.name, i < hc.maxFeatured ? 'On Home' : 'Not shown'),
-              for (final k in const ['orders', 'recommend', 'distance', 'reviews']) _bar(ranked[i].parts[k]!),
-              Text(
-                '${(ranked[i].score * 100).round()}',
-                style: ts(14, w: w9, color: BColors.green),
-              ),
-              Wrap(
-                spacing: 4,
-                runSpacing: 4,
-                children: [for (final w in ranked[i].reasons) Chip2(w, bg: BColors.mint, fg: BColors.green, size: 10, radius: 6)],
-              ),
-            ],
-        ]),
+        _Table(
+          const [
+            '#',
+            'Restaurant',
+            'Orders',
+            'Recommend',
+            'Distance',
+            'Reviews',
+            'Score',
+            'Why (shown to customer)',
+          ],
+          const [1, 4, 2, 2, 2, 2, 2, 4],
+          [
+            for (var i = 0; i < ranked.length; i++)
+              [
+                Text(
+                  '${i + 1}',
+                  style: ts(
+                    13,
+                    w: w9,
+                    color: i < hc.maxFeatured ? BColors.green : BColors.s400,
+                  ),
+                ),
+                _two(
+                  ranked[i].r.name,
+                  i < hc.maxFeatured ? 'On Home' : 'Not shown',
+                ),
+                for (final k in const [
+                  'orders',
+                  'recommend',
+                  'distance',
+                  'reviews',
+                ])
+                  _bar(ranked[i].parts[k]!),
+                Text(
+                  '${(ranked[i].score * 100).round()}',
+                  style: ts(14, w: w9, color: BColors.green),
+                ),
+                Wrap(
+                  spacing: 4,
+                  runSpacing: 4,
+                  children: [
+                    for (final w in ranked[i].reasons)
+                      Chip2(
+                        w,
+                        bg: BColors.mint,
+                        fg: BColors.green,
+                        size: 10,
+                        radius: 6,
+                      ),
+                  ],
+                ),
+              ],
+          ],
+        ),
       ],
     );
   }
@@ -1394,7 +1924,12 @@ class _AdminHomepagePageState extends State<AdminHomepagePage> {
               ),
             ],
           ),
-          Slider(value: f.weight, onChanged: (v) => _save(() => f.weight = v), activeColor: BColors.green, inactiveColor: BColors.s200),
+          Slider(
+            value: f.weight,
+            onChanged: (v) => _save(() => f.weight = v),
+            activeColor: BColors.green,
+            inactiveColor: BColors.s200,
+          ),
         ],
       ),
     );
@@ -1405,7 +1940,12 @@ class _AdminHomepagePageState extends State<AdminHomepagePage> {
       Expanded(
         child: ClipRRect(
           borderRadius: BorderRadius.circular(4),
-          child: LinearProgressIndicator(value: v.clamp(0, 1), minHeight: 6, color: BColors.green, backgroundColor: BColors.s100),
+          child: LinearProgressIndicator(
+            value: v.clamp(0, 1),
+            minHeight: 6,
+            color: BColors.green,
+            backgroundColor: BColors.s100,
+          ),
         ),
       ),
       const SizedBox(width: 6),
@@ -1421,7 +1961,10 @@ class _AdminHomepagePageState extends State<AdminHomepagePage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Pick the restaurants to feature, in order. Every customer sees the same list.', style: ts(12, color: BColors.s500)),
+        Text(
+          'Pick the restaurants to feature, in order. Every customer sees the same list.',
+          style: ts(12, color: BColors.s500),
+        ),
         const SizedBox(height: 12),
         for (final r in food)
           Container(
@@ -1430,24 +1973,53 @@ class _AdminHomepagePageState extends State<AdminHomepagePage> {
             decoration: BoxDecoration(
               color: hc.manual.contains(r.id) ? BColors.mint : BColors.s50,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: hc.manual.contains(r.id) ? BColors.green : BColors.s200),
+              border: Border.all(
+                color: hc.manual.contains(r.id) ? BColors.green : BColors.s200,
+              ),
             ),
             child: Row(
               children: [
                 Checkbox(
                   value: hc.manual.contains(r.id),
                   activeColor: BColors.green,
-                  onChanged: r.open ? (v) => _save(() => v == true ? hc.manual.add(r.id) : hc.manual.remove(r.id)) : null,
+                  onChanged: r.open
+                      ? (v) => _save(
+                          () => v == true
+                              ? hc.manual.add(r.id)
+                              : hc.manual.remove(r.id),
+                        )
+                      : null,
                 ),
                 if (hc.manual.contains(r.id))
                   Padding(
                     padding: const EdgeInsets.only(right: 10),
-                    child: Chip2('#${hc.manual.indexOf(r.id) + 1}', bg: BColors.green, fg: Colors.white, size: 10, radius: 6),
+                    child: Chip2(
+                      '#${hc.manual.indexOf(r.id) + 1}',
+                      bg: BColors.green,
+                      fg: Colors.white,
+                      size: 10,
+                      radius: 6,
+                    ),
                   ),
-                Expanded(child: _two(r.name, '${r.cuisine} · ${r.rating} ★ (${r.reviews})${r.open ? '' : ' · CLOSED'}')),
+                Expanded(
+                  child: _two(
+                    r.name,
+                    '${r.cuisine} · ${r.rating} ★ (${r.reviews})${r.open ? '' : ' · CLOSED'}',
+                  ),
+                ),
                 if (hc.manual.contains(r.id)) ...[
-                  _iconBtn(FA.arrowUp, hc.manual.indexOf(r.id) == 0 ? null : () => _save(() => _move(r.id, -1))),
-                  _iconBtn(FA.arrowDown, hc.manual.indexOf(r.id) == hc.manual.length - 1 ? null : () => _save(() => _move(r.id, 1))),
+                  _iconBtn(
+                    FA.arrowUp,
+                    hc.manual.indexOf(r.id) == 0
+                        ? null
+                        : () => _save(() => _move(r.id, -1)),
+                  ),
+                  _iconBtn(
+                    FA.arrowDown,
+                    hc.manual.indexOf(r.id) == hc.manual.length - 1
+                        ? null
+                        : () => _save(() => _move(r.id, 1)),
+                  ),
                 ],
               ],
             ),
@@ -1484,7 +2056,13 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
           'Rider asked me to send GCash to his personal number.',
           'Send to 0917 xxx po para mabilis',
         ),
-        ChatReport('EXP-5091', ChatSide.rider, 'Rude or abusive', 'Customer shouted at me in the call.', null)..status = 'Resolved',
+        ChatReport(
+          'EXP-5091',
+          ChatSide.rider,
+          'Rude or abusive',
+          'Customer shouted at me in the call.',
+          null,
+        )..status = 'Resolved',
       ]);
     }
   }
@@ -1497,25 +2075,49 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
       listenable: chatHub,
       builder: (context, _) => _page(
         [
-          _Table(const ['Order', 'From', 'Reason', 'Message / details', 'Status', ''], const [2, 2, 3, 5, 2, 2], [
-            for (final r in chatHub.reports)
-              [
-                Text('#${r.orderCode}', style: ts(13, w: w8)),
-                _tag(r.by.label),
-                Text(
-                  r.reason,
-                  style: ts(13, w: w7, color: BColors.red),
-                ),
-                _two(r.message == null ? '(whole conversation)' : '"${r.message}"', r.details.isEmpty ? '-' : r.details),
-                r.status == 'Open' ? _pending('open') : Chip2('RESOLVED', bg: BColors.okBg, fg: BColors.okText, size: 10, radius: 6),
-                r.status == 'Open'
-                    ? _btn('Resolve', () {
-                        r.status = 'Resolved';
-                        chatHub.changed();
-                      })
-                    : const SizedBox(),
-              ],
-          ]),
+          _Table(
+            const [
+              'Order',
+              'From',
+              'Reason',
+              'Message / details',
+              'Status',
+              '',
+            ],
+            const [2, 2, 3, 5, 2, 2],
+            [
+              for (final r in chatHub.reports)
+                [
+                  Text('#${r.orderCode}', style: ts(13, w: w8)),
+                  _tag(r.by.label),
+                  Text(
+                    r.reason,
+                    style: ts(13, w: w7, color: BColors.red),
+                  ),
+                  _two(
+                    r.message == null
+                        ? '(whole conversation)'
+                        : '"${r.message}"',
+                    r.details.isEmpty ? '-' : r.details,
+                  ),
+                  r.status == 'Open'
+                      ? _pending('open')
+                      : Chip2(
+                          'RESOLVED',
+                          bg: BColors.okBg,
+                          fg: BColors.okText,
+                          size: 10,
+                          radius: 6,
+                        ),
+                  r.status == 'Open'
+                      ? _btn('Resolve', () {
+                          r.status = 'Resolved';
+                          chatHub.changed();
+                        })
+                      : const SizedBox(),
+                ],
+            ],
+          ),
           const SizedBox(height: 14),
           Text(
             'Chat and calls are open only while an order is active. Reports can be sent during the order or after it ends. '
@@ -1534,7 +2136,8 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
 class AdminStoreCategoriesPage extends StatefulWidget {
   const AdminStoreCategoriesPage({super.key});
   @override
-  State<AdminStoreCategoriesPage> createState() => _AdminStoreCategoriesPageState();
+  State<AdminStoreCategoriesPage> createState() =>
+      _AdminStoreCategoriesPageState();
 }
 
 class _AdminStoreCategoriesPageState extends State<AdminStoreCategoriesPage> {
@@ -1542,7 +2145,9 @@ class _AdminStoreCategoriesPageState extends State<AdminStoreCategoriesPage> {
 
   void _add() {
     final n = name.text.trim();
-    if (n.isEmpty || storeCategories.any((c) => c.toLowerCase() == n.toLowerCase())) return;
+    if (n.isEmpty ||
+        storeCategories.any((c) => c.toLowerCase() == n.toLowerCase()))
+      return;
     setState(() => storeCategories.insert(storeCategories.length - 1, n));
     name.clear();
   }
@@ -1597,7 +2202,10 @@ class _AdminStoreCategoriesPageState extends State<AdminStoreCategoriesPage> {
           children: [
             SizedBox(
               width: 320,
-              child: Field(hint: 'New category, e.g. Seafood', controller: name),
+              child: Field(
+                hint: 'New category, e.g. Seafood',
+                controller: name,
+              ),
             ),
             const SizedBox(width: 10),
             _btn('+ Add category', _add),
@@ -1609,7 +2217,11 @@ class _AdminStoreCategoriesPageState extends State<AdminStoreCategoriesPage> {
             [
               Text(storeCategories[i], style: ts(13, w: w8)),
               Text(
-                restaurants.where((r) => r.cats.contains(storeCategories[i])).map((r) => r.name).join(', ').ifEmpty('—'),
+                restaurants
+                    .where((r) => r.cats.contains(storeCategories[i]))
+                    .map((r) => r.name)
+                    .join(', ')
+                    .ifEmpty('—'),
                 style: ts(12, color: BColors.s600),
               ),
               Row(
@@ -1619,7 +2231,10 @@ class _AdminStoreCategoriesPageState extends State<AdminStoreCategoriesPage> {
                   _btn('Remove', () {
                     final c = storeCategories[i];
                     if (restaurants.any((r) => r.cats.contains(c))) {
-                      snack(context, 'Stores still use "$c". They must pick another first.');
+                      snack(
+                        context,
+                        'Stores still use "$c". They must pick another first.',
+                      );
                       return;
                     }
                     setState(() => storeCategories.removeAt(i));
@@ -1660,34 +2275,84 @@ class _AdminDepositQrPageState extends State<AdminDepositQrPage> {
       title: 'Deposit QR',
       child: _page(
         [
-          _Table(const ['QR', 'Store', 'Account name', 'Large order rule', 'Status', ''], const [2, 3, 3, 3, 2, 3], [
-            for (final r in rs)
-              [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(6),
-                  child: r.depositQr != null
-                      ? Image.memory(r.depositQr!, width: 56, height: 56, fit: BoxFit.cover)
-                      : Image.asset(r.depositQrAsset ?? 'assets/brand/sample_qr.png', width: 56, height: 56, fit: BoxFit.cover),
-                ),
-                Text(r.name, style: ts(13, w: w8)),
-                Text(r.qrAccount.isEmpty ? '—' : r.qrAccount, style: ts(12, color: BColors.s600)),
-                Text('${r.depositRuleText} from ${peso(r.depositMin)}', style: ts(12, color: BColors.s600)),
-                switch (r.qrStatus) {
-                  QrStatus.approved => Chip2('APPROVED', bg: BColors.okBg, fg: BColors.okText, size: 10, radius: 6),
-                  QrStatus.rejected => const Chip2('REJECTED', bg: Color(0xFFFEF2F2), fg: Color(0xFFDC2626), size: 10, radius: 6),
-                  _ => _pending('waiting'),
-                },
-                r.qrStatus == QrStatus.pending
-                    ? Row(
-                        children: [
-                          _btn('Approve', () => setState(() => r.qrStatus = QrStatus.approved)),
-                          const SizedBox(width: 6),
-                          _btn('Reject', () => setState(() => r.qrStatus = QrStatus.rejected), dark: false),
-                        ],
-                      )
-                    : const SizedBox(),
-              ],
-          ]),
+          _Table(
+            const [
+              'QR',
+              'Store',
+              'Account name',
+              'Large order rule',
+              'Status',
+              '',
+            ],
+            const [2, 3, 3, 3, 2, 3],
+            [
+              for (final r in rs)
+                [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(6),
+                    child: r.depositQr != null
+                        ? Image.memory(
+                            r.depositQr!,
+                            width: 56,
+                            height: 56,
+                            fit: BoxFit.cover,
+                          )
+                        : Image.asset(
+                            r.depositQrAsset ?? 'assets/brand/sample_qr.png',
+                            width: 56,
+                            height: 56,
+                            fit: BoxFit.cover,
+                          ),
+                  ),
+                  Text(r.name, style: ts(13, w: w8)),
+                  Text(
+                    r.qrAccount.isEmpty ? '—' : r.qrAccount,
+                    style: ts(12, color: BColors.s600),
+                  ),
+                  Text(
+                    '${r.depositRuleText} from ${peso(r.depositMin)}',
+                    style: ts(12, color: BColors.s600),
+                  ),
+                  switch (r.qrStatus) {
+                    QrStatus.approved => Chip2(
+                      'APPROVED',
+                      bg: BColors.okBg,
+                      fg: BColors.okText,
+                      size: 10,
+                      radius: 6,
+                    ),
+                    QrStatus.rejected => const Chip2(
+                      'REJECTED',
+                      bg: Color(0xFFFEF2F2),
+                      fg: Color(0xFFDC2626),
+                      size: 10,
+                      radius: 6,
+                    ),
+                    _ => _pending('waiting'),
+                  },
+                  r.qrStatus == QrStatus.pending
+                      ? Row(
+                          children: [
+                            _btn(
+                              'Approve',
+                              () => setState(
+                                () => r.qrStatus = QrStatus.approved,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            _btn(
+                              'Reject',
+                              () => setState(
+                                () => r.qrStatus = QrStatus.rejected,
+                              ),
+                              dark: false,
+                            ),
+                          ],
+                        )
+                      : const SizedBox(),
+                ],
+            ],
+          ),
           const SizedBox(height: 14),
           Text(
             'Check that the account name matches the store owner (KYC) before you approve. '
@@ -1737,39 +2402,62 @@ class _AdminTicketsPageState extends State<AdminTicketsPage> {
       listenable: chatHub,
       builder: (context, _) => _page(
         [
-          _Table(const ['Ticket', 'Order / store', 'Topic', 'Details', 'Deposit', 'Status', ''], const [2, 3, 3, 5, 2, 2, 3], [
-            for (final t in chatHub.tickets)
-              [
-                Text(t.id, style: ts(13, w: w8)),
-                _two('#${t.orderCode}', t.store),
-                Text(
-                  t.topic,
-                  style: ts(13, w: w7, color: BColors.red),
-                ),
-                Text(t.details.isEmpty ? '-' : t.details, style: ts(12, color: BColors.s600)),
-                Text(peso(t.amount), style: ts(13, w: w8)),
-                t.status == 'Open'
-                    ? _pending('open')
-                    : (t.status == 'Resolved' ? Chip2('RESOLVED', bg: BColors.okBg, fg: BColors.okText, size: 10, radius: 6) : _pending(t.status)),
-                t.status == 'Resolved'
-                    ? const SizedBox()
-                    : Row(
-                        children: [
-                          if (t.status == 'Open') ...[
-                            _btn('Contact store', () {
-                              t.status = 'With store';
+          _Table(
+            const [
+              'Ticket',
+              'Order / store',
+              'Topic',
+              'Details',
+              'Deposit',
+              'Status',
+              '',
+            ],
+            const [2, 3, 3, 5, 2, 2, 3],
+            [
+              for (final t in chatHub.tickets)
+                [
+                  Text(t.id, style: ts(13, w: w8)),
+                  _two('#${t.orderCode}', t.store),
+                  Text(
+                    t.topic,
+                    style: ts(13, w: w7, color: BColors.red),
+                  ),
+                  Text(
+                    t.details.isEmpty ? '-' : t.details,
+                    style: ts(12, color: BColors.s600),
+                  ),
+                  Text(peso(t.amount), style: ts(13, w: w8)),
+                  t.status == 'Open'
+                      ? _pending('open')
+                      : (t.status == 'Resolved'
+                            ? Chip2(
+                                'RESOLVED',
+                                bg: BColors.okBg,
+                                fg: BColors.okText,
+                                size: 10,
+                                radius: 6,
+                              )
+                            : _pending(t.status)),
+                  t.status == 'Resolved'
+                      ? const SizedBox()
+                      : Row(
+                          children: [
+                            if (t.status == 'Open') ...[
+                              _btn('Contact store', () {
+                                t.status = 'With store';
+                                chatHub.changed();
+                              }, dark: false),
+                              const SizedBox(width: 6),
+                            ],
+                            _btn('Resolve', () {
+                              t.status = 'Resolved';
                               chatHub.changed();
-                            }, dark: false),
-                            const SizedBox(width: 6),
+                            }),
                           ],
-                          _btn('Resolve', () {
-                            t.status = 'Resolved';
-                            chatHub.changed();
-                          }),
-                        ],
-                      ),
-              ],
-          ]),
+                        ),
+                ],
+            ],
+          ),
           const SizedBox(height: 14),
           Text(
             'Deposits go straight to the store, not through Byahe365. The CSR reads the order chat and the proof, contacts the store, '

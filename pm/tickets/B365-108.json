@@ -1,0 +1,47 @@
+{
+  "id": "B365-108",
+  "title": "It is not clear how to pay the deposit",
+  "type": "bug",
+  "feature": "F-13",
+  "priority": "P1",
+  "blocked": "Sherwin or the team to test on staging",
+  "description": "Team QA on M-37 (Dec 29): no QR or payment option is shown, so it is unclear how to pay the deposit. The test store had no approved QR, and the app only had one small line about it.",
+  "acceptance": [
+    "Without an approved QR the order page lists the steps and has a chat button, and the merchant is told that the QR is missing"
+  ],
+  "phase": "test",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2027-01-01T15:12:21.339Z",
+      "note": ""
+    },
+    {
+      "phase": "plan",
+      "harness": "claude-code",
+      "at": "2027-01-01T15:12:32.022Z",
+      "note": ""
+    },
+    {
+      "phase": "build",
+      "harness": "claude-code",
+      "at": "2027-01-01T15:12:32.079Z",
+      "note": ""
+    },
+    {
+      "phase": "review",
+      "harness": "claude-code",
+      "at": "2027-01-01T15:12:32.135Z",
+      "note": ""
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2027-01-01T15:12:32.194Z",
+      "note": "Automated tests pass; waits for Sherwin or the team on staging"
+    }
+  ],
+  "created": "2027-01-01T15:12:21.339Z",
+  "updated": "2027-01-01T15:12:32.250Z"
+}

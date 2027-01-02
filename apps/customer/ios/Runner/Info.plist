@@ -66,5 +66,17 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Byahe365 uses your location only when you tap "Use my current location", to pin pick-up and drop-off points.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Byahe365 uses the microphone only during calls about your order. Calls are not recorded.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Byahe365 uses the camera to take photos of your ID, documents, receipts and items.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Byahe365 lets you choose a photo of your ID, documents, receipts and items.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>remote-notification</string>
+	</array>
 </dict>
 </plist>

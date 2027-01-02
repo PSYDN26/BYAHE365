@@ -1,0 +1,49 @@
+{
+  "id": "B365-085",
+  "title": "Standard table of checks in Identity reviews, and the exact ID number reason",
+  "type": "feature",
+  "feature": "F-03",
+  "priority": "P1",
+  "blocked": "Sherwin to run M-103 with the new apps",
+  "description": "Sherwin, 2026-12-30: staff need a standard table of each thing checked with its score. The reason 'ID number not read, or another account uses it' must say which one. The phone read no ID number in the first 6 real checks.",
+  "acceptance": [
+    "One row per check with result, limit and Pass, Staff or Fail",
+    "The reason says: not read, used by another account, or banned",
+    "The phone reads the ID number of a clear Philippine ID (M-103)"
+  ],
+  "phase": "test",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-30T06:20:23.292Z",
+      "note": ""
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-30T06:20:31.461Z",
+      "note": "1116 pgTAP and 59 profile widget tests pass locally"
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-30T06:31:13.888Z",
+      "note": "Database on staging Dec 30; web and apps building"
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-30T06:41:01.808Z",
+      "note": "Sideways ID photo gave 0.10 to 0.24 to real owners; fixed, now 0.43 to 0.52 on the same photos"
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-30T07:07:31.549Z",
+      "note": "On staging: database, face check, website, APKs and iPhone build 175fe51; MVP CI 52696621863 passed"
+    }
+  ],
+  "created": "2026-12-30T06:20:23.292Z",
+  "updated": "2026-12-30T07:07:31.553Z"
+}

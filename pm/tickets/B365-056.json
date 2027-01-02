@@ -1,0 +1,35 @@
+{
+  "id": "B365-056",
+  "title": "Let a store owner order from their own store",
+  "type": "feature",
+  "feature": "F-13",
+  "priority": "P1",
+  "blocked": "Sherwin to run M-58 on staging",
+  "description": "",
+  "acceptance": [
+    "An owner orders from their own store with the same number, accepts it as the store, and another rider delivers it"
+  ],
+  "phase": "test",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-28T08:03:55.734Z",
+      "note": ""
+    },
+    {
+      "phase": "build",
+      "harness": "claude-code",
+      "at": "2026-12-28T08:05:12.107Z",
+      "note": "Server and chat changes; database tests run in CI"
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-28T08:10:56.051Z",
+      "note": "565 database tests and all Flutter tests pass; migration 20261228002000 and web are on staging. Not yet tried on a phone"
+    }
+  ],
+  "created": "2026-12-28T08:03:55.734Z",
+  "updated": "2026-12-28T08:10:56.119Z"
+}

@@ -1,5 +1,5 @@
 name: byahe_ui
-description: Byahe365 design system. Tokens, theme, ActionButton, state widgets, brand assets.
+description: Byahe365 design system. Tokens, theme, ActionButton, prototype kit (cards, chips, tabs, local spots), state widgets, brand assets.
 publish_to: none
 version: 0.1.0
 
@@ -12,6 +12,7 @@ dependencies:
   flutter:
     sdk: flutter
   flutter_svg: ^2.6.0
+  font_awesome_flutter: ^11.0.0
   material_ui: ^1.14.0
 
 dev_dependencies:
@@ -21,6 +22,7 @@ dev_dependencies:
 flutter:
   assets:
     - assets/brand/
+    - assets/photos/
   fonts:
     - family: PlusJakartaSans
       fonts:

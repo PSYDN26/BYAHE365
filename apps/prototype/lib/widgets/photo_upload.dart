@@ -14,12 +14,24 @@ class WebpPhoto {
   final int width, height, originalBytes;
   final String name;
   final bool isWebp; // false only if the browser cannot encode WebP (old Safari); the server converts it then
-  WebpPhoto(this.bytes, this.width, this.height, this.originalBytes, this.name, this.isWebp);
-  String get sizeText => '${kb(originalBytes)} → ${kb(bytes.length)} ${isWebp ? 'WebP' : '(server makes WebP)'}';
-  int get savedPct => originalBytes == 0 ? 0 : (100 - bytes.length * 100 / originalBytes).round().clamp(0, 99);
+  WebpPhoto(
+    this.bytes,
+    this.width,
+    this.height,
+    this.originalBytes,
+    this.name,
+    this.isWebp,
+  );
+  String get sizeText =>
+      '${kb(originalBytes)} → ${kb(bytes.length)} ${isWebp ? 'WebP' : '(server makes WebP)'}';
+  int get savedPct => originalBytes == 0
+      ? 0
+      : (100 - bytes.length * 100 / originalBytes).round().clamp(0, 99);
 }
 
-String kb(int b) => b >= 1024 * 1024 ? '${(b / 1024 / 1024).toStringAsFixed(1)} MB' : '${(b / 1024).round()} KB';
+String kb(int b) => b >= 1024 * 1024
+    ? '${(b / 1024 / 1024).toStringAsFixed(1)} MB'
+    : '${(b / 1024).round()} KB';
 
 /// Size rules per use. Long side is cut to [maxSide] px, quality 0.8.
 enum PhotoUse {
@@ -42,7 +54,9 @@ Future<WebpPhoto?> pickWebp(PhotoUse use, {double quality = 0.8}) async {
     ..type = 'file'
     ..accept = 'image/png,image/jpeg,image/webp,image/heic';
   input.style.display = 'none';
-  web.document.body?.append(input); // some browsers (Safari) need the input in the page
+  web.document.body?.append(
+    input,
+  ); // some browsers (Safari) need the input in the page
   final picked = Completer<web.File?>();
   void done(web.File? f) {
     if (!picked.isCompleted) picked.complete(f);
@@ -64,20 +78,39 @@ Future<WebpPhoto?> pickWebp(PhotoUse use, {double quality = 0.8}) async {
     return null;
   }
   final w0 = img.naturalWidth, h0 = img.naturalHeight;
-  final scale = (w0 > h0 ? w0 : h0) > use.maxSide ? use.maxSide / (w0 > h0 ? w0 : h0) : 1.0;
+  final scale = (w0 > h0 ? w0 : h0) > use.maxSide
+      ? use.maxSide / (w0 > h0 ? w0 : h0)
+      : 1.0;
   final w = (w0 * scale).round(), h = (h0 * scale).round();
   final canvas = web.HTMLCanvasElement()
     ..width = w
     ..height = h;
-  (canvas.getContext('2d') as web.CanvasRenderingContext2D).drawImage(img, 0, 0, w.toDouble(), h.toDouble());
+  (canvas.getContext('2d') as web.CanvasRenderingContext2D).drawImage(
+    img,
+    0,
+    0,
+    w.toDouble(),
+    h.toDouble(),
+  );
   web.URL.revokeObjectURL(url);
 
   final blobDone = Completer<web.Blob?>();
-  canvas.toBlob(((web.Blob? b) => blobDone.complete(b)).toJS, 'image/webp', quality.toJS);
+  canvas.toBlob(
+    ((web.Blob? b) => blobDone.complete(b)).toJS,
+    'image/webp',
+    quality.toJS,
+  );
   final blob = await blobDone.future;
   if (blob == null) return null;
   final buf = await blob.arrayBuffer().toDart;
-  return WebpPhoto(buf.toDart.asUint8List(), w, h, file.size, file.name, blob.type == 'image/webp');
+  return WebpPhoto(
+    buf.toDart.asUint8List(),
+    w,
+    h,
+    file.size,
+    file.name,
+    blob.type == 'image/webp',
+  );
 }
 
 /// Upload box used on every form that takes a picture. Shows the preview and the size saved.
@@ -89,13 +122,26 @@ class PhotoUploadBox extends StatelessWidget {
   final double height;
   final double? width;
   final ValueChanged<WebpPhoto> onPicked;
-  const PhotoUploadBox({super.key, required this.label, required this.use, required this.onPicked, this.photo, this.asset, this.height = 150, this.width});
+  const PhotoUploadBox({
+    super.key,
+    required this.label,
+    required this.use,
+    required this.onPicked,
+    this.photo,
+    this.asset,
+    this.height = 150,
+    this.width,
+  });
 
   Future<void> _pick(BuildContext context) async {
     final p = await pickWebp(use);
     if (p == null) return;
     onPicked(p);
-    if (context.mounted) snack(context, '${use.label} saved as ${p.isWebp ? 'WebP' : 'image'}: ${p.sizeText}');
+    if (context.mounted)
+      snack(
+        context,
+        '${use.label} saved as ${p.isWebp ? 'WebP' : 'image'}: ${p.sizeText}',
+      );
   }
 
   @override
@@ -118,7 +164,10 @@ class PhotoUploadBox extends StatelessWidget {
             decoration: BoxDecoration(
               color: BColors.s50,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: has ? BColors.s200 : BColors.s300, width: 1.5),
+              border: Border.all(
+                color: has ? BColors.s200 : BColors.s300,
+                width: 1.5,
+              ),
             ),
             child: Stack(
               fit: StackFit.expand,
@@ -139,7 +188,12 @@ class PhotoUploadBox extends StatelessWidget {
                         style: ts(13, w: w8, color: BColors.green),
                       ),
                       const SizedBox(height: 2),
-                      Text((width ?? 999) < 160 ? 'Saved as WebP' : 'JPG, PNG or HEIC. Saved as WebP.', style: ts(11, color: BColors.s500)),
+                      Text(
+                        (width ?? 999) < 160
+                            ? 'Saved as WebP'
+                            : 'JPG, PNG or HEIC. Saved as WebP.',
+                        style: ts(11, color: BColors.s500),
+                      ),
                     ],
                   ),
                 if (has)
@@ -147,8 +201,14 @@ class PhotoUploadBox extends StatelessWidget {
                     right: 8,
                     bottom: 8,
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                      decoration: BoxDecoration(color: const Color(0xCC0F172A), borderRadius: BorderRadius.circular(8)),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xCC0F172A),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [

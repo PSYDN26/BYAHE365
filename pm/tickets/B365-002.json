@@ -1,0 +1,30 @@
+{
+  "id": "B365-002",
+  "title": "Build phone sign-up, several roles per number and staff set-up",
+  "type": "feature",
+  "feature": "F-02",
+  "priority": "P2",
+  "blocked": "",
+  "description": "Also account deletion in the app and at a public page, and closed email sign-up.",
+  "acceptance": [
+    "Live on staging",
+    "Its automated tests pass in CI"
+  ],
+  "phase": "done",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-25T01:05:33.228Z",
+      "note": "Built before this board existed. Recorded from the AGENTS.md change log. Phone checks are in a separate ticket."
+    },
+    {
+      "phase": "done",
+      "harness": "claude-code",
+      "at": "2026-12-25T01:05:33.228Z",
+      "note": "Recorded, not redone. MVP CI passed on bf8abf1 (run 51523083854)."
+    }
+  ],
+  "created": "2026-12-25T01:05:33.228Z",
+  "updated": "2026-12-25T01:05:33.228Z"
+}

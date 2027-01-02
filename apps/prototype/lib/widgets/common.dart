@@ -8,12 +8,21 @@ class Logo extends StatelessWidget {
   final double size;
   final bool white;
   final bool wordmark;
-  const Logo({super.key, this.size = 36, this.white = false, this.wordmark = true});
+  const Logo({
+    super.key,
+    this.size = 36,
+    this.white = false,
+    this.wordmark = true,
+  });
 
   @override
   Widget build(BuildContext context) {
     final mark = SvgPicture.asset(
-      white ? 'assets/brand/byahe365-logo-white.svg' : (tealPalette ? 'assets/brand/byahe365-logo-teal.svg' : 'assets/brand/byahe365-logo-green.svg'),
+      white
+          ? 'assets/brand/byahe365-logo-white.svg'
+          : (tealPalette
+                ? 'assets/brand/byahe365-logo-teal.svg'
+                : 'assets/brand/byahe365-logo-green.svg'),
       width: size,
       height: size,
     );
@@ -25,7 +34,12 @@ class Logo extends StatelessWidget {
         SizedBox(width: size * 0.25),
         Text(
           'Byahe365',
-          style: TextStyle(fontSize: size * 0.55, fontWeight: FontWeight.w800, color: white ? Colors.white : BColors.greenDark, letterSpacing: -0.3),
+          style: TextStyle(
+            fontSize: size * 0.55,
+            fontWeight: FontWeight.w800,
+            color: white ? Colors.white : BColors.greenDark,
+            letterSpacing: -0.3,
+          ),
         ),
       ],
     );
@@ -44,7 +58,11 @@ class SectionTitle extends StatelessWidget {
         Expanded(
           child: Text(
             text,
-            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: BColors.ink),
+            style: const TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w800,
+              color: BColors.ink,
+            ),
           ),
         ),
         ?trailing,
@@ -57,18 +75,34 @@ class Pill extends StatelessWidget {
   final String text;
   final Color bg, fg;
   final IconData? icon;
-  const Pill(this.text, {super.key, this.bg = BColors.mint, this.fg = BColors.green, this.icon});
+  const Pill(
+    this.text, {
+    super.key,
+    this.bg = BColors.mint,
+    this.fg = BColors.green,
+    this.icon,
+  });
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-    decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(99)),
+    decoration: BoxDecoration(
+      color: bg,
+      borderRadius: BorderRadius.circular(99),
+    ),
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (icon != null) ...[Icon(icon, size: 14, color: fg), const SizedBox(width: 4)],
+        if (icon != null) ...[
+          Icon(icon, size: 14, color: fg),
+          const SizedBox(width: 4),
+        ],
         Text(
           text,
-          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: fg),
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            color: fg,
+          ),
         ),
       ],
     ),
@@ -78,9 +112,19 @@ class Pill extends StatelessWidget {
 Pill statusPill(OrderStatus s) {
   switch (s) {
     case OrderStatus.pending:
-      return Pill(s.label, bg: BColors.cream, fg: BColors.orangeText, icon: Icons.schedule);
+      return Pill(
+        s.label,
+        bg: BColors.cream,
+        fg: BColors.orangeText,
+        icon: Icons.schedule,
+      );
     case OrderStatus.delivered:
-      return Pill(s.label, bg: const Color(0xFFDCFAE6), fg: const Color(0xFF067647), icon: Icons.check);
+      return Pill(
+        s.label,
+        bg: const Color(0xFFDCFAE6),
+        fg: const Color(0xFF067647),
+        icon: Icons.check,
+      );
     case OrderStatus.cancelled:
       return Pill(s.label, bg: const Color(0xFFFEE4E2), fg: BColors.danger);
     default:
@@ -98,8 +142,14 @@ class OrangeButton extends StatelessWidget {
   Widget build(BuildContext context) => FilledButton.icon(
     onPressed: onPressed,
     icon: icon != null ? Icon(icon) : const SizedBox.shrink(),
-    label: Text(text, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-    style: FilledButton.styleFrom(backgroundColor: BColors.orange, minimumSize: const Size.fromHeight(54)),
+    label: Text(
+      text,
+      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+    ),
+    style: FilledButton.styleFrom(
+      backgroundColor: BColors.orange,
+      minimumSize: const Size.fromHeight(54),
+    ),
   );
 }
 
@@ -107,7 +157,13 @@ class InfoRow extends StatelessWidget {
   final String label, value;
   final bool bold;
   final Color? color;
-  const InfoRow(this.label, this.value, {super.key, this.bold = false, this.color});
+  const InfoRow(
+    this.label,
+    this.value, {
+    super.key,
+    this.bold = false,
+    this.color,
+  });
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 4),
@@ -116,19 +172,30 @@ class InfoRow extends StatelessWidget {
         Expanded(
           child: Text(
             label,
-            style: TextStyle(color: bold ? BColors.ink : BColors.muted, fontWeight: bold ? FontWeight.w800 : FontWeight.w500),
+            style: TextStyle(
+              color: bold ? BColors.ink : BColors.muted,
+              fontWeight: bold ? FontWeight.w800 : FontWeight.w500,
+            ),
           ),
         ),
         Text(
           value,
-          style: TextStyle(fontWeight: bold ? FontWeight.w800 : FontWeight.w600, color: color ?? BColors.ink, fontSize: bold ? 16 : 14),
+          style: TextStyle(
+            fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
+            color: color ?? BColors.ink,
+            fontSize: bold ? 16 : 14,
+          ),
         ),
       ],
     ),
   );
 }
 
-void toast(BuildContext context, String msg, {IconData icon = Icons.notifications_active}) {
+void toast(
+  BuildContext context,
+  String msg, {
+  IconData icon = Icons.notifications_active,
+}) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(
@@ -147,7 +214,8 @@ void toast(BuildContext context, String msg, {IconData icon = Icons.notification
 }
 
 /// A push notification look-alike that slides from the top.
-void showPushBanner(BuildContext context, String title, String body) => showPushBannerOn(Overlay.of(context), title, body);
+void showPushBanner(BuildContext context, String title, String body) =>
+    showPushBannerOn(Overlay.of(context), title, body);
 
 OverlayEntry? _banner;
 
@@ -167,13 +235,16 @@ void showPushBannerOn(OverlayState overlay, String title, String body) {
           child: TweenAnimationBuilder<double>(
             tween: Tween(begin: -80, end: 0),
             duration: const Duration(milliseconds: 280),
-            builder: (_, v, child) => Transform.translate(offset: Offset(0, v), child: child),
+            builder: (_, v, child) =>
+                Transform.translate(offset: Offset(0, v), child: child),
             child: Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(16),
-                boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 18)],
+                boxShadow: const [
+                  BoxShadow(color: Color(0x33000000), blurRadius: 18),
+                ],
               ),
               child: Row(
                 children: [
@@ -184,12 +255,24 @@ void showPushBannerOn(OverlayState overlay, String title, String body) {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
-                        Text(body, style: const TextStyle(fontSize: 13, color: BColors.muted)),
+                        Text(
+                          title,
+                          style: const TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                        Text(
+                          body,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: BColors.muted,
+                          ),
+                        ),
                       ],
                     ),
                   ),
-                  const Text('now', style: TextStyle(fontSize: 11, color: BColors.muted)),
+                  const Text(
+                    'now',
+                    style: TextStyle(fontSize: 11, color: BColors.muted),
+                  ),
                 ],
               ),
             ),
@@ -208,17 +291,29 @@ void showPushBannerOn(OverlayState overlay, String title, String body) {
   });
 }
 
-Future<bool> confirmDialog(BuildContext context, String title, String body, {String ok = 'Yes', bool danger = false}) async {
+Future<bool> confirmDialog(
+  BuildContext context,
+  String title,
+  String body, {
+  String ok = 'Yes',
+  bool danger = false,
+}) async {
   final r = await showDialog<bool>(
     context: context,
     builder: (c) => AlertDialog(
       title: Text(title),
       content: Text(body),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+        TextButton(
+          onPressed: () => Navigator.pop(c, false),
+          child: const Text('Cancel'),
+        ),
         FilledButton(
           style: danger
-              ? FilledButton.styleFrom(backgroundColor: BColors.danger, minimumSize: const Size(80, 44))
+              ? FilledButton.styleFrom(
+                  backgroundColor: BColors.danger,
+                  minimumSize: const Size(80, 44),
+                )
               : FilledButton.styleFrom(minimumSize: const Size(80, 44)),
           onPressed: () => Navigator.pop(c, true),
           child: Text(ok),

@@ -1,0 +1,36 @@
+{
+  "id": "B365-084",
+  "title": "A selfie from an old app is sent back, not given to staff",
+  "type": "bug",
+  "feature": "F-03",
+  "priority": "P1",
+  "blocked": "",
+  "description": "Sherwin, 2026-12-30: a customer and merchant case without a live selfie went to staff. An app from before the live selfie sent a normal photo, and the server skipped the face check.",
+  "acceptance": [
+    "A selfie from an old app or web page is sent back at once and says to update",
+    "Staff do not see it"
+  ],
+  "phase": "test",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-30T05:37:36.736Z",
+      "note": ""
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-30T05:37:36.793Z",
+      "note": "Full pgTAP (1100) passes locally"
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-30T05:38:52.662Z",
+      "note": "On staging Dec 30 (database and websites)"
+    }
+  ],
+  "created": "2026-12-30T05:37:36.736Z",
+  "updated": "2026-12-30T05:38:52.662Z"
+}

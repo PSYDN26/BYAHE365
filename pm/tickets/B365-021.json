@@ -1,0 +1,23 @@
+{
+  "id": "B365-021",
+  "title": "Test sign-up, roles and account deletion on phones",
+  "type": "test",
+  "feature": "F-02",
+  "priority": "P1",
+  "blocked": "Sherwin to test on staging with real phones",
+  "description": "Run the cases in the QA spec on the newest staging build. Add a bug ticket for each failure.",
+  "acceptance": [
+    "M-10 to M-13 pass"
+  ],
+  "phase": "backlog",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-25T01:05:33.249Z",
+      "note": "Added from AGENTS.md when the board was set up."
+    }
+  ],
+  "created": "2026-12-25T01:05:33.249Z",
+  "updated": "2026-12-25T01:05:33.249Z"
+}

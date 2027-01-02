@@ -1,0 +1,24 @@
+{
+  "id": "B365-043",
+  "title": "Set up production",
+  "type": "chore",
+  "feature": "F-16",
+  "priority": "P4",
+  "blocked": "Sherwin to approve the paid database plan and the launch",
+  "description": "Follow docs/production-setup.md.",
+  "acceptance": [
+    "Every step in the checklist is done",
+    "M-40 passes"
+  ],
+  "phase": "backlog",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-25T01:05:33.259Z",
+      "note": "Added from AGENTS.md when the board was set up."
+    }
+  ],
+  "created": "2026-12-25T01:05:33.259Z",
+  "updated": "2026-12-25T01:05:33.259Z"
+}

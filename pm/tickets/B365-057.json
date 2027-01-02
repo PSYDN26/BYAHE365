@@ -1,0 +1,38 @@
+{
+  "id": "B365-057",
+  "title": "Show the real reason when staff cannot give a job to a rider",
+  "type": "bug",
+  "feature": "F-10",
+  "priority": "P1",
+  "blocked": "Sherwin to run M-59 on staging",
+  "description": "Sherwin: giving a late order to a rider said No connection. The server had refused (the only rider offered had placed the order), and the staff site replaced the reason with a connection error.",
+  "acceptance": [
+    "A refused hand-over says why",
+    "A rider who placed the order or owns its store is not offered",
+    "Assign rider shows only when the server accepts it",
+    "The order list refreshes together with the late panel"
+  ],
+  "phase": "test",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-28T11:21:48.706Z",
+      "note": ""
+    },
+    {
+      "phase": "build",
+      "harness": "claude-code",
+      "at": "2026-12-28T11:21:48.760Z",
+      "note": "Started"
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-28T11:23:48.317Z",
+      "note": "Cause: the staff repository turned its own refusals into No connection. feature_admin 41 tests pass (admin_errors_test fails 6 of 6 without the fix), analyze clean. Database tests run in CI."
+    }
+  ],
+  "created": "2026-12-28T11:21:48.706Z",
+  "updated": "2026-12-28T11:23:48.372Z"
+}

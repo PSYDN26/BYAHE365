@@ -1,0 +1,37 @@
+{
+  "id": "B365-097",
+  "title": "Fixed delivery fees instead of a percentage",
+  "type": "feature",
+  "feature": "F-06",
+  "priority": "P1",
+  "blocked": "Sherwin to run M-114 with the new apps and to confirm the two amounts",
+  "description": "",
+  "acceptance": [
+    "Delivery fee is a base fee, a fee per km after that and a longest trip, and the rider gets all of it",
+    "Every delivery has a fixed booking fee and a fixed convenience fee that staff can change",
+    "A price already shown or ordered does not change"
+  ],
+  "phase": "test",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-30T09:25:23.365Z",
+      "note": ""
+    },
+    {
+      "phase": "build",
+      "harness": "claude-code",
+      "at": "2026-12-30T09:25:24.004Z",
+      "note": "Started"
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-30T09:25:24.046Z",
+      "note": "pgTAP 1257 pass, widget tests of orders, admin, auth, core and web pass, analyze clean; order E2E runs in CI"
+    }
+  ],
+  "created": "2026-12-30T09:25:23.365Z",
+  "updated": "2026-12-30T09:25:24.094Z"
+}

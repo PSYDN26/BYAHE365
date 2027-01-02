@@ -1,0 +1,35 @@
+{
+  "id": "B365-044",
+  "title": "Turn on push notifications",
+  "type": "chore",
+  "feature": "F-12",
+  "priority": "P4",
+  "blocked": "Sherwin: install new APKs, sign in, place a test order and check the merchant/rider phone rings (M-40 style); iPhone push waits for the APNs key",
+  "description": "Follow section 6 of supabase/DEPLOY.md, including the cron secret.",
+  "acceptance": [
+    "M-36 passes on Android"
+  ],
+  "phase": "test",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-25T01:05:33.259Z",
+      "note": "Added from AGENTS.md when the board was set up."
+    },
+    {
+      "phase": "build",
+      "harness": "claude-code",
+      "at": "2026-12-26T07:07:35.738Z",
+      "note": "Firebase project byahe365 made on Sherwin's PC; 5 apps registered; public values in env/staging.json; rider app uses its own Firebase app id"
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-26T07:31:35.031Z",
+      "note": "Firebase on for staging: public values + VAPID in env/staging.json, FIREBASE_SERVICE_ACCOUNT in Supabase secrets, CRON_SECRET + notify-send/ops-watch crons on (push-cron run 51915756101)"
+    }
+  ],
+  "created": "2026-12-25T01:05:33.259Z",
+  "updated": "2026-12-26T07:31:35.072Z"
+}

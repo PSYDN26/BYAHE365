@@ -1,0 +1,42 @@
+{
+  "id": "B365-028",
+  "title": "Add a page to change delivery fares",
+  "type": "feature",
+  "feature": "F-10",
+  "priority": "P1",
+  "blocked": "Sherwin to run M-45 on staging",
+  "description": "D22. Fares are in the database, but no staff page edits them. Listed in the MVP scope. A search of the code on 2026-12-25 found that it is not built.",
+  "acceptance": [
+    "An admin changes a fare with an audit record",
+    "New quotes use it, and old orders keep their fee"
+  ],
+  "phase": "test",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2026-12-25T01:05:33.252Z",
+      "note": "Added from AGENTS.md when the board was set up."
+    },
+    {
+      "phase": "build",
+      "harness": "claude-code",
+      "at": "2026-12-25T01:23:32.337Z",
+      "note": "Started: fare versions, admin RPC, staff page"
+    },
+    {
+      "phase": "review",
+      "harness": "claude-code",
+      "at": "2026-12-25T01:26:45.208Z",
+      "note": "Built: admin_set_fare (new version per change, audit before/after, limits), FaresAdmin staff page with live fee preview"
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2026-12-25T01:26:45.258Z",
+      "note": "Checks run: pgTAP fare_admin_test 10/10 (all 405 pass), widget admin_test +3 (27 pass), analyze clean. Manual M-45 waits for Sherwin on staging."
+    }
+  ],
+  "created": "2026-12-25T01:05:33.252Z",
+  "updated": "2026-12-25T01:26:45.313Z"
+}

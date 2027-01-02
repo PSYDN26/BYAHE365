@@ -19,6 +19,17 @@ enum AppRole {
     AppRole.superAdmin => 'super_admin',
   };
 
+  /// Plain name for people.
+  String get label => switch (this) {
+    AppRole.customer => 'Customer',
+    AppRole.deliveryRider => 'Delivery rider',
+    AppRole.merchant => 'Merchant',
+    AppRole.csr => 'Customer support',
+    AppRole.adminManager => 'Admin manager',
+    AppRole.adminExecutive => 'Admin executive',
+    AppRole.superAdmin => 'Super admin',
+  };
+
   static AppRole? fromWire(Object? value) {
     for (final role in AppRole.values) {
       if (role.wire == value) return role;
@@ -42,6 +53,17 @@ enum AccountStatus {
   suspended,
   deleted;
 
+  String get wire => this == pendingReview ? 'pending_review' : name;
+
+  /// Plain words for people, shown beside a role. Every hold is a ban, with
+  /// or without an end date.
+  String get label => switch (this) {
+    AccountStatus.active => 'Active',
+    AccountStatus.pendingReview => 'Not approved yet',
+    AccountStatus.suspended => 'Banned',
+    AccountStatus.deleted => 'Closed',
+  };
+
   static AccountStatus fromWire(Object? value) => switch (value) {
     'active' => AccountStatus.active,
     'pending_review' => AccountStatus.pendingReview,
@@ -50,7 +72,8 @@ enum AccountStatus {
   };
 }
 
-/// Which app a role belongs to (D15: one role per account, own app).
+/// Which app a role belongs to. One number can hold several roles
+/// (Dec 22 2026); the app opened decides which role is used.
 enum ByaheApp {
   customer({AppRole.customer}),
   partner({AppRole.deliveryRider}),

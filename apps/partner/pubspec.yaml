@@ -11,10 +11,14 @@ environment:
 dependencies:
   byahe_core:
     path: ../../packages/byahe_core
+  byahe_notify:
+    path: ../../packages/byahe_notify
   byahe_ui:
     path: ../../packages/byahe_ui
   feature_auth:
     path: ../../packages/feature_auth
+  feature_orders:
+    path: ../../packages/feature_orders
   feature_profile:
     path: ../../packages/feature_profile
   flutter:
@@ -26,6 +30,7 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  shared_preferences: ^2.5.0
 
 flutter:
   uses-material-design: true
