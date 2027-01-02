@@ -1,8 +1,8 @@
 ---
 title: QA spec
-version: 0.48.0
+version: 0.49.0
 updated: 2027-01-02
-checksum: 38870a398518
+checksum: cbc79fd911f2
 ---
 # QA spec
 
@@ -25,7 +25,7 @@ Add a row when a feature is added to the project spec, before anyone builds it. 
 | F-09: Merchant web | M-32, M-33, M-49 and M-62 for modes, M-73 and M-74 for moving the store, M-79 for the new order voice | Order E2E, pgTAP (merchant_modes_test, store_moves_test), widget tests (store_modes_test, store_move_test), Playwright |
 | F-10: Admin and support web | M-34, M-45 and M-114 for fares and fixed fees, M-47 for rider assign, M-63 for dark mode, M-87 to M-90 for bans, M-91 and M-92 for the use of a number, M-106 for the test data wipe, M-109 for test accounts | pgTAP (incl. wipe_test_data_test, setup_test_accounts_test, test_rider_cash_test, fare_admin_test, assign_rider_test, bans_test, number_history_test), widget tests, Playwright |
 | F-11: Chat and calls | M-35 for chat, M-93 for chat photos, M-52 for calls, M-68 for ringing while the app is closed, M-53 for the relay usage card, M-113 for the windows over the POS | pgTAP (chat_test, calls_test, calls_ring_test), widget tests (chat_photo_test, calls_test, store_popups_test, call_alerts_test, relay_usage_test), Deno (turn_test) |
-| F-12: Alerts and notifications | M-36 and M-43, need Firebase; M-46 for the in-app list; M-60 for the credit alert | pgTAP for the queue, the list and the progress notification (notification_list_test, order_progress_notification_test), Deno (fcm_test), pgTAP otp_guard_test for system alerts, widget tests (notifications_test) |
+| F-12: Alerts and notifications | M-36 and M-43, need Firebase; M-46 for the in-app list; M-119 for the icon size; M-60 for the credit alert | pgTAP for the queue, the list and the progress notification (notification_list_test, order_progress_notification_test), Deno (fcm_test), pgTAP otp_guard_test for system alerts, widget tests (notifications_test) |
 | F-13: Large-order deposits and paying the store | M-37, M-55 | Order E2E, pgTAP (store_payment_test), unit tests (store_payment_test) |
 | F-14: Homepage and ads | M-38 | pgTAP, widget tests |
 | F-15: Support and ratings | M-44 for support tickets, M-51 for ratings | pgTAP (support_tickets_test, store_ratings_test), widget tests (support_test, rate_store_test), order E2E |
@@ -165,6 +165,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 | M-116 | Customer app, with location refused or switched off: add an address. Choose the city and barangay, type a house number and street, and tap Find this address on the map. Pick one, move the map to the gate, tap Use this spot and save. Do it again with a street that does not exist, and with only a landmark. Then, in Express, pin a pick-up with the search on the map, typing a street | The app never needs the location. It shows streets and places in that barangay only, and you confirm the spot on the map. The typed house number stays. With no match the map opens at the barangay and says so. The saved address gives a delivery fee. A spot in another barangay or outside the service area is still refused |
 | M-117 | As staff open Service areas. As a customer add an address in Calapan, then look for another town, for example Roxas, and put a pin there. Then as staff switch Roxas on, open the address form again, and switch Roxas off | The list shows 15 areas and only City of Calapan is on. The customer can choose only Calapan, and a pin in Roxas is refused with its name. While Roxas is on, its barangays can be chosen; after it is off they are gone |
 | M-118 | As staff open Service areas and set the store answer time to 3 minutes. As a customer place a Food order, and do not touch it on the store page. Place a second order and accept it in time. Then set the time back to 10 | After 3 to 4 minutes the first order leaves Live orders and stops ringing. The customer, the store and the chat say that the store did not answer in time. Staff saw it in the late list before that. The second order continues as normal |
+| M-119 | On an Android phone with the newest customer and rider apps, get an order notification in each app while another app (for example Instagram) also has one. As a rider, also start a delivery | In the status bar the Byahe365 icon is white, easy to read and about as tall as the other icons, also for the Active delivery notification. It is not a white square |
 
 ## Devices
 
@@ -190,6 +191,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 
 ## Change log
 
+- **0.49.0** (2027-01-02, claude-code): M-119 size of the notification icon
 - **0.48.0** (2027-01-02, claude-code): M-118 an order the store never answers
 - **0.47.0** (2027-01-02, claude-code): M-117 only Calapan, and opening a town
 - **0.46.0** (2027-01-02, claude-code): M-117 whole province

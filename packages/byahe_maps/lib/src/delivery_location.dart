@@ -74,6 +74,8 @@ class DeviceDeliveryLocation implements DeliveryLocationSource {
           notificationTitle: n.title,
           notificationText: n.text,
           notificationChannelName: 'Active delivery',
+          // In each app's own drawable folders (B365-116).
+          notificationIcon: const AndroidResource(name: 'ic_stat_byahe'),
           setOngoing: true,
           enableWakeLock: true,
         ),

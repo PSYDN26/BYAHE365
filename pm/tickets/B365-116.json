@@ -1,0 +1,47 @@
+{
+  "id": "B365-116",
+  "title": "Notification icon is too small on Android",
+  "type": "bug",
+  "feature": "F-12",
+  "priority": "P2",
+  "blocked": "Sherwin to run M-119 with the new APKs",
+  "description": "Sherwin (Jan 2): the Byahe365 icon in the status bar is far smaller than the icons of other apps. Cause: the apps had no notification icon, so Android used the launcher icon, where the logo fills only 47% of the height.",
+  "acceptance": [
+    "The Byahe365 icon in the status bar is about as tall as the icons of other apps, in both apps"
+  ],
+  "phase": "test",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2027-01-02T08:54:48.669Z",
+      "note": ""
+    },
+    {
+      "phase": "plan",
+      "harness": "claude-code",
+      "at": "2027-01-02T08:54:48.714Z",
+      "note": ""
+    },
+    {
+      "phase": "build",
+      "harness": "claude-code",
+      "at": "2027-01-02T08:54:48.752Z",
+      "note": ""
+    },
+    {
+      "phase": "review",
+      "harness": "claude-code",
+      "at": "2027-01-02T08:54:48.790Z",
+      "note": ""
+    },
+    {
+      "phase": "test",
+      "harness": "claude-code",
+      "at": "2027-01-02T08:54:48.879Z",
+      "note": "Icon files and sizes checked; the APK build and a real phone are still to do"
+    }
+  ],
+  "created": "2027-01-02T08:54:48.669Z",
+  "updated": "2027-01-02T08:54:48.919Z"
+}

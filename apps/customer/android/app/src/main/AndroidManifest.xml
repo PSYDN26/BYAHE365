@@ -55,6 +55,11 @@
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
             android:value="byahe_updates" />
+        <!-- White and edge to edge: without it Android shrinks the launcher icon
+             into the status bar, far smaller than other apps (B365-116). -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_stat_byahe" />
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and
