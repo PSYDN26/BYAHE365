@@ -1,8 +1,8 @@
 ---
 title: QA spec
-version: 0.50.1
+version: 0.50.2
 updated: 2027-01-02
-checksum: 6370d477e0e4
+checksum: e8719146bce3
 ---
 # QA spec
 
@@ -192,6 +192,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 
 ## Change log
 
+- **0.50.2** (2027-01-02, claude-code): M-39 also checks a rider who stands still and one who rides with a locked phone
 - **0.50.1** (2027-01-02, claude-code): M-39 also checks a rider who stands still
 - **0.50.0** (2027-01-02, claude-code): M-120 Auto accept
 - **0.49.0** (2027-01-02, claude-code): M-119 size of the notification icon
