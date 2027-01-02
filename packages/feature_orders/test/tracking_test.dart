@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 class _FakeRepo implements OrderRepository {
   final pings = <({double lat, double lng})>[];
   AppFailure? failWith;
+  Completer<void>? hang;
 
   @override
   Future<bool> sendRiderPing({
@@ -20,6 +21,7 @@ class _FakeRepo implements OrderRepository {
     double? heading,
   }) async {
     if (failWith != null) throw failWith!;
+    if (hang != null) await hang!.future;
     pings.add((lat: lat, lng: lng));
     return true;
   }
@@ -40,6 +42,23 @@ class _FakeSource implements DeliveryLocationSource {
     final c = StreamController<LocationResult>();
     controllers.add(c);
     return c.stream;
+  }
+
+  @override
+  Future<bool> openSettings(LocationProblemKind kind) async => true;
+}
+
+class _FakeCurrent implements LocationSource {
+  int reads = 0;
+  LocationResult result = const LocationFix(
+    LatLng(13.42, 121.19),
+    accuracyM: 9,
+  );
+
+  @override
+  Future<LocationResult> current() async {
+    reads++;
+    return result;
   }
 
   @override
@@ -83,12 +102,16 @@ Future<StreamController<List<Order>>> _pumpTracker(
   _FakeRepo repo,
   _FakeSource source, {
   List<Order>? jobs,
+  _FakeCurrent? current,
 }) async {
   final orders = StreamController<List<Order>>.broadcast();
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
         orderRepositoryProvider.overrideWithValue(repo),
+        riderLocationSourceProvider.overrideWithValue(
+          current ?? _FakeCurrent(),
+        ),
         myOrdersProvider.overrideWith((ref) => orders.stream),
         authSessionProvider.overrideWithValue(
           const AsyncData(
@@ -304,6 +327,89 @@ void main() {
     await tester.pump();
     expect(repo.pings, hasLength(1));
     expect(find.textContaining('Sharing your location'), findsOneWidget);
+    await orders.close();
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('quiet updates: reads the position itself and starts again', (
+    tester,
+  ) async {
+    final repo = _FakeRepo();
+    final source = _FakeSource();
+    final orders = await _pumpTracker(tester, repo, source);
+    source.last.add(_fix);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 65));
+    await tester.pump();
+    expect(repo.pings.last, (lat: 13.42, lng: 121.19));
+    expect(source.notices.length, greaterThan(1));
+    expect(source.controllers.first.hasListener, isFalse);
+    expect(source.last.hasListener, isTrue);
+    await orders.close();
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a refused permission is not asked again by itself', (
+    tester,
+  ) async {
+    final current = _FakeCurrent();
+    final source = _FakeSource();
+    final orders = await _pumpTracker(
+      tester,
+      _FakeRepo(),
+      source,
+      current: current,
+    );
+    source.last.add(const LocationProblem(LocationProblemKind.denied));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 95));
+    expect(current.reads, 0);
+    await orders.close();
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a call that hangs does not block the next positions', (
+    tester,
+  ) async {
+    final repo = _FakeRepo()..hang = Completer<void>();
+    final source = _FakeSource();
+    final orders = await _pumpTracker(tester, repo, source);
+    source.last.add(_fix);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 16));
+    repo.hang = null;
+    source.last.add(_fix);
+    await tester.pump();
+    await tester.pump();
+    expect(repo.pings, hasLength(1));
+    await orders.close();
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('in the background a new step keeps the running updates', (
+    tester,
+  ) async {
+    final source = _FakeSource();
+    final orders = await _pumpTracker(tester, _FakeRepo(), source);
+    final binding = tester.binding;
+    [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+    ].forEach(binding.handleAppLifecycleStateChanged);
+    orders.add([_job('ready')]);
+    await tester.pump();
+    await tester.pump();
+    expect(source.notices, hasLength(1));
+    expect(source.last.hasListener, isTrue);
+    [
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ].forEach(binding.handleAppLifecycleStateChanged);
+    await tester.pump();
+    await tester.pump();
+    expect(source.notices.last.title, 'Order BY-1 is ready');
     await orders.close();
     await tester.pumpWidget(const SizedBox());
   });

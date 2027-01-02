@@ -6,6 +6,7 @@ import 'package:byahe_ui/byahe_ui.dart';
 import 'package:clock/clock.dart';
 import 'package:feature_orders/src/data/order_providers.dart';
 import 'package:feature_orders/src/data/order_route.dart';
+import 'package:feature_orders/src/data/rider_online.dart';
 import 'package:feature_orders/src/domain/models.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -224,17 +225,28 @@ final deliveryTrackingProvider =
 /// keeps sending the phone's position about every [every], also when the app
 /// is in the background or the phone is locked, with an ongoing notification
 /// that shows the step (B365-035, B365-048, D37). Stops when the job ends.
+///
+/// The updates of the phone can go quiet without an error (B365-117). So after
+/// [quiet] without a position this reads one itself, and starts the updates
+/// again when the app is on screen. Android gives no location to updates that
+/// start in the background, so a start or a new notification text waits until
+/// the rider opens the app.
 class ActiveDeliveryTracker extends ConsumerStatefulWidget {
   const ActiveDeliveryTracker({
     required this.child,
     this.source = const DeviceDeliveryLocation(),
     this.every = const Duration(seconds: 10),
+    this.quiet = const Duration(seconds: 30),
     super.key,
   });
+
+  /// The longest wait for the server to answer one position.
+  static const sendLimit = Duration(seconds: 15);
 
   final Widget child;
   final DeliveryLocationSource source;
   final Duration every;
+  final Duration quiet;
 
   @override
   ConsumerState<ActiveDeliveryTracker> createState() =>
@@ -249,9 +261,26 @@ class _ActiveDeliveryTrackerState extends ConsumerState<ActiveDeliveryTracker> {
   DateTime? _lastTry;
   bool _sending = false;
   bool _ended = false;
+  late final AppLifecycleListener _life;
+  Timer? _watchdog;
+  DateTime _lastFix = clock.now();
+  bool _reading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _life = AppLifecycleListener(onShow: _sync, onResume: _sync);
+  }
+
+  bool get _onScreen => switch (WidgetsBinding.instance.lifecycleState) {
+    null || AppLifecycleState.resumed || AppLifecycleState.inactive => true,
+    _ => false,
+  };
 
   @override
   void dispose() {
+    _life.dispose();
+    _watchdog?.cancel();
     unawaited(_sub?.cancel());
     super.dispose();
   }
@@ -279,7 +308,7 @@ class _ActiveDeliveryTrackerState extends ConsumerState<ActiveDeliveryTracker> {
       return;
     }
     // New job, new step (new notification text) or "Try again".
-    unawaited(_sub?.cancel());
+    if (!_onScreen) return;
     final first = job.id != _orderId;
     _orderId = job.id;
     _notice = notice;
@@ -290,12 +319,47 @@ class _ActiveDeliveryTrackerState extends ConsumerState<ActiveDeliveryTracker> {
           .read(deliveryTrackingProvider.notifier)
           .set(DeliveryTrackingState(orderId: job.id, restarts: restarts));
     }
-    _sub = widget.source
-        .watch(notice)
-        .listen((r) => unawaited(_onLocation(job.id, r)));
+    _listen(job.id, notice);
+    _watchdog?.cancel();
+    _watchdog = Timer.periodic(widget.quiet, (_) => unawaited(_check()));
+  }
+
+  void _listen(String orderId, DeliveryNotice notice) {
+    unawaited(_sub?.cancel());
+    _lastFix = clock.now();
+    _sub = widget.source.watch(notice).listen((r) {
+      if (r is LocationFix) _lastFix = clock.now();
+      unawaited(_onLocation(orderId, r));
+    });
+  }
+
+  Future<void> _check() async {
+    final orderId = _orderId;
+    final notice = _notice;
+    if (orderId == null || notice == null || _reading) return;
+    if (clock.now().difference(_lastFix) < widget.quiet) return;
+    // Never ask again by itself for a permission the rider refused.
+    final problem = ref.read(deliveryTrackingProvider).problem?.kind;
+    if (problem == LocationProblemKind.denied ||
+        problem == LocationProblemKind.deniedForever) {
+      return;
+    }
+    _reading = true;
+    try {
+      final r = await ref.read(riderLocationSourceProvider).current();
+      if (!mounted || orderId != _orderId || r is! LocationFix) return;
+      await _onLocation(orderId, r);
+      if (mounted && orderId == _orderId && _onScreen) {
+        _listen(orderId, _notice ?? notice);
+      }
+    } finally {
+      _reading = false;
+    }
   }
 
   void _stop() {
+    _watchdog?.cancel();
+    _watchdog = null;
     unawaited(_sub?.cancel());
     _sub = null;
     _orderId = null;
@@ -328,7 +392,9 @@ class _ActiveDeliveryTrackerState extends ConsumerState<ActiveDeliveryTracker> {
                 lat: point.latitude,
                 lng: point.longitude,
                 accuracyM: accuracyM,
-              );
+              )
+              // A call that hangs must not block the next positions.
+              .timeout(ActiveDeliveryTracker.sendLimit);
           if (mounted && orderId == _orderId) {
             tracking.set(
               ref
@@ -346,7 +412,7 @@ class _ActiveDeliveryTrackerState extends ConsumerState<ActiveDeliveryTracker> {
             _ended = true;
             _stop();
           }
-        } on AppFailure {
+        } on Exception {
           if (mounted && orderId == _orderId) {
             tracking.set(
               ref.read(deliveryTrackingProvider).copyWith(offline: true),
