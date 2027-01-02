@@ -4,7 +4,7 @@ begin;
 update core.dispatch_settings set pause_without_riders = false;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(14);
+select plan(15);
 
 insert into auth.users (id, phone, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000000006a1', '639173340001', '{}'),                                 -- customer
@@ -59,6 +59,14 @@ select throws_ok($$select * from food.order_tracking('00000000-0000-0000-0000-00
 set local role anon;
 select throws_ok($$select * from food.order_tracking('00000000-0000-0000-0000-0000000006f1')$$,
   '42501', null, 'guests cannot call it');
+
+-- An old position stays on the map until the job ends (B365-117).
+reset role;
+update food.rider_locations set updated_at = now() - interval '40 minutes';
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000006a1","role":"authenticated"}';
+select is((select round(extract(epoch from now() - rider_updated_at) / 60)::int from food.order_tracking('00000000-0000-0000-0000-0000000006f1')
+  where rider_lat is not null), 40, 'the last position stays, with its time');
 
 -- Order ends: the point is gone and the rider can no longer send.
 reset role;

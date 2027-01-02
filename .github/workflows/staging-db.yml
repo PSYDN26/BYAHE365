@@ -420,12 +420,6 @@ jobs:
           q "select now() as now, o.code, o.service, o.status, round(extract(epoch from now() - l.updated_at)) as location_age_s, l.rider_id = o.rider_id as same_rider, round(l.accuracy_m) as accuracy_m, (select count(*) from food.orders x where x.rider_id = o.rider_id and food.is_tracking_status(x.status)) as rider_jobs, p.online, round(extract(epoch from now() - p.seen_at)) as online_age_s from food.orders o left join food.rider_locations l on l.order_id = o.id left join food.rider_presence p on p.rider_id = o.rider_id where o.rider_id is not null and food.is_tracking_status(o.status) order by o.placed_at"
           echo "== steps of those orders"
           q "select o.code, e.at, e.from_status, e.to_status, e.actor from food.orders o join food.order_events e on e.order_id = o.id where o.rider_id is not null and food.is_tracking_status(o.status) order by o.placed_at, e.at"
-          echo "== location calls in the last 3 h, per minute and answer"
-          curl -sS -G "https://api.supabase.com/v1/projects/$PROJECT_REF/analytics/endpoints/logs.all" \
-            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
-            --data-urlencode "iso_timestamp_start=$(date -u -d '3 hours ago' +%FT%TZ)" --data-urlencode "iso_timestamp_end=$(date -u +%FT%TZ)" \
-            --data-urlencode "sql=select timestamp_trunc(timestamp, minute) as minute, request.path as path, response.status_code as status, count(*) as calls from edge_logs cross join unnest(metadata) as m cross join unnest(m.request) as request cross join unnest(m.response) as response where request.path in ('/rest/v1/rpc/rider_ping', '/rest/v1/rpc/rider_heartbeat') group by 1, 2, 3 order by 1 desc limit 200" \
-            | jq -c '.result[]? // .'
 
       - name: Diagnose promotions of deleted stores (read only)
         if: inputs.step == 'diagnose-promotions'

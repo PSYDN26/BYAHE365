@@ -64,11 +64,12 @@ class DeviceDeliveryLocation implements DeliveryLocationSource {
     };
   }
 
+  /// No distance filter: a rider who stands still must keep sending, or the
+  /// order map thinks the signal is gone (B365-117).
   LocationSettings _settings(DeliveryNotice n) {
-    if (kIsWeb) return const LocationSettings(distanceFilter: 10);
+    if (kIsWeb) return const LocationSettings();
     return switch (defaultTargetPlatform) {
       TargetPlatform.android => AndroidSettings(
-        distanceFilter: 10,
         intervalDuration: every,
         foregroundNotificationConfig: ForegroundNotificationConfig(
           notificationTitle: n.title,
@@ -81,37 +82,70 @@ class DeviceDeliveryLocation implements DeliveryLocationSource {
         ),
       ),
       TargetPlatform.iOS => AppleSettings(
-        distanceFilter: 10,
         activityType: ActivityType.automotiveNavigation,
         showBackgroundLocationIndicator: true,
       ),
-      _ => const LocationSettings(distanceFilter: 10),
+      _ => const LocationSettings(),
     };
   }
 
+  /// Not an `async*` function: cancelling one that waits for a position does
+  /// nothing until the next position. The old updates then stayed on, and the
+  /// plugin gave them to the next [watch] with the old notification (B365-117).
   @override
-  Stream<LocationResult> watch(DeliveryNotice notice) async* {
-    final problem = await _check();
-    if (problem != null) {
-      yield problem;
-      return;
+  Stream<LocationResult> watch(DeliveryNotice notice) {
+    late final StreamController<LocationResult> out;
+    StreamSubscription<Position>? positions;
+    var cancelled = false;
+
+    void fail(Object e) {
+      if (cancelled) return;
+      out.add(
+        LocationProblem(switch (e) {
+          LocationServiceDisabledException() => LocationProblemKind.serviceOff,
+          PermissionDeniedException() => LocationProblemKind.denied,
+          _ => LocationProblemKind.unavailable,
+        }),
+      );
+      unawaited(out.close());
     }
-    try {
-      await for (final p in Geolocator.getPositionStream(
-        locationSettings: _settings(notice),
-      )) {
-        yield LocationFix(
-          LatLng(p.latitude, p.longitude),
-          accuracyM: p.accuracy,
-        );
+
+    Future<void> start() async {
+      try {
+        final problem = await _check();
+        if (cancelled) return;
+        if (problem != null) {
+          out.add(problem);
+          unawaited(out.close());
+          return;
+        }
+        positions =
+            Geolocator.getPositionStream(
+              locationSettings: _settings(notice),
+            ).listen(
+              (p) => out.add(
+                LocationFix(
+                  LatLng(p.latitude, p.longitude),
+                  accuracyM: p.accuracy,
+                ),
+              ),
+              onError: fail,
+              onDone: out.close,
+              cancelOnError: true,
+            );
+      } on Exception catch (e) {
+        fail(e);
       }
-    } on LocationServiceDisabledException {
-      yield const LocationProblem(LocationProblemKind.serviceOff);
-    } on PermissionDeniedException {
-      yield const LocationProblem(LocationProblemKind.denied);
-    } on Exception {
-      yield const LocationProblem(LocationProblemKind.unavailable);
     }
+
+    out = StreamController<LocationResult>(
+      onListen: start,
+      onCancel: () {
+        cancelled = true;
+        return positions?.cancel();
+      },
+    );
+    return out.stream;
   }
 
   @override
