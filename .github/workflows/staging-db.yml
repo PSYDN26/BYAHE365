@@ -32,6 +32,8 @@ name: Staging database and functions
 #                   reasons and scores, no ids, names or pictures.
 #   diagnose-unanswered read only: orders that no store answered and were declined
 #                   automatically (B365-115). Order codes and minutes only.
+#   diagnose-tracking read only: how old the rider's shared location is for each
+#                   order with a rider (B365-117). Order codes and ages only.
 #   diagnose-promotions read only: state of promotions and of their stores and
 #                   owners. Prints no ids, titles, codes or names.
 #   reset-inventory read only: row and file counts before a QA reset (B365-053).
@@ -54,7 +56,7 @@ on:
         description: What to do
         required: true
         type: choice
-        options: [status, repair-history, dry-run, push, functions, functions-external, kyc-engine, staff-invite, diagnose-quotes, diagnose-riders, diagnose-alerts, diagnose-promotions, diagnose-kyc, diagnose-unanswered, push-cron, reset-inventory, reset-dry-run, reset-wipe, reset-rider-orders]
+        options: [status, repair-history, dry-run, push, functions, functions-external, kyc-engine, staff-invite, diagnose-quotes, diagnose-riders, diagnose-alerts, diagnose-promotions, diagnose-kyc, diagnose-unanswered, diagnose-tracking, push-cron, reset-inventory, reset-dry-run, reset-wipe, reset-rider-orders]
       staff_email:
         description: staff-invite only - work email of the new staff member
         required: false
@@ -404,6 +406,26 @@ jobs:
           q "select o.code, round(extract(epoch from e.at - o.placed_at) / 60) as waited_min, e.at, o.status from food.order_events e join food.orders o on o.id = e.order_id where e.actor = 'system' and e.to_status = 'declined' order by e.at desc limit 20"
           echo "== the job, last runs"
           q "select j.active, d.status, d.start_time from cron.job j join cron.job_run_details d using (jobid) where j.jobname = 'decline-unanswered' order by d.start_time desc limit 3"
+
+      - name: Diagnose the rider on the order map (read only, no places)
+        if: inputs.step == 'diagnose-tracking'
+        run: |
+          set -euo pipefail
+          q() {
+            body=$(jq -n --arg q "$1" '{query: $q}')
+            curl -fsS -X POST "https://api.supabase.com/v1/projects/$PROJECT_REF/database/query" \
+              -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" -d "$body" | jq -c '.[]'
+          }
+          echo "== active orders with a rider: age of the shared location (null = none), jobs of that rider, last online signal"
+          q "select now() as now, o.code, o.service, o.status, round(extract(epoch from now() - l.updated_at)) as location_age_s, l.rider_id = o.rider_id as same_rider, round(l.accuracy_m) as accuracy_m, (select count(*) from food.orders x where x.rider_id = o.rider_id and food.is_tracking_status(x.status)) as rider_jobs, p.online, round(extract(epoch from now() - p.seen_at)) as online_age_s from food.orders o left join food.rider_locations l on l.order_id = o.id left join food.rider_presence p on p.rider_id = o.rider_id where o.rider_id is not null and food.is_tracking_status(o.status) order by o.placed_at"
+          echo "== steps of those orders"
+          q "select o.code, e.at, e.from_status, e.to_status, e.actor from food.orders o join food.order_events e on e.order_id = o.id where o.rider_id is not null and food.is_tracking_status(o.status) order by o.placed_at, e.at"
+          echo "== location calls in the last 3 h, per minute and answer"
+          curl -sS -G "https://api.supabase.com/v1/projects/$PROJECT_REF/analytics/endpoints/logs.all" \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            --data-urlencode "iso_timestamp_start=$(date -u -d '3 hours ago' +%FT%TZ)" --data-urlencode "iso_timestamp_end=$(date -u +%FT%TZ)" \
+            --data-urlencode "sql=select timestamp_trunc(timestamp, minute) as minute, request.path as path, response.status_code as status, count(*) as calls from edge_logs cross join unnest(metadata) as m cross join unnest(m.request) as request cross join unnest(m.response) as response where request.path in ('/rest/v1/rpc/rider_ping', '/rest/v1/rpc/rider_heartbeat') group by 1, 2, 3 order by 1 desc limit 200" \
+            | jq -c '.result[]? // .'
 
       - name: Diagnose promotions of deleted stores (read only)
         if: inputs.step == 'diagnose-promotions'

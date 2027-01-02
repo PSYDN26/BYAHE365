@@ -1,0 +1,24 @@
+{
+  "id": "B365-117",
+  "title": "Rider icon is lost from the order map",
+  "type": "bug",
+  "feature": "F-08",
+  "priority": "P1",
+  "blocked": "",
+  "description": "Sherwin, 2027-01-02: I have active order 000098, the icon of the rider on the map is lost.",
+  "acceptance": [
+    "The rider stays on the map while standing still",
+    "An old position stays on the map with its age until the job ends"
+  ],
+  "phase": "backlog",
+  "history": [
+    {
+      "phase": "backlog",
+      "harness": "claude-code",
+      "at": "2027-01-02T08:59:14.855Z",
+      "note": ""
+    }
+  ],
+  "created": "2027-01-02T08:59:14.855Z",
+  "updated": "2027-01-02T08:59:14.856Z"
+}
