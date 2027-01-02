@@ -35,6 +35,7 @@ class Store {
     required this.lng,
     required this.acceptingOrders,
     required this.prepMinutes,
+    this.autoAccept = false,
     this.deliveryLimitM = 7000,
     this.description,
     this.phone,
@@ -68,6 +69,7 @@ class Store {
       lng: (r['lng'] as num).toDouble(),
       acceptingOrders: r['accepting_orders'] as bool? ?? true,
       prepMinutes: r['prep_minutes'] as int? ?? 20,
+      autoAccept: r['auto_accept'] as bool? ?? false,
       deliveryLimitM: r['delivery_limit_m'] as int? ?? 7000,
       logoUrl: link(r['logo_path']),
       coverUrl: link(r['cover_path']),
@@ -111,6 +113,9 @@ class Store {
   final double lng;
   final bool acceptingOrders;
   final int prepMinutes;
+
+  /// New orders accept themselves while an order page is open (B365-118).
+  final bool autoAccept;
 
   /// Farthest delivery by ROAD distance, in meters (smart service areas).
   final int deliveryLimitM;
@@ -365,6 +370,7 @@ class Order {
     this.bookingFee = Money.zero,
     this.convenienceFee = Money.zero,
     this.customerName,
+    this.autoAccepted = false,
   });
 
   factory Order.fromRow(Map<String, dynamic> r) {
@@ -415,6 +421,7 @@ class Order {
       bookingFee: Money(r['booking_fee_centavos'] as int? ?? 0),
       convenienceFee: Money(r['convenience_fee_centavos'] as int? ?? 0),
       customerName: r['customer_name'] as String?,
+      autoAccepted: r['auto_accepted'] as bool? ?? false,
       items: items is List
           ? [
               for (final i in items)
@@ -466,6 +473,9 @@ class Order {
   final bool isPickup;
   final Money bookingFee;
   final Money convenienceFee;
+
+  /// The system accepted it for the store (B365-118).
+  final bool autoAccepted;
 
   /// Everything the customer pays on top of the items.
   Money get fees => deliveryFee + bookingFee + convenienceFee;

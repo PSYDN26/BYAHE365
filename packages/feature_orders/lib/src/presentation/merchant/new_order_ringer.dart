@@ -9,7 +9,7 @@ import 'package:material_ui/material_ui.dart';
 
 /// Says "New order" on every page of the store, again and again until the
 /// store accepts or declines (B365-072). An order that waits for a deposit
-/// rings one time.
+/// or that was accepted automatically rings one time.
 class NewOrderRinger extends ConsumerStatefulWidget {
   const NewOrderRinger({
     required this.storeId,
@@ -60,7 +60,10 @@ class _NewOrderRingerState extends ConsumerState<NewOrderRinger> {
     final now = {
       for (final o in waiting) '${o.id}:${o.changeTurn?.name}',
       for (final o in orders)
-        if (o.status == OrderStatus.awaitingDeposit) '${o.id}:deposit',
+        if (o.status == OrderStatus.awaitingDeposit)
+          '${o.id}:deposit'
+        else if (o.autoAccepted && o.status == OrderStatus.accepted)
+          '${o.id}:auto',
     };
     final fresh = now.difference(_known).isNotEmpty;
     _known = now;

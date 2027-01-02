@@ -1,8 +1,8 @@
 ---
 title: Project spec
-version: 0.28.0
+version: 0.29.0
 updated: 2027-01-02
-checksum: 19a945539325
+checksum: 155e84e192ef
 ---
 # Project spec
 
@@ -175,6 +175,7 @@ Stores take orders, manage the menu and see their earnings.
 Acceptance:
 
 - A new order blinks, and a voice says "New order" on every store page until it is accepted or declined.
+- The store can switch on Auto accept in Live orders (D67). New orders are then accepted at once with the usual preparing time, while the order page is open.
 - The merchant edits categories, items, photos, hours and delivery range.
 - History shows orders and earnings by day.
 - A device can be set to POS, front-of-house or one-phone mode. The merchant account is open on one device only (D60).
@@ -306,6 +307,7 @@ Claude's picks (change on Sherwin's word): a voucher code is 4 to 20 letters or 
 
 ## Change log
 
+- **0.29.0** (2027-01-02, claude-code): F-09 Auto accept switch (D67)
 - **0.28.0** (2027-01-02, claude-code): F-04 unanswered orders are declined automatically (D66)
 - **0.27.0** (2027-01-02, claude-code): F-06: only Calapan City again (D65)
 - **0.26.0** (2027-01-02, claude-code): F-06: whole of Oriental Mindoro (D64)

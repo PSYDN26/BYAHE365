@@ -9,7 +9,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 const _storeCols =
     'id, kind, status, name, description, phone, street, lat, lng, '
-    'logo_path, cover_path, accepting_orders, prep_minutes, delivery_limit_m, '
+    'logo_path, cover_path, accepting_orders, auto_accept, prep_minutes, '
+    'delivery_limit_m, '
     'deposit_threshold_centavos, deposit_kind, deposit_value, '
     'rating_avg, rating_count, '
     'store_category_links(store_categories(name))';

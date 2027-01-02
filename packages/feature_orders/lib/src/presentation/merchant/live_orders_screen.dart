@@ -5,6 +5,7 @@ import 'package:byahe_ui/byahe_ui.dart';
 import 'package:feature_orders/src/data/order_providers.dart';
 import 'package:feature_orders/src/domain/models.dart';
 import 'package:feature_orders/src/presentation/customer/order_screen.dart';
+import 'package:feature_orders/src/presentation/merchant/auto_accept_switch.dart';
 import 'package:feature_orders/src/presentation/order_routes.dart';
 import 'package:feature_orders/src/presentation/order_times.dart';
 import 'package:feature_orders/src/presentation/widgets.dart';
@@ -143,12 +144,11 @@ class _Board extends ConsumerWidget {
                       color: BColors.green,
                     ),
                     const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'Live orders',
-                        style: bText(16, weight: FontWeight.w900),
-                      ),
+                    Text(
+                      'Live orders',
+                      style: bText(16, weight: FontWeight.w900),
                     ),
+                    Expanded(child: Center(child: AutoAcceptSwitch(store))),
                     if (fresh.any((o) => !o.customerChoosing)) ...[
                       const FaIcon(
                         FontAwesomeIcons.volumeHigh,
@@ -166,7 +166,10 @@ class _Board extends ConsumerWidget {
                       ),
                     ] else
                       Text(
-                        fresh.isEmpty ? 'All accepted' : 'Customer is choosing',
+                        fresh.isEmpty
+                            ? 'All accepted'
+                            : 'Customer\nis choosing',
+                        textAlign: TextAlign.right,
                         style: bText(
                           11,
                           weight: FontWeight.w700,
@@ -367,6 +370,8 @@ class _OrderTileState extends State<_OrderTile>
                   runSpacing: 4,
                   children: [
                     Tag(o.itemsTotal.format(), size: 10),
+                    if (o.autoAccepted && o.status == OrderStatus.accepted)
+                      const Tag('Auto accepted', size: 10),
                     if (o.isPickup)
                       const Tag(
                         'Customer pick-up',

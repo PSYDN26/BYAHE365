@@ -15,7 +15,7 @@ const _orderCols =
     'placed_at, version, '
     'discount_centavos, store_paid_by, change_turn, change_until, '
     'prep_minutes, ready_due_at, eta_at, fulfilment, '
-    'booking_fee_centavos, convenience_fee_centavos';
+    'booking_fee_centavos, convenience_fee_centavos, auto_accepted';
 
 const _activeWire = [
   'awaiting_deposit',
