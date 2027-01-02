@@ -574,7 +574,9 @@ class AdminRepository {
   Future<DispatchSettings> dispatchSettings() => _guard(() async {
     final row = await _core
         .from('dispatch_settings')
-        .select('pause_without_riders, rider_job_radius_m')
+        .select(
+          'pause_without_riders, rider_job_radius_m, store_answer_minutes',
+        )
         .single();
     return DispatchSettings.fromRow(row);
   });
@@ -582,12 +584,14 @@ class AdminRepository {
   Future<void> saveDispatchSettings({
     required bool pauseWithoutRiders,
     required int riderJobRadiusM,
+    required int storeAnswerMinutes,
   }) => _guard(
     () => _core.rpc<void>(
       'admin_save_dispatch_settings',
       params: {
         'p_pause_without_riders': pauseWithoutRiders,
         'p_rider_job_radius_m': riderJobRadiusM,
+        'p_store_answer_minutes': storeAnswerMinutes,
       },
     ),
   );
@@ -969,15 +973,20 @@ class DispatchSettings {
   const DispatchSettings({
     required this.pauseWithoutRiders,
     required this.riderJobRadiusM,
+    this.storeAnswerMinutes = 10,
   });
 
   factory DispatchSettings.fromRow(Map<String, dynamic> r) => DispatchSettings(
     pauseWithoutRiders: r['pause_without_riders'] as bool? ?? true,
     riderJobRadiusM: (r['rider_job_radius_m'] as num?)?.toInt() ?? 5000,
+    storeAnswerMinutes: (r['store_answer_minutes'] as num?)?.toInt() ?? 10,
   );
 
   final bool pauseWithoutRiders;
   final int riderJobRadiusM;
+
+  /// After this many minutes an order the store never answers is declined.
+  final int storeAnswerMinutes;
 }
 
 final adminRepositoryProvider = Provider<AdminRepository>(

@@ -402,6 +402,7 @@ class DispatchSettingsCard extends ConsumerStatefulWidget {
 class _DispatchSettingsCardState extends ConsumerState<DispatchSettingsCard> {
   bool? _pause;
   double? _radiusKm;
+  int? _answerMin;
   bool _busy = false;
 
   Future<void> _save(DispatchSettings current) async {
@@ -413,6 +414,7 @@ class _DispatchSettingsCardState extends ConsumerState<DispatchSettingsCard> {
             pauseWithoutRiders: _pause ?? current.pauseWithoutRiders,
             riderJobRadiusM:
                 ((_radiusKm ?? current.riderJobRadiusM / 1000) * 1000).round(),
+            storeAnswerMinutes: _answerMin ?? current.storeAnswerMinutes,
           );
       ref.invalidate(dispatchSettingsProvider);
       if (mounted) {
@@ -448,6 +450,7 @@ class _DispatchSettingsCardState extends ConsumerState<DispatchSettingsCard> {
         data: (s) {
           final pause = _pause ?? s.pauseWithoutRiders;
           final km = _radiusKm ?? s.riderJobRadiusM / 1000;
+          final answer = _answerMin ?? s.storeAnswerMinutes;
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -478,6 +481,20 @@ class _DispatchSettingsCardState extends ConsumerState<DispatchSettingsCard> {
                 max: 30,
                 divisions: 58,
                 onChanged: (v) => setState(() => _radiusKm = v),
+              ),
+              Text(
+                'Decline an order when the store does not answer in '
+                '$answer minutes',
+                key: const Key('dispatch-answer-label'),
+                style: context.bText(13),
+              ),
+              Slider(
+                key: const Key('dispatch-answer'),
+                value: answer.clamp(3, 60).toDouble(),
+                min: 3,
+                max: 60,
+                divisions: 57,
+                onChanged: (v) => setState(() => _answerMin = v.round()),
               ),
               Align(
                 alignment: Alignment.centerRight,

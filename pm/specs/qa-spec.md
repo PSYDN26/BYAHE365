@@ -1,8 +1,8 @@
 ---
 title: QA spec
-version: 0.47.0
+version: 0.48.0
 updated: 2027-01-02
-checksum: 4547dbc45b30
+checksum: 38870a398518
 ---
 # QA spec
 
@@ -17,7 +17,7 @@ Add a row when a feature is added to the project spec, before anyone builds it. 
 | F-01: Project board | M-01, M-02 | `node --test pm/tests/pm.test.mjs` |
 | F-02: Accounts and roles | M-10 to M-13, M-64 to M-66, M-84, M-88, M-89, M-112 for one login, M-115 for the look of the log-in pages | pgTAP (incl. one_login_test), order E2E, widget tests (incl. one_login_test, glass_page_test), Playwright |
 | F-03: Identity checks | M-14, M-15, M-85, M-86, M-94 to M-105, M-107, M-108 | pgTAP (incl. verify_person_once_test, live_selfie_auto_pass_test, face_match_test, real_phone_test), Deno face and device tests, widget tests (kyc_review_test, live_selfie_screen_test, live_steps_test) |
-| F-04: Food and Pasalubong orders | M-20 to M-22, M-110 for WebP photos, M-70 to M-72 for replacing missing items, M-77 and M-78 for preparation and arrival times, M-80 and M-81 for pick-up orders | Order E2E, pgTAP (incl. item_change_test, preparation_time_test, customer_pickup_test), widget tests (search_test, item_change_test, preparation_time_test, customer_pickup_test), Playwright |
+| F-04: Food and Pasalubong orders | M-20 to M-22, M-110 for WebP photos, M-70 to M-72 for replacing missing items, M-77 and M-78 for preparation and arrival times, M-80 and M-81 for pick-up orders, M-118 for an order the store never answers | Order E2E, pgTAP (incl. item_change_test, preparation_time_test, customer_pickup_test, store_answer_test), widget tests (search_test, item_change_test, preparation_time_test, customer_pickup_test), Playwright |
 | F-05: Express parcels | M-23, M-82, M-83 | Order E2E, pgTAP |
 | F-06: Maps, fees and service areas | M-24, M-25, M-75 and M-76 for the pin and address, M-116 for a typed address without location, M-117 for the towns that are on | pgTAP, Deno and widget tests; pin_address_sync_test, find_address_test, whole_province_test, pinned_address_test; Playwright |
 | F-07: Place search and community places | M-26 | pgTAP, widget tests |
@@ -164,6 +164,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 | M-115 | New Customer and Rider apps, and both websites in a wide window. Look at the start, log-in, sign-up and forgot password pages. Turn a phone sideways. Open the keyboard on a small, older Android phone and scroll | Photo, glass and outlined logo as in the pictures (helmet logo in the Rider app). Every text is easy to read, every button can be reached, and scrolling is smooth |
 | M-116 | Customer app, with location refused or switched off: add an address. Choose the city and barangay, type a house number and street, and tap Find this address on the map. Pick one, move the map to the gate, tap Use this spot and save. Do it again with a street that does not exist, and with only a landmark. Then, in Express, pin a pick-up with the search on the map, typing a street | The app never needs the location. It shows streets and places in that barangay only, and you confirm the spot on the map. The typed house number stays. With no match the map opens at the barangay and says so. The saved address gives a delivery fee. A spot in another barangay or outside the service area is still refused |
 | M-117 | As staff open Service areas. As a customer add an address in Calapan, then look for another town, for example Roxas, and put a pin there. Then as staff switch Roxas on, open the address form again, and switch Roxas off | The list shows 15 areas and only City of Calapan is on. The customer can choose only Calapan, and a pin in Roxas is refused with its name. While Roxas is on, its barangays can be chosen; after it is off they are gone |
+| M-118 | As staff open Service areas and set the store answer time to 3 minutes. As a customer place a Food order, and do not touch it on the store page. Place a second order and accept it in time. Then set the time back to 10 | After 3 to 4 minutes the first order leaves Live orders and stops ringing. The customer, the store and the chat say that the store did not answer in time. Staff saw it in the late list before that. The second order continues as normal |
 
 ## Devices
 
@@ -189,6 +190,7 @@ Run these on staging with test accounts. Write down the build label at the botto
 
 ## Change log
 
+- **0.48.0** (2027-01-02, claude-code): M-118 an order the store never answers
 - **0.47.0** (2027-01-02, claude-code): M-117 only Calapan, and opening a town
 - **0.46.0** (2027-01-02, claude-code): M-117 whole province
 - **0.45.0** (2027-01-01, claude-code): M-33, M-36, M-37, M-43, M-44, M-46, M-51, M-54 extended from the team QA notes (B365-104 to B365-112)

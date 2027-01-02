@@ -282,7 +282,7 @@ class _FakeAdminRepo implements AdminRepository {
     String placeId,
     String action,
   ) async => resolved.add((source, placeId, action));
-  final dispatch = <(bool, int)>[];
+  final dispatch = <(bool, int, int)>[];
 
   @override
   Future<void> setServiceAreaRules(
@@ -300,7 +300,12 @@ class _FakeAdminRepo implements AdminRepository {
   Future<void> saveDispatchSettings({
     required bool pauseWithoutRiders,
     required int riderJobRadiusM,
-  }) async => dispatch.add((pauseWithoutRiders, riderJobRadiusM));
+    required int storeAnswerMinutes,
+  }) async => dispatch.add((
+    pauseWithoutRiders,
+    riderJobRadiusM,
+    storeAnswerMinutes,
+  ));
 
   @override
   Future<List<ServiceAreaRow>> serviceAreas() async => const [
@@ -772,10 +777,21 @@ void main() {
     await tester.ensureVisible(find.byKey(const Key('dispatch-pause')));
     await tester.tap(find.byKey(const Key('dispatch-pause')));
     await tester.pump();
+    expect(
+      find.text(
+        'Decline an order when the store does not answer in 10 minutes',
+      ),
+      findsOneWidget,
+    );
+    await tester.ensureVisible(find.byKey(const Key('dispatch-answer')));
+    await tester.tap(find.byKey(const Key('dispatch-answer')));
+    await tester.pump();
     await tester.ensureVisible(find.byKey(const Key('dispatch-save')));
     await tester.tap(find.byKey(const Key('dispatch-save')));
     await tester.pump();
-    expect(repo.dispatch, [(false, 5000)]);
+    expect(repo.dispatch.single.$1, isFalse);
+    expect(repo.dispatch.single.$2, 5000);
+    expect(repo.dispatch.single.$3, greaterThan(10));
   });
 
   testWidgets('Place suggestions: checks, Google Maps, approve, merge', (

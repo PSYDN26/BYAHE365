@@ -1,8 +1,8 @@
 ---
 title: Project spec
-version: 0.27.0
+version: 0.28.0
 updated: 2027-01-02
-checksum: 4b5ccba0442c
+checksum: 19a945539325
 ---
 # Project spec
 
@@ -109,6 +109,7 @@ Acceptance:
 - An order moves from placed to delivered, and every side sees the same status.
 - When an item is missing, the total drops and the customer sees which item.
 - The customer can then replace it, add items or continue without it, one time per order, after a message to ask the store first. The store checks the new items, and that check accepts the order. Riders see only the final list.
+- An order that the store does not answer in 10 minutes is declined automatically, and the customer and the store are told (D66). Staff can set 3 to 60 minutes. An order with a confirmed deposit stays open for staff.
 - A restaurant accepts a Food order only with a preparation time (5, 10, 15, 20, 25 or its own minutes) and confirms it (D49). The customer gets a confirmation, and the order shows the estimated arrival until it is delivered.
 - With no answer in 10 minutes the order continues without the item, or is cancelled when nothing is left.
 - The customer chooses Delivery or Pick-up (D50). A pick-up needs no address and no rider. It costs ₱5 booking and ₱5 convenience and no delivery fee, and it is paid in cash at the store.
@@ -305,6 +306,7 @@ Claude's picks (change on Sherwin's word): a voucher code is 4 to 20 letters or 
 
 ## Change log
 
+- **0.28.0** (2027-01-02, claude-code): F-04 unanswered orders are declined automatically (D66)
 - **0.27.0** (2027-01-02, claude-code): F-06: only Calapan City again (D65)
 - **0.26.0** (2027-01-02, claude-code): F-06: whole of Oriental Mindoro (D64)
 - **0.25.0** (2027-01-01, claude-code): F-04 dish search, F-06 find a typed address (D63)
